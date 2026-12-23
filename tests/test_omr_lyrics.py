@@ -5,13 +5,16 @@ from xml.etree import ElementTree
 import numpy
 import pytest
 
+from euterpes import omr_worker
 from euterpes.omr_lyrics import (
     Note,
     beside_syllables,
     in_a_verse,
     is_a_syllable,
     letters_at,
+    sung_on,
     verses,
+    with_short_syllables,
     write_lyrics,
 )
 from euterpes.omr_words import Line, Staff
@@ -256,6 +259,109 @@ def test_a_word_alone_is_not_sung_where_no_line_has_a_verse_under_that_staff():
     notes = [*_notes(*XS), *_notes(*XS, staff=piano)]
     found = _sung([line, remark], notes, ((STAFF, piano, left),))
     assert [staff for staff, _number, _sung in found] == [0]
+
+
+def test_a_word_alone_is_sung_where_its_staff_was_sung_on_the_page_before():
+    before = verses([_line(*zip(HEART, XS, strict=True))], [[STAFF]], _notes(*XS), SPACE)
+    sung = sung_on(before, SPACE)
+    assert sung == {(1, 0): (36.0 / SPACE, 1)}
+    last, notes = _line(("heart.", 330)), _notes(330, 600)
+    assert not verses([last], [[STAFF]], notes, SPACE)
+    assert [verse.sung[0][0] for verse in verses([last], [[STAFF]], notes, SPACE, sung)] == [0]
+    assert not verses([last], [[STAFF, LOWER]], notes, SPACE, sung), "another line of music"
+    small = _line(("dolce", 330), height=22)
+    assert not verses([small], [[STAFF]], notes, SPACE, sung)
+
+
+def test_a_page_keeps_which_staves_are_sung_for_the_one_after_it():
+    score = ElementTree.fromstring(
+        "<score-partwise><part><measure>"
+        + "".join(f"<note><!-- imgpos: {x:.0f}, 220 --><pitch/></note>" for x in XS)
+        + "</measure></part></score-partwise>",
+        ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True)),
+    )
+    pages = {
+        number: omr_worker.PageFound(page=number, signs=[], lines=[[STAFF]], space=SPACE)
+        for number in range(3)
+    }
+    pages[0].signs = [_line(*zip(HEART, XS, strict=True))]
+    omr_worker._go_on_from(pages, 0)
+    omr_worker._write_verses(score, pages[0])
+    assert [each.text for each in score.iter("text")] == list(HEART)
+    for number in (1, 2):  # over a page without a word too
+        omr_worker._go_on_from(pages, number)
+        assert pages[number].sung == {(1, 0): (36.0 / SPACE, 1)}
+
+
+def test_the_letters_of_a_page_give_it_its_dynamics_and_its_short_syllables():
+    page = omr_worker.PageFound(signs=[_line(("dear", 330))], space=SPACE)
+    omr_worker._take_letters(page, [_line(("lu", 200)), _line(("mf", 420))])
+    assert [each.text for each in page.dynamics or []] == ["mf"]
+    assert [each.text for each in page.signs or []] == ["dear", "lu"]
+
+
+def test_three_syllables_far_apart_are_sung_though_the_room_between_them_is_even():
+    line = _line(("How", 200), ("are", 330), ("the", 460))
+    assert _sung([line], _notes(200, 330, 460)) == [(0, 1, [(0, "How"), (1, "are"), (2, "the")])]
+
+
+def test_a_dynamic_under_a_sung_staff_is_no_syllable():
+    line = _line(*zip(HEART[1:], XS[1:], strict=True))
+    assert _sung([line, _line(("mf", 200))], _notes(*XS))[0][2][0] == (1, "dear")
+
+
+def test_what_is_written_short_for_the_player_is_no_syllable_but_where_it_ends_a_word():
+    line = _line(*zip(HEART[:5], XS[:5], strict=True))
+    for_the_player = _line(("rit.", 850))
+    assert _sung([line, for_the_player], _notes(*XS))[0][2][-1] == (4, "heart")
+    line = _line(*zip(HEART[:4], XS[:4], strict=True), ("spi", 690), ("-", 770))
+    assert _sung([line, for_the_player], _notes(*XS))[0][2][-1] == (5, "rit.")
+
+
+def test_a_short_syllable_read_by_itself_is_among_the_lines_for_the_piece_read_of_it():
+    piece, whole = _line(("l", 200)), _line(("lu", 203))
+    other = _line(("dear", 330))
+    assert with_short_syllables([piece, other], [whole]) == [other, whole]
+
+
+@pytest.mark.parametrize("text", ["p", "mf", "tr", "3", "=", "8va", "f."])
+def test_what_has_no_vowel_or_is_a_dynamic_is_no_short_syllable(text):
+    assert with_short_syllables([], [_line((text, 200))]) == []
+    assert with_short_syllables([], [_line(("é", 200), score=0.5)]) == []
+
+
+def test_a_nought_is_an_o_only_level_with_other_syllables():
+    row = _line(("child", 200), ("-", 260), ("hood", 330))
+    nought = _line(("0", 420))
+    assert [line.text for line in with_short_syllables([row], [nought])] == [row.text, "o"]
+    assert with_short_syllables([_line(("dolce", 200))], [nought]) == [_line(("dolce", 200))]
+
+
+def test_a_staff_has_no_more_verses_than_it_has_elsewhere():
+    """The words over the next staff, in letters as large, are no verse of the one over them."""
+    line, over_the_next = _line(*zip(HEART, XS, strict=True)), _line(("Largo", 330), top=335)
+    assert _sung([line, over_the_next], _notes(*XS)) == [
+        (0, 1, list(enumerate(HEART))),
+    ]
+
+
+def test_a_staff_has_as_many_verses_as_on_the_page_before():
+    first, second = (_line(("heart.", 330), top=top) for top in (290.0, 335.0))
+    notes = _notes(330, 600)
+    for count in (1, 2):
+        found = verses([first, second], [[STAFF]], notes, SPACE, {(1, 0): (36.0 / SPACE, count)})
+        assert [verse.number for verse in found] == [1, 2][:count]
+
+
+def test_a_word_is_cut_before_the_consonant_that_begins_a_syllable():
+    assert _halves("saudade", 310, 352) == [("sau", True), ("dade", False)]
+    assert _halves("qu'il", 316, 346) == [("qu'", True), ("il", False)], "no letter goes before"
+
+
+def test_words_far_apart_are_not_sung_together_on_one_note():
+    line = _line(("one", 100), ("and", 160), ("is", 310), ("it", 370), ("all", 500))
+    (verse,) = _verses([line], [[STAFF]], _notes(100, 160, 340, 500))
+    assert "is it" not in [each.text for _note, each in verse.sung]
 
 
 def test_smaller_words_alone_are_none_of_the_verse():

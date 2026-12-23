@@ -62,6 +62,18 @@ def test_lines_that_are_no_hairpin_are_left(lines):
     assert wedges_among(lines, [STAFF], SPACE) == []
 
 
+@pytest.mark.parametrize("crescendo", [True, False])
+def test_a_hairpin_squeezed_in_before_a_dynamic_is_short_but_as_open_as_any(crescendo):
+    def lines(length, opening):
+        near, far = (300, 300 + length) if crescendo else (300 + length, 300)
+        return [(near, 580, far, 580 - opening / 2), (near, 580, far, 580 + opening / 2)]
+
+    [found] = wedges_among(lines(16, 14), [STAFF], SPACE)
+    assert (found.left, found.right, found.crescendo) == (300, 316, crescendo)
+    assert wedges_among(lines(16, 10), [STAFF], SPACE) == [], "an accent's lines"
+    assert wedges_among(lines(7.9, 11.8), [STAFF], SPACE) == [], "too short"
+
+
 def test_on_a_page_photographed_askew_the_lines_are_measured_against_its_staves():
     tilt = 0.05
     staff_lines = [

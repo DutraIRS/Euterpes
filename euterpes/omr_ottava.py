@@ -23,7 +23,10 @@ from euterpes.omr_clefs import staves_of_score
 from euterpes.omr_picture import grey_picture, ink_of
 from euterpes.omr_words import Line, Staff
 
-_SIGN = re.compile(r"^\(?(8|15)\s*(va|vb|ma|mb|ba)?\)?\s*[-–—_.]*$", re.IGNORECASE)
+_SIGN = re.compile(
+    r"^\(?(8|15)\s*(va|vb|ma|mb|ba)?\)?\s*(?:[-–—_.]+\s*[1lI|7\]]|[-–—_.]*)$", re.IGNORECASE
+)
+"""An octave sign as the reader of words reads it, with its dashes and the hook at their end."""
 _BELOW = frozenset({"vb", "mb", "ba"})
 DASHES = 3
 """The fewest dashes that make a line of a bare ``8``, which is else a number like any other."""

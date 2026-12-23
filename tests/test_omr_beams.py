@@ -327,6 +327,7 @@ def test_a_head_with_a_stem_of_its_own_the_other_way_is_another_notes():
     down = Stem(together.x, 200, up=False)
     aside = Stem(together.x + 4, together.tip, up=True)
     assert are_one(boxes, [together, None], together, 20)
+    assert are_one(boxes, [together, Stem(together.x + 3, together.tip, up=True)], together, 20)
     assert not are_one(boxes, [together, down], together, 20)
     assert not are_one(boxes, [together, aside], together, 20)
     assert not are_one(boxes, [together, None], None, 20)

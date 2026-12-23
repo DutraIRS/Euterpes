@@ -118,7 +118,7 @@ def with_steps_as_printed(
 
     It is altered as the sign before the head says; with none there, as the key and the notes
     before it in the bar have that step. Where that is unclear its accidental stays, if one was
-    read at it.
+    read at it. One whose accidental is ``NOT_TOLD`` was put in at its head, be that a small one.
 
     Args:
         voice: The symbols, each note seen at its head.
@@ -136,13 +136,14 @@ def with_steps_as_printed(
         if down is not None:
             step = reading.middle[hand] - down
             printed = plain = reading.lift(hand, step)
-            if symbol.image_coordinates in heads and hand in own:
+            at_head = symbol.image_coordinates in heads or symbol.lift == NOT_TOLD
+            if at_head and hand in own:
                 printed_step = reading.middle[hand] - _down(own[hand], symbol, down)
                 if printed_step != step and printed_step >= 0:
                     printed = reading.lift(hand, printed_step)
                     symbol = _named(symbol, printed_step, printed if symbol.lift == plain else None)
                     step = printed_step
-                sign = heads[symbol.image_coordinates]
+                sign = heads.get(symbol.image_coordinates)
                 tied = reading.is_tied_over(hand, step, symbol.lift)
                 if (sign == PLAIN and not tied) or (sign is None and symbol.lift == NOT_TOLD):
                     sign = reading.lift(hand, step)

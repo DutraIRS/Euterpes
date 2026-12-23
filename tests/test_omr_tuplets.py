@@ -13,7 +13,7 @@ from euterpes.omr_beams import Head, Stem
 from euterpes.omr_brackets import Bracket
 from euterpes.omr_columns import Loose
 from euterpes.omr_timing import TimedBar, TimedChord
-from euterpes.omr_tuplets import Drawn, Figured, tuplet_figures, with_tuplets_as_printed
+from euterpes.omr_tuplets import Drawn, Figured, is_on, tuplet_figures, with_tuplets_as_printed
 from euterpes.omr_words import Line, Staff
 
 vocabulary = pytest.importorskip("homr.transformer.vocabulary")
@@ -41,9 +41,12 @@ class _Page:
         self.together: dict[int, list[Any]] = {}  # those that begin with a note, by its id
         self.figures: list[Line] = []
         self.brackets: dict[Line, Bracket] = {}  # of the figures that stand in one
+        self.texts: list[tuple[str, float, float]] = []  # what is read where one looks for it
+        self.looked: list[tuple[float, float, float, float]] = []
         self.apart = False  # whether a stem is looked for at the heads it goes down from too
         self.left = 100.0
         self.step = STEP
+        self.lower = 0.0  # how far down the page the notes put down next are
 
     def bar(self, *upper: Group, lower: Sequence[Group] = (), over: str = "", at: int = 0) -> None:
         """A bar of the last part, with the figure ``over`` its group at the place ``at``."""
@@ -70,7 +73,7 @@ class _Page:
     def _symbol(self, rhythm: str, x: float, staff: int) -> Any:
         position = ("upper", "lower")[staff]
         symbol = vocabulary.EncodedSymbol(rhythm, "C4", position=position)
-        y = STAVES[staff][0] + 50 + 400 * (len(self.parts) - 1)
+        y = STAVES[staff][0] + 50 + 400 * (len(self.parts) - 1) + self.lower
         symbol.image_coordinates = (x, y)
         if rhythm.startswith("note"):
             self.heads[x, y] = (int(x) - 12, int(y) - 9, int(x) + 12, int(y) + 9)
@@ -86,6 +89,12 @@ class _Page:
         left, right = (each.image_coordinates[0] for each in (first, last))
         self.figure(text, (left + right) / 2, y)
         self.brackets[self.figures[-1]] = Bracket(left - 10, right + 10, turned, (y, y))
+
+    def text_in(self, box: tuple[float, float, float, float]) -> str:
+        """What stands in a box on the page, its middle in it."""
+        self.looked.append(box)
+        left, top, right, bottom = box
+        return "".join(t for t, x, y in self.texts if left < x < right and top < y < bottom)
 
     def sign(self, rhythm: str) -> None:
         self.parts[-1].append(vocabulary.EncodedSymbol(rhythm))
@@ -105,6 +114,8 @@ class _Page:
             highest = min(heads, key=lambda head: head[1])
             goes_up = highest not in self.down if up is None else up
             across = highest[2] if goes_up else highest[0]
+            if (across, highest[1] - 50) not in self.beam and not goes_up:  # its beam hangs low
+                self.beam[across, highest[1] + 80] = self.beam.get((highest[2], highest[1] - 50), 0)
             return Stem(across, highest[1] - 50 if goes_up else highest[1] + 80, goes_up)
 
         def joined(one: Stem, other: Stem) -> bool:
@@ -116,7 +127,7 @@ class _Page:
             [self.together.get(id(each), [each]) for each in part if each.rhythm != "chord"]
             for part in self.parts
         ]
-        drawn = Drawn(self.heads, stem, joined, self.brackets.get, SPACE)
+        drawn = Drawn(self.heads, stem, joined, self.brackets.get, SPACE, self.text_in)
         self.figured: list[Figured] = []
         self.timed: list[TimedBar] = []
         left = with_tuplets_as_printed(
@@ -237,6 +248,80 @@ def test_a_figure_at_the_middle_of_its_notes_is_theirs_in_a_bar_nothing_fills():
     assert page.read() == [[*PLAIN, "note_4", *["note_20"] * 5]]
 
 
+def _crossed(text: str, y: float = 70.0, count: int = 5) -> _Page:
+    """A page with a text at the middle of its last beam that no search for digits found.
+
+    The beam is at 91, 9 over the staff.
+    """
+    page = _in_common_time()
+    page.bar((3, "note_4"), (count, "note_24"))
+    begun = page.beams  # the last beam's
+    across = [x for (x, _tip), beam in page.beam.items() if beam == begun]
+    page.texts.append((text, (across[0] + across[-1]) / 2, y))
+    return page
+
+
+@pytest.mark.parametrize("text", ["5", "52", "15"])
+def test_a_figure_that_a_slur_or_a_finger_runs_through_is_read_where_it_must_be(text: str):
+    assert _crossed(text).read() == [[*PLAIN, *["note_4"] * 3, *["note_20"] * 5]]
+
+
+@pytest.mark.parametrize(("text", "y"), [("4", 70.0), ("5a", 70.0), ("", 70.0), ("5", 20.0)])
+def test_what_is_no_number_of_its_notes_or_far_from_them_is_no_crossed_figure(text: str, y: float):
+    page = _crossed(text, y)
+    assert page.read() == _crossed("").read()
+    assert page.looked
+
+
+def test_a_figure_that_is_crossed_is_read_under_a_beam_that_hangs_low():
+    page = _in_common_time()
+    page.bar((3, "note_4"), (5, "note_24"))
+    page.down = {*list(page.heads.values())[-5:]}
+    page.texts.append(("5", _last_notes(page, 3)[0].image_coordinates[0], 242.0))
+    page.read()
+    assert [len(each.places) for each in page.figured] == [5]
+
+
+@pytest.mark.parametrize(("aside", "y"), [(0.0, -60.0), (-60.0, 70.0)])
+def test_a_figure_known_elsewhere_does_not_keep_a_crossed_one_from_being_read(aside, y):
+    page = _crossed("5")
+    page.figure("2", page.texts[0][1] + aside, y)
+    page.read()
+    assert [len(each.places) for each in page.figured] == [5]
+
+
+def test_a_number_over_a_beam_that_lacks_a_note_of_it_is_a_fingers():
+    page = _in_common_time()
+    page.bar((3, "note_4"), (3, "note_24 note_12 note_24"))
+    across = [x for (x, _tip), beam in page.beam.items() if beam == page.beams]
+    page.texts.append(("5", (across[0] + across[-1]) / 2, 70.0))
+    page.read()
+    assert page.looked
+    assert page.figured == []
+
+
+@pytest.mark.parametrize(
+    ("left", "top", "on"), [(500, 90, True), (500, 85, False), (500, 181, False), (20, 120, False)]
+)
+def test_a_digit_is_on_a_staff_where_a_line_of_it_may_go_through_it(left, top, on):
+    staff = Staff(100.0, 100.0, 900.0, 180.0)
+    assert is_on(Line("3", left, top, left + 10.0, top + 14.0, 0.9), staff) is on
+
+
+def test_a_figure_is_looked_for_only_where_none_was_found():
+    page = _crossed("6")
+    page.figure("5", page.texts[0][1], 70.0)
+    assert page.read() == [[*PLAIN, *["note_4"] * 3, *["note_20"] * 5]]
+    assert not page.looked
+
+
+def test_a_figure_is_not_looked_for_in_a_bar_that_adds_up():
+    page = _in_common_time()
+    page.bar((3, "note_4"), (4, "note_16"))
+    page.read()
+    assert not page.looked
+
+
 def test_a_beam_that_lacks_one_note_of_its_figure_is_a_tuplet_all_the_same():
     page = _in_common_time()
     page.bar((1, "note_4"), (4, "note_16"), over="5", at=1)
@@ -330,6 +415,26 @@ def test_a_figure_far_over_the_notes_it_is_at_the_middle_of_is_no_tuplets():
     page.bar((1, "note_4"), (3, "note_8"))
     page.figure("3", page.left - 100 - STEP, y=-40.0)
     assert page.read() == [[*PLAIN, "note_4", *["note_8"] * 3]]
+
+
+def test_a_figure_may_stand_over_the_numbers_of_the_fingers():
+    page = _in_common_time()
+    page.bar((1, "note_4"), (3, "note_8"))
+    page.figure("3", page.left - 100 - STEP, y=-10.0)
+    assert page.read() == [[*PLAIN, "note_4", *["note_12"] * 3]]
+
+
+@pytest.mark.parametrize("count", [4, 5])
+def test_a_figure_under_a_low_beam_is_not_of_the_next_line_it_is_nearer_to(count: int):
+    page = _in_common_time()
+    page.bar((3, "note_4"), (5, "note_16"))
+    page.down = {*list(page.heads.values())[-5:]}
+    page.figure("5", _last_notes(page, 3)[0].image_coordinates[0], y=250.0)
+    page.sign("newline")
+    page.left, page.lower = 100.0 + 3 * STEP, 200.0
+    page.bar((count, "note_16"))
+    page.read(lines=[[STAVES[0]], [(300.0, 380.0)]])
+    assert [{y for _x, y in each.places} for each in page.figured] == [{150}]
 
 
 def test_each_time_signature_has_bars_of_its_own_length():
@@ -496,6 +601,28 @@ def test_one_note_in_a_bracket_may_not_have_been_read():
     assert [len(each.places) for each in page.figured] == [4]
 
 
+def test_all_the_notes_in_a_bracket_are_its_own_not_only_those_of_a_beam():
+    page = _in_common_time()
+    page.bar((3, "note_16"), (1, "rest_16"), (2, "note_16"), (3, "note_4"))
+    first, *_, last = _last_notes(page, 9)[:6]
+    page.bracket("6", first, last)
+    page.read()
+    assert [len(each.places) for each in page.figured] == [6]
+
+
+def test_the_notes_of_a_beam_in_a_bracket_are_its_own_whatever_begins_with_them():
+    page = _in_common_time()
+    page.bar((5, "note_16"), (3, "note_4"))
+    first, *_, last = _last_notes(page, 8)[:5]
+    x, y = first.image_coordinates
+    other = _second_voice(page, first, "note_4")
+    other.image_coordinates, other.position = (x + 16, y + 40), "upper"
+    page.heads[x + 16, y + 40] = (int(x) + 4, int(y) + 31, int(x) + 28, int(y) + 49)
+    page.bracket("5", first, last)
+    page.read()
+    assert [len(each.places) for each in page.figured] == [5]
+
+
 def test_a_brackets_ends_turn_to_its_notes():
     """Between the staves it is of the upper one's when they turn up, of the lower one's else."""
     for turned, staff in ((-1, 0), (1, 1)):
@@ -515,6 +642,32 @@ def test_a_bracket_is_not_of_the_other_staffs_notes_because_they_make_its_number
     page.bracket("3", notes[0], notes[5])
     page.read()
     assert {y for each in page.figured for _x, y in each.places} <= {STAVES[0][0] + 50}
+
+
+def test_a_figure_between_two_beams_is_of_the_one_it_is_nearer_to():
+    for y, own in ((250.0, 150), (270.0, 350)):
+        page = _in_common_time()
+        page.bar((3, "note_4"), (5, "note_16"))
+        page.down = {*list(page.heads.values())[-5:]}
+        page.figure("5", _last_notes(page, 3)[0].image_coordinates[0], y)
+        page.sign("newline")
+        page.left, page.lower = _last_notes(page, 5)[0].image_coordinates[0], 200.0
+        page.bar((5, "note_16"))
+        page.read(lines=[[STAVES[0]], [(300.0, 380.0)]])
+        assert [{y for _x, y in each.places} for each in page.figured] == [{own}], y
+
+
+def test_a_figure_under_a_low_beam_is_of_the_staff_it_hangs_from():
+    page = _in_common_time()
+    page.bar((1, "rest_1"), lower=[(3, "note_4"), (5, "note_16")])
+    page.down = {*list(page.heads.values())[-5:]}
+    low = page.parts[-1][-2].image_coordinates[1]
+    page.figure("5", _last_notes(page, 3)[0].image_coordinates[0], y=low + 100.0)
+    page.sign("newline")
+    page.left, page.lower = 100.0, low
+    page.bar((4, "note_4"))
+    page.read(lines=[STAVES, [(low + 120.0, low + 200.0), (low + 320.0, low + 400.0)]])
+    assert [{y for _x, y in each.places} for each in page.figured] == [{round(low)}]
 
 
 def test_a_bracket_is_of_the_line_of_music_that_its_ends_turn_to():

@@ -26,6 +26,9 @@ STEM = 2.2
 """How long a stem is at least, in staff spaces."""
 ASIDE = 0.2
 """How far beside the heads it may stand, in staff spaces."""
+LINE = 0.15
+"""How thick it is about, in staff spaces: it is seen now at one side of its line, now at the
+other."""
 SIDE = 0.4
 """How far it may be from the edge of the head it stands at, in staff spaces."""
 STEP = 0.35
@@ -215,6 +218,11 @@ def stem_of(ink: Any, heads: Sequence[Head], space: float, up: bool | None = Non
     return None if best is None else best[1]
 
 
+def is_at(stem: Stem, head: Head, space: float) -> bool:
+    """Whether a stem stands right beside a head."""
+    return min(abs(stem.x - head[0]), abs(stem.x - head[2])) <= SIDE * space
+
+
 def are_one(
     heads: Sequence[Head], alone: Sequence[Stem | None], together: Stem | None, space: float
 ) -> bool:
@@ -226,16 +234,14 @@ def are_one(
     """
     if together is None:
         return False
-    beside = all(
-        min(abs(together.x - head[0]), abs(together.x - head[2])) <= SIDE * space for head in heads
-    )
+    beside = all(is_at(together, head, space) for head in heads)
     heights = sorted(_middle_row(head) for head in heads)
     apart = all(low - high >= STEP * space for high, low in itertools.pairwise(heights))
     return (
         beside
         and apart
         and all(
-            stem is None or (stem.up == together.up and abs(stem.x - together.x) <= 1)
+            stem is None or (stem.up == together.up and abs(stem.x - together.x) <= LINE * space)
             for stem in alone
         )
     )

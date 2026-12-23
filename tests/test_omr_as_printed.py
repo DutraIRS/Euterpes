@@ -6,6 +6,7 @@ import io
 from collections import defaultdict
 from fractions import Fraction
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -100,6 +101,92 @@ def test_a_digit_read_over_a_note_takes_its_trill_off(tmp_path):
     known = {"lines": [[STAFF]], "space": float(SPACE), "fingerings": ([digit], [STAFF])}
     mended, _said = _mended(_page(tmp_path), _voice(trilled=3), **known)
     assert not any("trill" in note.articulation for note in _notes(mended))
+
+
+def test_a_dynamic_is_read_where_it_is_printed_and_homrs_beside_it_given_up(tmp_path, monkeypatch):
+    picture, x = _page(tmp_path), _across(1, 0)
+    page = cv2.imread(picture)
+    page[320:350, x - 12 : x + 12] = 0
+    cv2.imwrite(picture, page)
+
+    def reader(crop, **_options):
+        assert crop.shape[0] < 40  # the letters alone
+        return SimpleNamespace(txts=["sfz"], scores=[0.99])
+
+    monkeypatch.setattr(omr_worker, "_words", reader)
+    voice = _voice()
+    for name, at in (("dynamic_f", x), ("dynamic_p", _across(2, 0))):
+        voice.insert(1, vocabulary.EncodedSymbol(name, position="upper"))
+        voice[1].image_coordinates = (float(at), 340.0)
+    found = omr_worker.PageFound(lines=[[STAFF]], space=float(SPACE))
+    mend = omr_worker._mending({"page": 0}, {0: found}, [picture], io.StringIO())
+    (mended,) = mend([voice])
+    assert [line.text for line in found.dynamics] == ["sfz"]
+    assert [each.rhythm for each in mended if each.rhythm[:3] == "dyn"] == ["dynamic_p"]
+
+
+def _says(text: str, score: float = 0.99) -> Any:
+    return lambda *_args, **_options: SimpleNamespace(txts=[text], scores=[score])
+
+
+@pytest.mark.parametrize(("text", "figures"), [("3", 12), ("", 0)])
+def test_the_figures_that_no_digit_was_found_for_are_read_at_their_beams(
+    tmp_path, monkeypatch, text, figures
+):
+    """Three bars of four times three quavers, in common time."""
+    monkeypatch.setattr(omr_worker, "_words", _says(text))
+    known = {"lines": [[STAFF]], "space": float(SPACE), "figures": [], "dynamics": []}
+    found = {0: omr_worker.PageFound(metre=Fraction(1)), 1: omr_worker.PageFound(**known)}
+    pictures = ["not looked at", _page(tmp_path)]
+    omr_worker._mending({"page": 1}, found, pictures, io.StringIO())([_voice()[1:]])
+    assert [each.number for each in found[1].figured] == [3] * figures
+
+
+@pytest.mark.parametrize(("bottom", "figures"), [(196, 11), (204, 12)])
+def test_a_digit_on_a_staffs_line_may_be_a_figure_however_it_leans(
+    tmp_path, monkeypatch, bottom, figures
+):
+    """What is left of it without the line says nothing of that; one clear of it is a finger's."""
+    monkeypatch.setattr(omr_worker, "_words", _says("3"))
+    x = _across(0, 1) + 10.0  # at the middle of a beam
+    known = {"lines": [[STAFF]], "space": float(SPACE), "figures": [], "dynamics": []}
+    known["fingerings"] = [Line("3", x - 5, bottom - 24.0, x + 5, bottom, 0.99)], [STAFF]
+    found = {0: omr_worker.PageFound(metre=Fraction(1)), 1: omr_worker.PageFound(**known)}
+    pictures = ["not looked at", _page(tmp_path)]
+    omr_worker._mending({"page": 1}, found, pictures, io.StringIO())([_voice()[1:]])
+    assert len(found[1].figured) == figures
+
+
+@pytest.mark.parametrize(("dynamic", "figures"), [([], [3]), (["sfz"], [])])
+def test_the_letter_of_a_dynamic_is_no_tuplets_figure(tmp_path, dynamic, figures):
+    x = float(_across(0, 1))
+    known = {"lines": [[STAFF]], "space": float(SPACE)}
+    known["figures"] = [Line("3", x - 6, 160.0, x + 6, 180.0, 0.99)]
+    known["dynamics"] = [Line(name, x - 40, 155.0, x + 10, 185.0, 0.99) for name in dynamic]
+    found = {0: omr_worker.PageFound(metre=Fraction(1)), 1: omr_worker.PageFound(**known)}
+    pictures = ["not looked at", _page(tmp_path)]
+    omr_worker._mending({"page": 1}, found, pictures, io.StringIO())([_voice()[1:]])
+    assert [each.number for each in found[1].figured] == figures
+
+
+@pytest.mark.parametrize(
+    ("score", "digit_at", "text"), [(0.99, 300, "3"), (0.5, 300, ""), (0.99, 110, "")]
+)
+def test_a_box_of_a_page_says_what_is_read_there_surely_and_not_known(
+    tmp_path, monkeypatch, score, digit_at, text
+):
+    monkeypatch.setattr(omr_worker, "_words", _says("3", score))
+    digits = [Line("2", digit_at - 5.0, 100.0, digit_at + 5.0, 120.0, 0.99)]
+    text_in = omr_worker._text_in(_page(tmp_path), digits)
+    assert text_in((95.0, 90.0, 125.0, 130.0)) == text
+
+
+def test_a_page_whose_dynamics_cannot_be_read_is_mended_all_the_same(tmp_path, monkeypatch):
+    monkeypatch.setattr(omr_worker, "_words", lambda *_args, **_options: None)
+    monkeypatch.setattr(omr_worker, "letters_clear", lambda *args: 1 / 0)
+    mended, said = _mended(_page(tmp_path), _voice(), lines=[[STAFF]], space=float(SPACE))
+    assert said.startswith("letters not read: ")
+    assert {note.rhythm for note in _notes(mended)} == {"note_12"}
 
 
 def test_a_page_whose_staves_were_not_found_is_mended_by_its_bars_alone():

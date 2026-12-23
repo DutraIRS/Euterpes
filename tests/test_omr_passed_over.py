@@ -107,6 +107,22 @@ def test_a_head_with_a_stem_that_no_note_has_is_a_note():
     assert out[1].lift == ""  # not told before its place on the staff is
 
 
+def test_two_voices_on_one_pitch_side_by_side_are_two_notes_and_no_three():
+    """homr sees both at the first of the heads: the second is no note passed over."""
+    page = _Page()
+    voice = _between_two(page)
+    page.note(300, B4, up=False)
+    page.beam(277, 377, B4 + 60)
+    page.note(326, B4)
+    both = [
+        _symbol("note_4", (300, B4)),
+        _symbol("chord"),
+        _symbol("note_8", (300, B4), hand="upper2"),
+    ]
+    said = _said(page.read([voice[0], *both, voice[1]]))
+    assert said == "4@100,140 4@326,140&8'@300,140 4@500,140"
+
+
 @pytest.mark.parametrize("count", [1, 2, 3])
 def test_a_note_under_beams_is_as_short_as_they_are_many(count):
     page = _Page()

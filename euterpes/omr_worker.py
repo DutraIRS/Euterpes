@@ -40,7 +40,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import Future
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from fractions import Fraction
 from functools import partial
 from itertools import accumulate
@@ -72,6 +72,13 @@ from euterpes.omr_beside import in_reading_order, regions_of
 from euterpes.omr_boxes import may_touch, merged_boxes
 from euterpes.omr_breaths import find_breaths, write_breaths
 from euterpes.omr_clefs import eights_below, lower_an_octave
+from euterpes.omr_dynamics import (
+    dynamics_among,
+    place_dynamics,
+    with_dynamics_apart,
+    without_dynamics_read,
+    write_dynamics,
+)
 from euterpes.omr_early import find_between, from_the_clef, with_bars_between, without_preface
 from euterpes.omr_endings import Ending, find_endings, without_endings_read, write_endings
 from euterpes.omr_extenders import find_extenders, write_extenders
@@ -92,9 +99,11 @@ from euterpes.omr_fingers import (
     write_triplets,
 )
 from euterpes.omr_geometry import PageLayout, believed, picture_dpi, staff_space, write_layout
+from euterpes.omr_graces import with_graces_passed_over
 from euterpes.omr_heads import at_their_heads, centre, columns_of, line_of
 from euterpes.omr_joining import joined_pages
 from euterpes.omr_left_over import REACH, with_heads_left_over
+from euterpes.omr_letters import letters_clear
 from euterpes.omr_lines import lines_of
 from euterpes.omr_lyrics import Note as SungNote
 from euterpes.omr_lyrics import (
@@ -103,7 +112,9 @@ from euterpes.omr_lyrics import (
     in_a_verse,
     is_a_syllable,
     letters_at,
+    sung_on,
     verses,
+    with_short_syllables,
     write_lyrics,
 )
 from euterpes.omr_made_up import (
@@ -167,7 +178,13 @@ from euterpes.omr_tremolo import (
 )
 from euterpes.omr_trills import is_trill, trills_read, without_digits_as_trills
 from euterpes.omr_tuplet_figures import write_tuplets
-from euterpes.omr_tuplets import Figured, drawn_on, tuplet_figures, with_tuplets_as_printed
+from euterpes.omr_tuplets import (
+    Figured,
+    drawn_on,
+    is_on,
+    tuplet_figures,
+    with_tuplets_as_printed,
+)
 from euterpes.omr_values import with_lengths_as_beamed
 from euterpes.omr_wedges import (
     Wedge,
@@ -178,11 +195,13 @@ from euterpes.omr_wedges import (
     write_wedges,
 )
 from euterpes.omr_whole_staves import follow_staves
+from euterpes.omr_whose import on_its_own_line
 from euterpes.omr_words import (
     Head,
     Header,
     Line,
     Staff,
+    Whose,
     after_the_head,
     expression_words,
     footnotes,
@@ -599,7 +618,7 @@ def _page_words(
     """
     by_line = [_staves_of(system) for system in systems]
     measured = [(staff, space) for line in by_line for staff, space in line]
-    read = _read_lines(reader, image)
+    read = with_dynamics_apart(_read_lines(reader, image))
     marks = spelled_marks(image, read)
     read = outside_marks(read, marks)  # a mark is no words, and its digits no fingerings
     fingers: list[Line] = []  # what the digit finder found is read as digits and nothing else
@@ -793,6 +812,9 @@ class PageFound:
         endings: The brackets of a repeat's endings.
         extenders: Each ``cresc.`` or ``dim.`` with a dashed line, with the page's staves.
         beams: The staff space and the page's picture, where its beams are followed.
+        dynamics: The dynamics read by themselves; None before they were looked for.
+        sung: The staves that are sung, here or on the page before
+            (:func:`~euterpes.omr_lyrics.sung_on`).
     """
 
     header: Header | None = None
@@ -825,6 +847,8 @@ class PageFound:
     endings: list[Ending] | None = None
     extenders: tuple[list[tuple[Line, float]], list[Staff]] | None = None
     beams: tuple[float, str] | None = None
+    dynamics: list[Line] | None = None
+    sung: dict[tuple[int, int], tuple[float, int]] = field(default_factory=dict)
 
 
 Found = dict[int, PageFound]
@@ -938,6 +962,12 @@ def _page_bars(image: Any, systems: list[Any], to_input: ToInput) -> list[list[B
     ]
 
 
+def _go_on_from(found: Found, page: int) -> None:
+    """Let a page know which staves the page before it was sung on."""
+    if page - 1 in found:
+        found[page].sung |= found[page - 1].sung
+
+
 def _read_the_picture(picture: str, found: PageFound, progress: TextIO) -> None:
     """Find what is looked for on a page's own picture, at its full size.
 
@@ -1019,13 +1049,26 @@ def _notes_seen(
     return seen
 
 
+def _whose(found: PageFound) -> Whose | None:
+    """What tells whose line of music a mark of the page is, by its picture; None without one."""
+    if not found.beams:
+        return None
+    space, picture = found.beams
+    ink = ink_of(grey_picture(picture)) > 0
+    return lambda box: on_its_own_line(box, found.lines or [], ink, space)
+
+
 def _write_between(
-    score: ElementTree.Element, between: PageWords, systems: list[list[Staff]]
+    score: ElementTree.Element,
+    between: PageWords,
+    found: PageFound,
 ) -> None:
     """Write the words between the staves into a score, each at the note nearest its start."""
     words, staves = between
     notes = _notes_seen(score)
-    placed = place(words, staves, [where for _note, where in notes], systems)
+    bars = [(bar.x, bar.top, bar.bottom) for line in found.barlines or [] for bar in line]
+    where = [where for _note, where in notes]
+    placed = place(words, staves, where, found.lines or [], _whose(found), bars)
     write_words([(notes[i][0], word.text, above) for word, i, above in placed], score)
 
 
@@ -1035,7 +1078,7 @@ def _write_words(score: ElementTree.Element, between: PageWords, found: PageFoun
     if found.signs and found.space:
         sung, _notes = _verses(score, found)
         words = [word for word in words if not in_a_verse(word, sung)]
-    _write_between(score, (words, staves), found.lines or [])
+    _write_between(score, (words, staves), found)
 
 
 def _verses(
@@ -1049,8 +1092,16 @@ def _verses(
     ]
     held = _held_over(score)
     places = [SungNote(x, y, note in held) for note, (x, y) in seen]
-    found_verses = verses(found.signs or [], found.lines or [], places, found.space or 0.0)
+    space = found.space or 0.0
+    found_verses = verses(found.signs or [], found.lines or [], places, space, found.sung)
     return found_verses, [note for note, _where in seen]
+
+
+def _write_verses(score: ElementTree.Element, found: PageFound) -> None:
+    """Write the verses of a page into a score, and keep which of its staves are sung."""
+    sung, notes = _verses(score, found)
+    write_lyrics(sung, notes)
+    found.sung |= sung_on(sung, found.space or 0.0)
 
 
 def _held_over(score: ElementTree.Element) -> set[ElementTree.Element]:
@@ -1068,7 +1119,19 @@ def _held_over(score: ElementTree.Element) -> set[ElementTree.Element]:
     return held
 
 
-def _write_hairpins(score: ElementTree.Element, hairpins: PageWedges) -> None:
+def _write_dynamics(score: ElementTree.Element, found: PageFound) -> None:
+    """Write the dynamics read by themselves into a score, each at the note it is printed at."""
+    notes = _notes_seen(score)
+    places = [where for _note, where in notes]
+    placed = place_dynamics(
+        found.dynamics or [], found.lines or [], places, found.space or 0.0, _whose(found)
+    )
+    write_dynamics([(notes[at][0], line.text, above) for line, at, above in placed], score)
+
+
+def _write_hairpins(
+    score: ElementTree.Element, hairpins: PageWedges, whose: Whose | None = None
+) -> None:
     """Write the hairpins into a score, each from the note it begins at to the one it ends at.
 
     Those that are accents, too long for homr to know, are written as accents.
@@ -1080,7 +1143,7 @@ def _write_hairpins(score: ElementTree.Element, hairpins: PageWedges) -> None:
     accents = accents_among(wedges, [where for _note, where in heads], space)
     write_accents([heads[index][0] for index in accents.values()], score)
     wedges = [wedge for number, wedge in enumerate(wedges) if number not in accents]
-    placed = place_wedges(wedges, systems, [where for _note, where in notes])
+    placed = place_wedges(wedges, systems, [where for _note, where in notes], whose)
     write_wedges(
         [(notes[start][0], notes[end][0], up, above) for start, end, up, above in placed], score
     )
@@ -1185,15 +1248,16 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
     header, between, hairpins, pedals = found.header, found.between, found.hairpins, found.pedals
     fingerings = found.fingerings
     changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
-    systems = found.lines or []
     if between and between[0]:
         changes.append(("words", lambda score: _write_words(score, between, found)))
     if found.tempos and found.tempos[0]:
         tempos = found.tempos  # a mark's words are written with its tempo, not in the header
-        changes.append(("tempo", lambda score: _write_between(score, tempos, systems)))
+        changes.append(("tempo", lambda score: _write_between(score, tempos, found)))
         header = header and without_tempo_words(header, tempos[0])
+    if found.dynamics:
+        changes.append(("dynamics", lambda score: _write_dynamics(score, found)))
     if hairpins and hairpins[0]:
-        changes.append(("hairpins", lambda score: _write_hairpins(score, hairpins)))
+        changes.append(("hairpins", lambda score: _write_hairpins(score, hairpins, _whose(found))))
     if pedals and pedals[0]:
         changes.append(("pedal", lambda score: _write_pedals(score, pedals)))
     if fingerings and fingerings[0]:
@@ -1249,7 +1313,7 @@ def _picture_changes(
         # After the dots: a note under one is struck, not tied to.
         changes.append(("ties", lambda score: _write_ties(score, picture, traced, space)))
     if found.signs and found.space:  # after the ties: no syllable is sung on a note tied to
-        changes.append(("lyrics", lambda score: write_lyrics(*_verses(score, found))))
+        changes.append(("lyrics", lambda score: _write_verses(score, found)))
     if found.page == 0 and found.signs and found.size and not numbered(found.signs, found.size[1]):
         changes.append(("page number", write_unnumbered))
     return changes
@@ -1351,7 +1415,11 @@ def _write_bar_lines(
         placed = place_bar_lines(signs, lines, notes)
         write_bar_lines(
             [
-                (measures[index], kind, measures[index + 1] if index + 1 < len(measures) else None)
+                (
+                    measures[index] if index >= 0 else None,
+                    kind,
+                    measures[index + 1] if index + 1 < len(measures) else None,
+                )
                 for index, kind in placed
             ]
         )
@@ -1701,6 +1769,7 @@ def read_pages(
             else:
                 try:
                     _read_the_picture(picture, found[page], progress)
+                    _go_on_from(found, page)
                     _write_found(found[page], Path(result), progress)
                 except BaseException:
                     Path(result).unlink(missing_ok=True)  # homr's bare page is not this page
@@ -1775,8 +1844,13 @@ def _mending(
         try:
             if not page.space or not page.lines:
                 return [without_made_up_triplets(voice, _chords(voice)) for voice in staffs]
+            if page.dynamics is None:
+                _take_letters(page, _letters_read(pictures[state["page"]], page, progress))
+            if page.dynamics:
+                staffs = [without_dynamics_read(each, page.dynamics, page.space) for each in staffs]
             digits = page.fingerings[0] if page.fingerings else []
             page.trembled, page.timed, figured = [], [], list[Figured]()
+            figures = page.figures and outside_marks(page.figures, page.dynamics)
             picture = pictures[state["page"]]
             mended = _as_printed(
                 staffs,
@@ -1785,7 +1859,7 @@ def _mending(
                 page.space,
                 digits,
                 page.trembled,
-                page.figures,
+                figures,
                 figured,
                 page.timed,
                 goes_on,
@@ -1793,13 +1867,39 @@ def _mending(
                 [[bar.x for bar in line] for line in _bars_of_lines(page)],
             )
             page.metre = metre_left(mended[0], goes_on) if mended else goes_on
-            page.figured = None if page.figures is None else figured
+            page.figured = None if figures is None else figured
             return mended
         except Exception as error:  # whatever goes wrong, the notes go on
             progress.write(f"lengths not mended: {error}\n")
             return staffs
 
     return mended
+
+
+def _take_letters(found: PageFound, letters: list[Line]) -> None:
+    """Take what a page's letters say for its dynamics, and for what its verses lack."""
+    words = found.signs or []
+    found.dynamics = dynamics_among([*words, *letters], found.space or 0.0)
+    if letters:
+        found.signs = with_short_syllables(words, letters)
+
+
+def _letters_read(picture: str, found: PageFound, progress: TextIO) -> list[Line]:
+    """What the letters say that stand alone on a page's own picture, passed by as no words."""
+    space, words = found.space or 0.0, found.signs or []
+    reader = _words
+    if reader is None or not space:
+        return []
+    try:
+        image = picture_of(picture)
+        staves = [staff for line in found.lines or [] for staff in line]
+        texts = [line for line in words if sum(map(str.isalpha, line.text)) > 1]
+        boxes = letters_clear(ink_of(grey_picture(image)) > 0, staves, texts, space)
+        read = side_by_side(lambda box: _read_box(reader, image, *box), boxes)
+        return [line for lines in read for line in lines]
+    except Exception as error:  # whatever the reader raises, the notes go on
+        progress.write(f"letters not read: {error}\n")
+        return []
 
 
 def _as_printed(
@@ -1882,6 +1982,7 @@ def _as_printed(
         voice = at_their_heads(voice, _chords(voice), reach, heads, space, white)
         mended.append(with_heads_left_over(voice, _chords(voice), staves, (heads, white), space))
     mended = with_notes_passed_over(mended, staves, (heads, white), bars, ink, space)
+    mended = with_graces_passed_over(mended, staves, (heads, white), bars, ink, space)
     staffs, mended = with_rests_as_printed(mended, rests, staves, all_heads, bars, space), []
     for voice in staffs:
         voice = with_steps_as_printed(voice, staves, signs, over)
@@ -1902,7 +2003,10 @@ def _as_printed(
         mended.append(with_units_as_printed(voice, _chords(voice), metres))
     if figures is None:
         return [as_long_as_their_bars(voice, goes_on) for voice in mended]
-    drawn = drawn_on(ink, [*heads, *white], space)
+    known = [
+        each for each in digits if not any(is_on(each, staff) for own in lines for staff in own)
+    ]
+    drawn = drawn_on(ink, [*heads, *white], space, _text_in(picture, known))
     staves = [[(staff.top, staff.bottom) for staff in line] for line in lines]
     mended = [as_whole_rests(voice) for voice in mended]
     chords = [_chords(voice) for voice in mended]
@@ -1910,6 +2014,26 @@ def _as_printed(
         mended, chords, figures, drawn, staves, figured, timed, goes_on
     )
     return [as_long_as_their_bars(voice, goes_on) for voice in mended]
+
+
+def _text_in(picture: str, digits: list[Line]) -> Callable[[Box], str]:
+    """What the word reader makes of a box of a page where none of its ``digits`` stands.
+
+    What it is not sure of is no text, nor is there any where a digit was read: it is known. How
+    a digit on a staff's lines leans is not, so one of those may be the figure of a tuplet.
+    """
+    import cv2
+
+    page = cv2.imread(picture)
+
+    def read(box: Box) -> str:
+        middles = (((each.left + each.right) / 2, (each.top + each.bottom) / 2) for each in digits)
+        if _words is None or any(box[0] < x < box[2] and box[1] < y < box[3] for x, y in middles):
+            return ""
+        lines = _read_box(_words, page, *box, margin=0)
+        return "".join(line.text for line in lines if line.score >= MIN_SCORE)
+
+    return read
 
 
 def _of_the_notes(

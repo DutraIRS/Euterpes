@@ -44,8 +44,11 @@ ASIDE = 1.5
 """How far from the middle of its notes a figure stands at most, in staff spaces."""
 OUT = 0.2
 """How far past the ends of its bracket a tuplet's notes are at most, in staff spaces."""
-NEAR = 4.0
-"""How far from their beam or heads it stands at most, in staff spaces."""
+NEAR = 6.0
+"""How far from their beam or heads it stands at most, over their fingers' numbers, in staff
+spaces."""
+BESIDE = (0.2, 2.6)
+"""From how far to how far off the tips of their stems a figure is looked for, in staff spaces."""
 LEANS = {2: 0.13, 3: 0.1, 4: 0.1, 5: 0.07, 6: 0.07, 7: 0.22, 9: 0.06}
 """How far each digit leans at least that is italic: halfway between the upright and the italic
 ones of the usual book faces. A 7 leans when upright, and a 5 a little backward."""
@@ -67,6 +70,7 @@ class Drawn:
         beamed: Whether a beam joins two stems.
         bracket: The bracket that a figure stands in, None where it stands in none.
         space: The staff space.
+        text_in: What is read in a box of the page, from its left, top, right and bottom.
     """
 
     heads: Mapping[tuple[float, float], Place]
@@ -74,6 +78,7 @@ class Drawn:
     beamed: Callable[[Stem, Stem], bool]
     bracket: Callable[[Line], Bracket | None]
     space: float
+    text_in: Callable[[tuple[float, float, float, float]], str] = lambda _box: ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,7 +128,12 @@ class _Bar:
         return sorted(own, key=lambda k: self.chords[k].x)
 
 
-def drawn_on(ink: Any, heads: Sequence[Place], space: float) -> Drawn:
+def drawn_on(
+    ink: Any,
+    heads: Sequence[Place],
+    space: float,
+    text_in: Callable[[tuple[float, float, float, float]], str],
+) -> Drawn:
     """What a page's ink, of these heads, shows of the notes; each stem is looked for once."""
     return Drawn(
         {centre(head): head for head in heads},
@@ -131,6 +141,7 @@ def drawn_on(ink: Any, heads: Sequence[Place], space: float) -> Drawn:
         lambda one, other: beamed(ink, one, other, space),
         lambda figure: bracket_of(ink, figure, space),
         space,
+        text_in,
     )
 
 
@@ -161,12 +172,14 @@ def with_tuplets_as_printed(
         for part, staff in zip(chords, _staves(chords), strict=True)
     ]
     together = _side_by_side(read)
-    metres, marks = _metres(together), _figures(figures, reach, drawn)
+    metres = _metres(together)
+    marks = _at_their_notes(_figures(figures, reach, drawn), together, drawn.space)
     changed: dict[int, Any] = {}
     for bar in together:
         if not bar.chords:
             continue
         over = _over(bar, marks[bar.line], drawn.space) if bar.line < len(marks) else []
+        over += _passed_over(bar, over, metres[bar.metre], drawn)
         seen = {own: mark for mark in over if (own := _own_notes(bar, mark, drawn.space))}
         if figured is not None:
             figured += [
@@ -210,6 +223,16 @@ def tuplet_figures(
         for (line, _, _, inside), leaning in zip(digits, italic, strict=True)
         if leaning or (all_lean and not inside)
     ]
+
+
+def is_on(line: Line, staff: Staff) -> bool:
+    """Whether a line of a staff may go through what was read.
+
+    The lines are rubbed out before it is read, and some of its own ink with them.
+    """
+    middle = (line.left + line.right) / 2
+    across = staff.left <= middle <= staff.right
+    return across and line.top <= staff.bottom and line.bottom >= staff.top
 
 
 def _inside(line: Line, staff: Staff) -> bool:
@@ -511,6 +534,26 @@ def _figures(
     return found
 
 
+def _at_their_notes(
+    marks: list[list[Figure]], bars: Sequence[_Bar], space: float
+) -> list[list[Figure]]:
+    """The figures of each line of music, one in no bracket on the line whose notes it is nearer to.
+
+    Under a beam that hangs below its staff, a figure is nearer to the next line's.
+    """
+    found: list[list[Figure]] = [[] for _ in marks]
+    for line, mark in ((line, mark) for line, own in enumerate(marks) for mark in own):
+        beside = range(max(line - 1, 0), min(line + 2, len(marks)))
+        ways = [
+            (_nearest_run(bar, mark, space)[0], bar.line != line, bar.line)
+            for bar in bars
+            if not mark.bracket and bar.line in beside and _over(bar, [mark], space)
+        ]
+        away, _other, own = min(ways, default=(math.inf, False, line))
+        found[line if math.isinf(away) else own].append(mark)
+    return found
+
+
 def _places(bar: _Bar, own: Sequence[int]) -> tuple[tuple[int, int], ...]:
     """Where the notes of some chords are, to the pixel, as homr writes it into the score."""
     places = (each.image_coordinates for k in own for each in bar.symbols[k])
@@ -522,6 +565,49 @@ def _over(bar: _Bar, figures: Sequence[Figure], space: float) -> list[Figure]:
     left = min(chord.x for chord in bar.chords) - space
     right = max(chord.x for chord in bar.chords) + 2 * space
     return [mark for mark in figures if left < mark.x < right]
+
+
+def _passed_over(bar: _Bar, known: Sequence[Figure], metre: Fraction, drawn: Drawn) -> list[Figure]:
+    """The figures at the middle of a beam that were not found among the digits of the page.
+
+    A slur or the number of a finger runs through them: only what is known to be there can be
+    read. A bar that adds up in plain notes lacks none. What does not fit all the notes of a beam
+    is a finger's number.
+    """
+    if not _read_in_tuplets(bar) and _is_full(bar, metre):
+        return []
+    numbers: dict[tuple[int, ...], set[str]] = defaultdict(set)
+    for number in RATIOS:
+        for members in _under_beams(bar, number):
+            if _is_whole(bar, members, number):
+                numbers[tuple(members)].add(str(number))
+    found = []
+    for members, fitting in numbers.items():
+        stems = [stem for k in members if (stem := bar.stems[k]) is not None]
+        x, tip = (stems[0].x + stems[-1].x) / 2, (stems[0].tip + stems[-1].tip) / 2
+        near, far = (tip + (-off if stems[0].up else off) * drawn.space for off in BESIDE)
+        if any(
+            abs(mark.x - x) <= ASIDE * drawn.space for mark in known if _is_by(mark, tip, drawn)
+        ):
+            continue
+        text = drawn.text_in((x - drawn.space, min(near, far), x + drawn.space, max(near, far)))
+        if text.isdigit():
+            found += [
+                Figure(int(said), x, (near + far) / 2, bar.chords[members[0]].staff)
+                for said in dict.fromkeys((text, text[0], text[-1]))
+                if said in fitting
+            ][:1]
+    return found
+
+
+def _is_by(mark: Figure, tip: float, drawn: Drawn) -> bool:
+    """Whether a figure is near enough to the tip of a stem to be that of its beam."""
+    return abs(mark.y - tip) <= NEAR * drawn.space
+
+
+def _read_in_tuplets(bar: _Bar) -> bool:
+    """Whether any note of a bar was read in a tuplet."""
+    return any(each.is_tuplet() for own in bar.symbols for each in own)
 
 
 def _tuplets(
@@ -536,8 +622,7 @@ def _tuplets(
     With them the bar as it is timed, where that is told of any of its voices.
     """
     every = range(len(bar.chords))
-    read = any(each.is_tuplet() for own in bar.symbols for each in own)
-    if not read and (
+    if not _read_in_tuplets(bar) and (
         not marks or (_is_full(bar, metre) and not any(mark.bracket for mark in marks))
     ):
         # what adds up in plain notes is right, and a digit over it a finger's
@@ -700,6 +785,11 @@ def _own_notes(bar: _Bar, figure: Figure, space: float) -> tuple[int, ...]:
     """The notes in a figure's bracket, or that it stands at the middle of, that make its number."""
     if figure.bracket is not None:
         return _in_its_bracket(bar, figure, space)
+    return _nearest_run(bar, figure, space)[1]
+
+
+def _nearest_run(bar: _Bar, figure: Figure, space: float) -> tuple[float, tuple[int, ...]]:
+    """The notes that a figure stands at the middle of and nearest to, with how far off it is."""
     best: tuple[float, tuple[int, ...]] = (math.inf, ())
     voices = (bar.of_voice(voice) for voice in dict.fromkeys(bar.voices))
     runs = (_runs(bar, voice, figure.number) for voice in voices)
@@ -711,7 +801,7 @@ def _own_notes(bar: _Bar, figure: Figure, space: float) -> tuple[int, ...]:
         away = min(_away(bar, k, figure.y) for k in members)
         if aside <= ASIDE * space and away <= NEAR * space:
             best = min(best, (aside + away, tuple(members)))
-    return best[1]
+    return best
 
 
 def _in_its_bracket(bar: _Bar, figure: Figure, space: float) -> tuple[int, ...]:
@@ -730,29 +820,33 @@ def _in_its_bracket(bar: _Bar, figure: Figure, space: float) -> tuple[int, ...]:
         and not is_whole_rest(chord)
     ]
     within.sort(key=lambda k: bar.chords[k].x)
-    best: tuple[bool, float, tuple[int, ...]] = (True, math.inf, ())
+    best: tuple[bool, Fraction | float, float, tuple[int, ...]] = (True, math.inf, math.inf, ())
     for members in _voices_of(bar, within, up=figure.points > 0):
         if not members or not _apart(bar, members, space):
             continue
         whole = _is_whole(bar, members, figure.number)
         lengths = [bar.chords[k].written for k in members]
-        if whole or figure.number / 2 < sum(lengths) / min(lengths) < figure.number:
+        many = sum(lengths, Fraction(0)) / min(lengths)
+        if whole or figure.number / 2 < many < figure.number:
             away = min(_away(bar, k, figure.y) for k in members)
-            best = min(best, (not whole, away, tuple(members)))
-    return best[2]
+            best = min(best, (not whole, abs(figure.number - many), away, tuple(members)))
+    return best[3]
 
 
 def _voices_of(bar: _Bar, within: Sequence[int], *, up: bool) -> Iterator[list[int]]:
     """Some chords of a staff by voice: as they were read, and those whose stems go one way.
 
     homr may give a voice's notes to two where they share a staff with another one's: their stems
-    go up or down all the same. The rests between them may be theirs or the other's.
+    go up or down all the same, and one beam's are together. The rests between them may be theirs
+    or the other's.
     """
     for voice in dict.fromkeys(bar.voices):
         yield [k for k in within if bar.voices[k] == voice]
     turned = [k for k in within if (stem := bar.stems[k]) is not None and stem.up == up]
     yield turned
     yield [k for k in within if k in turned or bar.chords[k].rest is not None]
+    for beam in {bar.chords[k].group for k in turned} - {-1}:
+        yield [k for k in turned if bar.chords[k].group == beam]
 
 
 def _apart(bar: _Bar, members: Sequence[int], space: float) -> bool:

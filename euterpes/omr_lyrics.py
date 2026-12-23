@@ -15,15 +15,17 @@ from __future__ import annotations
 
 import itertools
 import re
-from collections import defaultdict
-from collections.abc import Iterable, Iterator, Sequence
+from collections import Counter, defaultdict
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from statistics import mean, median
+from types import MappingProxyType
 from typing import Any
 from xml.etree import ElementTree
 
 import numpy
 
+from euterpes.omr_dynamics import dynamic_of
 from euterpes.omr_words import Line, Staff, footer_top
 
 SURE = 0.6
@@ -46,8 +48,12 @@ LOST = 4.0
 """What it costs to leave a syllable out, against how many staff spaces it is off its note."""
 TOGETHER = 1.0
 """What it costs to have two words on one note, the same way."""
+APART = 2.0
+"""How far apart two words on one note stand at most, in staff spaces."""
 CUT = 0.6
 """What it costs to cut a word between two notes where no hyphen is read, the same way."""
+OPEN = 0.4
+"""What it costs, in staff spaces, to cut a word after a consonant and before a vowel."""
 OVER = 1.0
 """What it costs to sing on one note what reaches over another that nothing holds, the same way."""
 TIED = 0.4
@@ -62,6 +68,12 @@ HALF_A_LETTER = 0.18
 ROOM = 3.0
 """What the width of a gap counts against how far it is from where two words were seen to part."""
 VOWELS = frozenset("aeiouyàáâãäåæèéêëìíîïòóôõöøœùúûüýÿ")
+_FOR_THE_PLAYER = re.compile(
+    r"(rit|ritard|riten|rall|dim|dimin|cresc|decresc|accel|string|sost|espr|marc|legg)\."
+)
+"""What is written short for the player, and is nowhere sung."""
+ROOMY = 1.5
+"""How far apart the words of a line of text stand at most, in its height."""
 _STRETCH = re.compile(rf"[{re.escape(HYPHENS)}]+|[^\s{re.escape(HYPHENS)}]+")
 """A run of letters, or the hyphen between two."""
 
@@ -102,12 +114,14 @@ class Verse:
 
     Attributes:
         lines: The lines it was read as.
-        staff: Its staff's place in its line of music, from 0.
+        size: How many staves its line of music has.
+        staff: Its staff's place among them, from 0.
         number: Which verse it is, from 1.
         sung: What is sung on which note, by the note's place among those given.
     """
 
     lines: tuple[Line, ...]
+    size: int
     staff: int
     number: int
     sung: tuple[tuple[int, Syllable], ...]
@@ -219,38 +233,96 @@ def is_a_syllable(line: Line) -> bool:
     return line.score >= SURE and bool(text) and all(c.isalpha() or c in "-'’,.;:!?" for c in text)
 
 
+def with_short_syllables(lines: Sequence[Line], letters: Iterable[Line]) -> list[Line]:
+    """The lines read, with the syllables that were read by themselves.
+
+    A syllable has a vowel, as no dynamic has. A 0 level with others is an *o*: the reader cannot
+    tell them apart alone. A piece of one that was read as a line before, the *l* of *lu*, goes.
+    """
+    new = [
+        line
+        for line in (
+            replace(each, text="o")
+            if each.text == "0" and beside_syllables(each.top, each.bottom, lines)
+            else each
+            for each in letters
+        )
+        if is_a_syllable(line) and any(letter in VOWELS for letter in line.text.lower())
+    ]
+    return [line for line in lines if not any(_middle_in(line, each) for each in new)] + new
+
+
+Sung = Mapping[tuple[int, int], tuple[float, int]]
+"""The staves that are sung, each with how tall the letters of its verses are, in staff spaces,
+and with how many verses it has. A staff is known by how many a line of music has, and by its
+place among them."""
+
+
+def sung_on(found: Iterable[Verse], space: float) -> Sung:
+    """The staves that verses are sung on."""
+    by_place: dict[tuple[int, int], list[Verse]] = defaultdict(list)
+    for verse in found:
+        by_place[verse.size, verse.staff].append(verse)
+    return {
+        place: (
+            median(line.height / space for verse in own for line in verse.lines),
+            max(verse.number for verse in own),
+        )
+        for place, own in by_place.items()
+    }
+
+
 def verses(
-    lines: Iterable[Line], systems: Sequence[Sequence[Staff]], notes: Sequence[Note], space: float
+    lines: Iterable[Line],
+    systems: Sequence[Sequence[Staff]],
+    notes: Sequence[Note],
+    space: float,
+    sung: Sung = MappingProxyType({}),
 ) -> list[Verse]:
     """The verses under the staves of a page, the page's top line of music first.
 
     The rows under the staff in one place, in all the page's lines of music, say together whether
     it is sung: their syllables stand at notes more often than they would by chance. A line of
-    text under close notes has them near too, but no more than if it stood a little aside. A
-    row of some length says it for itself too; one of a few words is in letters as large.
+    text under close notes has them near too, but no more than if it stood a little aside. Under
+    a sung staff a row that does not say it for itself is in letters as large, and one of as many
+    as another line has there: the words over the next staff are no verse more. A staff that is
+    ``sung`` on the page before (:func:`sung_on`) is sung on this one.
     """
     rows = _rows(list(lines), systems, notes)
     itself, singers = _telling([row for under in rows for row in under], notes, space)
+    singers |= sung.keys()
     if not singers:
         return []
-    letters = median(line.height for row in itself for line in row.lines)
+    large = [line.height for row in itself for line in row.lines]
+    letters = median(large or [space * height for height, _count in sung.values()])
+    most = {place: count for place, (_height, count) in sung.items()}
+    for under in rows:
+        for place, count in Counter((r.size, r.staff) for r in under if r in itself).items():
+            most[place] = max(count, most.get(place, 1))
     found = []
     for under in rows:
-        number = 0
-        for row in under:
-            if (row.size, row.staff) not in singers:
-                continue
-            few = (
-                len(row.syllables) < TELLING
-                and not _a_sentence(row)
-                and abs(median(line.height for line in row.lines) - letters) <= 0.25 * letters
-                and _at_notes(row, notes, space) > 0.5
-            )
-            if row in itself or few:
-                number += 1
-                placed = _placed(row, notes, space)
-                found.append(Verse(row.lines, row.staff, number, tuple(placed)))
+        may_be = [
+            (row in itself, len(row.syllables) * _at_notes(row, notes, space), row)
+            for row in under
+            if (row.size, row.staff) in singers
+            and (row in itself or _is_alike(row, letters, notes, space))
+        ]
+        may_be.sort(key=lambda each: each[:2], reverse=True)
+        kept = [row for _itself, _at, row in may_be]
+        kept = kept[: most.get((kept[0].size, kept[0].staff), 1)] if kept else []
+        for number, row in enumerate((row for row in under if row in kept), 1):
+            placed = _placed(row, notes, space)
+            found.append(Verse(row.lines, row.size, row.staff, number, tuple(placed)))
     return found
+
+
+def _is_alike(row: _Row, letters: float, notes: Sequence[Note], space: float) -> bool:
+    """Whether a row under a sung staff is a verse too: in its letters, and at the notes."""
+    return (
+        not _a_sentence(row)
+        and abs(median(line.height for line in row.lines) - letters) <= 0.25 * letters
+        and _at_notes(row, notes, space) > 0.5
+    )
 
 
 def _rows(
@@ -263,7 +335,12 @@ def _rows(
         own[min(staves, key=lambda staff: _off_staff(note.y, staff))].append(index)
     foot_of_page = footer_top(list(lines), staves)
     words = [
-        line for line in lines if line.score >= SURE and line.places and line.bottom < foot_of_page
+        line
+        for line in lines
+        if line.score >= SURE
+        and line.places
+        and line.bottom < foot_of_page
+        and dynamic_of(line.text) is None
     ]
     tops = sorted(staff.top for staff in staves)
     rows: list[list[_Row]] = []
@@ -274,11 +351,21 @@ def _rows(
             rows.append(
                 [
                     _Row(tuple(row), tuple(cut), len(system), place, mine)
-                    for row in _rows_under(words, staff, foot)
+                    for row in map(_without_abbreviations, _rows_under(words, staff, foot))
                     if (cut := _cut(row))
                 ]
             )
     return rows
+
+
+def _without_abbreviations(row: Sequence[Line]) -> list[Line]:
+    """A row without what is short for the player, as ``rit.``, but where it ends a word."""
+    return [
+        line
+        for before, line in zip([None, *row], row, strict=False)
+        if not _FOR_THE_PLAYER.fullmatch(line.text.strip())
+        or (before is not None and before.text.rstrip()[-1:] in HYPHENS)
+    ]
 
 
 def _telling(
@@ -379,7 +466,8 @@ def _a_sentence(row: _Row) -> bool:
     if len(row.syllables) < FEW or any(each.hyphen for each in row.syllables):
         return False
     gaps = [after.left - before.right for before, after in itertools.pairwise(row.syllables)]
-    return max(gaps) - min(gaps) <= 0.35 * row.lines[0].height
+    height = row.lines[0].height
+    return max(gaps) - min(gaps) <= 0.35 * height and max(gaps) <= ROOMY * height
 
 
 def _off(syllable: Syllable, note: Note, space: float) -> float:
@@ -454,7 +542,9 @@ def _ends(
     index = places[-1]
     note = notes[index]
     for first in range(len(words) - 1, max(len(words) - 4, -1), -1):
-        if first < len(words) - 1 and words[first].hyphen:
+        if first < len(words) - 1 and (
+            words[first].hyphen or words[first + 1].left - words[first].right > APART * space
+        ):
             break
         whole = _together(words[first:])
         off = _off(whole, note, space)
@@ -491,10 +581,15 @@ def _cut_between(
         left = _syllable(halves[0], word.letters[:at], goes_on)
         right = replace(_syllable(halves[1], word.letters[at:], word.hyphen), drawn=word.drawn)
         offs = _off(left, first, space), _off(right, second, space)
-        cost = sum(offs) + CUT
+        cost = sum(offs) + CUT + OPEN * _parts_a_consonant_from_its_vowel(*halves)
         if max(offs) <= AT and (best is None or cost < best[0]):
             best = cost, (left, right)
     return best
+
+
+def _parts_a_consonant_from_its_vowel(first: str, second: str) -> bool:
+    """Whether a word is cut as *saud-ade*: a consonant before a vowel begins a syllable."""
+    return second[0].lower() in VOWELS and first[-1].isalpha() and first[-1].lower() not in VOWELS
 
 
 def _together(words: Sequence[Syllable]) -> Syllable:

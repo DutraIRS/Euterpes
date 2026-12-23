@@ -11,6 +11,7 @@ It knows nothing of homr: it is given the page, its staves and where homr saw ea
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from statistics import median
 from typing import Any
@@ -18,14 +19,18 @@ from xml.etree import ElementTree
 
 from euterpes.omr_beams import run_through
 from euterpes.omr_picture import grey_picture, ink_of
-from euterpes.omr_words import Staff, onsets, write_articulation, write_direction
+from euterpes.omr_words import Staff, Whose, onsets, write_articulation, write_direction
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
 SHORTEST = 2.0
-"""How long each line of a hairpin is, at least."""
+"""How long each line of a hairpin is, at least, but where it is squeezed in."""
 FLATTEST, STEEPEST = 0.012, 0.4
 """How steeply a hairpin's line slopes against the staff lines, at least and at most: one of the
 two may lie flatter, not both. Steeper is a stem, a beam or a slur's end."""
+SQUEEZED = 1.0
+"""How long a hairpin's lines are at least where a dynamic follows at once, and leaves no room."""
+STEEP = 0.75
+"""How steeply they slope then: it opens as wide as any other."""
 CLEAR = 0.3
 """How far from a staff a line's middle stands, at least, not to be one of its lines."""
 OVERLAP = 0.7
@@ -159,13 +164,15 @@ def wedges_among(
     sloping = [
         stroke
         for stroke in strokes
-        if abs(stroke.slope - skew) <= STEEPEST and _clear(stroke, staves, space)
+        if abs(stroke.slope - skew)
+        <= (STEEP if stroke.length < 1.5 * SHORTEST * space else STEEPEST)
+        and _clear(stroke, staves, space)
     ]
     if ink is not None:
         followed = [_followed(stroke, ink, space) for stroke in sloping]
         sloping = [stroke for stroke in followed if stroke is not None]
     joined = _joined(sloping, upright, space)
-    long = [stroke for stroke in joined if stroke.length >= SHORTEST * space]
+    long = [stroke for stroke in joined if stroke.length >= SQUEEZED * space]
     found = [
         wedge
         for upper in long
@@ -342,6 +349,8 @@ def _wedge(upper: _Stroke, lower: _Stroke, skew: float, space: float) -> Wedge |
         return None
     ys = (upper.y(left), upper.y(right), lower.y(left), lower.y(right))
     wedge = Wedge(left, min(ys), right, max(ys), at_left < at_right)  # where both lines run
+    if right - left < SHORTEST * space and wide <= ACCENT_OPEN * space:
+        return None  # an accent's lines, or the bits of a sign
     return None if wedge.crescendo and _as_an_accent(wedge, space) else wedge
 
 
@@ -408,7 +417,10 @@ def write_accents(notes: list[ElementTree.Element], musicxml: ElementTree.Elemen
 
 
 def place_wedges(
-    wedges: list[Wedge], systems: list[list[Staff]], notes: list[tuple[float, float]]
+    wedges: list[Wedge],
+    systems: list[list[Staff]],
+    notes: list[tuple[float, float]],
+    whose: Whose | None = None,
 ) -> list[tuple[int, int, bool, bool]]:
     """Each hairpin's first and last notes, whether it is a crescendo, whether it stands above.
 
@@ -416,6 +428,7 @@ def place_wedges(
         wedges: The hairpins, from :func:`find_wedges`.
         systems: The page's staves, line by line, top to bottom.
         notes: Where each note or rest is, its middle, in the same pixels.
+        whose: What tells the lines of music that what is in a box may belong to.
 
     A hairpin goes to the staff it stands nearest, the upper one when it stands between two, and
     begins at that staff's note nearest its start. It ends at the note just after it, where it
@@ -429,16 +442,17 @@ def place_wedges(
     space = median(staff.height for staff in staves) / 4
     on: dict[tuple[int, int], list[int]] = {}
     for index, (x, y) in enumerate(notes):
-        on.setdefault(_staff_at(x, x, y, systems, below=1.0), []).append(index)
+        on.setdefault(staff_beside(x, x, y, systems, below=1.0), []).append(index)
     for line in on.values():
         line.sort(key=lambda index: notes[index][0])
-    found = sorted(
-        (
-            (_staff_at(wedge.left, wedge.right, wedge.middle, systems, below=0.8), wedge)
-            for wedge in wedges
-        ),
-        key=lambda each: (each[0], each[1].left),
-    )
+    placed = []
+    for wedge in wedges:
+        box = wedge.left, wedge.top, wedge.right, wedge.bottom
+        lines = whose(box) if whose else systems
+        placed.append(
+            (staff_beside(wedge.left, wedge.right, wedge.middle, lines, below=0.8), wedge)
+        )
+    found = sorted(placed, key=lambda each: (each[0], each[1].left))
     joined: set[int] = set()
     out = []
     for number, (where, wedge) in enumerate(found):
@@ -493,12 +507,12 @@ def _end(
     return min(after, key=lambda index: abs(notes[index][0] - stop), default=None)
 
 
-def _staff(systems: list[list[Staff]], where: _Where) -> Staff:
+def _staff(systems: Sequence[list[Staff]], where: _Where) -> Staff:
     return systems[where[0]][where[1]]
 
 
-def _staff_at(
-    left: float, right: float, y: float, systems: list[list[Staff]], below: float
+def staff_beside(
+    left: float, right: float, y: float, systems: Sequence[list[Staff]], below: float
 ) -> tuple[int, int]:
     """The line and the staff on it that what spans ``left`` to ``right`` at ``y`` belongs to.
 

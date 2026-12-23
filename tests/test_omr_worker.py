@@ -370,6 +370,24 @@ def test_the_words_between_the_staves_are_written_at_the_note_where_they_begin(
     ] == [("dolce", "below", "1"), ("cresc.", "below", "2")]
 
 
+def test_a_dynamic_read_with_a_word_is_written_as_one(homr, tmp_path, monkeypatch):
+    found = Line("f marcato", 300, 310, 370, 334, 0.99)
+    monkeypatch.setattr(omr_worker, "_words", _reads())
+    monkeypatch.setattr(omr_worker, "_read_lines", lambda reader, image: [found])
+    changes = omr_worker._changes
+
+    def with_what_was_read(page):
+        page.dynamics = [line for line in page.signs if line.text == "f"]
+        page.space = 10.0
+        return changes(page)
+
+    monkeypatch.setattr(omr_worker, "_changes", with_what_was_read)
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", io.StringIO())
+    score = ElementTree.parse(tmp_path / "out.musicxml").getroot()
+    assert [each.text for each in score.iter("words")] == ["marcato"]
+    assert [each.text for each in score.iter("other-dynamics")] == ["f"]
+
+
 def test_a_bare_8_read_as_a_digit_is_looked_at_as_an_octave_sign(homr, tmp_path, monkeypatch):
     """It is no wider than a fingering, so the reader of words never reads it."""
     eight = Line("8", 300, 250, 310, 270, 0.9)
@@ -924,3 +942,26 @@ def test_a_page_can_be_looked_at_without_its_notes_being_read(homr, monkeypatch,
     assert seen.staves[0][0][0][0][1] == pytest.approx(52)
     assert own.read_text(encoding="utf-8") == "the owner's"
     assert sorted(each.name for each in tmp_path.iterdir()) == ["page.musicxml", "page.png"]
+
+
+def test_a_grace_note_passed_over_is_among_the_symbols_as_printed(tmp_path):
+    """The steps that mend what homr read are run on the page, one after the other."""
+    cv2, numpy = pytest.importorskip("cv2"), pytest.importorskip("numpy")
+    vocabulary = pytest.importorskip("homr.transformer.vocabulary")
+    page = numpy.full((400, 1000), 255, numpy.uint8)
+    for line in range(100, 181, 20):
+        page[line : line + 2, 20:980] = 0
+    voice = [vocabulary.EncodedSymbol("clef_G2", "_", "_", "_", "_", "upper")]
+    voice[0].image_coordinates = (50.0, 140.0)
+    for x, y, wide, tall in ((200, 140, 13, 9), (470, 130, 9, 6), (500, 140, 13, 9)):
+        cv2.ellipse(page, (x, y), (wide, tall), 0, 0, 360, 0, -1)
+        page[y - 7 * tall : y, x + wide - 2 : x + wide] = 0
+        if wide == 13:
+            voice.append(vocabulary.EncodedSymbol("note_4", "B4", "_", "_", "_", "upper"))
+            voice[-1].image_coordinates = (float(x), float(y))
+    picture = str(tmp_path / "page.png")
+    cv2.imwrite(picture, page)
+    lines = [[Staff(20, 100, 980, 180)]]
+    (out,) = omr_worker._as_printed([voice], picture, lines, 20.0, [], [], bars=[[]])
+    notes = [(each.rhythm, each.pitch) for each in out if each.rhythm.startswith("note")]
+    assert notes == [("note_4", "B4"), ("note_8G", "C5"), ("note_4", "B4")]

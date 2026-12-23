@@ -166,6 +166,10 @@ def test_a_note_nobody_read_is_altered_as_the_key_and_the_bar_say_where_no_sign_
     assert _read(-1, ("C4", NOT_TOLD, 140, "N")) == ["B4N"]
 
 
+def test_a_note_put_in_at_a_small_head_is_the_one_its_head_stands_on():
+    assert _read(-1, ("C4", NOT_TOLD, 140), heads=False) == ["B4b"]
+
+
 def test_no_note_is_left_with_an_alteration_that_is_not_told():
     voice = [_Symbol("clef_G2", (60, 140), "_", "upper")]
     voice.append(_Symbol("note_8", (100, 140), "C4", "upper", NOT_TOLD))

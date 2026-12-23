@@ -324,7 +324,7 @@
  "A duration alone has no note before it to repeat": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1547"
+   "euterpes/core/lilypond/interpreter.py:1559"
   ]
  },
  "A folder of that name is already there.": {
@@ -515,7 +515,7 @@
    "euterpes/core/importers/abc.py:775",
    "euterpes/core/importers/mei.py:467",
    "euterpes/core/importers/midi.py:286",
-   "euterpes/core/importers/musicxml.py:1613"
+   "euterpes/core/importers/musicxml.py:1615"
   ]
  },
  "A tuplet needs a fraction such as 3/2": {
@@ -911,7 +911,7 @@
  "Bar check failed: the bar is not full here": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1993"
+   "euterpes/core/lilypond/interpreter.py:2001"
   ]
  },
  "Bar of beats": {
@@ -2963,7 +2963,7 @@
  "homr found no music ({detail})": {
   "plural": null,
   "where": [
-   "euterpes/omr_worker.py:283"
+   "euterpes/omr_worker.py:302"
   ]
  },
  "homr's models are missing": {
@@ -3246,8 +3246,8 @@
  "Kept as written but not shown: {what}": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:969",
-   "euterpes/core/lilypond/interpreter.py:1000",
+   "euterpes/core/lilypond/interpreter.py:981",
+   "euterpes/core/lilypond/interpreter.py:1012",
    "euterpes/core/lilypond/token_reader.py:229"
   ]
  },
@@ -4481,8 +4481,8 @@
  "Octave check failed; corrected": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1838",
-   "euterpes/core/lilypond/interpreter.py:833"
+   "euterpes/core/lilypond/interpreter.py:1850",
+   "euterpes/core/lilypond/interpreter.py:845"
   ]
  },
  "Off": {
@@ -5336,7 +5336,7 @@
  "q has no chord before it to repeat": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1549"
+   "euterpes/core/lilypond/interpreter.py:1561"
   ]
  },
  "Quarter note (3)": {
@@ -7769,7 +7769,7 @@
  "There is no voice called {name} to sing these lyrics to": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1754"
+   "euterpes/core/lilypond/interpreter.py:1766"
   ]
  },
  "There is nothing copied to paste": {
@@ -7793,7 +7793,7 @@
  "These lyrics have no music before them": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1737"
+   "euterpes/core/lilypond/interpreter.py:1749"
   ]
  },
  "These notes already have a slur and a phrasing slur": {
@@ -8143,7 +8143,7 @@
  "Transposing needs more than a double accidental; not transposed": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1846"
+   "euterpes/core/lilypond/interpreter.py:1858"
   ]
  },
  "Tre corde: lift the soft pedal": {
@@ -9055,7 +9055,7 @@
  "{name} needs one number for each bar line, growing from left to right": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1064"
+   "euterpes/core/lilypond/interpreter.py:1076"
   ]
  },
  "{name} was deleted.": {
@@ -9079,7 +9079,7 @@
  "{name}: bar lines given: {given}; bars on the line: {bars}": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:1985"
+   "euterpes/core/lilypond/interpreter.py:1993"
   ]
  },
  "{name}: {reason}": {

@@ -93,6 +93,31 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **the figure of a tuplet that a slur or a finger's number runs through is read**: it is
+  looked for at the middle of the beam, where it must stand, when its bar does not add up.
+- Scans: **grace notes that were passed over are put in**, told by their small heads and stems.
+- Scans: **each dynamic is read by itself**, by its letters on the page, and goes to the note it is
+  printed at the middle of. One that was seen as a word or as another dynamic is now what it says.
+- Scans: what stands between two lines of music belongs to **the line it is printed close to**, not
+  to the nearer staff: words, dynamics and hairpins under low notes went to the line under them.
+- Scans: words in a column are one text only where they share an edge or a middle, a word after a
+  bar line goes to that bar, and *Primo* and *Secondo* go to the first note of their page.
+- Scans: a short syllable, as *lu* or *o*, is sung, and what is short for the player, as *rit.*, is
+  not. A staff that is sung on one page is sung on the next, with as many verses.
+- Scans: a hairpin with little room before the next dynamic is read, and so is an octave sign whose
+  hook was read as one of its letters.
+- Scans: a repeat that begins a line of music is read, also where one ends the line before, and a
+  note's stem beside a bar line does not make it another sign.
+- Scans: a tuplet's figure goes to **the notes it is nearest to**, also from beyond their
+  fingerings or under the line of music before. A 3 on a line of the staff was taken for a
+  finger's.
+- Scans: **two voices on one pitch, their heads side by side, are two notes**: they were read as
+  three, one of them too long or too short, and their bar came out wrong.
+- Scans: **each note of a chord is as short as the stem it is on says**: notes of two stems that
+  were read as one voice, a quarter under a finger's number and a stem that starts at the other
+  voice's head no longer have a wrong length, and the notes on one stem are one chord.
+- Scans: **the poet's name**, at the left and level with the composer's, is in the header. It was
+  written over the first note, and the tempo printed under it was lost in the same line.
 - **A time signature written again is drawn again**, as LilyPond prints it at every `\time`, and
   one that a PDF or a scan prints again is written again.
 - Scans: a double bar inside a bar is kept, and a repeat that no sign begins goes back to the

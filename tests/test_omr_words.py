@@ -146,6 +146,103 @@ def test_an_arrangers_line_just_over_the_tempo_word_is_no_part_of_the_instructio
     assert (got.arranger, got.instruction) == ("Arreglo por Diego F. Guillen", "Slow Waltz")
 
 
+def test_a_name_at_the_left_level_with_the_composers_is_the_poets_not_an_instruction():
+    page = [
+        line("The Old Oaken Bucket", 500, 40, height=48),
+        line("Samuel van Woodworth (1818)", 90, 110),
+        line("George F. Kiallmark", 1150, 112),
+        line("Moderato", 330, 190),
+        line("mp", 330, 226),
+    ]
+    header = header_of(page, WIDTH, STAFF)
+    assert header.poet == "Samuel van Woodworth (1818)"
+    assert header.composer == "George F. Kiallmark"
+    assert header.instruction == "Moderato"
+
+
+def test_a_subtitle_over_the_poet_is_not_the_instruction_the_poet_is_not():
+    page = [
+        line("Vago monte", 450, 40, height=48, width=600),
+        line("from the first book of madrigals", 470, 100, width=560),
+        line("Gandolfo Porrino", 90, 150),
+        line("Philippe de Monte", 1150, 150),
+    ]
+    header = header_of(page, WIDTH, STAFF)
+    assert header.subtitle == "from the first book of madrigals"
+    assert (header.poet, header.instruction) == ("Gandolfo Porrino", "")
+
+
+@pytest.mark.parametrize(
+    "words", ["Allegro Moderato", "Allegretto", "Con fuoco", "Tempo Primo", "Langsam"]
+)
+def test_a_tempo_level_with_the_composer_is_no_poet(words):
+    page = [
+        line("Gavotte", 650, 40, height=48),
+        line(words, 90, 200),
+        line("Händel", 1150, 202),
+    ]
+    header = header_of(page, WIDTH, STAFF)
+    assert (header.poet, header.instruction) == ("", words)
+
+
+def test_a_name_at_the_left_level_with_no_composer_is_not_known_for_a_poets():
+    page = [line("Gavotte", 650, 40, height=48), line("Samuel Woodworth", 90, 200)]
+    assert header_of(page, WIDTH, STAFF).poet == ""
+
+
+def test_a_name_in_the_middle_level_with_the_composer_is_no_poet():
+    page = [
+        line("Gavotte", 650, 40, height=48),
+        line("Ave Maria", 700, 110),
+        line("Händel", 1150, 112),
+    ]
+    header = header_of(page, WIDTH, STAFF)
+    assert (header.poet, header.subtitle) == ("", "Ave Maria")
+
+
+def test_a_name_level_with_what_is_not_at_the_right_is_no_poet():
+    page = [
+        line("Gavotte", 650, 40, height=48),
+        line("Samuel Woodworth", 90, 110),
+        line("from the Suite", 670, 112),
+    ]
+    assert header_of(page, WIDTH, STAFF).poet == ""
+
+
+def test_a_name_level_with_a_catalogue_number_alone_is_no_poet():
+    page = [
+        line("Gavotte", 650, 40, height=48),
+        line("Samuel Woodworth", 90, 110),
+        line("Op. 28", 1300, 112),
+    ]
+    assert header_of(page, WIDTH, STAFF).poet == ""
+
+
+def test_a_small_word_beside_a_tempo_word_is_a_part_of_it():
+    page = [
+        line("Con", 100, 180, height=40, width=60),
+        line("fuoco", 165, 196, height=24, width=80),
+    ]
+    assert header_of(page, WIDTH, STAFF).instruction == "Con fuoco"
+
+
+def test_a_fingers_number_beside_a_tempo_word_is_no_part_of_it():
+    page = [
+        line("Con fuoco", 100, 180, height=40, width=180),
+        line("3", 285, 200, height=24, width=16),
+        line("4", 80, 176, height=24, width=16),
+    ]
+    assert header_of(page, WIDTH, STAFF).instruction == "Con fuoco"
+
+
+def test_a_number_as_large_as_the_words_beside_it_is_theirs():
+    page = [
+        line("Exercise", 100, 180, height=30, width=120),
+        line("12", 230, 182, height=26, width=30),
+    ]
+    assert header_of(page, WIDTH, STAFF).instruction == "Exercise 12"
+
+
 def test_what_stands_below_the_first_staff_is_not_the_header():
     page = [line("Waltz", 650, 40, height=45), line("Public Domain", 645, 1912)]
     assert header_of(page, WIDTH, STAFF) == Header("Waltz")
@@ -231,6 +328,12 @@ def test_the_header_is_written_where_the_importer_looks_for_it():
     assert measure.findtext("direction/direction-type/words") == "Allegretto"
 
 
+def test_the_poet_is_written_as_who_made_the_words():
+    score = _score()
+    write_header(Header(poet="Samuel Woodworth"), score)
+    assert score.findtext("identification/creator[@type='poet']") == "Samuel Woodworth"
+
+
 def test_a_title_the_score_has_already_is_kept():
     score = _score()
     score.find("work/work-title").text = "Own title"
@@ -307,10 +410,35 @@ def test_an_instruments_name_a_footer_and_what_stands_far_away_are_left_out():
     assert kept(lines) == []
 
 
+def test_an_instruments_name_that_reaches_into_its_staff_is_no_word_at_the_notes():
+    assert kept([word("Pianoforte", 30, 570)]) == []
+
+
+def test_a_word_level_with_the_first_staffs_top_line_is_of_the_header_by_its_middle():
+    assert kept([word("dolce", 300, 478)], first_page=True) == []
+    assert kept([word("dolce", 300, 490)], first_page=True) == ["dolce"]
+
+
 def test_on_the_first_page_what_stands_over_the_first_staff_is_the_header():
     lines = [word("Allegretto", 120, 460), word("dolce", 300, 570)]
     assert kept(lines, first_page=True) == ["dolce"]
     assert kept(lines, first_page=False) == ["Allegretto", "dolce"]
+
+
+def test_the_running_head_of_a_page_is_no_words_at_the_notes():
+    head = word("Sechs Lieder", 666, 425)  # in the middle, more than a staff's height over it
+    assert kept([head]) == []
+    assert kept([word("Sechs Lieder", 666, 440)]) == ["Sechs Lieder"]
+    assert kept([word("Langsam", 200, 425)]) == ["Langsam"]
+    assert kept([word("Langsam und zart", 638, 570)]) == ["Langsam und zart"]
+
+
+def test_whose_page_it_is_goes_to_the_first_note_however_far_over_the_music():
+    secondo = word("Secondo", 700, 300)
+    [found] = expression_words([secondo], SYSTEM, first_page=False)
+    assert (found.text, found.left) == ("Secondo", UPPER.left)
+    assert kept([secondo], first_page=True) == []
+    assert kept([word("Allegro", 700, 300)]) == []
 
 
 def test_a_row_of_lyrics_is_left_out():
@@ -352,6 +480,31 @@ def test_a_word_where_its_staff_begins_nothing_goes_to_the_note_beginning_there(
     assert (note, above) == given
     [(_word, note, above)] = place([dolce], SYSTEM, notes)  # which staves go together not known
     assert (note, above) == (len(upper), True)
+
+
+def test_a_word_after_a_bar_line_is_of_the_bar_it_begins():
+    slowly = word("Sehr langsam", 420, 450)
+    notes = [(400.0, 520.0), (460.0, 520.0)]
+    bars = [(410.0, 500.0, 660.0)]
+    assert place([slowly], SYSTEM, notes)[0][1] == 0
+    assert place([slowly], SYSTEM, notes, bars=bars)[0][1] == 1
+    assert place([slowly], SYSTEM, notes, bars=[(410.0, 900.0, 1060.0)])[0][1] == 0, "of others"
+    assert place([slowly], SYSTEM, notes, bars=[(430.0, 500.0, 660.0)])[0][1] == 0, "over it"
+    assert place([slowly], SYSTEM, notes[:1], bars=bars)[0][1] == 0, "none is left"
+
+
+def test_words_that_begin_apart_one_under_the_other_are_no_column():
+    assert kept([word("marcato", 360, 676), word("2da volta", 300, 704)]) == [
+        "marcato",
+        "2da volta",
+    ]
+    assert kept([word("marcato", 345, 676), word("2da volta", 300, 704)]) == [
+        "marcato",
+        "2da volta",
+    ]
+    assert kept([word("marcato", 320, 676), word("2da volta", 306, 704)]) == ["marcato\n2da volta"]
+    assert kept([word("un", 300, 676), word("poco marcato", 300, 704)]) == ["un\npoco marcato"]
+    assert kept([word("un", 372, 676), word("poco marcato", 324, 704)]) == ["un\npoco marcato"]
 
 
 def test_a_word_does_not_go_to_a_note_of_another_system():

@@ -47,6 +47,9 @@ DOT = 1.3
 """How far from a sign, in staff spaces, its repeat dots stand at most."""
 DOT_SIZE = (0.25, 0.85)
 """How wide and how tall a repeat's dot is, in staff spaces: it fills most of its space."""
+LEVEL = 0.3
+"""How far apart, in staff spaces, the strokes of one sign begin, and end, at most: the stem of a
+white note right after a bar line may run a staff's height too, but not from its top line."""
 WIDEST = 1.0
 """A stroke wider than this, in staff spaces, is no bar line: a filled shape, a dark edge."""
 
@@ -54,6 +57,7 @@ _STYLES = {
     "||": ("light-light", None),
     "|.": ("light-heavy", None),
     ":|.": ("light-heavy", "backward"),
+    ":..:": ("heavy-heavy", "backward"),
     ".|:": ("heavy-light", "forward"),
 }
 """What MusicXML says for a bar line's kind, in LilyPond's spelling: its style and its repeat."""
@@ -63,7 +67,7 @@ _STYLES = {
 class BarLine:
     """A bar line found on a page, in its pixels, as LilyPond spells its kind.
 
-    ``kind`` is ``|``, ``||``, ``|.``, ``:|.``, ``.|:`` or ``:|.|:``.
+    ``kind`` is ``|``, ``||``, ``|.``, ``:|.``, ``.|:``, ``:|.|:`` or ``:..:``.
     """
 
     left: float
@@ -107,7 +111,10 @@ def find_bar_lines(page: Any, lines: list[list[Staff]], space: float) -> list[li
     widths = sorted(stroke.width for line in strokes for stroke in line)
     usual = widths[len(widths) // 2] if widths else 1
     return [
-        [_sign(inked, group, line, space, THICK * usual) for group in _together(found, space)]
+        [
+            _sign(inked, _as_tall(group, line, space), line, space, THICK * usual)
+            for group in _together(_without_stems(found, line, space), space)
+        ]
         for found, line in zip(strokes, lines, strict=True)
     ]
 
@@ -119,7 +126,8 @@ def _strokes(ink: Any, line: list[Staff], space: float) -> list[_Stroke]:
     left = max(0, int(min(staff.left for staff in line) - space))
     right = min(ink.shape[1], int(max(staff.right for staff in line) + 2 * space) + 1)
     region = ink[top:bottom, left:right]
-    height = max(3, int(TALL * min(staff.height for staff in line)))
+    # homr sees a line a little off here and there: a staff is no taller than its four spaces.
+    height = max(3, int(TALL * min(4 * space, *(staff.height for staff in line))))
     tall = opened(region.astype(numpy.uint8), numpy.ones((height, 1), numpy.uint8))
     found = []
     for first, last in runs_of(tall.any(axis=0)):
@@ -172,6 +180,35 @@ def _together(strokes: list[_Stroke], space: float) -> list[list[_Stroke]]:
     return groups
 
 
+def _without_stems(strokes: list[_Stroke], line: list[Staff], space: float) -> list[_Stroke]:
+    """The strokes that run from the first staff to the last, where bar lines there do so.
+
+    One that does not is a stem then. Two tell: a system's bar lines are drawn alike.
+    """
+    if len(line) < 2:
+        return strokes
+    top, bottom = line[0].top + REACH * space, line[-1].bottom - REACH * space
+    whole = [each for each in strokes if each.top <= top and each.bottom >= bottom]
+    return whole if len(whole) > 1 else strokes
+
+
+def _as_tall(group: list[_Stroke], line: list[Staff], space: float) -> list[_Stroke]:
+    """The strokes of a group as tall as the one that fits the staves best: the rest are stems."""
+
+    def off(stroke: _Stroke) -> float:
+        return min(abs(stroke.top - staff.top) for staff in line) + min(
+            abs(stroke.bottom - staff.bottom) for staff in line
+        )
+
+    best = min(group, key=off)
+    near = LEVEL * space
+    return [
+        each
+        for each in group
+        if abs(each.top - best.top) <= near and abs(each.bottom - best.bottom) <= near
+    ]
+
+
 def _sign(
     ink: Any, strokes: list[_Stroke], line: list[Staff], space: float, thick: float
 ) -> BarLine:
@@ -183,7 +220,7 @@ def _sign(
     dots_left = _dots(ink, left - DOT * space, left, staves, space)
     dots_right = _dots(ink, right + 1, right + 1 + DOT * space, staves, space)
     if dots_left and dots_right:
-        kind = ":|.|:"
+        kind = ":..:" if sum(thicks) > 1 else ":|.|:"
     elif dots_left:
         kind = ":|."
     elif dots_right:
@@ -243,17 +280,20 @@ def place_bar_lines(
             of the measures.
 
     Returns:
-        The measures that end at a sign other than a plain bar line, each with the sign's kind.
+        The measures that end at a sign other than a plain bar line, each with the sign's kind;
+        -1 where one stands before the page's first.
     """
     tops = [min(staff.top for staff in line) for line in lines]
     bottoms = [max(staff.bottom for staff in line) for line in lines]
     edges = [(bottom + top) / 2 for bottom, top in zip(bottoms[:-1], tops[1:], strict=True)]
     at = [sum(1 for edge in edges if notes[0][1] >= edge) if notes else None for notes in measures]
-    placed = []
+    placed: list[tuple[int, str]] = []
     for index, notes in enumerate(measures):
         line = at[index]
         if line is None or not notes:
             continue
+        if index == 0 or at[index - 1] != line:
+            _begin_a_line(placed, index, signs[line], min(x for x, _y in notes))
         space = max(staff.height for staff in lines[line]) / 4
         start = max(x for x, _y in notes) + 0.5 * space
         following = index + 1 < len(measures) and at[index + 1] == line and measures[index + 1]
@@ -267,23 +307,56 @@ def place_bar_lines(
     return placed
 
 
+def _begin_a_line(
+    placed: list[tuple[int, str]], index: int, signs: list[BarLine], first: float
+) -> None:
+    """Place the repeat that begins after a line's clef and key, before its first note.
+
+    Where one ended at the end of the line before, the two are one sign, broken by the line's end.
+    LilyPond draws it with two thick strokes where nobody asks for another.
+    """
+    if not any(sign.kind == ".|:" and sign.x < first for sign in signs):
+        return
+    if placed and placed[-1] == (index - 1, ":|."):
+        placed[-1] = index - 1, ":..:"
+    else:
+        placed.append((index - 1, ".|:"))
+
+
 def write_bar_lines(
-    placed: list[tuple[ElementTree.Element, str, ElementTree.Element | None]],
+    placed: list[tuple[ElementTree.Element | None, str, ElementTree.Element | None]],
 ) -> None:
     """Write the kind of bar line each measure ends at into homr's MusicXML measures.
 
-    Each measure is given with the one that follows it, if one does. A measure homr gave a bar
-    line of its own, a repeat, keeps it. A repeat that begins after the bar line is written at
-    the start of the measure that follows.
+    Each measure is given with the one that follows it, if one does; None is one of the page
+    before. A measure that homr gave a repeat keeps it. A repeat that begins after the bar line
+    is written at the start of the measure that follows.
     """
     for measure, kind, following in placed:
         end = {":|.|:": ":|.", ".|:": "|"}.get(kind, kind)
-        if end in _STYLES and measure.find("barline[@location='right']") is None:
-            measure.append(_barline("right", *_STYLES[end]))
-        if following is None or kind not in (".|:", ":|.|:"):
+        if measure is not None and end in _STYLES:
+            _end_at(measure, _barline("right", *_STYLES[end]))
+        if following is None or kind not in (".|:", ":|.|:", ":..:"):
             continue
         if following.find("barline[@location='left']") is None:
             following.insert(0, _barline("left", *_STYLES[".|:"]))
+
+
+def _end_at(measure: ElementTree.Element, sign: ElementTree.Element) -> None:
+    """End a measure at a sign, unless homr ended it at a repeat.
+
+    That repeat is as thick as the sign on the page.
+    """
+    own = measure.find("barline[@location='right']")
+    if own is not None and own.find("repeat") is not None:
+        if sign.find("repeat") is not None:
+            for style in own.findall("bar-style"):
+                own.remove(style)
+            own.insert(0, sign[0])
+        return
+    if own is not None:
+        measure.remove(own)
+    measure.append(sign)
 
 
 def _barline(location: str, style: str, repeat: str | None) -> ElementTree.Element:

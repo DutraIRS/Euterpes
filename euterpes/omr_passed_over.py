@@ -24,10 +24,10 @@ from euterpes.omr_beams import Head, Stem, are_one, stem_of
 from euterpes.omr_heads import centre, is_white
 from euterpes.omr_left_over import staff_of
 from euterpes.omr_lines import Lines
-from euterpes.omr_picture import runs_of
 from euterpes.omr_put_in import Group, Hand, Music, Place
 from euterpes.omr_steps import NOT_TOLD, step_of
-from euterpes.omr_values import beams_at
+from euterpes.omr_unisons import with_a_head_each
+from euterpes.omr_values import beams_at, flags_at
 
 ALIKE = 0.12
 """How much larger or smaller than the page's other heads one is at most, as a share."""
@@ -40,13 +40,6 @@ A_STEP = 1
 NOWHERE = 1.5, 1.0
 """How far from where a note was seen, across and up or down, there is no head if it was made up,
 in staff spaces."""
-
-FLAGS = 0.3, 0.4, 0.5
-"""How far right of a stem its flags are counted, in staff spaces."""
-THICK = 0.24
-"""How thick a flag is there at least: a line of the staff is thinner."""
-FROM_THE_HEAD = 0.3
-"""How far from its head a stem has flags, in staff spaces."""
 
 DOT = 0.2, 0.55
 """How wide and tall a dot is, in staff spaces."""
@@ -72,21 +65,10 @@ class _Page:
     def rhythm(self, head: Head, stem: Stem) -> str:
         """How long a black note is, as the page's reader spells it: by its beams, flags, dots."""
         beams = beams_at(self.ink, stem, [head], self.space)
-        many = beams.count if beams.all or beams.count else self._flags(head, stem)
+        many = beams.count
+        if not beams.all and not many:
+            many = flags_at(self.ink, stem, head, self.space)
         return f"note_{4 * 2**many}{'.' * self._dots_beside(head)}"
-
-    def _flags(self, head: Head, stem: Stem) -> int:
-        """How many flags hang from the end of a stem, on its right whichever way it goes."""
-        near, end = FROM_THE_HEAD * self.space, FROM_THE_HEAD * self.space
-        first, last = (
-            (stem.tip - end, head[1] - near) if stem.up else (head[3] + near, stem.tip + end)
-        )
-        counts = []
-        for beside in FLAGS:
-            column = min(round(stem.x + beside * self.space), self.ink.shape[1] - 1)
-            runs = runs_of(self.ink[max(round(first), 0) : max(round(last), 0), column])
-            counts.append(sum(after - begins + 1 >= THICK * self.space for begins, after in runs))
-        return int(median(counts))
 
     def _dots_beside(self, head: Head) -> int:
         """How many dots stand in a row right after a head."""
@@ -108,6 +90,8 @@ def with_notes_passed_over(
 ) -> list[list[Any]]:
     """The symbols of each part with the notes whose heads are on the page and that were not read.
 
+    Two that were read at one head are parted first, for one of them may be the other head's.
+
     Args:
         voices: The symbols of each part, in homr's order, the notes seen at their heads.
         staves: The lines of the page's staves.
@@ -120,6 +104,9 @@ def with_notes_passed_over(
     of_page = {centre(head): head for own in heads for head in own}
     music = Music(voices, staves, of_page, bars, space)
     page = _Page(ink, _dots(ink, space), space)
+    for part in music.parts:
+        taken = {each.image_coordinates for voice in voices for each in voice}
+        with_a_head_each([group for line in part for group in line], heads, taken, ink, space)
     taken = {each.image_coordinates for voice in voices for each in voice}
     for head, stem, staff in _notes_left(heads[0], taken, staves, page):
         hand = music.hand_on(staff)

@@ -31,6 +31,12 @@ def test_a_sign_reaches_as_far_as_its_dashed_line() -> None:
     assert shift.right == pytest.approx(160 + 30 * 7 + 14)
 
 
+@pytest.mark.parametrize(("text", "signs"), [("8va-1", 1), ("8va--]", 1), ("8va1", 0), ("8-1", 1)])
+def test_the_hook_at_the_end_of_its_dashes_is_read_as_a_stroke(text: str, signs: int) -> None:
+    pytest.importorskip("cv2")
+    assert len(find_shifts(_page(8), [_sign(text, 100, 50)], STAVES, SPACE)) == signs
+
+
 def test_a_bare_figure_without_a_line_is_no_sign() -> None:
     pytest.importorskip("cv2")
     assert find_shifts(_page(1), [_sign("8", 100, 50)], STAVES, SPACE) == []

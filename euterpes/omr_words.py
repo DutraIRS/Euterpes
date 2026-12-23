@@ -15,13 +15,14 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Collection, Iterator, Sequence
+from collections.abc import Callable, Collection, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from xml.etree import ElementTree
 
 from euterpes.core.importers.musicxml import UNNUMBERED
 from euterpes.core.lilypond.mark_reader import DYNAMICS
+from euterpes.core.lilypond.note_edits import TEMPO_WORDS
 
 MIN_SCORE = 0.8
 """The least confidence of the reader that a line is kept."""
@@ -69,6 +70,7 @@ class Header:
     arranger: str = ""
     dedication: str = ""
     """A line over the title, where LilyPond prints a dedication."""
+    poet: str = ""
 
     def __bool__(self) -> bool:
         return any(
@@ -80,6 +82,7 @@ class Header:
                 self.opus,
                 self.instruction,
                 self.arranger,
+                self.poet,
             )
         )
 
@@ -88,6 +91,8 @@ _ARRANGER = re.compile(r"^(arr\.?|arreglo|arranged|arrangement|bearb|transcri|se
 """A line that names who arranged the music."""
 _OPUS = re.compile(r"^(op\.?|opus|bwv|k\.?v?\.?|hwv|d\.?|sz\.?|no\.?|n\.)\s*\d", re.IGNORECASE)
 """A catalogue number: ``Op. 9 N. 2``, ``BWV 510``."""
+_PARTICLE = re.compile(r"al|da|de|del|della|den|der|des|di|do|dos|du|e|la|le|van|von|y|zu")
+"""A word of a name that begins with no capital."""
 _METRONOME = re.compile(
     r"\s*\(?\s*(?:M\.\s*M\.\s*)?\S?\s*=\s*\d+(?:\s*(?:[–-]|to)\s*\d+)?\s*\.?\s*\)?\s*$"
 )
@@ -104,7 +109,12 @@ def merged(lines: list[Line]) -> list[Line]:
             smaller = min(before.height, line.height)
             # The rows are sorted by height, so a line may stand left or right of the one before.
             gap = max(line.left - before.right, before.left - line.right)
-            if overlap > 0.5 * smaller and gap < 0.8 * smaller:
+            if (
+                overlap > 0.5 * smaller
+                and gap < 0.8 * smaller
+                and not _is_a_fingers(line, before)
+                and not _is_a_fingers(before, line)
+            ):
                 first, second = (before, line) if before.left <= line.left else (line, before)
                 out[index] = Line(
                     f"{first.text} {second.text}",
@@ -120,6 +130,11 @@ def merged(lines: list[Line]) -> list[Line]:
     return out
 
 
+def _is_a_fingers(line: Line, words: Line) -> bool:
+    """Whether a line is a number much smaller than the words beside it, as over a note."""
+    return line.text.strip().isdigit() and line.height < 0.7 * words.height
+
+
 def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
     """Sort the lines standing above the first staff into a title, a subtitle and the rest.
 
@@ -132,14 +147,16 @@ def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
     with none there, only a tempo word over its staff, has no title. A line right of the middle
     under the title is the composer, the catalogue number beside it. The block of lines from
     the left nearest above the staff is the instruction: a tempo word, or a paragraph of
-    advice, whose lines are no title however wide. One centred under the title is the
-    subtitle. A line that is none of these is left out.
+    advice, whose lines are no title however wide. A name at the left, level with the
+    composer's, is the poet's. One centred under the title is the subtitle. A line that is none
+    of these is left out.
     """
     above = [
         line
         for line in merged([each for each in lines if each.score >= MIN_SCORE])
         if line.bottom <= staff_top + 0.2 * line.height
         and re.search(r"[^\W\d_]{2}", line.text)  # two letters in a row: not a number or a mark
+        and not _is_dynamics(line.text)
     ]
     paragraph = _paragraph_columns(above, width)
     above = [line for line in above if line not in paragraph]  # none of them is a title
@@ -178,8 +195,10 @@ def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
         ]
     columns = paragraph or _two_columns(below, width)
     below = [line for line in below if line not in columns]
+    poet = _poet(below, width)
     paragraphs = _instruction_blocks(below, width, staff_top)
     below = [line for line in below if not any(line in block for block in paragraphs)]
+    paragraphs = [[line for line in block if line is not poet] for block in paragraphs]
     instruction = "\n".join(
         filter(None, (_METRONOME.sub("", _run_on(block)).strip() for block in paragraphs))
     )
@@ -199,7 +218,36 @@ def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
         left = [each.text.strip() for each in columns if each.centre < width / 2]
         right = [each.text.strip() for each in columns if each.centre >= width / 2]
         instruction = "\n".join(filter(None, (*left, *right, instruction)))
-    return Header(name, subtitle, composer.strip(), opus, instruction, arranger, dedication)
+    said = poet.text.strip() if poet else ""
+    return Header(name, subtitle, composer.strip(), opus, instruction, arranger, dedication, said)
+
+
+def _poet(lines: Sequence[Line], width: float) -> Line | None:
+    """The name of who wrote the words: at the left, level with the composer's at the right."""
+    return next(
+        (
+            line
+            for line in lines
+            if line.left < 0.4 * width
+            and _is_a_name(line.text)
+            and any(
+                _same_row(line, other) and other.centre > 0.6 * width and not _credit(other.text)
+                for other in lines
+                if other is not line
+            )
+        ),
+        None,
+    )
+
+
+def _is_a_name(text: str) -> bool:
+    """Whether a line is somebody's name, with the years they lived or not, and no tempo's."""
+    words = re.sub(r"\(.*?\)|[.,]", " ", text).split()
+    return (
+        len(words) > 1
+        and all(word[0].isupper() or _PARTICLE.fullmatch(word) for word in words)
+        and not any(word.capitalize() in (*TEMPO_WORDS, "Tempo") for word in words)
+    )
 
 
 def without_tempo_words(header: Header, marks: Sequence[Line]) -> Header:
@@ -288,13 +336,13 @@ def _two_columns(lines: list[Line], width: float, rows: int = 2) -> list[Line]:
 def write_header(header: Header, musicxml: ElementTree.Element) -> None:
     """Put the header's words into a MusicXML score, over what homr wrote.
 
-    The title fills ``work-title`` when it is empty; the composer and the catalogue number go
+    The title fills ``work-title`` when it is empty; the names and the catalogue number go
     to ``identification``, the subtitle to a credit of its own; the instruction is words above
     the first note of the first part. A word the score has already is left as it is.
     """
     if header.title:
         _title(musicxml, header.title)
-    if header.composer or header.opus or header.arranger:
+    if header.composer or header.opus or header.arranger or header.poet:
         _identification(musicxml, header)
     if musicxml.find("credit") is None:
         for kind, text in (("subtitle", header.subtitle), ("dedication", header.dedication)):
@@ -358,7 +406,8 @@ def _identification(musicxml: ElementTree.Element, header: Header) -> None:
     if identification is None:
         identification = ElementTree.Element("identification")
         musicxml.insert(1 if musicxml.find("work") is not None else 0, identification)
-    for kind, name in (("composer", header.composer), ("arranger", header.arranger)):
+    names = {"composer": header.composer, "poet": header.poet, "arranger": header.arranger}
+    for kind, name in names.items():
         if name and identification.find(f"creator[@type='{kind}']") is None:
             ElementTree.SubElement(identification, "creator", type=kind).text = name
     if header.opus:
@@ -387,6 +436,8 @@ def _words_before_the_first_note(musicxml: ElementTree.Element, text: str) -> No
 
 _LATIN = re.compile(r"[\sA-Za-zÀ-ɏ0-9.,:;!?'’()\[\]\-–—=/&]*")
 """What words over music are written in: not a sign the reader took for a character (崇)."""
+_WHOSE_PAGE = re.compile(r"^(primo|secondo)\.?$", re.IGNORECASE)
+"""What stands over a page of music for four hands."""
 PEDAL = re.compile(r"^[A-Z%&]e[doO]{1,2}\.?$")
 """The pedal sign as the reader reads it: ``Ped.``, ``Red.``, ``Seo.``, ``Sedo.``."""
 _OTTAVA = re.compile(r"^(8|15|22)\s*(va|vb|ma|mb|ba)\b", re.IGNORECASE)
@@ -420,6 +471,11 @@ class Staff:
         return self.bottom - self.top
 
 
+Whose = Callable[[tuple[float, float, float, float]], Sequence[list[Staff]]]
+"""What tells, of what is in a box on a page, the lines of music that it may belong to: all of
+them, those left empty that it does not belong to."""
+
+
 def distance(line: Line, staff: Staff) -> float:
     """How far a line stands above or below a staff; 0 when it is across it."""
     middle = (line.top + line.bottom) / 2
@@ -447,6 +503,10 @@ def _nearest_staff(line: Line, staves: list[Staff]) -> Staff:
     return min(staves, key=lambda staff: distance(line, staff))
 
 
+def _is_dynamics(text: str) -> bool:
+    return all(word in DYNAMICS for word in text.replace(".", " ").split())
+
+
 def is_words(text: str) -> bool:
     """Whether a line read is words, not a number, a dynamic, a sign or a verse."""
     return (
@@ -454,7 +514,7 @@ def is_words(text: str) -> bool:
         and _LATIN.fullmatch(text) is not None
         and not PEDAL.match(text)
         and not _OTTAVA.match(text)
-        and not all(word in DYNAMICS for word in text.replace(".", " ").split())  # homr reads them
+        and not _is_dynamics(text)  # homr reads them
         and not _SYLLABLES.search(text)
         and not _FOOTER.search(text)
     )
@@ -474,9 +534,10 @@ def expression_words(
 
     Left out: lines the reader doubts, numbers (fingering, bar numbers), dynamics (homr reads
     them), the pedal and octave signs, what is not in the Latin alphabet (a sign the reader took
-    for a character), lyrics, an instrument's name left of its staff, a page's header and footer,
+    for a character), lyrics, an instrument's name left of its staff, a page's head and foot,
     and what stands far from every staff. What is left of a metronome mark once its note is gone
-    is dropped from the words, as the dash that draws them on.
+    is dropped from the words, as the dash that draws them on. Which of two players at one piano a
+    page is for stands in its middle, however far over the music: it goes to the first note.
     """
     if not staves:
         return []
@@ -490,17 +551,28 @@ def expression_words(
     for line in _columns(merged(words), staves, blocks):
         text = _METRONOME.sub("", line.text.strip().rstrip(" -–—_")).strip()
         staff = _nearest_staff(line, staves)
+        if _WHOSE_PAGE.match(text) and not first_page and line.bottom < top:
+            kept.append(replace(line, text=text, left=staff.left))
+            continue
         if (
             all(is_words(row) for row in text.split("\n"))  # a column, line by line
-            and staff.left < line.right
+            and staff.left < line.centre  # left of it stands an instrument's name
             and line.left < right
             and distance(line, staff) <= NEAR * staff.height
-            and not (first_page and line.bottom <= top)
+            and not (first_page and (line.top + line.bottom) / 2 <= top)
+            and not _is_a_running_head(line, staves)
             and line.bottom + (line.bottom - line.top) < footer
             and not any(_in_block(line, block) for block in blocks)
         ):
             kept.append(replace(line, text=text))
     return [line for line in kept if not _in_a_row_of_lyrics(line, kept)]
+
+
+def _is_a_running_head(line: Line, staves: Sequence[Staff]) -> bool:
+    """Whether a line is the page's title: in the middle, well over its first staff."""
+    first = min(staves, key=lambda staff: staff.top)
+    middle = (min(staff.left for staff in staves) + max(staff.right for staff in staves)) / 2
+    return first.top - line.bottom > first.height and abs(line.centre - middle) < first.height / 2
 
 
 def footer_top(lines: list[Line], staves: list[Staff]) -> float:
@@ -536,8 +608,8 @@ def _columns(lines: list[Line], staves: list[Staff], blocks: list[list[Line]]) -
     ]
     out = [line for line in lines if line not in narrow]
     for block in _grouped(narrow):
-        if len(block) == 1:
-            out.append(block[0])
+        if len(block) == 1 or not _is_a_column(block):
+            out += block
             continue
         out.append(
             Line(
@@ -550,6 +622,12 @@ def _columns(lines: list[Line], staves: list[Staff], blocks: list[list[Line]]) -
             )
         )
     return out
+
+
+def _is_a_column(block: Sequence[Line]) -> bool:
+    """Whether lines one under the other have one left edge, or one middle."""
+    lefts, middles = [line.left for line in block], [line.centre for line in block]
+    return min(max(lefts) - min(lefts), max(middles) - min(middles)) <= block[0].height
 
 
 FOOTNOTE_WIDTH = 0.4
@@ -790,6 +868,8 @@ def place(
     staves: list[Staff],
     notes: list[tuple[float, float]],
     systems: Sequence[Sequence[Staff]] = (),
+    whose: Whose | None = None,
+    bars: Sequence[tuple[float, float, float]] = (),
 ) -> list[tuple[Line, int, bool]]:
     """Each word with the note it is written at, and whether it stands above that note.
 
@@ -798,18 +878,26 @@ def place(
         staves: The page's staves.
         notes: Where each note or rest is, its middle, in the same pixels.
         systems: The staves again, those played together in one list.
+        whose: What tells the lines of music that what is in a box may belong to.
+        bars: The bar lines, each as how far along the page it is, its top and its bottom.
 
     A word goes to the staff it stands nearest, and there to the note nearest its start: words
-    begin where they take effect. Where nothing begins at the word on that staff, printed empty
-    or in the middle of a long note, it goes to the note of its system nearest its start.
+    begin where they take effect, and one after a bar line is of that bar. Where nothing begins at
+    the word on that staff, printed empty or in the middle of a long note, it goes to the note
+    of its system nearest its start.
     """
     out = []
     for word in words:
-        nearest = _nearest_staff(word, staves)
-        starts = _starts(word, nearest, notes)
+        lines = whose((word.left, word.top, word.right, word.bottom)) if whose else ()
+        nearest = _nearest_staff(word, [staff for line in lines for staff in line] or staves)
+        crossing = [x for x, top, bottom in bars if top < nearest.bottom and nearest.top < bottom]
+        begun = max((x for x in crossing if x < word.left), default=float("-inf"))
+        if not _starts(word, nearest, notes, begun):  # past the line's last note
+            begun = float("-inf")
+        starts = _starts(word, nearest, notes, begun)
         if not starts or starts[0][0] > AT_ITS_NOTE * nearest.height:
             for staff in next((system for system in systems if nearest in system), []):
-                starts += _starts(word, staff, notes)
+                starts += _starts(word, staff, notes, begun)
         if starts:
             _far, note, staff = min(starts, key=lambda start: start[0])
             out.append((word, note, (word.top + word.bottom) / 2 < (staff.top + staff.bottom) / 2))
@@ -817,14 +905,17 @@ def place(
 
 
 def _starts(
-    word: Line, staff: Staff, notes: list[tuple[float, float]]
+    word: Line, staff: Staff, notes: list[tuple[float, float]], begun: float
 ) -> list[tuple[float, int, Staff]]:
-    """The note of a staff nearest a word's start, with how far along it is; none without notes."""
+    """The note of a staff nearest a word's start, with how far along it is; none without notes.
+
+    ``begun`` is where the word's bar begins.
+    """
     return sorted(
         (
             (abs(x - word.left), index, staff)
             for index, (x, y) in enumerate(notes)
-            if staff.top - staff.height <= y <= staff.bottom + staff.height
+            if staff.top - staff.height <= y <= staff.bottom + staff.height and x > begun
         ),
         key=lambda start: start[0],
     )[:1]

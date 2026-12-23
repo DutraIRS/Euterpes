@@ -101,6 +101,46 @@ def test_a_flagged_note_is_left_as_homr_read_it():
     assert _read(ink, "note_8", "note_4") == ["note_8", "note_4"]
 
 
+def test_a_flag_too_faint_to_be_seen_does_not_make_its_note_a_crotchet():
+    ink = _page()
+    cv2.line(ink, (109, LOW - 54), (119, LOW - 24), 1, 1)
+    assert _read(ink, "note_8", "note_4") == ["note_8", "note_4"]
+
+
+@pytest.mark.parametrize(("up", "rhythm"), [(True, "note_8"), (False, "note_16")])
+def test_a_note_whose_stem_goes_up_has_no_more_flags_than_are_seen(up, rhythm):
+    """Those of a stem that goes down run together."""
+    ink = _page(up=up)
+    x, end, on = (109, LOW - 54, LOW - 26) if up else (91, LOW + 54, LOW + 26)
+    cv2.line(ink, (x, end), (x + 13, on), 1, 5)
+    assert _read(ink, "note_16", "note_4") == [rhythm, "note_4"]
+
+
+def test_a_note_is_no_shorter_than_it_was_read_for_what_hangs_beside_its_stem():
+    ink = _page()
+    for end in (LOW - 54, LOW - 38):
+        cv2.line(ink, (109, end), (122, end + 28), 1, 4)
+    assert _read(ink, "note_8", "note_4") == ["note_8", "note_4"]
+
+
+def test_a_fingers_number_left_of_a_stem_is_no_flag():
+    ink = _page()
+    ink[LOW - 36 : LOW - 14, 95:106] = 1
+    assert _read(ink, "note_8", "note_4") == ["note_4", "note_4"]
+
+
+@pytest.mark.parametrize(("first", "second"), [(LOW, LOW - 48), (LOW - 48, LOW)])
+def test_a_beam_that_comes_steeply_from_the_left_is_no_fingers_number(first, second):
+    ink = numpy.zeros((260, 300), dtype=numpy.uint8)
+    heads = [(100, first), (140, second)]
+    for x, y in heads:
+        cv2.ellipse(ink, (x, y), (10, 7), -20, 0, 360, 1, -1)
+        ink[y - 56 : y, x + 8 : x + 10] = 1
+    beam = [(109, first - 56), (149, second - 56), (149, second - 48), (109, first - 48)]
+    cv2.fillPoly(ink, [numpy.array(beam)], 1)
+    assert _read(ink, "note_8", "note_8", heads=heads) == ["note_8", "note_8"]
+
+
 def test_a_small_note_and_a_half_are_left_alone():
     assert _read(_page(2), "note_8G", "note_2") == ["note_8G", "note_2"]
 
@@ -137,6 +177,78 @@ def test_each_of_two_voices_on_one_head_has_the_stem_that_goes_with_its_length()
 def test_two_notes_on_a_head_with_one_stem_stay_as_they_were_read():
     notes = ("note_4", "upper"), ("note_16", "upper2")
     assert _on_one_head(_page(1), *notes) == [("note_4", None), ("note_16", None)]
+
+
+def _of_two_voices(ink, *notes: tuple[str, str, int, int]) -> list[str]:
+    """The rhythms of the notes of one chord: each of a rhythm, a voice and a place."""
+    voice = [_Symbol(rhythm, (float(x), float(y)), of) for rhythm, of, x, y in notes]
+    boxes = {each.image_coordinates: _head(*map(int, each.image_coordinates)) for each in voice}
+    out = with_lengths_as_beamed(voice, [voice], boxes, ink > 0, SPACE)
+    return [each.rhythm for each in out]
+
+
+def _over_another() -> numpy.ndarray:
+    """A chord whose stem goes up bare, and right under it another voice's head with a flag."""
+    ink = _page(0)
+    for y in (LOW - 16, LOW - 32):
+        cv2.ellipse(ink, (100, y), (10, 7), -20, 0, 360, 1, -1)
+    ink[LOW - 100 : LOW - 40, 108:110] = 1
+    ink[LOW : LOW + 56, 90:92] = 1
+    cv2.line(ink, (92, LOW + 52), (104, LOW + 40), 1, 7)
+    return ink
+
+
+def test_a_stem_that_touches_a_head_of_the_other_voice_is_still_its_chords():
+    chord = ("note_8", "upper", 100, LOW - 16), ("note_8", "upper", 100, LOW - 32)
+    read = _of_two_voices(_over_another(), *chord, ("note_8", "upper2", 100, LOW))
+    assert read == ["note_4", "note_4", "note_8"]
+
+
+def test_the_stem_that_starts_at_a_head_is_its_own_whatever_hangs_under_it():
+    """The other voice's stem goes down from the head right under it, and touches both."""
+    ink = _page(1)
+    cv2.ellipse(ink, (102, LOW + 16), (10, 7), -20, 0, 360, 1, -1)
+    ink[LOW : LOW + 50, 90:92] = 1
+    notes = ("note_16", "upper", 100, LOW), ("note_4", "upper2", 102, LOW + 16)
+    assert _of_two_voices(ink, *notes) == ["note_8", "note_4"]
+
+
+def test_a_head_of_the_other_staff_is_not_among_those_a_stem_may_start_at():
+    chord = ("note_8", "upper", 100, LOW - 16), ("note_8", "upper", 100, LOW - 32)
+    others = ("note_8", "upper2", 100, LOW), ("note_4", "lower", 100, LOW + 100)
+    assert _of_two_voices(_over_another(), *chord, *others)[:2] == ["note_4", "note_4"]
+
+
+def test_heads_that_touch_are_no_stem():
+    """A chord in thirds is as dark from its first head to its last as a stem is."""
+    ink = _page(1)
+    chord = [("note_32", "upper", 100, LOW - 16 * at) for at in range(4)]
+    for *_note, x, y in chord:
+        cv2.ellipse(ink, (x, y), (10, 9), -20, 0, 360, 1, -1)
+    ink[LOW - 100 : LOW - 40, 108:110] = 1
+    ink[LOW - 100 : LOW - 92, 108:170] = 1
+    ink[LOW - 56 : LOW - 48, 112:170] = 0  # the beam of the page's first note, now under it
+    assert _of_two_voices(ink, *chord) == ["note_8"] * 4
+
+
+def test_heads_of_two_chords_that_homr_has_in_one_are_not_on_one_stem():
+    ink = _page(1)
+    cv2.ellipse(ink, (74, LOW), (10, 7), -20, 0, 360, 1, -1)
+    ink[LOW - 56 : LOW, 82:84] = 1
+    read = _of_two_voices(ink, ("note_16", "upper", 100, LOW), ("note_16", "upper", 74, LOW))
+    assert read == ["note_8", "note_4"]
+
+
+@pytest.mark.parametrize("x", [74, 94])
+def test_heads_of_one_voice_on_two_stems_have_each_its_own_length(x):
+    """The lower one stands beside the chord or at its stem, and has beams of its own under it."""
+    ink = _page(1)
+    cv2.ellipse(ink, (x, LOW - 8), (10, 7), -20, 0, 360, 1, -1)
+    ink[LOW - 8 : LOW + 48, x - 10 : x - 8] = 1
+    for middle in (LOW + 44, LOW + 32):
+        ink[middle - 4 : middle + 4, x - 10 : x + 46] = 1
+    read = _of_two_voices(ink, ("note_8", "upper2", 100, LOW), ("note_16", "upper2", x, LOW - 8))
+    assert read == ["note_8", "note_16"]
 
 
 def test_an_accidental_that_hangs_from_a_beam_hides_no_more_than_that_one():

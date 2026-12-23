@@ -58,7 +58,10 @@ def spelled_marks(image: Any, lines: list[Line]) -> list[Line]:
 
 
 def outside_marks(lines: list[Line], marks: list[Line]) -> list[Line]:
-    """The lines that stand in no metronome mark: its number's digits are no fingerings."""
+    """The lines that stand in no mark.
+
+    The digits of a metronome's number are no fingerings, and the *z* of a dynamic is no 7.
+    """
     return [
         line
         for line in lines

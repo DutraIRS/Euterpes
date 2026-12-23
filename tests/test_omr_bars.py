@@ -4,6 +4,7 @@ from xml.etree import ElementTree
 
 import cv2
 import numpy
+import pytest
 
 from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
 from euterpes.omr_words import Staff
@@ -54,6 +55,61 @@ def test_a_sign_in_colour_and_a_line_without_staves_cost_nothing():
     assert [len(line) for line in found] == [5, 0]
 
 
+def _kinds(*strokes, line=(UPPER, LOWER), staves=None, dots=()):
+    """What is found on a line of music with these strokes, each ``(x, width, top, bottom)``."""
+    page = numpy.full((800, 1600), 255, "uint8")
+    for staff in line:
+        for y in range(int(staff.top), int(staff.bottom) + 1, 10):
+            cv2.line(page, (100, y), (1400, y), 0, 2)
+    for x, width, top, bottom in strokes:
+        cv2.rectangle(page, (x, top), (x + width - 1, bottom), 0, -1)
+    for x in dots:
+        for y in (515, 525):
+            cv2.circle(page, (x, y), 3, 0, -1)
+    (found,) = find_bar_lines(page, [list(staves or line)], SPACE)
+    return [(round(sign.left), sign.kind) for sign in found]
+
+
+THREE = [(x, 2, 500, 660) for x in (300, 600, 1300)]
+"""Three plain bar lines of a piano's two staves."""
+
+
+def test_the_stem_of_a_white_note_after_a_bar_line_makes_it_no_double_one():
+    assert _kinds(*THREE, (609, 2, 505, 541)) == [(300, "|"), (600, "|"), (1300, "|")]
+    alone = [(x, 2, 500, 540) for x in (300, 600, 1300)]
+    after, before = (609, 2, 505, 541), (293, 2, 499, 536)
+    found = _kinds(*alone, after, before, line=[UPPER])
+    assert found == [(300, "|"), (600, "|"), (1300, "|")]
+
+
+def test_a_stem_as_tall_as_one_of_two_staves_is_no_bar_line():
+    assert _kinds(*THREE, (450, 2, 500, 540)) == [(300, "|"), (600, "|"), (1300, "|")]
+
+
+def test_bar_lines_drawn_on_each_staff_alone_are_kept():
+    alone = (300, 2, 500, 540), (700, 2, 620, 660)
+    assert _kinds(*alone) == [(300, "|"), (700, "|")]
+    assert _kinds(*alone, (900, 2, 500, 660)) == [(300, "|"), (700, "|"), (900, "|")]
+
+
+@pytest.mark.parametrize(
+    ("strokes", "kind"),
+    [([(800, 6), (809, 6)], ":..:"), ([(800, 2), (804, 6), (812, 2)], ":|.|:")],
+)
+def test_a_repeat_ended_and_begun_has_two_thick_strokes_or_one(strokes, kind):
+    drawn = [(x, width, 500, 660) for x, width in strokes]
+    after = strokes[-1][0] + strokes[-1][1] + 8
+    found = _kinds(*THREE, *drawn, dots=(792, after))
+    assert found == [(300, "|"), (600, "|"), (800, kind), (1300, "|")]
+
+
+def test_the_bar_lines_of_a_staff_seen_too_tall_are_found():
+    """homr sees a line half a space off, at one place of a staff."""
+    seen = Staff(100, 495, 1400, 545)
+    strokes = [(300, 2, 501, 540), (700, 2, 501, 540)]
+    assert _kinds(*strokes, line=[UPPER], staves=[seen]) == [(300, "|"), (700, "|")]
+
+
 SIGNS = [
     [
         BarLine(300, 500, 302, 661, "|"),
@@ -85,6 +141,31 @@ def test_each_measure_ends_at_the_sign_between_its_notes_and_the_next_measures()
         (4, ".|:"),
         (6, "||"),
     ]
+
+
+def _begun(before, *kinds):
+    """What is placed of two lines of two measures, the first ending at ``before``, the second
+    beginning with ``kinds``."""
+    signs = [
+        [BarLine(1390, 500, 1397, 661, before)],
+        [BarLine(200 + 20 * at, 1100, 207, 1261, kind) for at, kind in enumerate(kinds)],
+    ]
+    return place_bar_lines(signs, LINES, [[(400, 520)], [(300, 1120)], [(700, 1120)]])
+
+
+def test_a_repeat_that_begins_a_line_begins_with_the_lines_first_measure():
+    assert _begun("|", "|", ".|:") == [(0, ".|:")]
+    assert _begun("||", ".|:") == [(0, "||"), (0, ".|:")]
+    assert _begun("|", "||") == []  # the stroke that begins a line of staves
+
+
+def test_a_repeat_ended_and_begun_over_a_lines_end_is_one_sign():
+    assert _begun(":|.", ".|:") == [(0, ":..:")]
+
+
+def test_a_repeat_may_begin_a_page():
+    signs = [[BarLine(200, 500, 207, 661, ".|:")], []]
+    assert place_bar_lines(signs, LINES, [[(300, 520)]]) == [(-1, ".|:")]
 
 
 def test_a_measure_without_notes_seen_ends_at_no_sign_and_the_one_before_at_the_next():
@@ -126,3 +207,25 @@ def test_the_kinds_are_written_as_bar_styles_and_repeats_and_homrs_own_are_kept(
         [("left", "heavy-light", "forward"), ("right", "light-heavy", "backward")],
     ]
     assert [child.tag for child in measures[2]] == ["barline", "barline"]
+
+
+def test_a_repeat_that_begins_a_page_is_written_into_its_first_measure():
+    (measure,) = _measures(1)
+    write_bar_lines([(None, ".|:", measure)])
+    assert [b.get("location") for b in measure.findall("barline")] == ["left"]
+
+
+def test_the_sign_on_the_page_is_worth_more_than_homrs_but_for_a_repeat():
+    plain, repeated = _measures(2)
+    for measure in (plain, repeated):
+        sign = ElementTree.SubElement(measure, "barline", location="right")
+        if measure is plain:
+            ElementTree.SubElement(sign, "bar-style").text = "light-heavy"
+    ElementTree.SubElement(sign, "repeat", direction="backward")  # homr says no style for one
+    write_bar_lines([(plain, "||", repeated), (repeated, "||", None)])
+    assert [b.findtext("bar-style") for b in plain.findall("barline")] == ["light-light"]
+    assert [b.findtext("bar-style") for b in repeated.findall("barline")] == [None]
+    for kind, style in ((":|.", "light-heavy"), (":..:", "heavy-heavy")):
+        write_bar_lines([(repeated, kind, None)])
+        assert [b.findtext("bar-style") for b in repeated.findall("barline")] == [style]
+    assert [child.tag for child in repeated.find("barline")] == ["bar-style", "repeat"]

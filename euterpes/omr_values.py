@@ -13,9 +13,10 @@ import re
 from collections import defaultdict
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from statistics import median
 from typing import Any
 
-from euterpes.omr_beams import Head, Stem, stem_of
+from euterpes.omr_beams import Head, Stem, is_at, stem_of
 from euterpes.omr_made_up import of_rhythm
 from euterpes.omr_picture import runs_of
 
@@ -24,6 +25,8 @@ BESIDE = 0.25, 0.4, 0.55
 every one of them, and what only stands near, an accidental or a finger, is not."""
 THICK = 0.3, 0.7
 """How thick a beam is, in staff spaces."""
+ACROSS = 1.5
+"""How far left of a stem its beam still is, in staff spaces, and nothing else that stands there."""
 APART = 0.55, 1.0
 """How far each beam begins from where the one before it does, in staff spaces."""
 AT_THE_END = 0.3
@@ -33,6 +36,13 @@ BARE = 0.18
 """How thick what stands beside a bare stem is at most, in staff spaces: a line of the staff."""
 CLEAR = 0.6
 """How far from a chord's nearest head the last beam begins at least, in staff spaces."""
+
+FLAGS = 0.3, 0.4, 0.5
+"""How far right of a stem its flags are counted, in staff spaces."""
+FLAG = 0.24
+"""How thick a flag is there at least: a line of the staff is thinner."""
+FROM_THE_HEAD = 0.3
+"""How far from its head a stem has flags, in staff spaces."""
 _PLAIN = re.compile(r"note_(\d+)(\.*)")
 
 
@@ -57,6 +67,9 @@ def with_lengths_as_beamed(
 ) -> list[Any]:
     """The symbols of a part, each note under beams as short as they are many.
 
+    One whose stem goes up has no more flags than are seen: what else stands beside a stem only
+    adds to them. Those of a stem that goes down run together.
+
     Args:
         voice: The symbols, each note seen at its head.
         chords: The same, those that begin together in one sequence.
@@ -71,11 +84,27 @@ def with_lengths_as_beamed(
         stem = stem_of(ink, own, space, up)
         return None if stem is None else beams_at(ink, stem, own, space)
 
+    def seen_at(notes: Sequence[Any], up: bool | None, others: Sequence[Head]) -> Beams:
+        own = [heads[each.image_coordinates] for each in notes]
+        stem = _own_stem(ink, own, others, up, space)
+        if stem is None:
+            return Beams(0, all=False)
+        beams = beams_at(ink, stem, own, space)
+        if beams.count or beams.all or not stem.up:
+            return beams
+        left = ink[:, max(round(stem.x - BESIDE[0] * space), 0)]
+        if _under_the_end(left, stem, own, space) != Beams(0, all=True):
+            return beams  # a flag hangs on the right alone
+        count = flags_at(ink, stem, min(own, key=lambda head: head[1]), space)
+        return Beams(count, all=True) if 0 < count < beams_read(notes[0]) else beams
+
     for chord in chords:
-        for notes, up in _each_with_its_stem(_stemmed(chord, heads), beams_of):
-            beams = beams_of(notes, up) or Beams(0, all=False)
+        read = _stemmed(chord, heads)
+        voices = [own for notes in read for own in _by_their_stems(notes, read, heads, ink, space)]
+        for notes, up in _each_with_its_stem(voices, beams_of):
+            beams = seen_at(notes, up, _others_on_its_staff(notes, read, heads))
             for note in notes:
-                known = note if beams.may_be(_beams_read(note)) else _as_short_as(note, beams)
+                known = note if beams.may_be(beams_read(note)) else _as_short_as(note, beams)
                 longer[id(note)] = known if up is None else _turned(known, up)
     return [longer.get(id(symbol), symbol) for symbol in voice]
 
@@ -99,7 +128,7 @@ def _each_with_its_stem(
             ways = []
             for up in (True, False):
                 seen = beams_of(notes, up), beams_of(voices[other], not up)
-                read = _beams_read(notes[0]), _beams_read(voices[other][0])
+                read = beams_read(notes[0]), beams_read(voices[other][0])
                 if seen[0] and seen[1]:
                     wrong = (not seen[0].may_be(read[0])) + (not seen[1].may_be(read[1]))
                     ways.append((wrong, not up))
@@ -109,7 +138,85 @@ def _each_with_its_stem(
                 yield voices[other], down
 
 
-def _beams_read(note: Any) -> int:
+def _by_their_stems(
+    notes: list[Any],
+    voices: Sequence[Sequence[Any]],
+    heads: Mapping[tuple[float, float], Head],
+    ink: Any,
+    space: float,
+) -> list[list[Any]]:
+    """The notes that homr has in one voice of a chord, one by one where no stem is at them all.
+
+    A head that has one of its own the other way is on that, however near this one is.
+    """
+    own = [heads[each.image_coordinates] for each in notes]
+    every = [*own, *_others_on_its_staff(notes, voices, heads)]
+    stem = stem_of(ink, own, space)
+    if len(own) < 2 or (
+        stem is not None
+        and all(is_at(stem, head, space) for head in own)
+        and not any(_other_stem(ink, [head], stem, every, space) for head in own)
+    ):
+        return [notes]
+    return [[each] for each in notes]
+
+
+def _others_on_its_staff(
+    notes: Sequence[Any], voices: Sequence[Sequence[Any]], heads: Mapping[tuple[float, float], Head]
+) -> list[Head]:
+    """The other heads of a chord on a staff."""
+    own = {each.image_coordinates for each in notes}
+    return [
+        heads[each.image_coordinates]
+        for voice in voices
+        if voice[0].position[:5] == notes[0].position[:5]
+        for each in voice
+        if each.image_coordinates not in own
+    ]
+
+
+def _own_stem(
+    ink: Any, own: Sequence[Head], others: Sequence[Head], up: bool | None, space: float
+) -> Stem | None:
+    """The stem of some heads of a chord, told from that of its ``others``.
+
+    Where one voice's lowest head is right over another's highest, its stem seems to start at
+    that one: it is then the stem of both, unless the other head has one that goes the other way.
+    """
+    stem = stem_of(ink, own, space, up)
+    if stem is None:
+        return stem_of(ink, [*own, *others], space, up) if others else None
+    past = [
+        head
+        for head in others
+        if is_at(stem, head, space)
+        and (stem.tip < head[1] < own[0][1] if stem.up else own[0][3] < head[3] < stem.tip)
+    ]
+    if up is None and past:
+        return _other_stem(ink, own, stem, [*own, *others], space) or stem
+    return stem
+
+
+def _other_stem(
+    ink: Any, own: Sequence[Head], stem: Stem, every: Sequence[Head], space: float
+) -> Stem | None:
+    """The stem of some heads that goes the other way than one beside them.
+
+    It goes past every head of the chord: heads that touch are as dark from one to the next.
+    """
+    other = stem_of(ink, own, space, not stem.up)
+    if other is None:
+        return None
+    past = (head[1] - other.tip if other.up else other.tip - head[3] for head in every)
+    return other if min(past) > space else None
+
+
+def is_plain(symbol: Any) -> bool:
+    """Whether a symbol is a note, and no small one."""
+    return _PLAIN.fullmatch(symbol.rhythm) is not None
+
+
+def beams_read(note: Any) -> int:
     """How many beams or flags a note was read to have."""
     found = _PLAIN.fullmatch(note.rhythm)
     assert found is not None
@@ -133,8 +240,26 @@ def beams_at(ink: Any, stem: Stem, heads: Sequence[Head], space: float) -> Beams
     return Beams(max(side.count for side in sides), all=all(side.all for side in sides))
 
 
+def flags_at(ink: Any, stem: Stem, head: Head, space: float) -> int:
+    """How many flags hang from the end of a stem, on its right whichever way it goes."""
+    near, end = FROM_THE_HEAD * space, FROM_THE_HEAD * space
+    first, last = (stem.tip - end, head[1] - near) if stem.up else (head[3] + near, stem.tip + end)
+    counts = []
+    for beside in FLAGS:
+        column = min(round(stem.x + beside * space), ink.shape[1] - 1)
+        runs = runs_of(ink[max(round(first), 0) : max(round(last), 0), column])
+        counts.append(sum(after - begins + 1 >= FLAG * space for begins, after in runs))
+    return int(median(counts))
+
+
 def _on_a_side(ink: Any, stem: Stem, heads: Sequence[Head], side: int, space: float) -> Beams:
-    """How many beams are on one side of a stem."""
+    """How many beams are on one side of a stem.
+
+    What stands on its left, and goes no farther than a finger's number or an accidental, is no
+    beam; nor is it a flag, which hangs on its right.
+    """
+    if side < 0 and not _goes_on(ink, stem, heads, space):
+        return Beams(0, all=True)
     counts = []
     for beside in BESIDE:
         column = round(stem.x + side * beside * space)
@@ -142,6 +267,19 @@ def _on_a_side(ink: Any, stem: Stem, heads: Sequence[Head], side: int, space: fl
             return Beams(0, all=False)
         counts.append(_under_the_end(ink[:, column], stem, heads, space))
     return Beams(min(each.count for each in counts), all=all(each.all for each in counts))
+
+
+def _goes_on(ink: Any, stem: Stem, heads: Sequence[Head], space: float) -> bool:
+    """Whether anything as thick as a beam is so far left of a stem that it may be its beam."""
+    column = round(stem.x - ACROSS * space)
+    if column < 0:
+        return False
+    past = 2 * ACROSS * space  # as far as the steepest beam goes up or down on its way there
+    first, last = stem.tip - past, float(min(head[1] for head in heads))
+    if not stem.up:
+        first, last = float(max(head[3] for head in heads)), stem.tip + past
+    runs = runs_of(ink[max(round(first), 0) : max(round(last), 0), column])
+    return any(after - begins + 1 >= THICK[0] * space for begins, after in runs)
 
 
 def _under_the_end(column: Any, stem: Stem, heads: Sequence[Head], space: float) -> Beams:
