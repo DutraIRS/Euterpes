@@ -100,6 +100,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **triplets of chords** are recognised where only the beams show them, with no 3 printed, and
+  so is a single bar of them that is then as long as the bars around it. The hook at the end of a
+  tuplet's bracket is no longer taken for a 7.
 - The words of a page, its head and its foot keep the page's size where a score sets its own staff
   size (`layout-set-staff-size`), as in LilyPond: they shrank with the staff.
 - PDFs: a time signature printed twice in one place is read once (3/2, not 33/22).

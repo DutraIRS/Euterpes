@@ -44,8 +44,10 @@ class _Bar:
     triplets: dict[int, Any]
     tripled: Fraction
     """How long it is with them."""
+    struck: int
+    """How many of them there are, those struck together counted as one."""
     beamed: int
-    """How many of them stand under a beam that joins three."""
+    """How many of those stand under a beam that joins three."""
     doubtful: bool
     """Whether a beam seems to run from one three on into the next."""
 
@@ -63,9 +65,9 @@ def with_triplets_beamed(voice: Sequence[Any], chords: Sequence[Chord], beams: B
         for chords_in_it, in_beats in zip(bars_of(chords), counting_beats(chords), strict=True)
     ]
     made = {index for index in range(len(bars)) if _plainly_of_triplets(bars, index)}
-    if len(made) < FEWEST:
-        return list(voice)
     asked = [index for index, bar in enumerate(bars) if bar.triplets and index not in made]
+    if len(made) < FEWEST:  # one alone is made out by the bars around it, and speaks for no other
+        made, asked = {index for index in made if _follows(bars, index, ())}, []
     while following := [index for index in asked if _follows(bars, index, made)]:
         made.update(following)
         asked = [index for index in asked if index not in made]
@@ -74,9 +76,9 @@ def with_triplets_beamed(voice: Sequence[Any], chords: Sequence[Chord], beams: B
 
 
 def _bar(chords: Sequence[Chord], beams: Beams) -> _Bar:
-    triplets, beamed, doubtful = _in_threes(chords, beams)
+    triplets, struck, beamed, doubtful = _in_threes(chords, beams)
     tripled = [[triplets.get(id(note), note) for note in chord] for chord in chords]
-    return _Bar(length_of(chords), triplets, length_of(tripled), beamed, doubtful)
+    return _Bar(length_of(chords), triplets, length_of(tripled), struck, beamed, doubtful)
 
 
 def _plainly_of_triplets(bars: Sequence[_Bar], at: int) -> bool:
@@ -85,7 +87,7 @@ def _plainly_of_triplets(bars: Sequence[_Bar], at: int) -> bool:
     if (
         bar.doubtful
         or bar.beamed < 3 * GROUPS
-        or 4 * bar.beamed < 3 * len(bar.triplets)
+        or 4 * bar.beamed < 3 * bar.struck
         or bar.tripled % BEAT
     ):
         return False
@@ -106,48 +108,50 @@ def _follows(bars: Sequence[_Bar], at: int, made: Collection[int]) -> bool:
     return count >= FEWEST and bars[at].tripled == length != bars[at].length
 
 
-def _in_threes(bar: Sequence[Chord], beams: Beams) -> tuple[dict[int, Any], int, bool]:
+def _in_threes(bar: Sequence[Chord], beams: Beams) -> tuple[dict[int, Any], int, int, bool]:
     """The notes of a bar that can stand in threes, as triplets, and what the beams say of it.
 
-    That is how many are beamed so, and whether a beam speaks against it.
+    That is how many are struck, one by one or together, how many of those are beamed so, and
+    whether a beam speaks against it.
 
     Worn beams come apart and stems are missed, so a three may be seen as two and one. But no
     beam goes from one three on into the next, as that of a pair or of four does: but for one
     that seems to, where a note was taken for the one beside it.
     """
     found: dict[int, Any] = {}
-    beamed, doubtful = 0, False
+    struck, beamed, doubtful = 0, 0, False
     for run in _runs(bar):
-        if len(run) % 3 or not (run[0].get_duration().fraction * 3) % BEAT:
+        if len(run) % 3 or not (run[0][0].get_duration().fraction * 3) % BEAT:
             continue
-        spans = [
-            (index - beams[id(note)][0], beams[id(note)][1])
-            for index, note in enumerate(run)
-            if id(note) in beams
-        ]
+        seen = [[beams[id(note)] for note in chord if id(note) in beams] for chord in run]
+        spans = [(index - each[0][0], each[0][1]) for index, each in enumerate(seen) if each]
         across = sum(first % 3 + size > 3 for first, size in spans)
         if across * ASTRAY > len(spans):
             continue
         doubtful |= across > 0
-        found.update((id(note), _in_a_triplet(note)) for note in run)
+        found.update((id(note), _in_a_triplet(note)) for chord in run for note in chord)
+        struck += len(run)
         beamed += sum(size == 3 for _first, size in spans)
-    return found, beamed, doubtful
+    return found, struck, beamed, doubtful
 
 
-def _runs(bar: Sequence[Chord]) -> list[list[Any]]:
-    """The notes of one plain short value that follow each other in one voice."""
-    runs: list[list[Any]] = []
-    going: dict[str, list[Any]] = {}
+def _runs(bar: Sequence[Chord]) -> list[list[Chord]]:
+    """The notes and chords of one plain short value that follow each other on one staff."""
+    runs: list[list[Chord]] = []
+    going: dict[str, list[Chord]] = {}
     for chord in bar:
-        for note in chord:
-            run = going.get(note.position)
-            if not _is_short(note):
-                going.pop(note.position, None)
-            elif run is not None and run[0].rhythm == note.rhythm:
-                run.append(note)
-            else:
-                going[note.position] = [note]
-                runs.append(going[note.position])
+        for staff in dict.fromkeys(note.position for note in chord):
+            own = [note for note in chord if note.position == staff]
+            short = [note for note in own if _is_short(note)]
+            values = {note.rhythm for note in short}
+            run = going.pop(staff, None)
+            if len(values) != 1:
+                continue
+            if run is None or len(short) < len(own) or run[0][0].rhythm not in values:
+                run = []
+                runs.append(run)
+            run.append(short)
+            going[staff] = run
     return runs
 
 

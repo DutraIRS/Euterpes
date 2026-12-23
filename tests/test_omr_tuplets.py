@@ -946,8 +946,8 @@ def test_whole_notes_in_threes_have_no_name_and_stay():
     assert page.read() == [[*PLAIN, *["note_1"] * 3]]
 
 
-def _digit(text: str, y: float = 60.0) -> Line:
-    return Line(text, 200, y - 10, 212, y + 10)
+def _digit(text: str, y: float = 60.0, score: float = 1.0) -> Line:
+    return Line(text, 200, y - 10, 212, y + 10, score)
 
 
 STAFF = [Staff(50, 100, 900, 180)]
@@ -972,6 +972,11 @@ def test_where_the_fingerings_are_italic_too_every_digit_may_be_a_figure():
 def test_the_curl_of_a_clef_says_nothing_of_the_fingerings():
     curl, three = _digit("2", y=140.0), _digit("3")
     assert tuplet_figures([curl, three], [0.2, 0.0], STAFF) == [curl]
+
+
+def test_the_hook_of_a_bracket_read_as_a_seven_is_no_figure():
+    hook, three = _digit("7", score=0.67), _digit("3")
+    assert tuplet_figures([hook, three], [0.3, 0.2], STAFF) == [three]
 
 
 def test_nothing_inside_a_staff_is_a_figure_only_because_the_fingerings_lean():

@@ -36,8 +36,8 @@ from euterpes.omr_heads import centre
 from euterpes.omr_made_up import of_rhythm
 from euterpes.omr_metre import is_metre
 from euterpes.omr_timing import TimedBar, as_timed
+from euterpes.omr_words import MIN_SCORE, Line, Staff
 from euterpes.omr_words import Box as Bounds
-from euterpes.omr_words import Line, Staff
 
 WIDE = 1.2
 """How wide a head is that was not found on the page, or a rest, in staff spaces."""
@@ -202,12 +202,13 @@ def tuplet_figures(
 
     Where its 2s and 4s lean as often as not, the fingerings are italic too, and all over and
     under the staves may be. The curl of a clef and a flat, inside a staff, are read as a 2 too:
-    they tell nothing of the fingerings.
+    they tell nothing of the fingerings. Nor does what is read with less than
+    :data:`~euterpes.omr_words.MIN_SCORE`: a figure is plain, and that is the hook of a bracket.
     """
     digits = [
         (line, line.text.strip(), lean, any(_inside(line, staff) for staff in staves))
         for line, lean in zip(lines, leans, strict=True)
-        if line.text.strip().isdigit()
+        if line.score >= MIN_SCORE and line.text.strip().isdigit()
     ]
     italic = [lean > LEANS.get(int(text), math.inf) for _line, text, lean, _in in digits]
     fingers = [
