@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 
 from euterpes import APP_NAME, settings
 from euterpes.core import take as takes
+from euterpes.core.files import replacing
 from euterpes.core.lilypond import parse
 from euterpes.core.model import Score
 from euterpes.core.ports import Mp3Encoder, VideoEncoder
@@ -618,7 +619,7 @@ class ReplayWindow(QDialog):
         path = self._ask_path(_("Export audio"), kinds, ".wav")
         if path is None:
             return
-        self._export(path, lambda: self.export_audio(path))
+        self._export(path, self.export_audio)
 
     def _ask_video(self) -> None:
         self.pause()
@@ -635,17 +636,18 @@ class ReplayWindow(QDialog):
                 raise _CancelledError
 
         try:
-            self._export(path, lambda: self.export_video(path, step))
+            self._export(path, lambda part: self.export_video(part, step))
         finally:
             progress.close()
 
-    def _export(self, path: Path, write: Callable[[], None]) -> None:
+    def _export(self, path: Path, write: Callable[[Path], None]) -> None:
+        """Write a file, and say how it went. Cancelled or failed, one it replaces stays."""
         self.status.setText(_("Writing {name}…").format(name=path.name))
         self.status.repaint()
         try:
-            write()
+            with replacing(path, path.suffix) as part:
+                write(part)
         except _CancelledError:
-            path.unlink(missing_ok=True)
             self.status.setText(_("Export cancelled."))
         except (OSError, RuntimeError) as error:
             self.status.setText("")

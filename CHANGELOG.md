@@ -537,6 +537,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A recorded run exported over an older video or sound file leaves that file as it was when the
+  export is cancelled or fails; it was deleted, or left cut short.
 - The practice history is not begun anew over the old one when another program, such as a backup,
   has hold of its file as Euterpes starts.
 - Windows: the recording of a run is kept whatever its piece is called. It was lost for a title cut

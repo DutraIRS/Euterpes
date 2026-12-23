@@ -172,6 +172,30 @@ def test_a_take_exports_as_wav_and_video(window, tmp_path):
     replay.deleteLater()
 
 
+@pytest.mark.parametrize("cancelled", [True, False])
+def test_a_video_cancelled_or_failed_leaves_the_file_it_was_to_replace(
+    window, tmp_path, monkeypatch, cancelled
+):
+    _record(window)
+    replay = window.recordings_window()
+    old = tmp_path / "run.mp4"
+    old.write_bytes(b"the old video")
+
+    def encode(frames, _size, _rate, _sound, out):
+        out.write_bytes(b"half")
+        list(frames)
+        raise RuntimeError("ffmpeg failed")
+
+    monkeypatch.setattr(replay._video, "encode", encode)
+    monkeypatch.setattr("euterpes.ui.replay.ask_save_path", lambda *_args: old)
+    monkeypatch.setattr("euterpes.ui.replay.QProgressDialog.wasCanceled", lambda _it: cancelled)
+    monkeypatch.setattr(QMessageBox, "warning", lambda *_args: None)
+    replay._ask_video()
+    assert old.read_bytes() == b"the old video"
+    assert [file.name for file in tmp_path.glob("run*")] == ["run.mp4"], "nothing half made stays"
+    replay.deleteLater()
+
+
 def test_a_recording_deleted_outside_the_program_is_said_so_in_plain_words(window, monkeypatch):
     _record(window, 1.5)
     replay = window.recordings_window()
