@@ -537,6 +537,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A file saved or exported under a name with a dot in it, such as "Nocturne Op. 9 No. 2", gets its
+  ending: ".2" was taken for one. A name typed without an ending gets that of the kind chosen in
+  the dialog, so a recorded run exported as MP3 ends in .mp3.
 - A scan that is read for the library in the background no longer takes along the pictures of a
   score imported meanwhile.
 - A score opened from the file manager while a dialog is open waits for the dialog to close: Save

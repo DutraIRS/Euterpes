@@ -20,7 +20,6 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import (
     QDialog,
-    QFileDialog,
     QHBoxLayout,
     QInputDialog,
     QLabel,
@@ -50,6 +49,7 @@ from euterpes.services.practice import Played
 from euterpes.services.takes import TAKE_FILE, TakeStore, safe_name
 from euterpes.ui import names, soundfonts
 from euterpes.ui.background import run_in_background
+from euterpes.ui.export_checks import ask_save_path
 from euterpes.ui.file_errors import plain_reason
 from euterpes.ui.practice_display import PracticeDisplay, chosen_effects
 from euterpes.ui.score_view import ScoreView
@@ -608,8 +608,7 @@ class ReplayWindow(QDialog):
         assert self.take is not None
         named = safe_name(self.take.name or self.take.title)  # a title may hold "/" or "?"
         start = Path(settings.get(settings.LAST_FOLDER)) / f"{named}{suffix}"
-        name, _kind = QFileDialog.getSaveFileName(self, title, str(start), kinds)
-        return Path(name) if name else None
+        return ask_save_path(self, title, str(start), kinds, suffix)
 
     def _ask_audio(self) -> None:
         self.pause()

@@ -11,6 +11,7 @@ Where a file goes, saved or exported, is asked by :func:`ask_save_path`.
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 
 from PySide6.QtWidgets import QCheckBox, QFileDialog, QMessageBox, QWidget
@@ -55,10 +56,18 @@ RECORDING_NOTE = N_(
 )
 
 
+_ENDING = re.compile(r"\.\w*[^\W\d_]\w*")
+"""What a file's kind is told by: it has a letter and no space. Titles have dots of their own,
+as in "Nocturne Op. 9 No. 2" and "K.545"."""
+_PATTERN = re.compile(r"\*(\.\w+)")
+
+
 def ask_save_path(
     parent: QWidget, title: str, suggestion: str, filters: str, suffix: str
 ) -> Path | None:
-    """Ask where to write a file. A name typed without an extension gets ``suffix``.
+    """Ask where to write a file. A name typed without an extension gets one.
+
+    That is the first of the filter chosen in the dialog, or ``suffix`` where it is for all files.
 
     Not every system's dialog adds it before asking whether to replace a file. When the
     name with the extension is taken, the dialog is therefore shown again with the whole name
@@ -68,13 +77,14 @@ def ask_save_path(
         The path chosen, or None if the dialog was cancelled.
     """
     while True:
-        name, _filter = QFileDialog.getSaveFileName(parent, title, suggestion, filters)
+        name, chosen = QFileDialog.getSaveFileName(parent, title, suggestion, filters)
         if not name:
             return None
         path = Path(name)
-        if path.suffix:
+        if _ENDING.fullmatch(path.suffix):
             return path
-        path = path.with_suffix(suffix)
+        kind = _PATTERN.search(chosen)
+        path = path.with_name(path.name.rstrip(".") + (kind[1] if kind else suffix))
         if not path.exists():
             return path
         suggestion = str(path)

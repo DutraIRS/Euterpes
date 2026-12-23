@@ -12,6 +12,7 @@ from euterpes import settings
 from euterpes.adapters.updates import Update
 from euterpes.services.player import Player
 from euterpes.services.session import Session
+from euterpes.ui.export_checks import ask_save_path
 from euterpes.ui.main_window import MainWindow
 from euterpes.ui.nav_rail import LIBRARY, PAGES, WRITE
 from euterpes.ui.score_view import load_music_font
@@ -359,6 +360,28 @@ def test_a_new_name_typed_without_its_extension_is_saved_at_once(window, tmp_pat
     offered = _save_dialog(monkeypatch, tmp_path / "fresh")
     assert shown.files.save_as()
     assert (tmp_path / "fresh.ly").is_file() and len(offered) == 1
+
+
+def test_the_dots_of_a_title_are_not_its_extension(window, tmp_path, monkeypatch):
+    shown, _clock, _synth = window
+    for title in ("Nocturne Op. 9 No. 2", "Sonata K.545", "Op."):
+        _save_dialog(monkeypatch, tmp_path / title)
+        assert shown.files.save_as()
+    saved = sorted(path.name for path in tmp_path.glob("*.ly"))
+    assert saved == ["Nocturne Op. 9 No. 2.ly", "Op.ly", "Sonata K.545.ly"]
+    _save_dialog(monkeypatch, tmp_path / "words.txt")  # another ending, meant
+    assert shown.files.save_as() and (tmp_path / "words.txt").is_file()
+
+
+def test_a_name_without_an_extension_gets_that_of_the_filter_chosen(tmp_path, monkeypatch):
+    chosen = "MP3 audio (*.mp3)"
+    monkeypatch.setattr(
+        QFileDialog, "getSaveFileName", lambda *_args, **_kwargs: (str(tmp_path / "take"), chosen)
+    )
+    filters = f"WAV audio (*.wav);;{chosen}"
+    assert ask_save_path(None, "?", "", filters, ".wav") == tmp_path / "take.mp3"
+    chosen = "All files (*)"
+    assert ask_save_path(None, "?", "", filters, ".wav") == tmp_path / "take.wav"
 
 
 def test_an_export_named_without_its_extension_does_not_replace_a_file_unasked(
