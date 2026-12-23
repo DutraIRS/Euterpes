@@ -27,7 +27,7 @@ from typing import Any
 from euterpes.core.reading.figures import RATIOS, UNNUMBERED, Figure
 from euterpes.core.reading.notes import Chord, Head
 from euterpes.core.reading.page import Box, Glyph
-from euterpes.core.reading.timing import FLAGGED, SURE, Bar, timed_bar
+from euterpes.core.reading.timing import FLAGGED, SURE, Bar, is_whole_rest, timed_bar
 from euterpes.omr_beams import Head as Place
 from euterpes.omr_beams import Stem, beamed, stem_of
 from euterpes.omr_columns import Loose, Voices, by_columns
@@ -445,10 +445,11 @@ def _metres(bars: Sequence[_Bar]) -> dict[int, Fraction]:
         lengths[bar.metre] += Counter()
         for staff in {on for on, _voice in bar.voices}:
             voices: dict[str, Fraction] = defaultdict(Fraction)
-            for own, (on, voice) in zip(bar.symbols, bar.voices, strict=True):
-                if on == staff:
+            for own, chord, (on, voice) in zip(bar.symbols, bar.chords, bar.voices, strict=True):
+                if on == staff and not is_whole_rest(chord):
                     voices[voice] += own[0].get_duration().fraction
-            lengths[bar.metre][max(voices.values())] += 1
+            if voices:
+                lengths[bar.metre][max(voices.values())] += 1
     read = {
         metre: max(own, key=own.__getitem__, default=Fraction(1)) for metre, own in lengths.items()
     }
@@ -516,8 +517,8 @@ def _tuplets(
 def _is_full(bar: _Bar, metre: Fraction) -> bool:
     """Whether each voice of a bar fills it as it was read."""
     voices: dict[tuple[int, str], Fraction] = defaultdict(Fraction)
-    for own, voice in zip(bar.symbols, bar.voices, strict=True):
-        voices[voice] += own[0].get_duration().fraction
+    for own, chord, voice in zip(bar.symbols, bar.chords, bar.voices, strict=True):
+        voices[voice] += metre if is_whole_rest(chord) else own[0].get_duration().fraction
     return all(length == metre for length in voices.values())
 
 

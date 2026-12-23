@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 import xml.etree.ElementTree as ElementTree
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
@@ -118,9 +118,11 @@ def _notes_of(
             if id(note) not in where:
                 return None
             notes[where[id(note)], note.find("rest") is not None].append(note)
-    bar = next((of[place][0] for place, _rest in notes if place in of), None)
-    if bar is None:
+    shared = Counter(id(bar) for place, _rest in notes for bar in of.get(place, ()))
+    if not shared:
         return None
+    [(most, _count)] = shared.most_common(1)
+    bar = next(bar for place, _rest in notes for bar in of.get(place, ()) if id(bar) == most)
     voices: _Voices = []
     for staff, voice in bar.voices:
         own = []

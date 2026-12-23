@@ -16,8 +16,11 @@ All notable changes to Euterpes are documented here. The format follows
 - Scans: **the pedal is read**: the release star is told by its petals and *Ped.* is looked for by
   its size, where the reader of words passed most of both by. Each goes to the note it stands
   under, however low, whether the page begins *Ped.* at its note or has it in the middle under it.
-- Scans: **a small accidental over a note**, as an editor of old music sets it, is read: it is for that
-  note alone, unless it is an ornament's.
+- Scans: **a small accidental over a note**, as an editor of old music sets it, is read: it is for
+  that note alone, unless it is an ornament's.
+- Scans: **rests are told by their shapes**: each is as long as its sign says, with its dots, and
+  begins where it stands; those that were passed over are put in, and those that were made up are
+  left out. A whole rest is as long as its bar.
 - Scans: **ties hardly wider than a dot**, between notes that all but touch, are found.
 - Scans: **old music whose bar lines stand between the staves only**: a note that rings on over
   one is a single note, as printed, from one page to the next too, instead of being cut there with

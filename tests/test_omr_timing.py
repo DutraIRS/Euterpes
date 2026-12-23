@@ -148,6 +148,16 @@ def test_a_rest_and_a_note_seen_at_one_place_are_each_what_they_are():
     assert [each.find("rest") is None for each in score.iter("note")] == [True, False]
 
 
+def test_a_measure_is_the_timed_bar_that_most_of_its_notes_are_of():
+    """The recogniser sees a note of one bar where one of another stands now and then."""
+    score = _score(_note(20, 1) + _note(30, 1))
+    quarter, half = _chord(QUARTER), _chord(HALF)
+    other = _timed("0", quarter, (10, 1)), _timed("1/4", quarter, (20, 1))
+    own = _timed("0", half, (20, 1)), _timed("1/2", half, (30, 1))
+    write_timed(score, [TimedBar(((0, other),)), TimedBar(((0, own),))], _seen)
+    assert _told(score)[1:] == ["20 v1 8 half", "30 v1 8 half"]
+
+
 def test_a_timed_measure_says_so():
     score = _score(_note(10, 1), _note(20, 1))
     write_timed(score, [TimedBar(((0, (_timed("0", _chord(QUARTER), (20, 1)),)),))], _seen)

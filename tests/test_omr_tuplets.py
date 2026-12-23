@@ -337,6 +337,27 @@ def test_a_bar_is_as_long_as_the_time_signature_over_it_says_where_that_is_plain
         assert len(page.timed) == full
 
 
+def test_the_rest_of_a_whole_bar_is_as_long_as_the_bar_and_does_not_tell_how_long_that_is():
+    page = _Page()
+    page.bar((3, "note_4"))
+    for _ in range(3):
+        page.bar((1, "rest_1"))
+    page.bar((2, "note_4"), (2, "note_12"))
+    page.read()
+    assert [*page.begins(0).values()] == ["0", "1/4", "1/2", "5/8"]
+
+
+def test_a_digit_leaves_a_bar_that_adds_up_beside_the_rest_of_a_whole_bar():
+    page = _Page()
+    page.bar((3, "note_4"))
+    page.bar((3, "note_4"))
+    mixed = "note_8 note_16 note_16"
+    page.bar((1, "rest_16"), (3, "note_16"), (3, mixed), (3, mixed), lower=[(1, "rest_1")])
+    page.figure("7", page.left - 40 - STEP * 5.5)
+    (rhythms,) = page.read()
+    assert rhythms[-9:] == [*["note_16"] * 3, *mixed.split() * 2]
+
+
 def test_the_bars_before_a_pages_first_time_signature_are_as_long_as_those_of_the_page_before():
     for goes_on, full in ((Fraction(1), 1), (None, 3)):
         page = _Page()
