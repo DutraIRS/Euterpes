@@ -110,7 +110,16 @@ from euterpes.omr_metre import (
 from euterpes.omr_ornaments import Ornament, find_ornaments, has_ornaments, write_ornaments
 from euterpes.omr_ottava import Shift, find_shifts, write_shifts
 from euterpes.omr_page import PrintedPage, printed_page, without_signs
-from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
+from euterpes.omr_pedal import (
+    find_stars,
+    in_a_pedal_row,
+    is_pedal,
+    large_as_ped,
+    pedal_signs,
+    place_pedal,
+    with_a_pedal_down,
+    write_pedal,
+)
 from euterpes.omr_picture import grey_picture, ink_of, picture_of
 from euterpes.omr_ringing import open_stretches, say_open, write_ringing
 from euterpes.omr_small import with_small_staves
@@ -153,6 +162,7 @@ from euterpes.omr_words import (
     expression_words,
     footnotes,
     header_of,
+    in_words,
     numbered,
     piece_heads,
     place,
@@ -565,8 +575,11 @@ def _page_words(
     read = outside_marks(read, marks)  # a mark is no words, and its digits no fingerings
     fingers: list[Line] = []  # what the digit finder found is read as digits and nothing else
     figures: list[Line] = []
+    stars: list[Line] = []
     if measured:
         space = median(space for _staff, space in measured)
+        pedals, stars = _pedals_and_stars(reader, image, read, space)
+        read += pedals
         staves_seen = [staff for staff, _space in measured]
         staff_lines = _staff_lines(systems)
         boxes = digit_boxes(image, staves_seen, space, read, staff_lines)
@@ -590,7 +603,7 @@ def _page_words(
     heads = piece_heads(lines, systems)
     return (
         (expression_words(lines, staves, first_page, heads), staves),
-        (pedal_signs(lines, staves), staves),
+        (pedal_signs(lines, _to_input(to_input, stars), staves), staves),
         (digits(lines + fingers), staves),
         footnotes(lines, staves),
         heads,
@@ -598,6 +611,22 @@ def _page_words(
         (_to_input(to_input, marks), staves),
         _to_input(to_input, figures),
     )
+
+
+def _pedals_and_stars(
+    reader: Callable[..., Any], image: Any, read: list[Line], space: float
+) -> tuple[list[Line], list[Line]]:
+    """The *Ped.* signs of a page that are not among the lines read on it, and its stars."""
+    clear = without_lines(ink_of(grey_picture(image)), space)
+    known = [line for line in read if is_pedal(line)]
+    boxes = [
+        box
+        for box in large_as_ped(clear, space)
+        if not in_words(((box[0] + box[2]) / 2, (box[1] + box[3]) / 2), known)
+    ]
+    found = side_by_side(lambda box: _read_box(reader, image, *box), boxes)
+    pedals = [line for lines in found for line in lines if is_pedal(line)]
+    return pedals, find_stars(clear, space)
 
 
 def _read_digit(reader: Callable[..., Any], page: Any, clean: Any, box: Box) -> list[Line]:
@@ -808,7 +837,9 @@ def _between_staves(
             words, signs, fingers, under, heads, lines, tempos, figures = _page_words(
                 _words, debug.original_image, systems, to_input, page == 0
             )
-            found[page].between, found[page].pedals = words, signs
+            before = found[page - 1].pedals if page - 1 in found else None
+            pedals = with_a_pedal_down(signs[0], before[0] if before else [])
+            found[page].between, found[page].pedals = words, (pedals, signs[1])
             found[page].tempos = tempos
             found[page].fingerings = fingers
             found[page].footnotes = under
