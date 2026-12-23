@@ -58,6 +58,7 @@ from euterpes.services.importing import (
     bar_list,
     kind_of,
 )
+from euterpes.services.includes import included_files, with_includes
 from euterpes.services.library import METADATA_FILE, Library, file_in
 
 READ_HERE = frozenset(
@@ -258,7 +259,8 @@ def preview_piece(key: str, measurer: Measurer | None = None) -> str:
     nothing they change may be changed here.
     """
     path = _score_of(Library(default_library_dir()), key)  # listed, so the library is seeded
-    text = path.read_text(encoding="utf-8")
+    # The reader looks for included files beside the open score, which this is not.
+    text = with_includes(path.read_text(encoding="utf-8"), path.parent)
     score = parse(text).score
     opened = _Open(text, score, Timeline(score), path.parent)
     return _engraved(opened, Paper(), measurer, cached_views=False)[0]
@@ -321,13 +323,9 @@ def _followed(old: tuple[str, ...], new: tuple[str, ...] | None) -> None:
     if new is None:
         mobile.owner = None
         return
-    shelf = library()
-    if len(own) == len(old) and old[-1] != new[-1]:  # a renamed piece
-        mobile.owner = "/".join(new)
-    else:
-        mobile.owner = "/".join((*new, *own[len(old) :]))
+    mobile.owner = "/".join((*new, *own[len(old) :]))
     if mobile.opened is not None:
-        mobile.opened = replace(mobile.opened, folder=shelf.root / mobile.owner)
+        mobile.opened = replace(mobile.opened, folder=library().root / mobile.owner)
 
 
 def read_import(path: str) -> str:
@@ -476,9 +474,9 @@ def save_new(text: str, title: str, folder: str = "", annotations_json: str | No
     """Save the text as a new piece of the library, in ``folder`` or at its top.
 
     ``folder`` is a path of the library's folders, as the desktop's "add to library" asks for it
-    (``romantic/chopin``); each part is made kebab-case. Pictures beside the score come too.
-    Later saves go to the new piece. Returns JSON with its slug and title, and its ``owner``:
-    its path from the library's root.
+    (``romantic/chopin``); each part is made kebab-case. Pictures beside the score come too, and
+    the files it includes. Later saves go to the new piece. Returns JSON with its slug and title,
+    and its ``owner``: its path from the library's root.
     """
     shelf = library()
     annotations = parse_annotations(annotations_json) if annotations_json is not None else None
@@ -497,6 +495,8 @@ def save_new(text: str, title: str, folder: str = "", annotations_json: str | No
         written = Path(scratch) / f"{piece.slug}{SCORE_SUFFIX}"
         written.write_text(text, encoding="utf-8")
         shelf.add_piece(piece, {SCORE_SUFFIX.lstrip("."): written}, under, pictures)
+    if beside is not None:
+        _bring_includes(text, beside, shelf.root / under / piece.slug)
     if annotations is not None:
         write_annotations(shelf.root / under / piece.slug / written.name, annotations)
     owner = f"{under}/{piece.slug}" if under else piece.slug
@@ -504,6 +504,15 @@ def save_new(text: str, title: str, folder: str = "", annotations_json: str | No
     if opened is not None:  # its pictures are now looked for in the new piece's folder
         state().opened = replace(opened, folder=shelf.root / owner)
     return json.dumps({"slug": piece.slug, "title": name, "owner": owner})
+
+
+def _bring_includes(text: str, source: Path, target: Path) -> None:
+    """Copy the files a score includes from its folder to the one it is now kept in."""
+    for file in included_files(text, source):
+        place = target / file.relative_to(source.resolve())
+        if not place.exists():  # the score's own file, above all
+            place.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(file, place)
 
 
 def open_text(text: str, folder: str = "") -> str:

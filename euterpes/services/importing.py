@@ -44,6 +44,7 @@ from euterpes.core.ports import OmrEngine, PageSymbols, PdfAttachments, SoundFil
 from euterpes.core.recording import MAX_SECONDS
 from euterpes.core.text import N_, NP_, MarkedError
 from euterpes.core.transcription import transcribe
+from euterpes.services.includes import with_includes
 
 log = logging.getLogger(__name__)
 
@@ -341,7 +342,7 @@ def _is_mei(path: Path) -> bool:
 
 
 def _own_text(path: Path) -> str:
-    """A LilyPond file's own text.
+    """A LilyPond file's own text, with that of the files it includes.
 
     Raises:
         ImportFailedError: If it is not UTF-8 text, or no music can be read in it.
@@ -351,6 +352,7 @@ def _own_text(path: Path) -> str:
         text = path.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError as error:
         raise ImportFailedError(N_("{name} is not UTF-8 text"), name=path.name) from error
+    text = with_includes(text, path.parent)
     if not parse(text).score.staves:
         raise ImportFailedError(N_("{name} holds no music that can be read"), name=path.name)
     return text

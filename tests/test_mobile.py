@@ -567,6 +567,20 @@ def test_new_starts_from_the_desktop_s_blank_score(home):
         mobile.save_score(BLANK_SCORE)  # a new score has no place yet: it needs a title
 
 
+def test_a_score_saved_in_the_library_brings_the_files_it_includes(home, tmp_path):
+    folder = tmp_path / "included"
+    (folder / "parts").mkdir(parents=True)
+    (folder / "parts" / "notes.ily").write_text("melody = { c'4 d' }", encoding="utf-8")
+    text = '\\include "parts/notes.ily"\n{ \\melody }\n'
+    mobile.open_text(text, str(folder))
+    owner = json.loads(mobile.save_new(text, "Tune"))["owner"]
+    mobile.open_text("{ g'1 }")  # another score is open while the piece is previewed
+    items = json.loads(mobile.preview_piece(owner))["pages"][0]["items"]
+    assert sum(item[0] == "g" and item[5] >= 0 for item in items) == 2, "both note heads"
+    assert json.loads(mobile.open_piece(owner))["missing"] == []
+    assert len(list(mobile._current().score.events())) == 2
+
+
 def test_a_new_score_saved_under_a_title_joins_the_library_at_its_top_and_saves_back(home):
     mobile.new_score()
     saved = json.loads(mobile.save_new("{ c'1 }", "My First Song"))

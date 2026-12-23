@@ -554,6 +554,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A score written in several files keeps all its music in the library: what it reads with
+  `\include` goes along when it is imported, added, opened from there or, on Android, saved there.
+  The music in those files used to be gone, or the import said there was none.
 - A soundfont or LaTeX compiler whose download breaks off, or that the disk has no room for, leaves
   nothing half made behind: such a compiler counted as installed and failed ever after.
 - The MIDI keyboard chosen for practice is chosen again when it comes back under another port

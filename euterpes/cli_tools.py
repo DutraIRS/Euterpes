@@ -24,6 +24,7 @@ from euterpes.core.lilypond import Document, parse
 from euterpes.core.lilypond.document import include_from
 from euterpes.core.pitch import Interval, Key, Pitch
 from euterpes.services.importing import Importer, ImportFailedError
+from euterpes.services.includes import with_includes
 
 QUALITIES = {"P": 0, "M": 0, "m": -1, "A": 1, "d": -1}
 """How a quality shifts an interval from its perfect or major form, in semitones."""
@@ -225,7 +226,7 @@ def _library_add(library: Any, arguments: argparse.Namespace) -> int:
     if not source.is_file():
         return _fail(f"no such file: {source}", arguments.json)
     if source.suffix.lower() == ".ly":
-        text = source.read_text(encoding="utf-8")
+        text = with_includes(source.read_text(encoding="utf-8"), source.parent)
     else:
         try:
             text = importer().read(source).texts[0]

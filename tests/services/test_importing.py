@@ -364,3 +364,11 @@ def test_a_long_list_of_bars_is_cut():
     assert bar_list((3,)) == "3"
     assert bar_list(tuple(range(1, 13))).endswith("11, 12")
     assert bar_list(tuple(range(1, 40))).endswith("11, 12, …")
+
+
+def test_a_score_whose_music_is_in_an_included_file_is_read_with_it(tmp_path):
+    (tmp_path / "notes.ily").write_text("melody = { c'4 d' }\n", encoding="utf-8")
+    path = tmp_path / "piece.ly"
+    path.write_text('\\include "notes.ily"\n{ \\melody }\n', encoding="utf-8")
+    [text] = Importer().read(path).texts
+    assert text == "melody = { c'4 d' }\n\n\n{ \\melody }\n"

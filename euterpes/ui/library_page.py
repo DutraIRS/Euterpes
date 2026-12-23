@@ -36,6 +36,7 @@ from euterpes import APP_NAME
 from euterpes.core.library import LibraryNode, LibraryPiece, display_name, group_tree, matches
 from euterpes.core.ports import PdfPages
 from euterpes.i18n import _
+from euterpes.services.includes import with_includes
 from euterpes.services.library import METADATA_FILE, Library, file_in
 from euterpes.ui import icons
 from euterpes.ui.file_errors import plain_reason
@@ -426,7 +427,8 @@ class LibraryPage(QWidget):
         try:
             if path is None:
                 raise OSError(_("its folder holds no LilyPond file"))
-            text = path.read_text(encoding="utf-8")
+            # What is opened is a copy that stands in no folder: it takes its includes along.
+            text = with_includes(path.read_text(encoding="utf-8"), path.parent)
         except (OSError, UnicodeDecodeError) as error:
             QMessageBox.warning(
                 self,
