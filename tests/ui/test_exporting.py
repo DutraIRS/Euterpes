@@ -8,6 +8,7 @@ pytest.importorskip("PySide6.QtWidgets")
 
 from PySide6.QtWidgets import QApplication
 
+from euterpes.core.annotations import Annotation
 from euterpes.core.lilypond import parse
 from euterpes.core.page_scale import Margins
 from euterpes.core.timing import Timeline
@@ -192,3 +193,38 @@ def test_a_justified_line_keeps_its_width_beside_a_magnified_score(tmp_path, fon
     while box.kind != "spread":
         (box,) = box.children
     assert box.across == pytest.approx(80.0)  # half as large a staff space: twice 40
+
+
+def _texts(path) -> list[str]:
+    """The words on each page of a PDF, its music left out."""
+    pages = pytest.importorskip("pypdfium2").PdfDocument(path)
+    texts = [page.get_textpage().get_text_range() for page in pages]
+    pages.close()
+    return [" ".join(re.findall(r"[a-z]{2,}|[0-9]", text)) for text in texts]
+
+
+@pytest.mark.parametrize(
+    ("source", "pages"),
+    [
+        (r'\markup "alone"', ["alone"]),
+        (r'\bookpart { \markup "alone" }', ["alone"]),
+        (r'\markup "one" \pageBreak \markup "two" { c4 }', ["one", "two 2"]),
+        (
+            r'\bookpart { \markup "one" } \bookpart { \markup "two" } \markup "three" { c4 }',
+            ["one", "two", "three 3"],
+        ),
+    ],
+)
+def test_pages_of_words_stand_before_the_music_of_the_one_score(tmp_path, font, source, pages):
+    """A part of words alone carries no number, as LilyPond prints it; the count goes on."""
+    path = tmp_path / "words.pdf"
+    assert export_pdf(path, parse(source).score, font) == len(pages)
+    assert _texts(path) == pages
+
+
+def test_a_mark_drawn_on_the_music_is_not_on_the_page_of_words(tmp_path, font, monkeypatch):
+    score = parse(r'\markup "one" \pageBreak \markup "two" { c4 }').score
+    mark = Annotation(0, "text", ((10.0, 10.0),), "mine")
+    export_pdf(tmp_path / "marked.pdf", score, font, annotations=(mark,))
+    words, music = _texts(tmp_path / "marked.pdf")
+    assert "mine" in music and "mine" not in words

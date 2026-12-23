@@ -93,6 +93,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDFs of a file with one score, or with none, keep its pages of words: those before a `\pageBreak`
+  or in a `\bookpart` of their own were left out, and so were the words of a file with no music.
+- A `\with-url` beside other words in a markup is a link on its own words; its address was printed.
 - Scans: a metronome mark close over the staff is read: two staff lines were taken for its `=`.
 - The accuracy tool counts metronome marks, and grace notes among the marks, with those a reading
   makes up.

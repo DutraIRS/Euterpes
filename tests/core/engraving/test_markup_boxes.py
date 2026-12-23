@@ -166,3 +166,12 @@ def test_a_laissez_vibrer_moved_by_extra_offset_stands_where_it_is_put() -> None
     level, moved = arc("-"), arc(r"-\tweak extra-offset #'(0.5 . 1.2) ")
     assert moved.start[0] - level.start[0] == pytest.approx(0.5)
     assert level.start[1] - moved.start[1] == pytest.approx(1.2)  # LilyPond counts upwards
+
+
+def test_the_words_of_a_link_beside_others_carry_its_address_and_do_not_show_it():
+    words = _words(_layout(r'\markup \line { \raise #1 \with-url "#page=2" "go" "on" }' + MUSIC))
+    assert {text: item.url for text, item in words.items()} == {"go": "#page=2", "on": ""}
+
+
+def test_words_with_no_music_are_set_as_they_are_over_music():
+    assert list(_words(_layout(r'\markup "alone"'))) == ["alone"]

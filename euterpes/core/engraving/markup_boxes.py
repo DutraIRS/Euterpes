@@ -115,7 +115,7 @@ def _leaf(
     if box.kind == "text":
         style = text_style(box.bold, box.italic)
         wide = measure(box.text, size * scale) * (BOLD_WIDTH if box.bold else 1.0)
-        words = (Text(0.0, 0.0, box.text, size * scale, style=style),)
+        words = (Text(0.0, 0.0, box.text, size * scale, style=style, url=box.url),)
         return Set(words, wide, size * scale * 0.25, size * scale)
     if box.kind == "glyph":
         name = _GLYPHS.get(box.text)

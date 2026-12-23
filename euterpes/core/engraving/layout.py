@@ -464,7 +464,8 @@ def layout_score(
         raise ValueError("constant-speed spacing needs the seconds of each position")
     header = _header(score, options) if options.title else []
     margin = GROUP_MARGIN if score.groups else LEFT_MARGIN
-    if not score.bars or not score.staves:
+    if not score.bars or not score.staves:  # words alone are set as they are over music
+        header, _foot, leaves = _above_music(score, options, header, margin)
         height = _extent(header)[1] + TOP_MARGIN if header else 0.0
         return Layout(
             options.width + 2 * margin,
@@ -472,6 +473,7 @@ def layout_score(
             (),
             options_width=options.width,
             header=tuple(header),
+            leaves=leaves,
         )
     analysis = analyse(score)
     names = [] if options.single_line else instrument_names(score, options)

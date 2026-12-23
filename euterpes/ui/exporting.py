@@ -12,7 +12,8 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
-from math import log2
+from itertools import pairwise
+from math import inf, log2
 from pathlib import Path
 
 from PySide6.QtCore import QMarginsF, QRect, QRectF, QSize
@@ -22,6 +23,7 @@ from PySide6.QtSvg import QSvgGenerator
 from euterpes import APP_NAME
 from euterpes.core.annotations import Annotation, height_on_page
 from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
+from euterpes.core.engraving.layout import System
 from euterpes.core.engraving.pages import Placed, book_pages
 from euterpes.core.model import MarkupBox, Score
 from euterpes.core.page_scale import Margins, PageLayoutError, fit_page_layout, staff_space_mm
@@ -198,29 +200,66 @@ def export_pdf(
     page_height = (paper_height_mm - margins.top - margins.bottom) / space_mm
     if zoom < space_mm / 25.4 * PDF_DPI:
         page_height = area.height() / zoom
-    pages = page_breaks(layout, page_height)
+    sheets = _sheets(layout, page_height, min(0.0, extent.top()))
     dress = page_dress.current(score)
     painter = QPainter()
     if not painter.begin(writer):
         raise OSError(f"cannot write {path}")
     music = ScorePainter(music_font)
-    for number, systems in enumerate(pages, start=1):
-        if number > 1:
+    left = (layout.width - width) / 2 if page_layout else extent.left()
+    for index, sheet in enumerate(sheets):
+        if index:
             writer.newPage()
-        top = min(0.0, extent.top()) if number == 1 else systems[0].page_top()
         painter.save()
-        left = (layout.width - width) / 2 if page_layout else extent.left()
-        corner = _area(chosen, _of_page(margins, dress.number_of(number - 1))).topLeft()
-        painter.translate(corner.x() - left * zoom, corner.y() - top * zoom)
-        music.paint(painter, layout, zoom, PRINT, systems, header=number == 1)
-        next_top = pages[number][0].page_top() if number < len(pages) else float("inf")
-        first = float("-inf") if number == 1 else top
-        for item in _marks_of_page(annotations, layout, first, next_top):
+        corner = _area(chosen, _of_page(margins, dress.number_of(index))).topLeft()
+        painter.translate(corner.x() - left * zoom, corner.y() - sheet.top * zoom)
+        music.paint(painter, sheet.layout, zoom, PRINT, sheet.systems, header=sheet.header)
+        for item in _marks_of_page(annotations, layout, *sheet.marks):
             annotation_painter.paint(painter, item, zoom, PRINT.ink, right=right)
         painter.restore()
-        _dress(painter, chosen, margins, dress, number - 1, len(pages))
+        if not sheet.bare:
+            _dress(painter, chosen, margins, dress, index, len(sheets))
     painter.end()
-    return len(pages)
+    return len(sheets)
+
+
+@dataclass(frozen=True, slots=True)
+class _Sheet:
+    """One page of a score's PDF.
+
+    Attributes:
+        layout: What is painted: for words alone, the layout with them as its header.
+        systems: Its lines of music.
+        header: Whether the layout's header is painted.
+        top: The layout y at the top of the page's music area.
+        marks: From which layout y to which the annotations are its own.
+        bare: Whether it carries no page number, header or footer.
+    """
+
+    layout: Layout
+    systems: Sequence[System]
+    header: bool
+    top: float
+    marks: tuple[float, float]
+    bare: bool = False
+
+
+def _sheets(layout: Layout, page_height: float, first_top: float) -> list[_Sheet]:
+    """The pages of a score: those of words alone before the music, then its lines."""
+    nowhere = (inf, inf)
+    words = [
+        _Sheet(replace(layout, header=leaf.items), (), True, 0.0, nowhere, leaf.bare)
+        for leaf in layout.leaves
+    ]
+    if words and not layout.systems and not layout.header:  # a file of words, and all are set
+        return words
+    pages = page_breaks(layout, page_height)
+    tops = [first_top, *(systems[0].page_top() for systems in pages[1:])]
+    bounds = pairwise([-inf, *tops[1:], inf])
+    return words + [
+        _Sheet(layout, systems, number == 0, top, marks)
+        for number, (systems, top, marks) in enumerate(zip(pages, tops, bounds, strict=True))
+    ]
 
 
 def _writer(path: Path, paper: Paper, title: str) -> QPdfWriter:

@@ -44,6 +44,7 @@ _ARGUMENT = frozenset(
         "\\char",
         "\\override",
         "\\image",
+        "\\with-url",
     }
 )
 _PLAIN = {"\\upright": ("italic",), "\\medium": ("bold",), "\\normal-text": ("bold", "italic")}
@@ -193,6 +194,8 @@ def _with_argument(
         skip, wide = _SKIP.search(argument), _WIDTH.search(argument)
         style = replace(style, amount=float(skip[1]) if skip else style.amount)
         return None, at, replace(style, across=float(wide[1]) if wide else style.across)
+    if name == "\\with-url":
+        return None, at, replace(style, url=unquoted(argument.lstrip("#")))
     numbers = [float(n) for n in _NUMBERS.findall(argument)]
     first = numbers[0] if numbers else 0.0
     if name == "\\fontsize":

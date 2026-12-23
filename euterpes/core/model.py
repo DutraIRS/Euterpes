@@ -215,6 +215,8 @@ class MarkupBox:
     amount: float = 0.0
     across: float = 0.0
     """How far to the right a rule goes, in staff spaces."""
+    url: str = ""
+    r"""The address its words link to (``\with-url``), or empty."""
 
 
 @dataclass(frozen=True, slots=True)
