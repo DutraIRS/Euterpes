@@ -537,6 +537,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Renaming a library piece never writes over another file in its folder, which it did on Linux
+  without a word; and nothing is renamed by half.
 - A large library no longer holds the program still after it starts (over four seconds with 3,000
   pieces), is shown again in less than half the time after a change, and when its audio is rendered
   again a piece that cannot be read no longer stops the others.

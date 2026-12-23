@@ -3,6 +3,8 @@
 import contextlib
 from pathlib import Path
 
+import pytest
+
 from euterpes.core.library import LibraryPiece, slug_for
 from euterpes.services.library import Library
 
@@ -233,6 +235,27 @@ def test_renaming_a_piece_retitles_it_and_renames_its_folder_and_files(tmp_path)
     ]
     [piece] = library.list_pieces()
     assert (piece.slug, piece.title) == (slug, "Nocturne in E flat")
+
+
+def test_renaming_a_piece_never_writes_over_a_file_the_user_put_beside_it(tmp_path):
+    source = tmp_path / "source.ly"
+    source.write_text("{ c'4 }", encoding="utf-8")
+    library = Library(tmp_path / "library")
+    library.add_piece(_piece(), {"ly": source, "pdf": source})
+    folder = library.find("chopin-nocturne")
+    own = folder / "chopin-waltz.pdf"
+    own.write_text("mine", encoding="utf-8")
+
+    with pytest.raises(FileExistsError):
+        library.rename_piece("chopin-nocturne", "Waltz")
+
+    assert own.read_text(encoding="utf-8") == "mine"
+    assert sorted(file.name for file in folder.iterdir()) == [  # nothing was half renamed
+        "chopin-nocturne.ly",
+        "chopin-nocturne.pdf",
+        "chopin-waltz.pdf",
+        "metadata.json",
+    ]
 
 
 def test_renaming_a_piece_to_a_taken_slug_numbers_it(tmp_path):

@@ -206,6 +206,7 @@ class Library:
         is meant when two have one slug. Returns the new slug.
 
         Raises:
+            FileExistsError: If the folder holds another file of a new name; nothing is changed.
             OSError: If the piece is not there or its files cannot be renamed.
             ValueError: If its metadata cannot be read.
         """
@@ -220,14 +221,12 @@ class Library:
             raise ValueError(f"{metadata} does not describe a piece") from error
         wanted = slug_for(piece.composer, title)
         new = wanted if wanted == slug else self.unique_slug(wanted)
-        for file in folder.iterdir():
-            if file.is_file() and file.stem in (slug, piece.slug):
-                target = folder / f"{new}{file.suffix}"
-                file.rename(target)
-                if file.suffix == ".ly":
-                    sidecar = annotation_path(file)
-                    if sidecar.exists():
-                        sidecar.rename(annotation_path(target))
+        for target, file in _new_names(folder, (slug, piece.slug), new).items():
+            file.rename(target)
+            if file.suffix == ".ly":
+                sidecar = annotation_path(file)
+                if sidecar.exists():
+                    sidecar.rename(annotation_path(target))
         renamed = replace(piece, title=title.strip(), slug=new)
         _write_metadata(metadata, kept | renamed.to_mapping())  # what others added stays
         _rename(folder, folder.with_name(new))
@@ -257,6 +256,27 @@ def file_in(folder: Path, suffix: str) -> Path | None:
     return others[0] if len(others) == 1 else None
 
 
+def _new_names(folder: Path, stems: Sequence[str], new: str) -> dict[Path, Path]:
+    """The files of a folder named after ``stems``, each under the place it gets as ``new``.
+
+    Of two that would get one name, the one of the first stem does, and the other keeps its own.
+
+    Raises:
+        FileExistsError: If a file not among them has the name already. Windows says so itself
+            when it is renamed; Linux writes over it without a word.
+    """
+    moves: dict[Path, Path] = {}
+    files = [file for file in folder.iterdir() if file.is_file()]
+    for stem in stems:
+        for file in files:
+            if file.stem == stem:
+                moves.setdefault(folder / f"{new}{file.suffix}", file)
+    for target, file in moves.items():
+        if target.exists() and not _same_place(file, target):
+            raise FileExistsError(target)
+    return moves
+
+
 def _folders_in(folder: Path) -> list[Path]:
     """The folders inside one, in order; links, and folders that cannot be read, left out."""
     try:
@@ -268,7 +288,7 @@ def _folders_in(folder: Path) -> list[Path]:
 
 
 def _same_place(first: Path, second: Path) -> bool:
-    """Whether two paths name one folder, as on a file system that ignores letter case."""
+    """Whether two paths name one file or folder, as on a file system that ignores letter case."""
     try:
         return first.samefile(second)
     except OSError:
