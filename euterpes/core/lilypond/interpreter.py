@@ -27,6 +27,7 @@ from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS, TOO_DE
 from euterpes.core.lilypond.syntax import (
     AlternativeNode,
     AutoBeamNode,
+    AutoBreaksNode,
     BarCheckNode,
     BarNode,
     BeamCountNode,
@@ -774,6 +775,10 @@ class _Interpreter:
         r"""Where ``\break`` (False) or ``\pageBreak`` (True) stands."""
         self._held: set[Fraction] = set()
         r"""Where ``\noBreak`` stands: no line begins there."""
+        self._fixed_lines: dict[Fraction, bool] = {}
+        r"""From where lines break only by hand (``\autoLineBreaksOff``), True, or not, False."""
+        self._fixed_pages: dict[Fraction, bool] = {}
+        """The same of pages."""
         self._cadenzas: dict[Fraction, bool] = {}
         self._checks: dict[Span, Fraction] = {}
         self._repeats: list[Repeat] = []
@@ -1081,6 +1086,12 @@ class _Interpreter:
     def _no_break(self, node: NoBreakNode, _where: _Where, position: Fraction) -> Fraction:
         if not node.page:
             self._held.add(position)
+        return position
+
+    def _auto_breaks(self, node: AutoBreaksNode, _where: _Where, position: Fraction) -> Fraction:
+        for said, fixed in ((node.lines, self._fixed_lines), (node.pages, self._fixed_pages)):
+            if said:
+                fixed[position] = not node.on
         return position
 
     def _staff_lines(self, node: StaffLinesNode, where: _Where, position: Fraction) -> Fraction:
@@ -1955,10 +1966,12 @@ class _Interpreter:
             ),
             opens_page=self._breaks.get(Fraction(0), False),
             lines_at=frozenset(lines),
-            untimed=_untimed(self._cadenzas, length),
+            untimed=_stretches(self._cadenzas, length),
             beats=_beats_within(self._beats) if any(given for _at, given in self._beats) else (),
             opens_with_repeat=self._barlines.get(Fraction(0)) is Barline.REPEAT_START,
             held=tuple(sorted(at for at in self._held - set(self._breaks) if 0 < at < length)),
+            fixed_lines=_stretches(self._fixed_lines, length),
+            fixed_pages=_stretches(self._fixed_pages, length),
             system_places=tuple(place for _at, place in sorted(self._places.items())),
         )
 
@@ -2069,10 +2082,13 @@ def _absolute(written: PitchSyntax) -> Pitch:
     return Pitch(written.step, written.alter, ABSOLUTE_OCTAVE + written.marks)
 
 
-def _untimed(
+def _stretches(
     marks: dict[Fraction, bool], length: Fraction
 ) -> tuple[tuple[Fraction, Fraction], ...]:
-    r"""The stretches from each ``\cadenzaOn`` to the ``\cadenzaOff`` after it, or to the end."""
+    r"""The stretches from each mark that is on to the one after it that is off, or to the end.
+
+    So ``\cadenzaOn`` goes as far as ``\cadenzaOff``.
+    """
     spans: list[tuple[Fraction, Fraction]] = []
     began: Fraction | None = None
     for position in sorted(marks):
@@ -2313,6 +2329,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     BeamCountNode: _Interpreter._beam_count,
     BreakNode: _Interpreter._break,
     NoBreakNode: _Interpreter._no_break,
+    AutoBreaksNode: _Interpreter._auto_breaks,
     SystemPlaceNode: _Interpreter._system_place,
     ExtensionNode: _Interpreter._extension,
     StaffLinesNode: _Interpreter._staff_lines,

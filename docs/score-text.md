@@ -27,7 +27,8 @@ Euterpes reads the common part of LilyPond, including the ten pieces of the libr
 - clefs, keys, metres, tempo marks and repeats,
 - files beside the score brought in with `\include`, shown and played; their notes are changed
   in their own file,
-- `\break` and `\pageBreak`,
+- `\break`, `\pageBreak` and `\noBreak`, and `\autoBreaksOff` (also `\autoLineBreaksOff` and
+  `\autoPageBreaksOff`), after which lines and pages break only where the file says,
 - the size, colour and style markup asks for, and markup commands a file makes for itself
   without Scheme,
 - the sheet, staff size, spacing, page numbers and footer that `\paper` sets, and where each

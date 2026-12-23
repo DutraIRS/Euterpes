@@ -5,7 +5,7 @@ from fractions import Fraction
 import pytest
 
 from euterpes.core.engraving import Glyph, LayoutOptions, Text, layout_score
-from euterpes.core.engraving.pages import page_breaks
+from euterpes.core.engraving.pages import book_pages, page_breaks
 from euterpes.core.lilypond import parse
 
 BARS = "c''4 d'' e'' f'' | "
@@ -81,6 +81,47 @@ def test_no_line_begins_at_a_no_break_however_full():
     assert _lines(held, width=60.0) == [list(range(8))]
     both = "{ " + BARS + r"\noBreak \break " + BARS + "}"  # a \break wins where both stand
     assert _lines(both) == [[0], [1]]
+
+
+@pytest.mark.parametrize(
+    ("command", "lines", "pages"),
+    [
+        (r"\autoBreaksOff", True, True),
+        (r"\autoLineBreaksOff", True, False),
+        (r"\autoPageBreaksOff", False, True),
+    ],
+)
+def test_auto_breaks_off_is_said_of_lines_of_pages_or_of_both(command, lines, pages):
+    until = command.replace("Off", "On")
+    score = parse("{ " + BARS + command + " " + BARS * 2 + until + " " + BARS + "}").score
+    stretch = ((Fraction(1), Fraction(3)),)
+    assert score.fixed_lines == (stretch if lines else ())
+    assert score.fixed_pages == (stretch if pages else ())
+
+
+def test_with_auto_breaks_off_a_line_begins_only_where_the_file_breaks_it():
+    music = BARS * 12 + r"\break " + BARS * 2
+    assert len(_lines("{ " + music + "}", width=100.0)) == 3
+    off = r"{ \autoBreaksOff " + music + "}"
+    assert _lines(off, width=100.0) == [list(range(12)), [12, 13]]
+    # Bars written into the line later begin another before their notes are over one another.
+    assert len(_lines(r"{ \autoBreaksOff " + BARS * 30 + "}", width=100.0)) > 1
+    # Where it ends, lines break by themselves again.
+    ended = r"{ \autoBreaksOff " + BARS * 10 + r"\autoBreaksOn " + BARS * 12 + "}"
+    first, *others = _lines(ended, width=100.0)
+    assert first == list(range(10)) and len(others) == 2
+
+
+def test_with_auto_breaks_off_a_page_holds_its_lines_down_to_the_edge_of_the_paper():
+    music = (BARS * 2 + r"\break ") * 3 + BARS * 2
+    for command, pages in (("", 2), (r"\autoPageBreaksOff ", 1)):
+        score = parse("{ " + command + music + "}").score
+        layout = layout_score(score, LayoutOptions(width=100.0, title=False), None)
+        room = layout.systems[-1].bottom - 3.0  # the last line reaches three spaces too far
+        assert len(page_breaks(layout, room, below=5.0)) == pages
+        assert len(page_breaks(layout, room, below=2.0)) == 2, "past the paper it cannot go"
+        assert len(book_pages([layout], room, below=5.0)) == pages
+        assert len(book_pages([layout], room, below=2.0)) == 2
 
 
 def test_a_repeat_that_begins_and_ends_inside_a_bar_is_drawn_there():

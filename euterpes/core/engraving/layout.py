@@ -136,6 +136,9 @@ class System:
     staff_numbers: tuple[int, ...] = ()
     new_page: bool = False
     r"""Whether it must begin a page, as ``\pageBreak`` asks."""
+    stays: bool = False
+    r"""Whether it is on the page of the line before while there is paper, as ``\autoBreaksOff``
+    asks."""
     y_offset: float | None = None
     r"""How far below the top of the page's music area the top of its ink stands, as
     ``line-break-system-details`` sets it and LilyPond measures it, in staff spaces; None to
@@ -871,6 +874,7 @@ def _system(
         new_page=score.opens_page
         if previous is None
         else any(previous < at <= start for at in score.page_breaks),
+        stays=any(first <= start < last for first, last in score.fixed_pages),
         index=number,
         top=top,
         bottom=bottom,

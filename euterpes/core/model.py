@@ -904,6 +904,12 @@ class Score:
     r"""Where a new page must begin (``\pageBreak``), in order; each is among :attr:`breaks`."""
     held: tuple[Fraction, ...] = ()
     r"""Where no line may begin (``\noBreak``), in order: the bars there stay on the line."""
+    fixed_lines: tuple[tuple[Fraction, Fraction], ...] = ()
+    r"""The stretches where a line begins only where the file breaks it (``\autoBreaksOff``,
+    ``\autoLineBreaksOff``), in order."""
+    fixed_pages: tuple[tuple[Fraction, Fraction], ...] = ()
+    r"""The stretches where a page begins only where the file says (``\autoBreaksOff``,
+    ``\autoPageBreaksOff``), in order."""
     paper_mm: tuple[float, float] | None = None
     r"""The sheet the file asks to be printed on (``\paper`` sizes, ``set-paper-size``), width
     and height in millimetres; None for the reader's choice."""

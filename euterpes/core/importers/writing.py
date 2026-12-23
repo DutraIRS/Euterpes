@@ -184,6 +184,19 @@ def _paper_lines(score: Score) -> list[str]:
     return [f"  {setting}" for setting in settings]
 
 
+def _fixed_breaks(score: Score) -> list[tuple[Fraction, int, str]]:
+    r"""``\autoBreaksOff`` where lines and pages break only by hand, and where it ends."""
+    end = score.bars[-1].end if score.bars else Fraction(0)
+    lines, pages = set(score.fixed_lines), set(score.fixed_pages)
+    found = []
+    for what, stretches in (("", lines & pages), ("Line", lines - pages), ("Page", pages - lines)):
+        for start, until in stretches:
+            found.append((start, 5, f"\\auto{what}BreaksOff"))
+            if until < end:
+                found.append((until, 5, f"\\auto{what}BreaksOn"))
+    return found
+
+
 def _system_place(place: SystemPlace) -> list[tuple[Fraction, int, str]]:
     r"""Where a line stands, as ``line-break-system-details`` and ``\euterpes-bars`` say it."""
     details = []
@@ -511,6 +524,7 @@ class _VoiceWriter:
             found += [
                 (at, 5, "\\pageBreak" if at in pages else "\\break") for at in self.score.breaks
             ]
+            found += _fixed_breaks(self.score)
             for place in self.score.system_places:
                 found += _system_place(place)
         return sorted(found)

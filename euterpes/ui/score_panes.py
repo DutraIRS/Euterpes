@@ -112,7 +112,7 @@ def sheet_panes(
     """
     height, margins = paper.height, paper.margins
     room = height - margins.top - margins.bottom
-    pages = page_breaks(layout, room)
+    pages = page_breaks(layout, room, below=margins.bottom)
     sheet_width = paper.width * zoom
     set_width = together * sheet_width + (together - 1) * SHEET_GAP
     wide = int(set_width + 2 * SHEET_GAP) if paper.fixed else 320

@@ -306,7 +306,7 @@ def _engraved(
         # Instrument names hang into the margin; a phone's narrow one cannot hold them, and
         # they keep to the sheet.
         sheets = Sheets(
-            page_breaks(layout, height - rims.top - rims.bottom),
+            page_breaks(layout, height - rims.top - rims.bottom, below=rims.bottom),
             max(rims.sides(1)[0] - left, 0.5),
             rims.top,
             max(rims.sides(2)[0] - left, 0.5),

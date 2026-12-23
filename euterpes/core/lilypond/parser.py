@@ -62,6 +62,7 @@ from euterpes.core.lilypond.paper import (
 from euterpes.core.lilypond.syntax import (
     AlternativeNode,
     AutoBeamNode,
+    AutoBreaksNode,
     BarCheckNode,
     BarNode,
     BeamCountNode,
@@ -222,6 +223,7 @@ _SWITCHES: dict[str, tuple[_SWITCH_NODES, bool]] = {
     "pageBreak": (BreakNode, True),
     "noBreak": (NoBreakNode, False),
 }
+_AUTO_BREAKS = re.compile("auto(Line|Page|)Breaks(On|Off)")
 _HAIRPIN_STYLES: dict[str, tuple[str, str]] = {
     **dict.fromkeys(("setTextCresc", "crescTextCresc"), ("cresc", "cresc.")),
     **dict.fromkeys(("setTextDim", "dimTextDim"), ("dim", "dim.")),
@@ -1700,6 +1702,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if switch is not None:
             node, on = switch
             return node(self._end(start), on)
+        breaks = _AUTO_BREAKS.fullmatch(name)
+        if breaks is not None:
+            of, state = breaks.groups()
+            return AutoBreaksNode(self._end(start), state == "On", of != "Page", of != "Line")
         if name in ("numericTimeSignature", "defaultTimeSignature"):
             return self._time_style_command(name, start)
         if name in _HAIRPIN_STYLES:

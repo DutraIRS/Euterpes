@@ -1660,6 +1660,9 @@ class _Reader:
             if count > 1:
                 groups.append(StaffGroup(GroupKind.BRACE, tuple(numbers)))
         places, tops = self._system_places()
+        breaks = tuple(sorted(at for at in self._breaks if 0 < at < length))
+        # A page whose every line has its place is laid out: its lines hold what they hold there.
+        laid_out = ((Fraction(0), length),) if {Fraction(0), *breaks} <= tops.keys() else ()
         found = Score(
             staves=tuple(staves),
             groups=tuple(groups),
@@ -1672,7 +1675,9 @@ class _Reader:
             repeat_passes=passes,
             header=header,
             paragraphs=paragraphs,
-            breaks=tuple(sorted(at for at in self._breaks if 0 < at < length)),
+            breaks=breaks,
+            fixed_lines=laid_out,
+            fixed_pages=laid_out,
             page_breaks=tuple(
                 sorted(at for at, new in self._breaks.items() if new and 0 < at < length)
             ),

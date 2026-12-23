@@ -202,7 +202,8 @@ class Planner:
         Where the score breaks its lines by hand, the bars up to the next ``\break`` are one
         line as the author laid it out, packed closer if they fit so: wrapped, the last of them
         would stand alone, stretched across the page. A bar a ``\noBreak`` stands before
-        never begins a line.
+        never begins a line. With ``\autoBreaksOff`` no other begins one either, unless bars
+        were written into the line until its notes would all but touch.
         """
         if self._options.single_line:
             return [[bar.index for bar in self._score.bars]]
@@ -223,9 +224,7 @@ class Planner:
             width = self._bar_width(bar, first=first)
             start = self._prefix(bar.index) + LINE_START_PADDING if first else 0.0
             room = self._room(len(lines))
-            full = used + width > room and not self._joins_pickup(current, bar, room)
-            if full and current and self._laid_out(current, bar.index, forced, room):
-                full = False
+            full = used + width > room and self._goes_down(current, bar, forced, room)
             if bar.index in held:  # \noBreak: it stays on the line, the line squeezed
                 full = False
             if current and (full or bar.index in forced):
@@ -238,6 +237,16 @@ class Planner:
         if current:
             lines.append(current)
         return lines
+
+    def _goes_down(self, current: list[int], bar: Bar, forced: set[int], room: float) -> bool:
+        """Whether a bar too much for a line begins the next one, and not packed into this."""
+        if self._joins_pickup(current, bar, room):
+            return False
+        if current and self._laid_out(current, bar.index, forced, room):
+            return False
+        return not self._is_fixed(bar) or not self._fits(
+            [*current, bar.index], room, SQUEEZE_LIMIT
+        )
 
     def _forced_starts(self) -> set[int]:
         r"""The bars a ``\break`` or ``\pageBreak`` begins a line with.
@@ -260,8 +269,16 @@ class Planner:
         line = [*current, *range(bar, end)]
         if self._edges(line) is not None:
             return True  # its bar lines are given: laid out whatever its natural width
-        plan = Plan(line, self._prefix(line[0]), self._time_starts(line[0]))
-        return self._engraved_width(plan, HAND_BREAK_SQUEEZE) <= room
+        return self._fits(line, room, HAND_BREAK_SQUEEZE)
+
+    def _is_fixed(self, bar: Bar) -> bool:
+        r"""Whether the file alone says if a bar begins a line, by ``\autoBreaksOff``."""
+        return any(start <= bar.start < end for start, end in self._score.fixed_lines)
+
+    def _fits(self, bars: list[int], room: float, squeeze: float) -> bool:
+        """Whether bars fit on one line, their notes that much closer than they stand alone."""
+        plan = Plan(bars, self._prefix(bars[0]), self._time_starts(bars[0]))
+        return self._engraved_width(plan, squeeze) <= room
 
     def _is_pickup_line(self, bars: list[int]) -> bool:
         """Whether a line holds the pickup bar alone."""

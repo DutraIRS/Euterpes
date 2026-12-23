@@ -200,7 +200,7 @@ def export_pdf(
     page_height = (paper_height_mm - margins.top - margins.bottom) / space_mm
     if zoom < space_mm / 25.4 * PDF_DPI:
         page_height = area.height() / zoom
-    sheets = _sheets(layout, page_height, min(0.0, extent.top()))
+    sheets = _sheets(layout, page_height, min(0.0, extent.top()), margins.bottom / space_mm)
     dress = page_dress.current(score)
     painter = QPainter()
     if not painter.begin(writer):
@@ -244,7 +244,9 @@ class _Sheet:
     bare: bool = False
 
 
-def _sheets(layout: Layout, page_height: float, first_top: float) -> list[_Sheet]:
+def _sheets(
+    layout: Layout, page_height: float, first_top: float, below: float = 0.0
+) -> list[_Sheet]:
     """The pages of a score: those of words alone before the music, then its lines."""
     nowhere = (inf, inf)
     words = [
@@ -253,7 +255,7 @@ def _sheets(layout: Layout, page_height: float, first_top: float) -> list[_Sheet
     ]
     if words and not layout.systems and not layout.header:  # a file of words, and all are set
         return words
-    pages = page_breaks(layout, page_height)
+    pages = page_breaks(layout, page_height, below=below)
     tops = [first_top, *(systems[0].page_top() for systems in pages[1:])]
     bounds = pairwise([-inf, *tops[1:], inf])
     return words + [
@@ -369,7 +371,7 @@ def export_book_pdf(
     zoom = space_mm / 25.4 * PDF_DPI
     width = (paper_width - margins.left - margins.right) / space_mm
     height = (paper_height_mm - margins.top - margins.bottom) / space_mm
-    pages = book_pages(layouts, height, scales=scales)
+    pages = book_pages(layouts, height, scales=scales, below=margins.bottom / space_mm)
     dress = page_dress.current(scores[0])
     painter = QPainter()
     if not painter.begin(writer):

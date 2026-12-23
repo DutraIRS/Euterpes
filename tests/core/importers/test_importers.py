@@ -1,6 +1,7 @@
 """Importing MusicXML, MIDI and LilyPond in TeX, and writing scores back as LilyPond."""
 
 import io
+import re
 import zipfile
 from dataclasses import replace
 from fractions import Fraction
@@ -746,10 +747,12 @@ def test_a_programs_layout_is_the_scores_sheet_staff_size_margins_and_places_of_
     assert "short-indent = 0\\mm" in text and "left-margin = 10\\mm" in text
     assert text.count("line-break-system-details = #'((Y-offset . ") == 2
     assert '\\euterpes-bars "60 130"' in text and "euterpes-commands: begin" in text
+    assert text.count("\\autoBreaksOff") == 1, "every line has its place: the page is laid out"
     document = parse(text)
     assert not [d for d in document.diagnostics if d.severity.name != "INFO"]
     parsed = document.score
     assert parsed.system_places == score.system_places
+    assert parsed.fixed_lines == parsed.fixed_pages == ((Fraction(0), Fraction(4)),)
     assert (parsed.paper_mm, parsed.staff_size, parsed.margins_mm, parsed.indents_mm) == (
         score.paper_mm,
         score.staff_size,
@@ -778,9 +781,34 @@ def test_a_programs_line_and_page_breaks_are_where_its_lines_and_pages_begin():
     assert (score.breaks, score.page_breaks) == ((Fraction(1), Fraction(2)), (Fraction(2),))
     text = write_score(score)
     assert text.count("\\break") == 1 and text.count("\\pageBreak") == 1
+    assert "\\autoBreaksOff" not in text, "where its lines stand is not told"
     document = parse(text)
     assert not [d for d in document.diagnostics if d.severity.name != "INFO"]
     assert (document.score.breaks, document.score.page_breaks) == (score.breaks, score.page_breaks)
+
+
+@pytest.mark.parametrize(
+    ("lines", "pages", "written"),
+    [
+        (((0, 2),), ((0, 2),), [r"\autoBreaksOff"]),
+        (((0, 1),), ((0, 1),), [r"\autoBreaksOff", r"\autoBreaksOn"]),
+        (((1, 2),), (), [r"\autoLineBreaksOff"]),
+        ((), ((0, 1),), [r"\autoPageBreaksOff", r"\autoPageBreaksOn"]),
+    ],
+)
+def test_where_lines_and_pages_break_only_by_hand_is_written_and_read_back(lines, pages, written):
+    from euterpes.core.lilypond import parse
+
+    score = parse("{ c'1 | d'1 }").score
+    fixed = replace(
+        score,
+        fixed_lines=tuple((F(a), F(b)) for a, b in lines),
+        fixed_pages=tuple((F(a), F(b)) for a, b in pages),
+    )
+    text = write_score(fixed)
+    assert re.findall(r"\\auto\w*Breaks\w+", text) == written
+    read = parse(text).score
+    assert (read.fixed_lines, read.fixed_pages) == (fixed.fixed_lines, fixed.fixed_pages)
 
 
 def _marked_by_its_number(number, score):

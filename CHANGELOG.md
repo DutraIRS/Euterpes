@@ -100,6 +100,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **`\autoBreaksOff`** (also `\autoLineBreaksOff` and `\autoPageBreaksOff`) is read: from there
+  lines and pages break only where the file breaks them, and a line kept on its page may reach
+  into the bottom margin, as in LilyPond. Bars written into such a line later still begin another
+  before its notes would touch. A scan or a PDF whose lines are all placed is written with it.
 - Scans: the short lines that lead to a note far under or over its staff are no flags of it, and
   a note between two staves is on the staff they lead from, though the other one be nearer.
 - Scans of old music with bar lines between the staves only: a note that **rings on through a whole

@@ -704,6 +704,21 @@ class NoBreakNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class AutoBreaksNode(Node):
+    r"""``\autoBreaksOff``: from here lines and pages break only where the file says.
+
+    Attributes:
+        on: Whether they break by themselves again from here (``\autoBreaksOn``).
+        lines: Whether it is said of lines; ``\autoPageBreaksOff`` is of pages alone.
+        pages: Whether it is said of pages; ``\autoLineBreaksOff`` is of lines alone.
+    """
+
+    on: bool
+    lines: bool
+    pages: bool
+
+
+@dataclass(frozen=True, slots=True)
 class StaffLinesNode(Node):
     r"""``\startStaff`` (lines drawn from here) or ``\stopStaff`` (none from here)."""
 
