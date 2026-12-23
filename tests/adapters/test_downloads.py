@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import io
 import urllib.request
 
@@ -66,6 +67,19 @@ def test_a_network_failure_is_a_download_error(monkeypatch, tmp_path):
 
     monkeypatch.setattr(urllib.request, "urlopen", broken)
     with pytest.raises(DownloadError, match="no route"):
+        download("https://example.org/f.sf2", tmp_path / "f.sf2", "0" * 64)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_connection_that_breaks_off_leaves_nothing_behind(monkeypatch, tmp_path):
+    class Broken(FakeResponse):
+        def read(self, size=-1):
+            if self.tell():
+                raise http.client.IncompleteRead(b"")  # not an OSError, unlike the others
+            return super().read(size)
+
+    monkeypatch.setattr(urllib.request, "urlopen", lambda _request, timeout: Broken(BODY))
+    with pytest.raises(DownloadError, match="failed"):
         download("https://example.org/f.sf2", tmp_path / "f.sf2", "0" * 64)
     assert list(tmp_path.iterdir()) == []
 

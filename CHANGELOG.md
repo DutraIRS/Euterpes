@@ -544,6 +544,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A soundfont or LaTeX compiler whose download breaks off, or that the disk has no room for, leaves
+  nothing half made behind: such a compiler counted as installed and failed ever after.
 - The MIDI keyboard chosen for practice is chosen again when it comes back under another port
   number, as after other devices were plugged in or Linux started anew; the on-screen keys took its
   place.
