@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import copy
+import io
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from xml.etree import ElementTree
@@ -12,7 +14,13 @@ import pytest
 from euterpes import omr_worker
 from euterpes.core.importers import read_musicxml
 from euterpes.omr_bars import BarLine
-from euterpes.omr_endings import Ending, find_endings, without_endings_read, write_endings
+from euterpes.omr_endings import (
+    Ending,
+    find_endings,
+    without_endings_read,
+    without_numbers,
+    write_endings,
+)
 from euterpes.omr_words import Line, Staff
 
 cv2 = pytest.importorskip("cv2")
@@ -85,6 +93,32 @@ def test_a_number_that_was_not_read_is_told_by_the_other(words, labels) -> None:
     _bracket(page, 700, 995)
     _bracket(page, 1005, 1300)
     assert [each[3] for each in _found(page, REPEAT, *words)] == labels
+
+
+def test_an_endings_number_is_no_fingering() -> None:
+    """The finger under it is one, whether the number was read as a digit or as a word."""
+    endings = [Ending(0, 700, 1100, "1.", True), Ending(1, 100, 500, "", True)]
+    number, finger, other = _word("1", 712), _word("1", 712, 260), _word("1", 900)
+    goes_on = _word("3", 112, 640)  # over the line that an ending goes on to, unnumbered
+    assert without_numbers([number, other, goes_on], [], endings, LINES) == [other, goes_on]
+    assert without_numbers([number, finger], [], endings, LINES) == [finger]
+    assert without_numbers([finger], [_word("1.", 712)], endings, LINES) == [finger]
+
+
+@pytest.mark.parametrize(("label", "fingers"), [("1.", 0), ("", 1)])
+def test_the_number_is_not_written_as_a_fingering(tmp_path: Path, label: str, fingers: int) -> None:
+    page = tmp_path / "page.musicxml"
+    page.write_text(
+        "<score-partwise><part id='P1'><measure><note><!-- imgpos: 722, 340 -->"
+        "<pitch><step>C</step></pitch></note></measure></part></score-partwise>",
+        "utf-8",
+    )
+    number = _word("1", 712)
+    found = omr_worker.PageFound(
+        fingerings=([number], STAVES), endings=[Ending(0, 700, 1100, label, True)], lines=LINES
+    )
+    omr_worker._write_found(found, page, io.StringIO())
+    assert len(ElementTree.parse(page).findall(".//fingering")) == fingers
 
 
 def test_the_number_of_another_repeats_ending_tells_nothing() -> None:

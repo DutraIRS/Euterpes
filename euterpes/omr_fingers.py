@@ -17,7 +17,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import replace
 from fractions import Fraction
 from itertools import combinations
@@ -27,6 +27,7 @@ from xml.etree import ElementTree
 import numpy
 
 from euterpes.omr_picture import closed, grey_picture, ink_of, opened
+from euterpes.omr_tuplets import LEANS
 from euterpes.omr_words import Line, Staff, distance, in_words, notations_of, onsets
 
 NEAR = 2.0
@@ -87,14 +88,12 @@ a digit, a speck of a line, is not joined to it."""
 COLUMN = 0.35
 """How far from a note's middle a digit may stand to be in its column, in staff heights."""
 REACH = 2.5
-"""How far from its note a fingering may stand, in staff heights: past a beam and a stem."""
+"""How far from its note a fingering may stand, in staff heights: past a beam and a stem.
+
+The staff between them, over which stands the digit of a note far under it, does not count.
+"""
 MARGIN = 0.5
 """What a line's start holds before its first note, in staff heights: a clef, a bar number."""
-LEAN = 0.15
-"""How far a digit's ink leans, its columns gone along for each row gone up, before it is italic.
-
-The figure over a triplet or a quintuplet is italic where fingerings stand upright.
-"""
 MIN_SCORE = 0.8
 """How sure the reader must be of a digit, as of a word: a digit is plain, and read with less
 it is a piece of a note, a stem or a rest, which the reader takes for a 1, a 0 or a 2."""
@@ -162,8 +161,10 @@ def digit_boxes(
     are found before the lines are rubbed out, which would cut each into pieces too short to
     be a run, and only where a run goes on past the heads it crosses, through two of them, or
     from one head to a beam, as a 1 standing on a head runs down the page with that one head
-    alone and on past it; and what touched a stem is no digit: a note's flag or the stub of a
-    beam, the bar of a natural or a sharp, which a reader of digits takes for a 2 or a 1.
+    alone and on past it; and what stood beside a stem is no digit: a note's flag or the stub of
+    a beam, the bar of a natural or a sharp, which a reader of digits takes for a 2 or a 1. A
+    digit may touch the tip of its note's stem, and stand so close over a slur that the two would
+    be joined: what is too large for a digit by itself is taken away before.
     """
     import cv2
 
@@ -185,9 +186,9 @@ def digit_boxes(
     stems = _stems(downs, headless, heads, beams, down, int(SLACK * space))
     runs = beams | stems | heads
     gap = 2 * int(GAP * space) + 1
-    joined = closed(ink & ~runs, numpy.ones((gap, 3), numpy.uint8))
-    _count, labels, stats, _centroids = cv2.connectedComponentsWithStats(joined, connectivity=8)
-    at_a_stem = _touching(labels, len(stats), stems)
+    loose = _without_large(ink & ~runs, HEIGHT[1] * space)
+    joined = closed(loose, numpy.ones((gap, 3), numpy.uint8))
+    labels, stats, at_a_stem = _labelled(joined, stems)
     words = [line for line in lines if any(char.isalpha() for char in line.text)]
     out: list[Box] = []
     for label, (left, top, width, height, area) in enumerate(stats[1:].tolist(), 1):
@@ -201,6 +202,15 @@ def digit_boxes(
         if not in_words(middle, words) and any(_beside(box, staff) for staff in staves):
             out.append(box)
     return out
+
+
+def _without_large(ink: Any, size: float) -> Any:
+    """The ink but for its pieces wider or taller than ``size``: slurs, flags, lines and words."""
+    import cv2
+
+    _count, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+    large = stats[:, [cv2.CC_STAT_WIDTH, cv2.CC_STAT_HEIGHT]].max(axis=1) > size
+    return numpy.where(large[labels], 0, ink).astype(ink.dtype)
 
 
 def _shaped_as_a_digit(box: Box, width: int, area: int, space: float) -> bool:
@@ -236,21 +246,30 @@ def _slanted(piece: Any) -> bool:
 
 
 def _wedge(piece: Any) -> bool:
-    """Whether a piece of ink tapers from a wide top to a point, as a staccatissimo's wedge.
+    """Whether a piece of ink tapers from a wide end to a point, as a staccatissimo's wedge.
 
-    The wedge is the size of a fingering and reads as a 1; its :data:`WEDGE` shape tells it,
-    on a piece no wider than :data:`THIN` of its height: a 2 whose foot a staff line took
-    tapers too, but is wider.
+    The wedge is the size of a fingering and reads as a 1; it points to its note, up or down.
+    Its :data:`WEDGE` shape tells it, on a piece no wider than :data:`THIN` of its height: a 2
+    whose foot a staff line took tapers too, but is wider.
     """
     widths = piece.sum(axis=1)
     rows = numpy.nonzero(widths)[0]
-    if len(rows) < 4 or piece.shape[1] > THIN * len(rows):
+    if len(rows) < 4 or numpy.count_nonzero(piece.any(axis=0)) > THIN * len(rows):
         return False
     widths = widths[rows[0] : rows[-1] + 1]
+    return _tapers(widths) or _tapers(widths[::-1])
+
+
+def _tapers(widths: Any) -> bool:
+    """Whether a piece this wide in each of its rows gets narrower all the way to a point.
+
+    A 1 is wide at its foot or its flag, but its stroke is of one width.
+    """
     widest = int(widths.argmax())
     if widest > WEDGE[0] * len(widths) or (numpy.diff(widths[widest:]) > 0).any():
         return False
-    return bool(widths[-3:].max() <= WEDGE[1] * widths[widest])
+    point = widths[-3:].max()
+    return bool(point <= WEDGE[1] * widths[widest] and point < widths[len(widths) // 2])
 
 
 def without_staff_lines(page: Any, staff_lines: list[Polyline], space: float) -> Any:
@@ -352,12 +371,25 @@ def _joins_a_beam(labels: Any, count: int, heads: Any, beams: Any, slack: int) -
     return below | above
 
 
-def _touching(labels: Any, count: int, stems: Any) -> Any:
-    """Which pieces of ink, by label, touch a stem: a note's, not a digit, each."""
+def _labelled(ink: Any, stems: Any) -> tuple[Any, Any, Any]:
+    """The pieces of ink, their labels and boxes, and by label which of them stand beside a stem.
+
+    That is, touch it and lie along it by more than half their height: a digit over a stem, or
+    under one that points down, touches no more than its tip.
+    """
     import cv2
 
-    beside = cv2.dilate(stems, numpy.ones((3, 3), numpy.uint8)) > 0
-    return numpy.bincount(labels[beside], minlength=count) > 0
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+    near = cv2.dilate(stems, numpy.ones((3, 3), numpy.uint8))
+    stem_count, stem_labels, stem_stats, _ = cv2.connectedComponentsWithStats(near, connectivity=8)
+    both = (labels > 0) & (stem_labels > 0)
+    pairs = numpy.unique(labels[both].astype(numpy.int64) * stem_count + stem_labels[both])
+    of, stem = pairs // stem_count, pairs % stem_count
+    top, stem_top = stats[of, cv2.CC_STAT_TOP], stem_stats[stem, cv2.CC_STAT_TOP]
+    height, stem_height = stats[of, cv2.CC_STAT_HEIGHT], stem_stats[stem, cv2.CC_STAT_HEIGHT]
+    along = numpy.minimum(top + height, stem_top + stem_height) - numpy.maximum(top, stem_top)
+    beside = numpy.bincount(of[2 * (along - 1) > height], minlength=count) > 0  # 1 is widened
+    return labels, stats, beside
 
 
 def _rub_out(ink: Any, staff_lines: list[Polyline], space: float, slack: int = 2) -> int:
@@ -477,31 +509,48 @@ def _beside(box: Box, staff: Staff) -> bool:
     return staff.left <= x <= staff.right and off <= NEAR * staff.height
 
 
-def without_look_alikes(lines: list[Line], page: Any) -> list[Line]:
+def without_look_alikes(lines: list[Line], page: Any, staves: Sequence[Staff] = ()) -> list[Line]:
     """The lines read, less the tuplet figures, note heads and strokes taken for fingerings.
 
-    A 3 or a 5 whose ink leans is a tuplet's figure, unless a 1, 2 or 4 of the page leans
-    too: then the edition prints its fingerings in italics. A 0 whose ink is wider than it
-    is tall is a note head, as is a 0 or a 1 with its like close beside it: the two sides of a
-    hollow head, parted where the staff lines were rubbed out. A 1 whose stroke is thinner
-    than :data:`STEM` of its height is a piece of a stem, between a head and its beam, and one
-    narrower than :data:`NARROW` of it a dash of a broken line.
+    No digit is wider than it is tall: a 0 whose ink is so is a note head, a 2 a turn, a 1 a
+    whole rest. A 3 or a 5 whose ink leans is a tuplet's figure, unless most of the page's 2s
+    and 4s lean too: then the edition prints its fingerings in italics. A 0 or a 1 with its
+    like close beside it is a head too: the two sides of a hollow one, parted where the staff
+    lines were rubbed out. A 1 whose stroke is thinner than :data:`STEM` of its height is a
+    piece of a stem, between a head and its beam, one narrower than :data:`NARROW` of it a dash
+    of a broken line, and one that tapers a staccatissimo's wedge.
 
     Args:
         lines: What was read where the digit finder looked, in the page's pixels.
         page: The page they were read on.
+        staves: Its staves. What is read as a 2 or a 4 in one, a flat's curl or a metre, tells
+            nothing of the fingerings.
     """
     ink = _ink(page)
-    shaped = [(line, digit_of(line.text), _shape(ink, line)) for line in lines]
-    italics = any(digit in ("1", "2", "4") and lean > LEAN for _, digit, (lean, _) in shaped)
-    return [
-        replace(line, leaning=True) if digit == "3" and lean > LEAN else line
-        for line, digit, (lean, wide) in shaped
-        if not (digit == "0" and wide)
-        and not (digit in ("3", "5") and lean > LEAN and not italics)
-        and not (digit in ("0", "1") and _half_a_head(ink, line))
-        and not (digit == "1" and _is_a_stroke(ink, line))
+    shaped = [(line, digit_of(line.text), *_shape(ink, line)) for line in lines]
+    slanted = [
+        (line, digit, digit is not None and lean > LEANS.get(int(digit), math.inf))
+        for line, digit, lean, wide in shaped
+        if digit is None or not wide
     ]
+    fingers = [
+        leans
+        for line, digit, leans in slanted
+        if digit in ("2", "4") and all(distance(line, staff) > 0 for staff in staves)
+    ]
+    italics = 2 * sum(fingers) > len(fingers)
+    return [
+        replace(line, leaning=True) if digit == "3" and leans else line
+        for line, digit, leans in slanted
+        if not (digit in ("3", "5") and leans and not italics)
+        and not (digit in ("0", "1") and _half_a_head(ink, line))
+        and not (digit == "1" and (_is_a_stroke(ink, line) or _wedge(_ink_in(ink, line))))
+    ]
+
+
+def _ink_in(ink: Any, line: Line) -> Any:
+    """Where in a line's box there is ink."""
+    return ink[int(line.top) : math.ceil(line.bottom), int(line.left) : math.ceil(line.right)] > 0
 
 
 def _is_a_stroke(ink: Any, line: Line) -> bool:
@@ -536,8 +585,7 @@ def _half_a_head(ink: Any, line: Line) -> bool:
 
 def _stroke(ink: Any, line: Line) -> float:
     """How wide the ink in a line's box usually is along a row, as a share of the box's height."""
-    crop = ink[int(line.top) : math.ceil(line.bottom), int(line.left) : math.ceil(line.right)]
-    widths = numpy.count_nonzero(crop, axis=1)
+    widths = numpy.count_nonzero(_ink_in(ink, line), axis=1)
     inked = widths[widths > 0]
     return float(numpy.median(inked)) / len(widths) if len(inked) else 0.0
 
@@ -555,7 +603,7 @@ def _shape(ink: Any, line: Line) -> tuple[float, bool]:
     """
     import cv2
 
-    crop = ink[int(line.top) : math.ceil(line.bottom), int(line.left) : math.ceil(line.right)]
+    crop = _ink_in(ink, line)
     if not crop.any():
         return 0.0, False
     count, _, stats, _ = cv2.connectedComponentsWithStats(crop.astype(numpy.uint8), connectivity=8)
@@ -632,6 +680,8 @@ def _level(line: Line, other: Line) -> bool:
 def off_rests(lines: list[Line], rests: list[tuple[float, float]]) -> list[Line]:
     """The digits that stand on no rest: a rest is read as a 2, and no finger is written on one.
 
+    The upper half of a quarter rest alone looks most like one, and is that much above its middle.
+
     Args:
         lines: The digits, from :func:`digits`.
         rests: Where each rest is, its middle, in the same pixels.
@@ -641,7 +691,7 @@ def off_rests(lines: list[Line], rests: list[tuple[float, float]]) -> list[Line]
         for line in lines
         if not any(
             abs(x - (line.left + line.right) / 2) <= line.height / 2
-            and abs(y - (line.top + line.bottom) / 2) <= line.height / 2
+            and abs(y - (line.top + line.bottom) / 2) <= line.height
             for x, y in rests
         )
     ]
@@ -707,7 +757,7 @@ def _candidates(
         near = sorted(
             ((abs(note_x - x) + abs(note_y - y) / 4) / height, index)
             for index, (note_x, note_y) in enumerate(notes)
-            if abs(note_x - x) <= COLUMN * height and abs(note_y - y) <= REACH * height
+            if abs(note_x - x) <= COLUMN * height and _off(y, note_y, staff) <= REACH * height
         )
         if _between_heads(digit, [(chord_of[index], notes[index]) for _far, index in near]):
             continue
@@ -717,6 +767,12 @@ def _candidates(
         if column:
             candidates.append(_Candidate([digit], column))
     return candidates
+
+
+def _off(digit: float, note: float, staff: Staff) -> float:
+    """How far up or down a digit is from a note, but for the staff that lies between them."""
+    between = min(digit, note) < staff.top and max(digit, note) > staff.bottom
+    return abs(note - digit) - staff.height * between
 
 
 def _beside_chords(
@@ -989,6 +1045,7 @@ def write_fingerings(
     musicxml: ElementTree.Element,
     along: Mapping[ElementTree.Element, float] | None = None,
     column: float = 0.0,
+    told: Collection[str] = (),
 ) -> None:
     """Write each digit as its note's fingering in a MusicXML score, above or below the note.
 
@@ -997,16 +1054,18 @@ def write_fingerings(
         musicxml: The score.
         along: How far along the page each note stands, where that is known.
         column: How far along the notes of one column stand from each other at most.
+        told: The numbers of the page's tuplets whose figures were told from its fingerings.
 
     The digits come as they stand on the page, the highest first. A digit that is its note's
     tuplet figure, the 3 over a triplet, is not a fingering; but the figure stands over the
-    middle of its group, so the 3 over the first note or the last is one. A
+    middle of its group, so the 3 over the first note or the last is one, and so is any where
+    the page's figures of that number were told apart, by their slant. A
     staccatissimo or a trill homr read at a note given a 1 was the digit, a stroke at the
     note, and goes.
     """
     at_an_edge = _edges_of_tuplets(musicxml)
     for note, digit, above in _stacked(placed, musicxml, along or {}, column):
-        if _tuplet_figure(note) == digit and note not in at_an_edge:
+        if _tuplet_figure(note) == digit and digit not in told and note not in at_an_edge:
             continue
         notations = notations_of(note)
         if digit == "1":

@@ -395,7 +395,7 @@ def test_a_bare_8_read_as_a_digit_is_looked_at_as_an_octave_sign(homr, tmp_path,
     monkeypatch.setattr(omr_worker, "_read_lines", lambda reader, image: [])
     monkeypatch.setattr(omr_worker, "digit_boxes", lambda *args: [(300, 250, 310, 270)])
     monkeypatch.setattr(omr_worker, "_read_box", lambda *args, **options: [eight])
-    monkeypatch.setattr(omr_worker, "without_look_alikes", lambda read, picture: read)
+    monkeypatch.setattr(omr_worker, "without_look_alikes", lambda read, *_page: read)
     looked_at = []
     monkeypatch.setattr(
         omr_worker,

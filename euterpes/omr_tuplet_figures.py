@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from euterpes.omr_tremolo import Seen
 from euterpes.omr_tuplets import Figured
-from euterpes.omr_words import notations_of
+from euterpes.omr_words import Line, notations_of
 
 
 @dataclass(slots=True)
@@ -47,6 +47,30 @@ def write_tuplets(score: ElementTree.Element, figured: Sequence[Figured], seen: 
         for run in runs:
             shown = run.figure is not None and longest.get(run.figure) is run
             _mark(run, figured[run.figure].number if shown and run.figure is not None else None)
+
+
+def without_tuplet_figures(
+    digits: Sequence[Line], score: ElementTree.Element, figured: Sequence[Figured], seen: Seen
+) -> list[Line]:
+    """The digits that are no tuplet's figure: one with its tuplet written under it is no finger's.
+
+    A figure stands by the middle of its notes, and that is as often a gap as a note, or a note of
+    another voice, whose own tuplet tells nothing of it.
+    """
+    numbers = {
+        (round(x), round(y)): note.findtext("time-modification/actual-notes")
+        for note, (x, y) in seen(score)
+    }
+    figures = {
+        group.at
+        for group in figured
+        if any(numbers.get(place) == str(group.number) for place in group.places)
+    }
+    return [
+        digit
+        for digit in digits
+        if ((digit.left + digit.right) / 2, (digit.top + digit.bottom) / 2) not in figures
+    ]
 
 
 def _tuplet_runs(measure: ElementTree.Element, under: Mapping[int, int]) -> list[_Run]:

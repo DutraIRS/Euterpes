@@ -60,6 +60,13 @@ _MARKS = {
     "wedge": lambda page, x, y: cv2.fillPoly(  # a staccatissimo: a point down from a wide top
         page, [numpy.array([(x - 4, y - 8), (x + 4, y - 8), (x, y + 9)])], 0
     ),
+    "wedge up": lambda page, x, y: cv2.fillPoly(  # one under its note
+        page, [numpy.array([(x - 4, y + 8), (x + 4, y + 8), (x, y - 9)])], 0
+    ),
+    "footed": lambda page, x, y: (  # a 1 with nothing but a wide foot to its stroke
+        cv2.rectangle(page, (x - 1, y - 8), (x + 1, y + 8), 0, -1),
+        cv2.rectangle(page, (x - 3, y + 6), (x + 4, y + 8), 0, -1),
+    ),
 }
 """What a mark of each kind draws: a beam's end is a block, a beam touches a digit's foot."""
 
@@ -155,11 +162,42 @@ def test_a_solid_piece_tapering_to_a_point_is_a_staccatissimo_and_no_digit_box()
     assert [x for x, _y in _centres(boxes)] == [40, 60], "the 1 and the italic 1"
 
 
+def test_a_staccatissimo_under_its_note_points_up_and_is_no_digit_box_either():
+    page = _page(("wedge up", 300, 370), ("one", 400, 370), ("footed", 500, 370))
+    boxes = digit_boxes(page, [STAFF], 10.0, [], [])
+    assert sorted(x for x, _y in _centres(boxes)) == [40, 50], "a 1, and one with a wide foot"
+
+
+def test_a_wedge_is_known_for_one_after_it_was_read_as_well():
+    """A staff line parts it on the page; with the lines rubbed out it is whole."""
+    page = _page(("wedge", 300, 280), ("one", 400, 280))
+    wedge, one = Line("1", 294, 271, 306, 290, 0.95), Line("1", 392, 273, 408, 290, 0.95)
+    assert without_look_alikes([wedge, one], page) == [one]
+
+
 def test_ink_touching_a_stem_is_a_notes_head_or_flag_and_no_digit_box():
     page = _page(("digit", 300, 280), ("head", 400, 280), ("head", 500, 320), ("digit", 600, 320))
     lines = [[(100.0, float(y)), (1400.0, float(y))] for y in range(300, 341, 10)]
     boxes = digit_boxes(page, [STAFF], 10.0, [], lines)
     assert [x for x, _y in _centres(boxes)] == [30, 60], "the head on the staff too"
+
+
+def test_a_digit_at_the_tip_of_a_stem_is_no_part_of_its_note():
+    """Over a stem that points up, a digit touches the tip; a flag hangs along the stem."""
+    page = _page(("digit", 300, 262), ("digit", 500, 285))
+    for x in (312, 512):
+        cv2.line(page, (x, 268), (x, 330), 0, 2)
+        cv2.ellipse(page, (x - 6, 330), (6, 5), -20, 0, 360, 0, -1)
+    boxes = digit_boxes(page, [STAFF], 10.0, [])
+    assert [x for x, _y in _centres(boxes)] == [30]
+
+
+@pytest.mark.parametrize("under", [280, 281])  # one row of white between them, and two
+def test_a_digit_close_over_a_slur_is_not_joined_to_it(under):
+    page = _page(("digit", 300, 240), ("digit", 700, 240))
+    cv2.ellipse(page, (372, under), (90, 40), 0, 185, 355, 0, 2)
+    boxes = digit_boxes(page, [STAFF], 10.0, [])
+    assert [x for x, _y in _centres(boxes)] == [30, 70]
 
 
 def test_a_digit_standing_on_a_notes_head_is_found_apart_from_the_head():
@@ -250,6 +288,15 @@ def test_a_digit_goes_to_the_note_in_its_column_nearest_it():
     notes = [(200, 320), (250, 310), (300, 330)]
     placed = place_fingers([digit("2", 252, 280), digit("1", 300, 370)], [STAFF], notes)
     assert placed == [(digit("2", 252, 280), 1, True), (digit("1", 300, 370), 2, False)]
+
+
+def test_a_digit_over_the_staff_reaches_a_note_far_under_it():
+    """The staff is 40 tall: the note hangs five ledger lines under it, its stem goes up."""
+    far_under, too_far = (250, 390), (350, 440)
+    digits_over = [digit("2", 250, 285), digit("1", 350, 285)]
+    assert place_fingers(digits_over, [STAFF], [far_under, too_far]) == [(digits_over[0], 0, True)]
+    inside = digit("2", 250, 310)  # one that stands in the staff has none between it and the note
+    assert place_fingers([inside], [STAFF], [(250, 415)]) == []
 
 
 def test_a_digit_goes_to_the_note_it_stands_over_before_a_nearer_note_beside_it():
@@ -478,6 +525,24 @@ def test_an_italic_three_or_five_is_a_tuplets_figure_and_a_wide_nought_a_note_he
     assert without_look_alikes([upright, italic, head, nought], page) == [upright, nought]
 
 
+def test_no_digit_is_wider_than_tall_and_what_is_tells_nothing_of_the_others():
+    """A turn is read as a 2 and leans: the 3 beside it is a tuplet's figure all the same."""
+    page = numpy.full((200, 400), 255, numpy.uint8)
+    turn = Line("2", *_glyph(page, 20, lean=0.5, size=(30, 20)), 0.99)
+    italic = Line("3", *_glyph(page, 120, lean=0.25), 0.99)
+    two = Line("2", *_glyph(page, 240, size=(20, 30)), 0.99)
+    assert without_look_alikes([turn, italic, two], page) == [two]
+    assert without_look_alikes([turn, italic], page) == []
+
+
+def test_one_leaning_digit_among_upright_ones_is_a_flaw_and_no_italic():
+    page = numpy.full((200, 400), 255, numpy.uint8)
+    leaning = Line("2", *_glyph(page, 20, lean=0.25), 0.99)
+    figure = Line("3", *_glyph(page, 100, lean=0.25), 0.99)
+    upright = [Line("2", *_glyph(page, x), 0.99) for x in (180, 240)]
+    assert without_look_alikes([leaning, figure, *upright], page) == [leaning, *upright]
+
+
 def test_an_italic_three_whose_strokes_part_leans_all_the_same():
     """The lower half of a small 3 is its largest piece, and alone it stands upright."""
     page = numpy.full((200, 400), 255, numpy.uint8)
@@ -491,9 +556,18 @@ def test_an_italic_three_whose_strokes_part_leans_all_the_same():
 def test_where_fingerings_are_italic_too_an_italic_three_stays():
     page = numpy.full((200, 400), 255, numpy.uint8)
     three = Line("3", *_glyph(page, 20, lean=0.25), 0.99)
-    one = Line("1", *_glyph(page, 80, lean=0.25), 0.99)
+    two = Line("2", *_glyph(page, 80, lean=0.25), 0.99)
 
-    assert without_look_alikes([three, one], page) == [three, one]
+    assert without_look_alikes([three, two], page) == [three, two]
+    in_a_staff = [Staff(0, 95, 400, 140)]  # the 2 is the curl of a flat
+    assert without_look_alikes([three, two], page, in_a_staff) == [two]
+
+
+def test_a_five_leans_back_when_upright_and_little_when_italic():
+    page = numpy.full((200, 400), 255, numpy.uint8)
+    italic = Line("5", *_glyph(page, 20, lean=0.1), 0.99)
+    upright = Line("5", *_glyph(page, 120, lean=-0.05), 0.99)
+    assert without_look_alikes([italic, upright], page) == [upright]
 
 
 def test_a_piece_of_stem_read_as_a_1_is_no_fingering():
@@ -529,8 +603,10 @@ def test_a_figure_boxed_twice_is_one_fingering_and_a_wide_nought_none():
 
 def test_a_rest_read_as_a_digit_is_no_fingering():
     on_it = Line("2", 100.0, 100.0, 112.0, 120.0, 0.95)
+    its_upper_half = Line("2", 300.0, 100.0, 312.0, 120.0, 0.95)
     over_a_note = Line("2", 200.0, 60.0, 212.0, 80.0, 0.95)
-    assert off_rests([on_it, over_a_note], [(108.0, 114.0), (206.0, 130.0)]) == [over_a_note]
+    rests = [(108.0, 114.0), (206.0, 130.0), (306.0, 124.0)]
+    assert off_rests([on_it, its_upper_half, over_a_note], rests) == [over_a_note]
 
 
 def test_the_rows_of_two_hands_keep_their_own_order():

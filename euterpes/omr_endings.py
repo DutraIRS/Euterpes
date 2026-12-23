@@ -208,6 +208,33 @@ def _number(words: Sequence[Line], bracket: _Bracket, space: float) -> str:
     return min(near, key=lambda word: word.top).text.strip().replace("-", "–") if near else ""
 
 
+def without_numbers(
+    digits: Sequence[Line],
+    words: Sequence[Line],
+    endings: Sequence[Ending],
+    lines: Sequence[Sequence[Staff]],
+) -> list[Line]:
+    """The digits read on a page but for the numbers of its endings, which are no fingerings.
+
+    The number is the highest by its bracket's corner, read as a word or as a digit: a finger
+    over the first note stands under it.
+    """
+    numbers = set()
+    for ending in endings:
+        staff = lines[ending.line][0]
+        space = staff.height / 4
+        near = [
+            (word.top, word.left)
+            for word in (*words, *digits)
+            if -0.3 * space < word.left - ending.left < UNDER * space
+            and staff.top - HIGH * space < word.top < staff.top
+            and NUMBER.fullmatch(word.text.strip())
+        ]
+        if ending.label and near:
+            numbers.add(min(near))
+    return [digit for digit in digits if (digit.top, digit.left) not in numbers]
+
+
 def _numbered(
     endings: Sequence[Ending], lines: Sequence[Sequence[Staff]], space: float
 ) -> list[Ending]:

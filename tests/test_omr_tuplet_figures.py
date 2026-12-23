@@ -1,11 +1,14 @@
 """Each tuplet is written under the figure printed over its notes, or under none."""
 
+import io
 import xml.etree.ElementTree as ElementTree
 
 import pytest
 
-from euterpes.omr_tuplet_figures import write_tuplets
+from euterpes import omr_worker
+from euterpes.omr_tuplet_figures import without_tuplet_figures, write_tuplets
 from euterpes.omr_tuplets import Figured
+from euterpes.omr_words import Line, Staff
 
 
 def _note(
@@ -124,3 +127,74 @@ def test_the_notes_of_a_chord_are_one_and_grace_notes_none() -> None:
     grace = _note(15, times=None).replace("<pitch>", "<grace/><pitch>")
     notes = [_note(10, "["), grace, _note(20), _note(30, "]"), chord]
     assert _written(notes, (3, [10, 20, 30])) == ["[3:2", "", "", "]", ""]
+
+
+@pytest.mark.parametrize(
+    ("times", "number", "at", "kept"),
+    [
+        ((3, 2), 3, (20.5, 30.0), []),
+        ((3, 2), 3, (24.5, 30.0), ["3"]),  # another 3, a finger's, beside the figure
+        (None, 3, (20.5, 30.0), ["3"]),  # its notes are written plain: it told of no tuplet
+        ((6, 4), 3, (20.5, 30.0), ["3"]),
+    ],
+)
+def test_a_tuplets_figure_is_no_fingering(times, number, at, kept) -> None:
+    score = ElementTree.fromstring(
+        f"<score><measure>{''.join(_notes('[', '', ']', times=times))}</measure></score>"
+    )
+    seen = [(note, (float(note.get("x", "0")), 50.2)) for note in score.iter("note")]
+    digit = Line("3", 18.5, 25.0, 22.5, 35.0)
+    left = without_tuplet_figures(
+        [digit],
+        score,
+        [Figured(number, frozenset((x, 50) for x in (10, 20, 30)), at)],
+        lambda _score: seen,
+    )
+    assert [line.text for line in left] == kept
+
+
+@pytest.mark.parametrize(("number", "fingers"), [(3, 0), (None, 1)])
+def test_a_figure_is_not_the_finger_of_the_other_voices_note_by_it(tmp_path, number, fingers):
+    page = tmp_path / "page.musicxml"
+    triplet = (
+        "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes>"
+        "</time-modification>"
+    )
+    notes = "".join(
+        f"<note><!-- imgpos: {x}, {y} --><pitch><step>C</step></pitch><voice>{voice}</voice>"
+        f"{triplet if voice == 1 else ''}</note>"
+        for voice, x, y in ((1, 100, 130), (1, 130, 130), (1, 160, 130), (2, 128, 105))
+    )
+    page.write_text(
+        f"<score-partwise><part id='P1'><measure>{notes}</measure></part></score-partwise>", "utf-8"
+    )
+    under = frozenset({(100, 130), (130, 130), (160, 130)})
+    found = omr_worker.PageFound(
+        fingerings=([Line("3", 126.0, 75.0, 134.0, 89.0)], [Staff(20, 100, 400, 140)]),
+        figured=[Figured(number, under, (130.0, 82.0))] if number else [],
+    )
+    omr_worker._write_found(found, page, io.StringIO())
+    assert len(ElementTree.parse(page).findall(".//fingering")) == fingers
+
+
+@pytest.mark.parametrize(("number", "fingers"), [(3, 1), (5, 0), (None, 0)])
+def test_beside_the_figure_a_triplets_middle_note_has_a_finger(tmp_path, number, fingers):
+    """Only where no figure was told from the fingerings may the upright 3 be the figure."""
+    page = tmp_path / "page.musicxml"
+    ends = ("<tuplet type='start'/>", "", "<tuplet type='stop'/>")
+    notes = "".join(
+        f"<note><!-- imgpos: {x}, 130 --><pitch><step>C</step></pitch><voice>1</voice>"
+        "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes>"
+        f"</time-modification><notations>{end}</notations></note>"
+        for x, end in zip((100, 130, 160), ends, strict=True)
+    )
+    page.write_text(
+        f"<score-partwise><part id='P1'><measure>{notes}</measure></part></score-partwise>", "utf-8"
+    )
+    elsewhere = Figured(number, frozenset({(900, 130)}), (900.0, 82.0)) if number else None
+    found = omr_worker.PageFound(
+        fingerings=([Line("3", 126.0, 75.0, 134.0, 89.0)], [Staff(20, 100, 400, 140)]),
+        figured=[elsewhere] if elsewhere else None,
+    )
+    omr_worker._write_found(found, page, io.StringIO())
+    assert len(ElementTree.parse(page).findall(".//fingering")) == fingers

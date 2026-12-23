@@ -32,6 +32,9 @@ All notable changes to Euterpes are documented here. The format follows
   other, over the end of a line or a page too. The recognition says of each note whether a slur
   begins or ends there and passes many by, long ones above all. A slur over two notes of one pitch
   is told from a tie, and a tie to the next page is kept.
+- Scans: **fingerings are told from what looks like them**: a tuplet's figure, a staccatissimo's
+  wedge under its note, a turn and a rest are no fingers. A digit close over a slur or at the tip
+  of a stem is read, and one over the staff goes to its note however far under it that hangs.
 - Scans: **ties hardly wider than a dot**, between notes that all but touch, are found.
 - Scans: **a tie over the end of a line** is found by its two pieces, and a ledger line is no longer
   taken for a tie.

@@ -80,7 +80,13 @@ from euterpes.omr_dynamics import (
     write_dynamics,
 )
 from euterpes.omr_early import find_between, from_the_clef, with_bars_between, without_preface
-from euterpes.omr_endings import Ending, find_endings, without_endings_read, write_endings
+from euterpes.omr_endings import (
+    Ending,
+    find_endings,
+    without_endings_read,
+    without_numbers,
+    write_endings,
+)
 from euterpes.omr_extenders import find_extenders, write_extenders
 from euterpes.omr_fermatas import find_fermatas, write_fermatas
 from euterpes.omr_fingers import (
@@ -193,7 +199,7 @@ from euterpes.omr_tremolo import (
     write_tremolos,
 )
 from euterpes.omr_trills import is_trill, trills_read, without_digits_as_trills
-from euterpes.omr_tuplet_figures import write_tuplets
+from euterpes.omr_tuplet_figures import without_tuplet_figures, write_tuplets
 from euterpes.omr_tuplets import (
     Figured,
     drawn_on,
@@ -653,7 +659,7 @@ def _page_words(
         for digit in side_by_side(partial(_read_digit, reader, image, clean), boxes):
             fingers += digit
         figures = outside_marks(tuplet_figures(fingers, leans(fingers, clean), staves_seen), marks)
-        fingers = outside_marks(without_look_alikes(fingers, clean), marks)
+        fingers = outside_marks(without_look_alikes(fingers, clean, staves_seen), marks)
     staves = [
         Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
         for staff, _space in measured
@@ -1257,9 +1263,12 @@ def _write_pedals(score: ElementTree.Element, pedals: PageWords) -> None:
     write_pedal([(notes[i][0], kind) for i, kind in placed], score)
 
 
-def _write_fingerings(score: ElementTree.Element, fingerings: PageWords) -> None:
+def _write_fingerings(score: ElementTree.Element, fingerings: PageWords, page: PageFound) -> None:
     """Write the fingerings into a score, each as the fingering of the note it stands at."""
     found, staves = fingerings
+    figured, lines = page.figured or [], [line for line in page.lines or [] if line]
+    found = without_tuplet_figures(found, score, figured, _notes_seen)
+    found = without_numbers(found, page.signs or [], page.endings or [], lines)
     seen = _notes_seen(score)
     notes = [(note, where) for note, where in seen if note.find("rest") is None]
     found = off_rests(found, [where for note, where in seen if note.find("rest") is not None])
@@ -1281,6 +1290,7 @@ def _write_fingerings(score: ElementTree.Element, fingerings: PageWords) -> None
         score,
         {note: x for note, (x, _y) in notes},
         column,
+        {str(group.number) for group in figured},
     )
 
 
@@ -1302,7 +1312,7 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
     if pedals and pedals[0]:
         changes.append(("pedal", lambda score: _write_pedals(score, pedals)))
     if fingerings and fingerings[0]:
-        changes.append(("fingerings", lambda score: _write_fingerings(score, fingerings)))
+        changes.append(("fingerings", lambda score: _write_fingerings(score, fingerings, found)))
     if found.slashed and found.slashed[1]:
         space, slashed = found.slashed
         changes.append(
