@@ -107,6 +107,7 @@ from euterpes.omr_metre import (
     without_made_up_metres,
     without_unprinted_metres,
 )
+from euterpes.omr_ornaments import Ornament, find_ornaments, has_ornaments, write_ornaments
 from euterpes.omr_ottava import Shift, find_shifts, write_shifts
 from euterpes.omr_page import PrintedPage, printed_page, without_signs
 from euterpes.omr_pedal import in_a_pedal_row, is_pedal, pedal_signs, place_pedal, write_pedal
@@ -721,6 +722,7 @@ class PageFound:
         shifts: The reach of each octave sign.
         slashed: The staff space and the stems slashed for a note repeated.
         trembled: The tremolos between two notes.
+        ornaments: The staff space and the turns, mordents and pralls.
         breaths: The breath marks, with the page's staves.
         endings: The brackets of a repeat's endings.
         extenders: Each ``cresc.`` or ``dim.`` with a dashed line, with the page's staves.
@@ -747,6 +749,7 @@ class PageFound:
     figures: list[Line] | None = None
     shifts: list[Shift] | None = None
     slashed: tuple[float, list[Slashed]] | None = None
+    ornaments: tuple[float, list[Ornament]] | None = None
     trembled: list[Trembled] | None = None
     breaths: tuple[list[tuple[float, float, int]], list[Staff]] | None = None
     endings: list[Ending] | None = None
@@ -878,6 +881,7 @@ def _read_the_picture(picture: str, found: PageFound, progress: TextIO) -> None:
         ("clefs", "eights", lambda: eights_below(picture, lines, space)),
         ("octave signs", "shifts", lambda: find_shifts(picture, words, lines, space)),
         ("tremolos", "slashed", lambda: (space, find_slashed(picture, space))),
+        ("ornaments", "ornaments", lambda: (space, find_ornaments(picture, space))),
         ("breath marks", "breaths", lambda: (_breaths(picture, staves, words, space), staves)),
         (
             "dashed lines",
@@ -1334,6 +1338,11 @@ def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
     if found.trembled:
         pairs = found.trembled
         changes.append(("tremolos", lambda score: write_trembled(score, pairs, _notes_seen)))
+    between, signs = found.ornaments or (0.0, [])
+    if signs or has_ornaments(score):  # what homr named itself is put right as well
+        changes.append(
+            ("ornaments", lambda score: write_ornaments(score, signs, between, _notes_seen))
+        )
     if not found.beams and score.find(".//staccato") is not None:  # no picture to look at
         changes.append(("ends of slurs", lambda score: _write_staccatos(score, "", [], 0.0)))
     changed = False
