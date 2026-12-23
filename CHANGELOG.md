@@ -100,6 +100,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: the small tie under two words sung on one note, as in *la‿è*, is seen by its ink, not
+  guessed from how close the words stand: the words come apart where it stands, and what it hid
+  from the reader of words, a comma or a space, is read.
 - **`\autoBreaksOff`** (also `\autoLineBreaksOff` and `\autoPageBreaksOff`) is read: from there
   lines and pages break only where the file breaks them, and a line kept on its page may reach
   into the bottom margin, as in LilyPond. Bars written into such a line later still begin another

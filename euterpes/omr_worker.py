@@ -80,6 +80,7 @@ from euterpes.omr_dynamics import (
     write_dynamics,
 )
 from euterpes.omr_early import find_between, from_the_clef, with_bars_between, without_preface
+from euterpes.omr_elisions import without_small_ties
 from euterpes.omr_endings import (
     Ending,
     find_endings,
@@ -479,12 +480,14 @@ def _read_box(
 
     The box is read with a margin of white around it, within the page: a lone digit is read
     more surely with room about it than cut to its ink. With ``scale``, the box is read that
-    many times its size.
+    many times its size. The small ties under its words, which the reader takes for letters or
+    for nothing, are looked for by themselves.
     """
     x, y = max(int(left) - margin, 0), max(int(top) - margin, 0)
     crop = image[y : max(int(bottom) + margin, y), x : max(int(right) + margin, x)]
     if min(crop.shape[:2]) < 4:  # the reader fails on a sliver
         return []
+    crop, ties = without_small_ties(crop)
     if scale > 1:
         import cv2
 
@@ -504,6 +507,7 @@ def _read_box(
             places=tuple(
                 (x + begun / scale, x + ended / scale) for begun, ended in _places(read, crop)
             ),
+            ties=tuple(x + at for at in ties),
         )
     ]
 
@@ -748,6 +752,7 @@ def _to_input(to_input: ToInput, lines: list[Line]) -> list[Line]:
                 (float(to_input((a, line.top))[0]), float(to_input((b, line.top))[0]))
                 for a, b in line.places
             ),
+            ties=tuple(float(to_input((at, line.top))[0]) for at in line.ties),
         )
         for line in lines
     ]
@@ -1447,7 +1452,7 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
         height,
         dpi,
         space,
-        found.lines,
+        staves,
         [[sign.x for sign in signs] for signs in bars],
     )
     measures = []

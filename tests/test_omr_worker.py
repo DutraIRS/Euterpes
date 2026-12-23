@@ -927,6 +927,26 @@ def test_a_box_says_where_each_letter_of_it_stands():
     assert len(line.places) == 4
     (left, _), (_, right), (after, _), (_, last) = line.places
     assert [left, right, after, last] == pytest.approx([100, 130, 170, 200], abs=1.5)
+    assert line.ties == ()
+
+
+def test_a_box_says_where_the_small_tie_between_two_of_its_words_is():
+    """Its ink fills the room between them, and they stand apart all the same."""
+    numpy = pytest.importorskip("numpy")
+    cv2 = pytest.importorskip("cv2")
+    page = numpy.full((200, 400), 255, numpy.uint8)
+    page[100:130, 100:130] = page[100:130, 150:180] = 0
+    cv2.ellipse(page, (140, 133), (16, 7), 0, 0, 180, 0, 2)
+
+    def reader(crop, **_options):
+        columns = types.SimpleNamespace(line_txt_len=crop.shape[1] / 4, word_cols=[[1, 5, 16, 20]])
+        return types.SimpleNamespace(txts=["ab cd"], scores=[0.9], word_results=(columns,))
+
+    (line,) = omr_worker._read_box(reader, page, 98, 95, 182, 142)
+    assert [line.places[1][1], line.places[2][0]] == pytest.approx([130, 150], abs=1.5)
+    assert line.ties == pytest.approx([140], abs=1.5)
+    (twice,) = omr_worker._to_input(lambda at: (2 * at[0], 2 * at[1]), [line])
+    assert twice.ties == pytest.approx([280], abs=3)
 
 
 def test_a_page_can_be_looked_at_without_its_notes_being_read(homr, monkeypatch, tmp_path):

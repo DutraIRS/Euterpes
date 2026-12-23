@@ -47,6 +47,8 @@ class Line:
     places: tuple[tuple[float, float], ...] = field(default=(), compare=False)
     """From where to where along the page each letter stands, the spaces left out; none where
     the reader does not say."""
+    ties: tuple[float, ...] = field(default=(), compare=False)
+    """Where along the page the middle of each small tie under its letters is."""
 
     @property
     def middle(self) -> tuple[float, float]:

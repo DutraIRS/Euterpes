@@ -55,9 +55,11 @@ OPEN = 0.4
 """What it costs, in staff spaces, to cut a word after a consonant and before a vowel."""
 OVER = 1.0
 """What it costs to sing on one note what reaches over another that nothing holds, the same way."""
-TIED = 0.4
-"""How far apart two words on one note are, in letters, that a small tie under them joins: its ink
-is all there is between them."""
+TIE = "‿"
+"""The small tie under two words sung on one note, as it is written in a text."""
+TIED = 0.5
+"""How far from its middle the room between the letters it joins is at most, in the heights of
+their line."""
 HELD = 1.5
 """What it costs to sing on a note the one before is held over to, the same way."""
 HALF_A_HEAD = 0.6
@@ -446,7 +448,12 @@ def _cut(row: Sequence[Line]) -> list[Syllable]:
         places = iter(line.places)
         text = ""
         letters: list[tuple[float, float]] = []
-        for letter in line.text + " ":
+        for letter in _with_ties(line) + " ":
+            if letter == TIE:
+                if text:
+                    text += letter
+                    letters.append(letters[-1])
+                continue
             place = (reached, reached) if letter.isspace() else next(places, (reached, reached))
             if not letter.isspace() and sum(place) / 2 < reached:
                 continue
@@ -463,6 +470,28 @@ def _cut(row: Sequence[Line]) -> list[Syllable]:
             letters.append(place)
         reached = max(reached, *(ended for _begun, ended in line.places))
     return [each for each in out if any(letter.isalpha() for letter in each.text)]
+
+
+def _with_ties(line: Line) -> str:
+    """What a line says, each small tie set between the two letters it stands under.
+
+    No space is left about it: the two are one syllable.
+    """
+    at = [index for index, letter in enumerate(line.text) if not letter.isspace()]
+    if len(at) != len(line.places) or len(at) < 2:
+        return line.text
+    joined: set[int] = set()
+    for tie in line.ties:
+        off, last = min(
+            (abs((before[1] + after[0]) / 2 - tie), number)
+            for number, (before, after) in enumerate(itertools.pairwise(line.places))
+        )
+        if off <= TIED * line.height:
+            joined.add(last)
+    text = line.text
+    for last in sorted(joined, reverse=True):
+        text = text[: at[last] + 1] + TIE + text[at[last + 1] :]
+    return text
 
 
 def _syllable(text: str, letters: Sequence[tuple[float, float]], hyphen: bool = False) -> Syllable:
@@ -583,6 +612,8 @@ def _cut_between(
     best = None
     for at in range(1, len(word.letters)):
         halves = word.text[:at], word.text[at:]
+        if TIE in (halves[0][-1], halves[1][0]):
+            continue
         if not all(any(letter in VOWELS for letter in half.lower()) for half in halves):
             continue
         goes_on = word.text[at - 1].isalpha() or word.text[at - 1] in "'’"
@@ -602,10 +633,7 @@ def _parts_a_consonant_from_its_vowel(first: str, second: str) -> bool:
 
 def _together(words: Sequence[Syllable]) -> Syllable:
     """Words sung on one note as one syllable, joined as they are printed."""
-    text = words[0].text
-    for before, word in itertools.pairwise(words):
-        letter = (before.right - before.left) / len(before.text)
-        text += ("‿" if word.left - before.right <= TIED * letter else " ") + word.text
+    text = " ".join(word.text for word in words)
     letters = tuple(letter for word in words for letter in word.letters)
     return replace(words[-1], text=text, left=words[0].left, letters=letters)
 

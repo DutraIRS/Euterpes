@@ -1,5 +1,6 @@
 """The verses sung under the staves of a scanned page, each syllable at its note."""
 
+from dataclasses import replace
 from xml.etree import ElementTree
 
 import numpy
@@ -144,13 +145,31 @@ def test_no_half_of_a_word_is_sung_on_a_note_the_one_before_is_held_over_to():
 
 
 def test_two_words_that_a_small_tie_joins_are_joined_in_the_text():
-    te, om = _line(("te", 318)), _line(("om", 342))
-    (first,), (last,) = te.places[1:], om.places[:1]
-    joined = Line("te om", te.left, 290, om.right, 326, places=(*te.places, *om.places))
-    assert last[0] - first[1] == 0  # no room is seen between them: the tie's ink fills it
-    row = [_line(("one", 100), ("and", 160)), joined, _line(("all", 500))]
+    assert _said_with("te om", tie=330) == ["one", "and", "te‿om", "all"]
+    assert _said_with("teom", tie=330) == ["one", "and", "te‿om", "all"]  # read as one word
+    assert _said_with("te om", tie=None) == ["one", "and", "te om", "all"]
+    assert _said_with("te om", tie=370) == ["one", "and", "te om", "all"]  # it is elsewhere
+
+
+def test_what_a_small_tie_joins_is_not_cut_between_two_notes_there():
+    assert _said_with("tuoim", 312, 342, tie=336) == ["one", "and", "tu", "o‿im", "all"]
+    assert _said_with("te om", 312, 342, tie=330) == ["one", "and", "te‿om", "all"]
+
+
+def test_a_small_tie_joins_no_two_letters_of_a_line_that_has_one():
+    lone = replace(_line(("o", 330)), ties=(330.0,))
+    row = [_line(("one", 100), ("and", 160)), lone, _line(("all", 500))]
     (verse,) = _verses(row, [[STAFF]], _notes(100, 160, 330, 500))
-    assert [each.text for _note, each in verse.sung] == ["one", "and", "te‿om", "all"]
+    assert [each.text for _note, each in verse.sung] == ["one", "and", "o", "all"]
+
+
+def _said_with(text, *notes, tie):
+    """What is sung where this text stands about 330, with a small tie at ``tie``."""
+    letters = _line(("".join(text.split()), 330))
+    joined = replace(letters, text=text, ties=() if tie is None else (float(tie),))
+    row = [_line(("one", 100), ("and", 160)), joined, _line(("all", 500))]
+    (verse,) = _verses(row, [[STAFF]], _notes(100, 160, *(notes or (330,)), 500))
+    return [each.text for _note, each in verse.sung]
 
 
 def test_no_half_of_a_word_is_without_a_vowel():
