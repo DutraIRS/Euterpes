@@ -44,7 +44,7 @@ def test_the_bar_lines_drawn_on_a_page_are_found_and_told_apart_by_kind():
     assert [[(round(sign.x), sign.kind) for sign in line] for line in found] == [
         [(301, "|"), (504, "||"), (705, "|."), (905, ":|."), (1105, ".|:")]
     ]
-    assert found[0][2] == BarLine(700, 500, 710, 663, "|.")
+    assert found[0][2] == BarLine(700, 499, 710, 662, "|.")  # with the staff lines it joins
     assert find_bar_lines(numpy.full((800, 1600), 255, "uint8"), [[UPPER, LOWER]], SPACE) == [[]]
 
 

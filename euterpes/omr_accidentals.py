@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from euterpes.omr_beams import Head
-from euterpes.omr_picture import runs_of
+from euterpes.omr_picture import closed, opened, runs_of
 
 WIDE, TALL = (0.5, 2.0), (1.8, 3.7)
 """How wide and tall a sign with uprights is, in staff spaces."""
@@ -40,6 +40,8 @@ LEVEL = 0.3
 off, is half a space away."""
 CHORD = 4.0
 """How far up or down other heads of a chord and their signs are stepped over, in staff spaces."""
+RIM = 0.1
+"""How far over and under a head the staff line it touches is left on it, in staff spaces."""
 ROW = 6.0
 """How far left of a chord its signs begin at most, in staff spaces."""
 CENTRED = 0.3
@@ -168,12 +170,12 @@ def without_lines(ink: Any, space: float) -> Any:
     import numpy
 
     long = numpy.ones((1, max(int(1.6 * space), 2)), numpy.uint8)
-    lines = cv2.morphologyEx(ink, cv2.MORPH_OPEN, long)
+    lines = opened(ink, long)
     thick = numpy.ones((max(int(0.4 * space), 2), 1), numpy.uint8)
-    upright = cv2.morphologyEx(ink, cv2.MORPH_OPEN, thick)
+    upright = opened(ink, thick)
     clear = cv2.bitwise_and(ink, cv2.bitwise_not(cv2.subtract(lines, upright)))
     mend = numpy.ones((max(int(0.2 * space), 2), 1), numpy.uint8)
-    return cv2.morphologyEx(clear, cv2.MORPH_CLOSE, mend)
+    return closed(clear, mend)
 
 
 def rubbed_out(ink: Any, signs: Sequence[Accidental]) -> Any:
@@ -289,9 +291,10 @@ def _is_inked(clear: Any, edge: float, y: float, known: Sequence[Head], space: f
     left, right = max(round(edge - NEAR * space), 0), round(edge - OVER * space / 2)
     top, bottom = max(round(y - LEVEL * space), 0), round(y + LEVEL * space)
     window = clear[top:bottom, left:right].copy()
+    rim = round(RIM * space)
     for box in known:
         window[
-            max(box[1] - top, 0) : max(box[3] - top, 0),
+            max(box[1] - rim - top, 0) : max(box[3] + rim - top, 0),
             max(box[0] - left, 0) : max(box[2] - left, 0),
         ] = 0
     return bool(window.any())

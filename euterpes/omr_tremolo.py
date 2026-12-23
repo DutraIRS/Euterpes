@@ -22,7 +22,7 @@ from typing import Any
 
 from euterpes.omr_beams import Head, Stem, beamed, find_stem
 from euterpes.omr_made_up import of_rhythm
-from euterpes.omr_picture import grey_picture, ink_of
+from euterpes.omr_picture import grey_picture, ink_of, opened
 
 Place = tuple[float, float]
 
@@ -130,7 +130,7 @@ def _uprights(ink: Any, least: float, space: float) -> list[tuple[float, int, in
     import numpy
 
     tall = numpy.ones((max(int(least), 2), 1), numpy.uint8)
-    upright = cv2.morphologyEx(ink, cv2.MORPH_OPEN, tall)
+    upright = opened(ink, tall)
     _count, _labels, stats, _centres = cv2.connectedComponentsWithStats(upright)
     return [
         (float(x + width / 2), int(y), int(y + height))

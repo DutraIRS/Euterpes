@@ -38,6 +38,31 @@ def ink_of(grey: Any) -> Any:
     return cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
 
 
+def opened(ink: Any, shape: Any) -> Any:
+    """What of the ink a shape fits into, all of it where it was.
+
+    OpenCV's own opening moves it by a pixel where a side of the shape is even.
+    """
+    import cv2
+
+    turned, middle = _turned(shape)
+    return cv2.dilate(cv2.erode(ink, shape), turned, anchor=middle)
+
+
+def closed(ink: Any, shape: Any) -> Any:
+    """The ink with the gaps a shape does not fit into, where it was as :func:`opened` has it."""
+    import cv2
+
+    turned, middle = _turned(shape)
+    return cv2.erode(cv2.dilate(ink, shape), turned, anchor=middle)
+
+
+def _turned(shape: Any) -> tuple[Any, tuple[int, int]]:
+    """A shape turned half round, and where its middle is then, across and down."""
+    high, wide = shape.shape
+    return shape[::-1, ::-1].copy(), ((wide - 1) // 2, (high - 1) // 2)
+
+
 def runs_of(flags: Any) -> list[tuple[int, int]]:
     """The runs of true values in a row of flags, each its first and last index."""
     import numpy

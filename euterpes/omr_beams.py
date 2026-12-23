@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 from xml.etree import ElementTree
 
-from euterpes.omr_picture import runs_of
+from euterpes.omr_picture import opened, runs_of
 
 BESIDE = 2.5
 """How far from where the recogniser saw a note, across, its head is looked for, in staff
@@ -102,7 +102,7 @@ def _solid(ink: Any, space: float) -> Any:
 
     size = (max(round(0.9 * space), 3), max(round(0.65 * space), 3))
     disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, size)
-    return cv2.morphologyEx(_filled(ink, PALE * space**2), cv2.MORPH_OPEN, disc)
+    return opened(_filled(ink, PALE * space**2), disc)
 
 
 def each_head(ink: Any, space: float) -> list[Head]:

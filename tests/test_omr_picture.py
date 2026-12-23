@@ -4,7 +4,7 @@ import os
 
 import pytest
 
-from euterpes.omr_picture import grey_picture, ink_of, picture_of
+from euterpes.omr_picture import closed, grey_picture, ink_of, opened, picture_of
 
 cv2 = pytest.importorskip("cv2")
 numpy = pytest.importorskip("numpy")
@@ -57,3 +57,25 @@ def test_a_file_is_opened_once_until_it_is_changed(tmp_path):
     _saved(path, numpy.full((2, 2), 200, "uint8"))
     os.utime(path, (1, 1))
     assert grey_picture(path).tolist() == [[200, 200]] * 2
+
+
+@pytest.mark.parametrize("size", [(1, 4), (4, 1), (4, 4), (5, 5), (3, 1), (6, 5)])
+def test_what_is_opened_or_closed_stays_where_it_was(size):
+    """OpenCV's own moves it by a pixel down or to the right where a side is even."""
+    shape = numpy.ones(size, numpy.uint8)
+    ink = numpy.zeros((40, 40), numpy.uint8)
+    ink[10:18, 12:21] = 255
+    assert (opened(ink, shape) == ink).all()
+    assert (closed(ink, shape) == ink).all()
+    cut = ink.copy()
+    cut[13:15, :] = 0
+    assert (closed(cut, numpy.ones((4, 1), numpy.uint8)) == ink).all()
+    ink[30, 5] = 255
+    assert opened(ink, numpy.ones((2, 2), numpy.uint8))[30, 5] == 0
+
+
+def test_a_shape_that_is_not_the_same_turned_round_opens_what_it_fits_into():
+    corner = numpy.array([[1, 1, 1], [1, 0, 0], [1, 0, 0]], numpy.uint8)
+    ink = numpy.zeros((12, 12), numpy.uint8)
+    ink[4:7, 5:8] = 255 * corner
+    assert (opened(ink, corner) == ink).all()

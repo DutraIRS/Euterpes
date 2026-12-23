@@ -26,7 +26,7 @@ from xml.etree import ElementTree
 
 import numpy
 
-from euterpes.omr_picture import grey_picture, ink_of
+from euterpes.omr_picture import closed, grey_picture, ink_of, opened
 from euterpes.omr_words import Line, Staff, distance, in_words, notations_of, onsets
 
 NEAR = 2.0
@@ -174,18 +174,18 @@ def digit_boxes(
         cv2.MORPH_ELLIPSE, (max(int(HEAD[0] * space), 3), max(int(HEAD[1] * space), 3))
     )
     long = cv2.getStructuringElement(cv2.MORPH_RECT, (max(int(LINE * space), 3), 1))
-    long_runs = cv2.morphologyEx(ink, cv2.MORPH_OPEN, long)
+    long_runs = opened(ink, long)
     free = cv2.bitwise_and(ink, cv2.bitwise_not(long_runs))  # a digit across a line is thin
-    heads = cv2.morphologyEx(free, cv2.MORPH_OPEN, blob) | _hollow_heads(ink, space)
+    heads = opened(free, blob) | _hollow_heads(ink, space)
     heads = cv2.dilate(heads, numpy.ones((3, 3), numpy.uint8))  # with their blurred edges
-    downs = cv2.morphologyEx(ink, cv2.MORPH_OPEN, down)
+    downs = opened(ink, down)
     headless = cv2.bitwise_and(ink, cv2.bitwise_not(heads))
     rubbed = _rub_out(ink, staff_lines or [], space)
-    beams = cv2.morphologyEx(ink, cv2.MORPH_OPEN, along)  # and ledger lines, the staff's gone
+    beams = opened(ink, along)  # and ledger lines, the staff's gone
     stems = _stems(downs, headless, heads, beams, down, int(SLACK * space))
     runs = beams | stems | heads
     gap = 2 * int(GAP * space) + 1
-    joined = cv2.morphologyEx(ink & ~runs, cv2.MORPH_CLOSE, numpy.ones((gap, 3), numpy.uint8))
+    joined = closed(ink & ~runs, numpy.ones((gap, 3), numpy.uint8))
     _count, labels, stats, _centroids = cv2.connectedComponentsWithStats(joined, connectivity=8)
     at_a_stem = _touching(labels, len(stats), stems)
     words = [line for line in lines if any(char.isalpha() for char in line.text)]
@@ -317,7 +317,7 @@ def _stems(runs: Any, headless: Any, heads: Any, beams: Any, down: Any, slack: i
     """
     import cv2
 
-    beyond = cv2.morphologyEx(headless, cv2.MORPH_OPEN, down)
+    beyond = opened(headless, down)
     count, labels = cv2.connectedComponents(runs, connectivity=8)
     kept = numpy.bincount(labels[beyond > 0], minlength=count) > 0
     heads_count, head_labels = cv2.connectedComponents(heads, connectivity=8)

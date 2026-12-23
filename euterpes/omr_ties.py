@@ -19,7 +19,7 @@ from xml.etree import ElementTree
 
 from euterpes.core.pitch import Key
 from euterpes.omr_fingers import Polyline, along_line
-from euterpes.omr_picture import ink_of
+from euterpes.omr_picture import ink_of, opened
 from euterpes.omr_words import notations_of
 
 Place = tuple[float, float]
@@ -208,10 +208,10 @@ def _curves(grey: Any, traced: Sequence[Polyline], space: float) -> tuple[Any, A
     level = _staff_lines(ink, traced, space)
     near = numpy.ones((3, 1), "uint8")
     tall = numpy.ones((max(3, round(THIN * space)), 1), "uint8")
-    thick = cv2.morphologyEx(ink, cv2.MORPH_OPEN, tall)
+    thick = opened(ink, tall)
     thin = (ink > 0) & (thick == 0) & (level == 0)
     round_ = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (round(BLOB * space),) * 2)
-    blobs = cv2.dilate(cv2.morphologyEx(ink, cv2.MORPH_OPEN, round_), numpy.ones((7, 7), "uint8"))
+    blobs = cv2.dilate(opened(ink, round_), numpy.ones((7, 7), "uint8"))
     return (
         thin,
         cv2.dilate(thin.astype("uint8"), near) > 0,

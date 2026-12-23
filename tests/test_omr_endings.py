@@ -67,7 +67,7 @@ def test_two_endings_side_by_side_are_two_with_their_numbers() -> None:
     _bracket(page, 700, 995)
     _bracket(page, 1005, 1300, ends="[")
     words = _word("1.", 715), _word("2.", 1020), _word("4", 720, 270)
-    expected = [(0, 700, 1000, "1.", True), (0, 1010, 1300, "2.", False)]
+    expected = [(0, 700, 1000, "1.", True), (0, 1000, 1300, "2.", False)]  # from 1005
     assert _found(page, REPEAT, *words) == expected
 
 

@@ -23,7 +23,7 @@ from euterpes.core.repeats import volta_label, volta_numbers
 from euterpes.omr_bars import BarLine
 from euterpes.omr_beams import run_through
 from euterpes.omr_made_up import without
-from euterpes.omr_picture import ink_of
+from euterpes.omr_picture import ink_of, opened
 from euterpes.omr_words import Line, Staff
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
@@ -238,7 +238,7 @@ def _brackets(ink: Any, staff: Staff, over: float, space: float) -> Iterator[_Br
     band = ink[top : round(staff.top - CLEAR * space), left : round(staff.right + 2 * space)]
     if not band.size:
         return
-    level = cv2.morphologyEx(band, cv2.MORPH_OPEN, numpy.ones((1, round(RUN * space)), "uint8"))
+    level = opened(band, numpy.ones((1, round(RUN * space)), "uint8"))
     count, _labels, boxes, _centres = cv2.connectedComponentsWithStats(level, connectivity=8)
     pieces = []
     for x, y, width, height, area in sorted(map(tuple, boxes[1:count].tolist())):

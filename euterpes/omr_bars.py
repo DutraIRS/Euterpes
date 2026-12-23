@@ -21,7 +21,7 @@ from xml.etree import ElementTree
 import cv2
 import numpy
 
-from euterpes.omr_picture import grey_picture, ink_of, runs_of
+from euterpes.omr_picture import grey_picture, ink_of, opened, runs_of
 from euterpes.omr_words import Staff
 
 TALL = 0.9
@@ -120,9 +120,7 @@ def _strokes(ink: Any, line: list[Staff], space: float) -> list[_Stroke]:
     right = min(ink.shape[1], int(max(staff.right for staff in line) + 2 * space) + 1)
     region = ink[top:bottom, left:right]
     height = max(3, int(TALL * min(staff.height for staff in line)))
-    tall = cv2.morphologyEx(
-        region.astype(numpy.uint8), cv2.MORPH_OPEN, numpy.ones((height, 1), numpy.uint8)
-    )
+    tall = opened(region.astype(numpy.uint8), numpy.ones((height, 1), numpy.uint8))
     found = []
     for first, last in runs_of(tall.any(axis=0)):
         if last - first + 1 > WIDEST * space:

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from euterpes.omr_accidentals import without_lines
-from euterpes.omr_picture import grey_picture, ink_of
+from euterpes.omr_picture import grey_picture, ink_of, opened
 from euterpes.omr_tremolo import Seen
 from euterpes.omr_words import notations_of
 
@@ -73,13 +73,12 @@ def find_ornaments(page: Any, space: float) -> list[Ornament]:
     A slur often ends in the sign over its last note. It is thin from top to bottom and the
     strokes of a zigzag are not, so they are looked for once more with the thin ink taken away.
     """
-    import cv2
     import numpy
 
     clear = without_lines(ink_of(grey_picture(page)), space)
     found = _signs(clear, space)
     upright = numpy.ones((max(int(_THIN * space), 2), 1), numpy.uint8)
-    for sign in _signs(cv2.morphologyEx(clear, cv2.MORPH_OPEN, upright), space):
+    for sign in _signs(opened(clear, upright), space):
         if all(abs(sign.x - other.x) + abs(sign.y - other.y) > space for other in found):
             found.append(sign)
     return found

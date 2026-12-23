@@ -17,7 +17,7 @@ from typing import Any
 from xml.etree import ElementTree
 
 from euterpes.omr_beams import run_through
-from euterpes.omr_picture import ink_of
+from euterpes.omr_picture import ink_of, opened
 from euterpes.omr_words import MIN_SCORE, Line, in_words
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
@@ -151,9 +151,9 @@ def _dots(
     import cv2
     import numpy
 
-    level = cv2.morphologyEx(ink, cv2.MORPH_OPEN, numpy.ones((1, round(LINE * space)), "uint8"))
+    level = opened(ink, numpy.ones((1, round(LINE * space)), "uint8"))
     tall = numpy.ones((max(3, round(0.35 * space)), 1), "uint8")
-    across = cv2.morphologyEx(ink, cv2.MORPH_OPEN, tall)
+    across = opened(ink, tall)
     lines = (level > 0) & (across == 0)
     own = numpy.where(lines, 0, ink).astype("uint8")
     thick, pale = _of_lines(grey, lines)
