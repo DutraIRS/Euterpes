@@ -705,6 +705,7 @@ def test_a_command_never_changes_a_note_that_is_no_longer_highlighted(window):
 
 def test_the_dictations_answer_keeps_its_note_through_undo_and_not_to_a_new_melody(window):
     page = window.dictation_page
+    page.begin()  # as when it is first shown
     first = next(iter(page._answer_document().score.events()))
     page.writer._pressed(first.id, 0)
     page.writer.command("value 4")

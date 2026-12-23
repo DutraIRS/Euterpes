@@ -192,6 +192,7 @@ def test_a_new_rhythm_follows_the_level_and_bars_chosen(qt, player):
 
 def test_dictation_is_written_on_its_own_staff_and_marked_six_ways(qt, player):
     page = DictationPage(player, load_music_font(), seed=2)
+    page.begin()  # as when it is first shown
     assert page.stage.isHidden()  # the melody is heard, not seen
     assert "\\key" in page.answer_editor.toPlainText()  # an answer staff of its own
     page.check_button.click()  # the empty staff: little is right
@@ -212,6 +213,7 @@ def test_dictation_is_written_on_its_own_staff_and_marked_six_ways(qt, player):
 
 def test_a_one_bar_dictation_at_level_three_is_made_and_the_given_note_scores_nothing(qt, player):
     page = DictationPage(player, load_music_font(), seed=0)
+    page.begin()  # as when it is first shown
     page.level.setCurrentIndex(page.level.count() - 1)
     page.level.activated.emit(page.level.currentIndex())
     for _attempt in range(8):  # a single held note, most times: it once raised IndexError
@@ -231,6 +233,7 @@ def test_a_one_bar_dictation_at_level_three_is_made_and_the_given_note_scores_no
 
 def test_the_writing_tools_write_on_the_answer_staff_and_undo_takes_it_back(qt, player):
     page = DictationPage(player, load_music_font(), seed=2)
+    page.begin()  # as when it is first shown
     given = page.answer_editor.toPlainText()
     page.first_note.setChecked(False)  # an untouched staff loses the first note at once
     assert page.answer_editor.toPlainText() != given
@@ -250,6 +253,7 @@ def test_the_writing_tools_write_on_the_answer_staff_and_undo_takes_it_back(qt, 
 
 def test_a_dictation_note_is_written_in_silence_and_both_melodies_play_once_checked(qt, player):
     page = DictationPage(player, load_music_font(), seed=2)
+    page.begin()  # as when it is first shown
     assert page.writer._sound is None  # hearing each note as it is placed would give it away
     assert not page.hear_button.isEnabled()
     page.check_button.click()
@@ -267,6 +271,7 @@ def test_a_dictation_note_is_written_in_silence_and_both_melodies_play_once_chec
 
 def test_the_transport_play_plays_the_bars_of_a_game_and_never_starts_a_run(qt, player):
     page = SightReadingPage(player, load_music_font(), seed=2)
+    page.begin()  # as when it is first shown
     page.listen_or_stop()
     assert player.playing and not page.running  # heard, as Listen does: nothing is judged
     page.listen_or_stop()
@@ -279,6 +284,7 @@ def test_the_transport_play_plays_the_bars_of_a_game_and_never_starts_a_run(qt, 
 
 def test_a_game_ticks_slowly_while_idle_and_at_full_pace_while_it_plays(qt, player):
     page = RhythmGamePage(player, load_music_font(), seed=2)
+    page.begin()  # as when it is first shown
     timer = page._timer
     assert timer.interval() == IDLE_TICK_MS
     page.listen()
@@ -324,6 +330,7 @@ def test_every_game_puts_its_bars_and_clef_under_the_level(qt, player):
 
 def test_the_answer_staff_has_a_tie_tool_for_notes_held_over_the_bar_line(qt, player):
     page = DictationPage(player, load_music_font(), seed=2)
+    page.begin()  # as when it is first shown
     sections = dict(page.ribbon_sections())
     assert page.tie_button in sections["Note"]
     given = next(e for e in page._document.score.events() if e.notes)  # the first note, given

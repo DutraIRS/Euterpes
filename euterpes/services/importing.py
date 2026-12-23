@@ -41,7 +41,6 @@ from euterpes.core.importers.scanned import (
 from euterpes.core.lilypond import parse
 from euterpes.core.model import Score
 from euterpes.core.ports import OmrEngine, PageSymbols, PdfAttachments, SoundFileListener, Watch
-from euterpes.core.reading import build
 from euterpes.core.recording import MAX_SECONDS
 from euterpes.core.text import N_, NP_, MarkedError
 from euterpes.core.transcription import transcribe
@@ -271,6 +270,8 @@ class Importer:
         """
         if self._symbols is None or path.suffix.lower() != ".pdf":
             return None
+        from euterpes.core.reading import build  # here, so that starting does not wait for it
+
         try:
             pages = self._symbols.pages(path)
             if not any(build.holds_music(page) for page in pages):

@@ -320,7 +320,7 @@ def test_signs_that_cannot_be_read_fall_back_to_the_engine(tmp_path, monkeypatch
     def refuse(_pages):
         raise error
 
-    monkeypatch.setattr("euterpes.services.importing.build.read_score", refuse)
+    monkeypatch.setattr("euterpes.core.reading.build.read_score", refuse)
     engine = FakeEngine()
     Importer(engine, symbols=FakeSymbols("glyphs")).read(_pdf(tmp_path))
     assert engine.folders

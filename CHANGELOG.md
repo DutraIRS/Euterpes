@@ -100,6 +100,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Euterpes starts a little faster (about a tenth of the work of starting): the exercises make their
+  first music when they are first shown, and the reader of PDFs is loaded when a PDF is imported.
 - Scans: the small tie under two words sung on one note, as in *la‿è*, is seen by its ink, not
   guessed from how close the words stand: the words come apart where it stands, and what it hid
   from the reader of words, a comma or a space, is read.

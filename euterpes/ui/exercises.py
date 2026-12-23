@@ -258,8 +258,14 @@ class ExercisePage(QWidget):
             stage.view.set_zoom(stage.view.zoom * factor)
         settings.put(settings.EXERCISE_ZOOM, self.stage.view.zoom)
 
+    def begin(self) -> None:
+        """Make the first music of the page, as it is first shown: the program starts without it."""
+        raise NotImplementedError
+
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt's name
         """Take the size another game was zoomed to, then move the music on while it shows."""
+        if self.player.score is None:
+            self.begin()
         zoom = float(settings.get(settings.EXERCISE_ZOOM))
         for stage in self.stages():
             if stage.view.zoom != zoom:
@@ -367,7 +373,6 @@ class PlayAlongPage(ExercisePage):
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # Space starts, the keys play
         self._arrange(self.stage)
         self._connect()
-        self.new_piece()
 
     # What each exercise makes ----------------------------------------------------------------
 
@@ -426,6 +431,10 @@ class PlayAlongPage(ExercisePage):
         settings.put(level_key, self.chosen_level)
         settings.put(bars_key, self.bars.value())
         settings.put(tempo_key, self.tempo.value())
+
+    def begin(self) -> None:
+        """Make the first bars."""
+        self.new_piece()
 
     def new_piece(self) -> None:
         """Make other bars at the chosen level and show them."""
@@ -743,7 +752,6 @@ class DictationPage(ExercisePage):
         self._melody_title = _label(_("The melody"), "caption")
         self._arrange(self.about, self.answer, self._melody_title, self.stage)
         self._connect()
-        self.new_melody()
 
     def ribbon_sections(self) -> list[Section]:
         """The Dictation tab's groups: the melody and its choices, the writing tools, the answer."""
@@ -825,6 +833,10 @@ class DictationPage(ExercisePage):
         self._forget_marks()
 
     # The melody ------------------------------------------------------------------------------
+
+    def begin(self) -> None:
+        """Make the first melody."""
+        self.new_melody()
 
     def new_melody(self) -> None:
         """Make another melody; it is heard, not seen, till the answer is checked."""
