@@ -1,6 +1,7 @@
 """The practice history file: merged per piece, bounded, private and forgettable."""
 
 import json
+from pathlib import Path
 
 from euterpes.core.practice import Verdict
 from euterpes.services.progress import FILE_NAME, MAX_PIECES, Progress
@@ -72,6 +73,23 @@ def test_a_damaged_file_is_ignored_and_replaced(tmp_path):
     assert progress.suggestions(None) == []
     progress.record(simple_score("C4:1/4"), [(0, Verdict.CORRECT)])
     assert json.loads((tmp_path / FILE_NAME).read_text(encoding="utf-8"))["version"] == 1
+
+
+def test_a_history_another_program_has_hold_of_is_not_written_over(tmp_path, monkeypatch):
+    first = Progress(tmp_path)
+    built = leapy()
+    for _run in range(2):
+        first.record(built, leap_verdicts(built))
+    kept = (tmp_path / FILE_NAME).read_text(encoding="utf-8")
+
+    def held(*_args, **_kwargs):
+        raise PermissionError(13, "Permission denied")
+
+    with monkeypatch.context() as during:
+        during.setattr(Path, "read_text", held)
+        second = Progress(tmp_path)
+    second.record(built, leap_verdicts(built))
+    assert (tmp_path / FILE_NAME).read_text(encoding="utf-8") == kept
 
 
 def test_a_run_with_no_judged_notes_is_not_recorded(tmp_path):

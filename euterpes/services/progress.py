@@ -33,8 +33,9 @@ class Progress:
         self._path = folder / FILE_NAME
         self._overall = Stats()
         self._pieces: dict[str, Stats] = {}
-        self._newer = False
-        """Whether the file is a later version's, which must not be written over."""
+        self._untouched = False
+        """Whether the file holds what was not read, which must not be written over: a later
+        version's, or one another program had hold of."""
         self._load()
 
     def record(self, score: Score, verdicts: Iterable[tuple[int, Verdict]]) -> None:
@@ -63,7 +64,7 @@ class Progress:
 
     def forget(self) -> None:
         """Delete everything that was kept."""
-        self._overall, self._pieces, self._newer = Stats(), {}, False
+        self._overall, self._pieces, self._untouched = Stats(), {}, False
         try:
             self._path.unlink(missing_ok=True)
         except OSError as error:
@@ -73,14 +74,17 @@ class Progress:
         try:
             data = json.loads(self._path.read_text(encoding="utf-8"))
             if data["version"] != _VERSION:
-                self._newer = data["version"] > _VERSION
+                self._untouched = data["version"] > _VERSION
                 return
             self._overall = Stats.from_mapping(data["overall"])
             pieces = {key: Stats.from_mapping(item) for key, item in data["pieces"].items()}
             self._pieces = dict(list(pieces.items())[-MAX_PIECES:])
         except FileNotFoundError:
             pass
-        except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        except OSError as error:
+            log.warning("could not read the practice history: %s", error)
+            self._untouched = True
+        except (ValueError, KeyError, TypeError, AttributeError) as error:
             log.warning("ignoring an unreadable practice history: %s", error)
             self._overall, self._pieces = Stats(), {}
             self._set_aside()
@@ -93,7 +97,7 @@ class Progress:
             log.warning("could not set the practice history aside: %s", error)
 
     def _save(self) -> None:
-        if self._newer:
+        if self._untouched:
             return
         data = {
             "version": _VERSION,

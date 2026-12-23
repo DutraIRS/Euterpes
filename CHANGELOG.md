@@ -537,6 +537,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- The practice history is not begun anew over the old one when another program, such as a backup,
+  has hold of its file as Euterpes starts.
 - Windows: the recording of a run is kept whatever its piece is called. It was lost for a title cut
   at a space (after 80 letters) and for one Windows keeps for a device, such as "Nul".
 - Renaming a library piece never writes over another file in its folder, which it did on Linux
