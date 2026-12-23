@@ -918,7 +918,7 @@ def _after(event: Event, slurs: str) -> str:
         text += f"{'^' if event.dynamic_above else ''}\\{event.dynamic}"
     if event.hairpin_start:
         sign, words = ("\\<", "\\cresc") if event.hairpin_start == "cresc" else ("\\>", "\\dim")
-        text += words if event.hairpin_text else sign
+        text += ("^" if event.hairpin_above else "") + (words if event.hairpin_text else sign)
     for state in event.pedal:
         text += PEDAL_FORMS_OF[state]
     for span in event.trill_span:

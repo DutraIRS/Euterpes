@@ -30,6 +30,31 @@ def test_a_dynamic_lilypond_has_no_command_for_is_written_by_its_letters():
     assert r'\markup \dynamic "ffz"' in text
 
 
+def test_a_hairpin_of_notes_that_join_a_chord_keeps_its_side():
+    joined = parse(r"\new Voice << { e''4 f'' } { c''4^\< d''\! } >>").score
+    first = next(event for event in joined.events() if event.notes)
+    assert (len(first.notes), first.hairpin_start, first.hairpin_above) == (2, "cresc", True)
+
+
+@pytest.mark.parametrize(("side", "above"), [("above", True), ("below", False), ("", False)])
+@pytest.mark.parametrize("line", ["solid", "dashed"])
+def test_a_hairpin_is_on_the_side_it_was_printed_on(side, above, line):
+    note = "<note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration></note>"
+    place = f' placement="{side}"' if side else ""
+    begun, ended = (
+        f'<direction{place}><direction-type><wedge type="{kind}" line-type="{line}"/>'
+        "</direction-type></direction>"
+        for kind in ("crescendo", "stop")
+    )
+    xml = (
+        '<score-partwise><part id="P1"><measure number="1"><attributes><divisions>1</divisions>'
+        f"</attributes>{begun}{note}{note}{ended}{note}{note}</measure></part></score-partwise>"
+    )
+    first, _second, third, _last = _again(read_musicxml(xml.encode()))
+    assert (first.hairpin_start, first.hairpin_above) == ("cresc", above)
+    assert third.hairpin_end
+
+
 def test_fingers_beyond_one_for_each_head_and_changes_of_finger_go_through():
     fingered = replace(NOTE, fingers=((1, True),), more_fingers=(("4", True), ("3-5", False)))
     (first, _second) = _again(_score(fingered, NOTE))

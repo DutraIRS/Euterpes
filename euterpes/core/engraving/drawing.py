@@ -205,12 +205,11 @@ class SystemDrawer:
         self._shown = self._visible_staves(first, options.hide_empty_staves)
         stride = self._score.staff_spacing  # LilyPond's StaffGrouper.staff-staff-spacing
         place = self._score.system_place(self._start)
-        fixed = False
-        if place is not None and place.distances:  # this line's own, line-break-system-details
-            stride, fixed = place.distances[0], True
-        self._tops = self._staff_tops(
-            4 + options.staff_distance if stride is None else stride, fixed
-        )
+        distances = place.distances if place is not None else ()
+        self._set = dict(zip((staff.number for staff in self._shown), distances, strict=False))
+        """How far the staff under a staff stands, by its number, where the file says it for this
+        line (``alignment-distances``): it holds whatever the ink does, as in LilyPond."""
+        self._tops = self._staff_tops(4 + options.staff_distance if stride is None else stride)
         self._canvas = Canvas(analysis, plan, self._shown, self._tops)
         self._drawn = self._canvas.drawn
         self._markings = MarkDrawer(self._canvas)
@@ -255,12 +254,11 @@ class SystemDrawer:
         """Whether this event draws that head: grace notes follow each other, sharing none."""
         return item.event.grace or self._head_owners[_head_key(item, index)] == item.event.id
 
-    def _staff_tops(self, stride: float, fixed: bool = False) -> dict[int, float]:
+    def _staff_tops(self, stride: float) -> dict[int, float]:
         """Where each shown staff's top line is: a stride apart, more where something needs it.
 
         Verses of lyrics need more, and so do two staves whose notes reach into each other,
-        or leave a dynamic or words no room between them. A ``fixed`` stride is the file's
-        own (``alignment-distances``) and holds whatever the ink does, as in LilyPond.
+        or leave a dynamic or words no room between them. What the file sets for a staff holds.
         """
         verses = self._analysis.verses()
         pedalled = {
@@ -272,13 +270,16 @@ class SystemDrawer:
         y = 0.0
         for staff, following in zip_longest(self._shown, self._shown[1:]):
             tops[staff.number] = y
+            if staff.number in self._set:
+                y += self._set[staff.number]
+                continue
             words = verses.get(staff.number, 0)
             under = LYRIC_TOP + (words - 1) * LYRIC_LINE + LYRIC_CLEARANCE if words else 0.0
             if words and staff.number in pedalled:
                 under += PEDAL_ROOM
             if following is not None:
                 under = max(under, self._room_between(staff, following))
-            y += stride if fixed else max(stride, under) + self._extra.get(staff.number, 0.0)
+            y += max(stride, under) + self._extra.get(staff.number, 0.0)
         return tops
 
     def _room_between(self, upper: Staff, lower: Staff) -> float:
@@ -400,7 +401,8 @@ class SystemDrawer:
 
         The ink of a staff (its lines, notes, marks, words, dynamics) is compared with the ink of
         the staff under it: where they meet, the lower staff needs that much room more. Only what
-        the height estimate missed shows here, so a line that was spaced well asks for nothing.
+        the height estimate missed shows here, so a line that was spaced well asks for nothing,
+        nor does a staff whose distance the file sets.
         """
         owner = {item.event.id: item.staff.number for item in self._canvas.placed()}
         boxes: dict[int, list[tuple[float, float, float, float]]] = {
@@ -415,6 +417,8 @@ class SystemDrawer:
         needed: dict[int, float] = {}
         shown = [staff.number for staff in self._shown]
         for upper, lower in pairwise(shown):
+            if upper in self._set:
+                continue
             worst = self._crowding_between(boxes.get(upper, ()), boxes.get(lower, ()))
             if worst > 0:
                 needed[upper] = min(worst, _MOST_CROWDING)

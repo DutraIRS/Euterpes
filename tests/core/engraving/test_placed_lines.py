@@ -9,7 +9,10 @@ margin plus offset to the hundredth, with and without a page-number header and t
 import pytest
 
 from euterpes.core.engraving import LayoutOptions, System, layout_score, metrics
+from euterpes.core.engraving.analysis import analyse
+from euterpes.core.engraving.drawing import SystemDrawer
 from euterpes.core.engraving.pages import page_breaks
+from euterpes.core.engraving.planning import Planner
 from euterpes.core.engraving.primitives import Glyph
 from euterpes.core.lilypond import parse
 
@@ -67,8 +70,31 @@ def test_alignment_distances_hold_whatever_the_ink_does():
     placed = parse(PIANO.format(f"{details} #'((Y-offset . 20) (alignment-distances . (7)))"))
     (line,) = layout_score(placed.score, LayoutOptions(width=80.0)).systems
     assert line.staff_tops[1] - line.staff_tops[0] == pytest.approx(7.0)  # into the upper staff
+    options = LayoutOptions(width=80.0)
+    analysis = analyse(placed.score)
+    (plan,) = Planner(analysis, options, None).plans()
+    drawing = SystemDrawer(analysis, plan, options, first=True)
+    drawing.draw()
+    assert drawing.crowding() == {}  # nor is any room asked for
     (free,) = layout_score(parse(PIANO.format("")).score, LayoutOptions(width=80.0)).systems
     assert free.staff_tops[1] - free.staff_tops[0] > 7.0  # moved apart for the ink
+
+
+@pytest.mark.parametrize(("given", "stands"), [("18 9", [18.0, 27.0]), ("18", [18.0, None])])
+def test_each_staff_stands_at_its_own_distance_and_one_without_as_it_would(given, stands):
+    details = r"\once \override Score.NonMusicalPaperColumn.line-break-system-details ="
+    song = r"""\score {{ << \new Staff {{ {} c''4 d'' e'' f'' }} \new PianoStaff <<
+      \new Staff {{ c''4 d'' e'' f'' }} \new Staff {{ \clef bass c4 d e f }} >> >> }}"""
+    options = LayoutOptions(width=80.0)
+    placed = parse(song.format(f"{details} #'((Y-offset . 20) (alignment-distances . ({given})))"))
+    (line,), (free,) = (
+        layout_score(score, options).systems
+        for score in (placed.score, parse(song.format("")).score)
+    )
+    first, second, third = line.staff_tops
+    usual = free.staff_tops[2] - free.staff_tops[1]
+    assert second - first == pytest.approx(stands[0])
+    assert third - first == pytest.approx(stands[1] or 18.0 + usual)
 
 
 CROSSING = r"""\score {{ \new PianoStaff << \new Staff = "upper" {{ \clef treble {} \stemUp {} }}

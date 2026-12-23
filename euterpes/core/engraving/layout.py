@@ -559,9 +559,7 @@ def _rough(
     """
     drawing = SystemDrawer(analysis, plan, options, first)
     drawn = drawing.draw()
-    place = analysis.score.system_place(analysis.score.bars[plan.bars[0]].start)
-    fixed = place is not None and bool(place.distances)
-    return drawn, drawing.crowding() if options.measured_spacing and not fixed else {}
+    return drawn, drawing.crowding() if options.measured_spacing else {}
 
 
 def _settled_tops(rough: Drawn, needed: dict[int, float]) -> dict[int, float]:

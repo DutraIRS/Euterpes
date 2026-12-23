@@ -332,7 +332,8 @@ def _as_chord(first: Event, second: Event) -> Event:
     for name in _SIDES:
         marks[name] = getattr(first, name) or getattr(second, name)
     if not first.hairpin_start:
-        marks["hairpin_text"], marks["hairpin_line"] = second.hairpin_text, second.hairpin_line
+        for name in ("hairpin_text", "hairpin_line", "hairpin_above"):
+            marks[name] = getattr(second, name)
     ends = first.hairpin_end or second.hairpin_end
     above = first.dynamic_above or second.dynamic_above
     return replace(

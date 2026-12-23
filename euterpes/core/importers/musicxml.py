@@ -690,6 +690,8 @@ def _marks_of_direction(element: ElementTree.Element, staff: int, state: _PartSt
             state.pending_hairpin_end.add(staff)
         elif kind in ("crescendo", "diminuendo"):
             state.pending_hairpin[staff] = "cresc" if kind == "crescendo" else "dim"
+            above = element.get("placement") == "above"
+            (state.hairpins_above.add if above else state.hairpins_above.discard)(staff)
             if wedge.get("line-type") == "dashed":
                 state.dashed.add(staff)
     for pedal in element.findall("direction-type/pedal"):
@@ -755,6 +757,7 @@ class _PartState:
     """The ids of the tuplets each voice has open by their number in the file, innermost last."""
     pending_dynamic: dict[int, str] = field(default_factory=dict)
     dynamics_above: set[int] = field(default_factory=set)
+    hairpins_above: set[int] = field(default_factory=set)
     """The staves whose waiting dynamic is placed over the staff."""
     pending_texts: dict[int, list[TextMark]] = field(default_factory=dict)
     """Words met in directions, waiting for the next note of their staff."""
@@ -826,6 +829,7 @@ class _PartState:
             dynamic_above=above and staff in self.pending_dynamic,
             dynamic=self.pending_dynamic.pop(staff, ""),
             texts=tuple(self.pending_texts.pop(staff, ())),
+            hairpin_above=staff in self.pending_hairpin and staff in self.hairpins_above,
             hairpin_start=self.pending_hairpin.pop(staff, ""),
             hairpin_end=ended,
             pedal=tuple(self.pending_pedal.pop(staff, ())),
@@ -845,6 +849,7 @@ class _Marks:
     hairpin_text: bool = False
     trill_span: tuple[str, ...] = ()
     dynamic_above: bool = False
+    hairpin_above: bool = False
 
 
 class _Reader:
@@ -1309,6 +1314,7 @@ class _Reader:
                 hairpin_start=marks.hairpin_start,
                 hairpin_end=marks.hairpin_end,
                 hairpin_text=marks.hairpin_text,
+                hairpin_above=marks.hairpin_above,
                 pedal=marks.pedal,
                 trill_span=marks.trill_span,
                 ottava=state.ottava.get(staff, 0),
@@ -1738,6 +1744,7 @@ class _Reader:
             hairpin_start=marks.hairpin_start,
             hairpin_end=marks.hairpin_end,
             hairpin_text=marks.hairpin_text,
+            hairpin_above=marks.hairpin_above,
             pedal=marks.pedal,
         )
 
