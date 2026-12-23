@@ -20,7 +20,6 @@ from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
-from itertools import pairwise
 from statistics import median
 from typing import Any
 
@@ -68,6 +67,14 @@ class Drawn:
     space: float
 
 
+@dataclass(frozen=True, slots=True)
+class Figured:
+    """The notes under one printed figure: its number, and where each is, to the pixel."""
+
+    number: int
+    places: frozenset[tuple[int, int]]
+
+
 @dataclass(slots=True)
 class _Bar:
     """A bar of one part.
@@ -110,6 +117,7 @@ def with_tuplets_as_printed(
     figures: Sequence[Line],
     drawn: Drawn,
     reach: Sequence[Sequence[tuple[float, float]]],
+    figured: list[Figured] | None = None,
 ) -> list[list[Any]]:
     """The symbols of a page's parts, their tuplets those its figures and beams show.
 
@@ -119,6 +127,7 @@ def with_tuplets_as_printed(
         figures: The digits that may be a tuplet's.
         drawn: The heads, stems and beams of the page.
         reach: For each line of music, from where to where each of its staves goes, down the page.
+        figured: Where the notes found under each figure are added.
     """
     read = [
         list(_bars(part, staff, drawn)) for part, staff in zip(chords, _staves(chords), strict=True)
@@ -127,8 +136,13 @@ def with_tuplets_as_printed(
     metres, marks = _metres(together), _figures(figures, reach)
     changed: dict[int, Any] = {}
     for bar in together:
-        over = marks[bar.line] if bar.line < len(marks) else []
-        for k, ratio in _tuplets(bar, over, metres[bar.metre], drawn.space).items():
+        if not bar.chords:
+            continue
+        over = _over(bar, marks[bar.line], drawn.space) if bar.line < len(marks) else []
+        seen = {own: mark for mark in over if (own := _own_notes(bar, mark, drawn.space))}
+        if figured is not None:
+            figured += [Figured(mark.number, _places(bar, own)) for own, mark in seen.items()]
+        for k, ratio in _tuplets(bar, over, seen, metres[bar.metre], drawn.space).items():
             for symbol in bar.symbols[k]:
                 meant = _rhythm(symbol, ratio)
                 if meant is not None and meant != symbol.rhythm:
@@ -270,8 +284,12 @@ def _beamed(bar: _Bar, drawn: Drawn) -> _Bar:
             for k in bar.of_voice(voice)
             if (stem := bar.stems[k]) and bar.chords[k].value > 2
         ]
-        for (before, one), (after, other) in pairwise(notes):
-            if not drawn.beamed(one, other):
+        for at, (after, other) in enumerate(notes):
+            near = notes[max(at - 2, 0) : at]
+            if near and bar.chords[near[-1][0]].group >= 0:  # or it is of another voice
+                near = near[-1:]
+            before = next((k for k, one in reversed(near) if drawn.beamed(one, other)), None)
+            if before is None:
                 continue
             if bar.chords[before].group < 0:
                 bar.chords[before] = replace(bar.chords[before], group=group)
@@ -348,30 +366,56 @@ def _figures(
     return found
 
 
-def _tuplets(
-    bar: _Bar, figures: Sequence[Figure], metre: Fraction, space: float
-) -> dict[int, Ratio | None]:
-    """The tuplet of each chord of a bar the page tells it of, by its place; None for no tuplet."""
-    if not bar.chords:
-        return {}
+def _places(bar: _Bar, own: Sequence[int]) -> frozenset[tuple[int, int]]:
+    """Where the notes of some chords are, to the pixel, as homr writes it into the score."""
+    places = (each.image_coordinates for k in own for each in bar.symbols[k])
+    return frozenset((round(place[0]), round(place[1])) for place in places if place)
+
+
+def _over(bar: _Bar, figures: Sequence[Figure], space: float) -> list[Figure]:
+    """The figures of a line of music that stand over or under a bar."""
     left = min(chord.x for chord in bar.chords) - space
     right = max(chord.x for chord in bar.chords) + 2 * space
-    sizes = UNNUMBERED | {mark.number for mark in figures}
-    marks = [mark for mark in figures if left < mark.x < right]
-    if not marks and not any(each.is_tuplet() for own in bar.symbols for each in own):
-        return {}
-    seen = {own: mark for mark in marks if (own := _own_notes(bar, mark, space))}
+    return [mark for mark in figures if left < mark.x < right]
+
+
+def _tuplets(
+    bar: _Bar,
+    marks: Sequence[Figure],
+    seen: Mapping[tuple[int, ...], Figure],
+    metre: Fraction,
+    space: float,
+) -> dict[int, Ratio | None]:
+    """The tuplet of each chord of a bar the page tells it of, by its place; None for no tuplet."""
+    read = any(each.is_tuplet() for own in bar.symbols for each in own)
+    if not read and (not marks or _is_full(bar, metre)):
+        return {}  # what adds up in plain notes is right, and a digit over it a finger's
+    sizes = UNNUMBERED | {mark.number for mark in marks}
     every = range(len(bar.chords))
     found, full = _solved(bar, every, marks, metre, space, sizes=sizes, most=FLAGGED)
-    if found and (full or _as_figured(found, seen)):
+    if found and not _against(found, seen) and (full or _as_figured(found, seen)):
         return found
     return _in_part(bar, seen, metre, space)
+
+
+def _is_full(bar: _Bar, metre: Fraction) -> bool:
+    """Whether each voice of a bar fills it as it was read."""
+    voices: dict[tuple[int, str], Fraction] = defaultdict(Fraction)
+    for own, voice in zip(bar.symbols, bar.voices, strict=True):
+        voices[voice] += own[0].get_duration().fraction
+    return all(length == metre for length in voices.values())
 
 
 def _as_figured(found: Mapping[int, Ratio | None], seen: Mapping[tuple[int, ...], Figure]) -> bool:
     """Whether the notes that figures stand over are in tuplets, and all tuplets such as printed."""
     told = all(found.get(k) is not None for notes in seen for k in notes)
     return told and {*found.values()} - {None} <= _printed(seen)
+
+
+def _against(found: Mapping[int, Ratio | None], seen: Mapping[tuple[int, ...], Figure]) -> bool:
+    """Whether notes that a figure stands over are told to be in a tuplet of another number."""
+    told = ((found.get(k), mark.number) for notes, mark in seen.items() for k in notes)
+    return any(ratio is not None and ratio[0] != number for ratio, number in told)
 
 
 def _printed(seen: Mapping[tuple[int, ...], Figure]) -> set[Ratio]:
@@ -449,21 +493,35 @@ def _runs(bar: _Bar, line: Sequence[int], number: int) -> Iterator[Sequence[int]
     """The chords of a voice in a row that may be a tuplet's of a number.
 
     They last as long as so many notes of one value, or are those of one beam and less than the
-    number: one was not read. A beam's notes are taken all together or not at all. Fewer than half
-    as many are no tuplet of that number, however long they last.
+    number: one was not read. A beam's notes are taken all together, or in as many tuplets as they
+    make, whatever else the voice was read to have between them. Fewer than half as many are no
+    tuplet of that number, however long they last.
     """
     group = [bar.chords[k].group for k in line]
     for first in range(len(line)):
         for end in range(first + 1 + number // 2, min(first + 2 * number, len(line)) + 1):
             inside = {*group[first:end]}
             beside = {*group[max(first - 1, 0) : first], *group[end : end + 1]}
-            if inside & beside - {-1}:
-                continue
-            lengths = [bar.chords[k].written for k in line[first:end]]
-            whole = sum(lengths, Fraction(0))
-            under_one = len(inside - {-1}) == len(inside) == 1
-            if _is_a_value(whole / number) or (under_one and number > whole / min(lengths)):
+            if not inside & beside - {-1} and _may_be(bar, line[first:end], number):
                 yield line[first:end]
+    for beam in {*group} - {-1}:
+        own = [k for k in line if bar.chords[k].group == beam]
+        if number // 2 < len(own) <= 2 * number and _may_be(bar, own, number):
+            yield own
+        if len(own) > number and len(own) % number == 0:
+            for first in range(0, len(own), number):
+                part = own[first : first + number]
+                if _may_be(bar, part, number):
+                    yield part
+
+
+def _may_be(bar: _Bar, own: Sequence[int], number: int) -> bool:
+    """Whether some chords last as long as a tuplet's notes, or are a beam's that lacks some."""
+    lengths = [bar.chords[k].written for k in own]
+    groups = {bar.chords[k].group for k in own}
+    whole = sum(lengths, Fraction(0))
+    under_one = len(groups) == 1 and -1 not in groups
+    return _is_a_value(whole / number) or (under_one and number > whole / min(lengths))
 
 
 def _is_a_value(length: Fraction) -> bool:

@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from euterpes.omr_beams import Head, Stem
-from euterpes.omr_tuplets import Drawn, tuplet_figures, with_tuplets_as_printed
+from euterpes.omr_tuplets import Drawn, Figured, tuplet_figures, with_tuplets_as_printed
 from euterpes.omr_words import Line, Staff
 
 vocabulary = pytest.importorskip("homr.transformer.vocabulary")
@@ -20,7 +20,8 @@ STAVES = [(100.0, 180.0), (300.0, 380.0)]
 STEP = 60.0
 
 Group = tuple[int, str]
-"""So many notes, or rests, of this rhythm; those shorter than a crotchet are under one beam."""
+"""So many notes, or rests, of this rhythm, or of these by turns; those shorter than a crotchet
+are under one beam."""
 
 
 class _Page:
@@ -30,6 +31,7 @@ class _Page:
         self.parts: list[list[Any]] = [[]]
         self.beam: dict[tuple[int, int], int] = {}  # by where its stem stands and ends
         self.beams = 0
+        self.seem: set[tuple[float, float]] = set()  # where two stems seem to be under one
         self.heads: dict[tuple[float, float], Head] = {}
         self.figures: list[Line] = []
         self.left = 100.0
@@ -43,8 +45,11 @@ class _Page:
                 places = [across + STEP * k for k in range(count)]
                 across += STEP * count
                 self.beams += 1
-                for x in places:
-                    begun.setdefault(x, []).append(self._symbol(rhythm, x, staff))
+                rhythms = rhythm.split()
+                for k, x in enumerate(places):
+                    begun.setdefault(x, []).append(
+                        self._symbol(rhythms[k % len(rhythms)], x, staff)
+                    )
                 if over and staff == 0 and index == at:
                     self.figure(over, (places[0] + places[-1]) / 2)
         for _x, chord in sorted(begun.items()):
@@ -77,11 +82,15 @@ class _Page:
             return Stem(round((head[0] + head[2]) / 2), head[1] - 50, True)
 
         def joined(one: Stem, other: Stem) -> bool:
+            if (one.x, other.x) in self.seem:
+                return True
             return self.beam.get((one.x, one.tip), -1) == self.beam.get((other.x, other.tip), -2)
 
         chords = [[[each] for each in part if each.rhythm != "chord"] for part in self.parts]
+        drawn = Drawn(self.heads, stem, joined, SPACE)
+        self.figured: list[Figured] = []
         left = with_tuplets_as_printed(
-            self.parts, chords, self.figures, Drawn(self.heads, stem, joined, SPACE), [reach]
+            self.parts, chords, self.figures, drawn, [reach], self.figured
         )
         return [
             [each.rhythm for each in part if each.rhythm.startswith(("note", "rest"))]
@@ -123,6 +132,18 @@ def test_a_bar_with_no_figure_and_nothing_read_in_threes_is_left_alone():
     page = _in_common_time()
     page.bar((2, "note_4"), (3, "note_8"), (3, "note_8"))
     assert page.read() == [[*PLAIN, *["note_4"] * 2, *["note_8"] * 6]]
+
+
+def test_a_digit_over_no_notes_of_its_number_leaves_a_bar_that_adds_up():
+    """A sign read as a 7: seven in the time of eight and three in that of two would fill it too."""
+    page = _in_common_time()
+    mixed = "note_8 note_16 note_16"
+    page.bar((1, "rest_16"), (3, "note_16"), (3, mixed), (4, "note_16"), (3, mixed))
+    page.figure("7", page.left - 40 - STEP * 7.5)
+    (rhythms,) = page.read()
+    sixteenths = ["note_16"]
+    assert rhythms[8:12] == ["rest_16", *sixteenths * 3]
+    assert rhythms[12:] == [*mixed.split(), *sixteenths * 4, *mixed.split()]
 
 
 def test_the_figure_of_one_bar_says_nothing_of_the_next():
@@ -174,6 +195,59 @@ def test_a_beam_that_lacks_one_note_of_its_figure_is_a_tuplet_all_the_same():
     page = _in_common_time()
     page.bar((1, "note_4"), (4, "note_16"), over="5", at=1)
     assert page.read() == [[*PLAIN, "note_4", *["note_20"] * 4]]
+
+
+def test_a_note_of_another_voice_among_those_of_a_beam_is_not_counted_with_them():
+    page = _in_common_time()
+    page.bar((1, "note_4"), (5, "note_16"), over="5", at=1)
+    third = page.parts[0][-6]  # before the last three, each after its "chord", and the bar line
+    page.beams += 1
+    stray = page._symbol("note_16", third.image_coordinates[0] + STEP / 2, 0)
+    page.parts[0][-5:-5] = [vocabulary.EncodedSymbol("chord"), stray]
+    (rhythms,) = page.read()
+    assert (rhythms.count("note_20"), rhythms.count("note_16")) == (5, 1)
+
+
+def test_a_beam_that_ended_at_the_note_before_goes_on_to_none_after_it():
+    page = _in_common_time()
+    page.bar((2, "note_8. note_16"), (3, "note_8 rest_8 note_8"), (4, "note_4"))
+    first = page.left - 40 - 9 * STEP
+    page.figure("3", first + 3 * STEP)
+    page.beam = {place: beam for place, beam in page.beam.items() if place[0] < first + 2 * STEP}
+    page.seem = {(first, first + 2 * STEP)}
+    threes = ["note_12", "rest_12", "note_12"]
+    assert page.read() == [[*PLAIN, "note_8.", "note_16", *threes, *["note_4"] * 4]]
+
+
+def test_two_figures_over_one_long_beam_have_half_of_its_notes_each():
+    page = _in_common_time()
+    page.bar((10, "note_16"))
+    last = page.left - 40 - STEP
+    page.figure("5", last - 7 * STEP)
+    page.figure("5", last - 2 * STEP)
+    assert page.read() == [[*PLAIN, *["note_20"] * 10]]
+
+
+@pytest.mark.parametrize(("count", "aside"), [(10, 6), (9, 6)], ids=["not at a half", "no halves"])
+def test_a_figure_over_some_other_part_of_a_beam_is_no_tuplets(count: int, aside: int):
+    page = _in_common_time()
+    page.bar((1, "note_4"), (count, "note_16"))
+    page.figure("5", page.left - 40 - STEP - aside * STEP)
+    assert page.read() == [[*PLAIN, "note_4", *["note_16"] * count]]
+
+
+def test_a_part_of_a_beam_that_does_not_last_like_a_tuplet_is_none():
+    page = _in_common_time()
+    page.bar((10, "note_8 note_16"))
+    page.figure("5", page.left - 40 - STEP - 7 * STEP)
+    assert page.read() == [[*PLAIN, *["note_8", "note_16"] * 5]]
+
+
+def test_a_bar_is_not_filled_against_the_figure_over_its_notes():
+    """Threes throughout would fill it, but five notes stand under a 5."""
+    page = _in_common_time()
+    page.bar((4, "note_4"), (5, "note_16"), (1, "note_8."), over="5", at=1)
+    assert page.read() == [[*PLAIN, *["note_4"] * 4, *["note_20"] * 5, "note_8."]]
 
 
 @pytest.mark.parametrize(
@@ -228,6 +302,15 @@ def test_a_tuplet_that_homr_has_no_name_for_stays_as_it_was_read():
     page.bar((3, "note_4"), (9, "note_32"), over="9", at=1)
     (rhythms,) = page.read()
     assert rhythms[-9:] == ["note_36"] * 9
+
+
+def test_each_figure_is_told_with_the_places_of_its_notes():
+    page = _in_common_time()
+    page.bar((2, "note_4"), (3, "note_8"), (3, "note_12"), over="3", at=1)
+    places = {each.image_coordinates for each in page.parts[0] if each.image_coordinates}
+    page.read()
+    own = frozenset((round(x), round(y)) for x, y in sorted(places)[10:13])
+    assert page.figured == [Figured(3, own)]  # none for the three after them
 
 
 THREE_STAVES = [*STAVES, (500.0, 580.0)]

@@ -131,7 +131,8 @@ from euterpes.omr_tremolo import (
     write_tremolos,
 )
 from euterpes.omr_trills import without_digits_as_trills
-from euterpes.omr_tuplets import drawn_on, tuplet_figures, with_tuplets_as_printed
+from euterpes.omr_tuplet_figures import write_tuplets
+from euterpes.omr_tuplets import Figured, drawn_on, tuplet_figures, with_tuplets_as_printed
 from euterpes.omr_values import with_lengths_as_beamed
 from euterpes.omr_wedges import (
     Wedge,
@@ -719,6 +720,7 @@ class PageFound:
         eights: For each staff of each line, whether an 8 stands under its clef.
         signs: The words read that may be octave signs, in the input picture's pixels.
         figures: The digits that may be a tuplet's, in the same; None when no words were read.
+        figured: The notes found under each of those; None where they were not looked for.
         shifts: The reach of each octave sign.
         slashed: The staff space and the stems slashed for a note repeated.
         trembled: The tremolos between two notes.
@@ -747,6 +749,7 @@ class PageFound:
     eights: list[list[bool]] | None = None
     signs: list[Line] | None = None
     figures: list[Line] | None = None
+    figured: list[Figured] | None = None
     shifts: list[Shift] | None = None
     slashed: tuple[float, list[Slashed]] | None = None
     ornaments: tuple[float, list[Ornament]] | None = None
@@ -1318,6 +1321,29 @@ def _write_heads(score: ElementTree.Element, heads: list[Head], lines: list[list
         measure.insert(at, direction)
 
 
+def _changes_in(
+    score: ElementTree.Element, found: PageFound
+) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:
+    """What to write into a score homr wrote: what was found, and what its own marks ask for."""
+    changes = _changes(found)
+    if any(mark.get("type") in ("start", "stop") for mark in score.iter("tremolo")):
+        changes.append(("tremolo pairs", without_half_tremolos))
+    if found.trembled:
+        pairs = found.trembled
+        changes.append(("tremolos", lambda score: write_trembled(score, pairs, _notes_seen)))
+    if found.figured is not None and score.find(".//time-modification") is not None:
+        figured = found.figured  # before the fingerings, whose digits make tuplets as well
+        changes.insert(0, ("tuplets", lambda score: write_tuplets(score, figured, _notes_seen)))
+    between, signs = found.ornaments or (0.0, [])
+    if signs or has_ornaments(score):  # what homr named itself is put right as well
+        changes.append(
+            ("ornaments", lambda score: write_ornaments(score, signs, between, _notes_seen))
+        )
+    if not found.beams and score.find(".//staccato") is not None:  # no picture to look at
+        changes.append(("ends of slurs", lambda score: _write_staccatos(score, "", [], 0.0)))
+    return changes
+
+
 def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
     """Add what was found beside homr to the MusicXML file it wrote.
 
@@ -1326,27 +1352,14 @@ def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
     its notes are worth more.
     """
     _dump_copy("musicxml", musicxml)
-    changes = _changes(found)
     try:
         comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
         score = ElementTree.parse(musicxml, comments).getroot()
     except Exception as error:  # a file homr wrote that cannot be read is left as it is
         progress.write(f"words not written: {error}\n")
         return
-    if any(mark.get("type") in ("start", "stop") for mark in score.iter("tremolo")):
-        changes.append(("tremolo pairs", without_half_tremolos))
-    if found.trembled:
-        pairs = found.trembled
-        changes.append(("tremolos", lambda score: write_trembled(score, pairs, _notes_seen)))
-    between, signs = found.ornaments or (0.0, [])
-    if signs or has_ornaments(score):  # what homr named itself is put right as well
-        changes.append(
-            ("ornaments", lambda score: write_ornaments(score, signs, between, _notes_seen))
-        )
-    if not found.beams and score.find(".//staccato") is not None:  # no picture to look at
-        changes.append(("ends of slurs", lambda score: _write_staccatos(score, "", [], 0.0)))
     changed = False
-    for what, change in changes:
+    for what, change in _changes_in(score, found):
         trial = copy.deepcopy(score)
         try:
             change(trial)
@@ -1639,11 +1652,20 @@ def _mending(
             if not page.space or not page.lines:
                 return [without_made_up_triplets(voice, _chords(voice)) for voice in staffs]
             digits = page.fingerings[0] if page.fingerings else []
-            page.trembled = []
+            page.trembled, figured = [], list[Figured]()
             picture = pictures[state["page"]]
-            return _as_printed(
-                staffs, picture, page.lines, page.space, digits, page.trembled, page.figures
+            mended = _as_printed(
+                staffs,
+                picture,
+                page.lines,
+                page.space,
+                digits,
+                page.trembled,
+                page.figures,
+                figured,
             )
+            page.figured = None if page.figures is None else figured
+            return mended
         except Exception as error:  # whatever goes wrong, the notes go on
             progress.write(f"lengths not mended: {error}\n")
             return staffs
@@ -1659,12 +1681,14 @@ def _as_printed(
     digits: list[Line],
     trembled: list[Trembled],
     figures: list[Line] | None = None,
+    figured: list[Figured] | None = None,
 ) -> Any:
     """The symbols, each note seen at its own head and as long as its beams on the page say.
 
     What was made of a digit over a note, one of ``digits``, is taken off it. The tremolos
-    between two notes are added to ``trembled``. The tuplets are those that ``figures`` show;
-    where None are given, no digit was looked for, and they stay as they were read.
+    between two notes are added to ``trembled``. The tuplets are those that ``figures`` show, and
+    the notes under each are added to ``figured``; where None are given, no digit was looked for,
+    and they stay as they were read.
     """
     grey = grey_picture(picture)
     ink = ink_of(grey) > 0
@@ -1726,7 +1750,8 @@ def _as_printed(
         return mended
     drawn = drawn_on(ink, [*heads, *white], space)
     staves = [[(staff.top, staff.bottom) for staff in line] for line in lines]
-    return with_tuplets_as_printed(mended, [_chords(v) for v in mended], figures, drawn, staves)
+    chords = [_chords(voice) for voice in mended]
+    return with_tuplets_as_printed(mended, chords, figures, drawn, staves, figured)
 
 
 def _by_size(lines: list[list[Staff]], space: float) -> dict[float, list[int]]:
