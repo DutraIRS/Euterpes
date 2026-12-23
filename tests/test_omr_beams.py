@@ -7,6 +7,8 @@ import numpy
 import pytest
 
 from euterpes.omr_beams import (
+    Stem,
+    are_one,
     beamed_together,
     each_head,
     filled_heads,
@@ -296,6 +298,38 @@ def test_the_beam_over_a_chord_joins_it_to_the_next():
     chord = [HEADS[1], (x - 10, 103, x + 10, 117)]
     notes = [(0, [HEADS[0]]), (1, chord), (2, [HEADS[2]]), (3, [HEADS[3]])]
     assert beamed_together(notes, ink > 0, SPACE) == {at: (at, 4) for at in range(4)}
+
+
+def _are_one(*heads: tuple[int, int], stem: tuple[int, int, int] = (109, 60, 142)) -> bool:
+    """Whether heads drawn with that stem are found to be on one."""
+    ink, boxes = _chord(*heads, stem=stem)
+    return are_one(boxes, [stem_of(ink, [box], 20) for box in boxes], stem_of(ink, boxes, 20), 20)
+
+
+def test_heads_beside_one_stem_are_one_chord():
+    assert _are_one((100, 140), (100, 100))
+    assert _are_one((100, 140), (100, 120), (100, 100))
+    assert _are_one((100, 140), (120, 130))  # a step apart, on either side of it
+
+
+def test_a_head_that_is_not_right_beside_the_stem_is_another_notes():
+    assert not _are_one((100, 140), (88, 100))
+
+
+def test_two_heads_at_one_height_are_not_one_chord():
+    assert not _are_one((100, 140), (120, 140))
+
+
+def test_a_head_with_a_stem_of_its_own_the_other_way_is_another_notes():
+    ink, boxes = _chord((100, 140), (100, 100))
+    together = stem_of(ink, boxes, 20)
+    assert together is not None and together.up
+    down = Stem(together.x, 200, up=False)
+    aside = Stem(together.x + 4, together.tip, up=True)
+    assert are_one(boxes, [together, None], together, 20)
+    assert not are_one(boxes, [together, down], together, 20)
+    assert not are_one(boxes, [together, aside], together, 20)
+    assert not are_one(boxes, [together, None], None, 20)
 
 
 def test_a_head_with_a_stem_each_way_gives_the_one_that_is_asked_for():

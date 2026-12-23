@@ -9,7 +9,7 @@ import pytest
 
 from euterpes.omr_accidentals import PLAIN
 from euterpes.omr_lines import Lines
-from euterpes.omr_steps import as_high_as_written, with_steps_as_printed
+from euterpes.omr_steps import NOT_TOLD, as_high_as_written, with_steps_as_printed
 from euterpes.omr_words import Staff
 
 SPACE = 20
@@ -158,6 +158,18 @@ def test_with_no_sign_printed_the_key_and_the_bar_say_how_a_note_is_altered():
     assert _read(0, ("B4", "#", 140, PLAIN)) == ["B4"]
     assert _read(-1, ("B4", "_", 140, PLAIN)) == ["B4b"]
     assert _read(0, ("B4", "_", 140, "b"), ("B4", "_", 140, PLAIN)) == ["B4b", "B4b"]
+
+
+def test_a_note_nobody_read_is_altered_as_the_key_and_the_bar_say_where_no_sign_is_sure():
+    assert _read(-1, ("C4", NOT_TOLD, 140)) == ["B4b"]
+    assert _read(0, ("B4", "#", 140, "#"), ("C4", NOT_TOLD, 140)) == ["B4#", "B4#"]
+    assert _read(-1, ("C4", NOT_TOLD, 140, "N")) == ["B4N"]
+
+
+def test_no_note_is_left_with_an_alteration_that_is_not_told():
+    voice = [_Symbol("clef_G2", (60, 140), "_", "upper")]
+    voice.append(_Symbol("note_8", (100, 140), "C4", "upper", NOT_TOLD))
+    assert with_steps_as_printed(voice, [UPPER, LOWER], {})[-1].lift == "_"
 
 
 def test_a_tie_carries_an_alteration_over_the_bar_line():

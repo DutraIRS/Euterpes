@@ -28,6 +28,9 @@ ASIDE = 0.2
 """How far beside the heads it may stand, in staff spaces."""
 SIDE = 0.4
 """How far it may be from the edge of the head it stands at, in staff spaces."""
+STEP = 0.35
+"""How far one head of a chord is at least under the next, in staff spaces: they are a step apart
+or more."""
 AT_THE_HEAD = 1.0
 """How far from a note's middle, up or down, its stem's own end may stand, in staff spaces."""
 BEAM = 0.35
@@ -210,6 +213,36 @@ def stem_of(ink: Any, heads: Sequence[Head], space: float, up: bool | None = Non
         if side <= SIDE * space and (best is None or length > best[0]):
             best = (length, Stem(column, top if goes_up else bottom, goes_up))
     return None if best is None else best[1]
+
+
+def are_one(
+    heads: Sequence[Head], alone: Sequence[Stem | None], together: Stem | None, space: float
+) -> bool:
+    """Whether heads are on one stem, by the stem of all of them and those of some by themselves.
+
+    It stands right beside each of them, and no two are at one height: a whole note beside a half
+    note is another voice's. A head in the middle of a chord has no stem by itself, for the stem
+    goes on past it both ways.
+    """
+    if together is None:
+        return False
+    beside = all(
+        min(abs(together.x - head[0]), abs(together.x - head[2])) <= SIDE * space for head in heads
+    )
+    heights = sorted(_middle_row(head) for head in heads)
+    apart = all(low - high >= STEP * space for high, low in itertools.pairwise(heights))
+    return (
+        beside
+        and apart
+        and all(
+            stem is None or (stem.up == together.up and abs(stem.x - together.x) <= 1)
+            for stem in alone
+        )
+    )
+
+
+def _middle_row(head: Head) -> float:
+    return (head[1] + head[3]) / 2
 
 
 def beamed(ink: Any, first: Stem, second: Stem, space: float) -> bool:

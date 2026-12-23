@@ -21,6 +21,9 @@ All notable changes to Euterpes are documented here. The format follows
 - Scans: **rests are told by their shapes**: each is as long as its sign says, with its dots, and
   begins where it stands; those that were passed over are put in, and those that were made up are
   left out. A whole rest is as long as its bar.
+- Scans: **notes that were passed over are put in**: a black head with a stem that no note was read
+  at is one, as long as its beams, flags and dots say, or one more of the chord whose stem it is
+  on. A black note that was read where the page has no head is left out.
 - Scans: **ties hardly wider than a dot**, between notes that all but touch, are found.
 - Scans: **old music whose bar lines stand between the staves only**: a note that rings on over
   one is a single note, as printed, from one page to the next too, instead of being cut there with
@@ -84,6 +87,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: a note may be ten spaces over or under its staff, no longer seven, and the notes under one
+  beam are of one voice.
 - Scans: **a bar that does not come out whole is timed by the voices that do**. One note missed or
   one length misread used to move everything after it; now the staves and voices that fill the bar
   say when each of its columns begins, what stands in a column begins with it, and the rest go on

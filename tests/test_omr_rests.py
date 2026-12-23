@@ -594,7 +594,7 @@ def test_the_step_is_given_each_rest_once_and_the_bar_lines_and_whole_rests_are_
 
     monkeypatch.setattr(omr_worker, "with_rests_as_printed", spied)
     monkeypatch.setattr(omr_worker, "with_tuplets_as_printed", timing)
-    printed = ("8", 230, 240), ("8", 300, 240), ("1", 500, 220), ("4", 600, 480)
+    printed = ("8", 230, 240), ("8", 300, 240), ("1", 500, 220), ("4", 600, 540)
     assert _read(tmp_path, *printed, figures=[]) == "note_4 rest_8 rest_8 rest_2."
     ((rests, bars),) = given
     assert sorted(rest.value for rest in rests) == [0, 3, 3]  # not the one far from the music
@@ -608,4 +608,4 @@ def test_a_letter_or_ink_far_from_the_music_is_no_rest_of_it(tmp_path):
     assert _read(tmp_path, *rests, ("8", 600, 240)) == f"{said} rest_8"
     word = Line("je", 580, 200, 640, 280, 0.9)
     assert _read(tmp_path, *rests, ("8", 600, 240), words=[word]) == said
-    assert _read(tmp_path, *rests, ("8", 600, 480)) == said
+    assert _read(tmp_path, *rests, ("8", 600, 540)) == said

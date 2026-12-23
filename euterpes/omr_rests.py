@@ -15,13 +15,13 @@ from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
-from statistics import median
 from typing import Any
 
 from euterpes.omr_accidentals import Accidental
 from euterpes.omr_beams import Head
 from euterpes.omr_lines import Lines
 from euterpes.omr_made_up import of_rhythm
+from euterpes.omr_put_in import Hand, Music, Place, add, between, ends_a_bar, sounds, staff_at
 
 BLOCK = (1.1, 1.9), (0.4, 0.9)
 """How wide and tall a whole or a half rest is, in staff spaces."""
@@ -69,12 +69,6 @@ UNLIKE = 6.0
 NEAR = 3.25
 """How far from the middle of its staff a rest is at most that was not read, in staff spaces: words
 and figures stand farther over or under it."""
-TOGETHER = 0.8
-"""How far to the side a rest is from what begins with it at most, in staff spaces."""
-
-Place = tuple[float, float]
-_Hand = tuple[int, int, str]
-"""A part, a line of music, and which hand."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -208,15 +202,13 @@ def with_rests_as_printed(
         bars: Where the bar lines of each line of music are printed, from the left.
         space: The staff space.
     """
-    parts = [_parted(_together(voice), lambda rhythm: rhythm == "newline") for voice in voices]
-    ends = [[bars[at] if at < len(bars) else () for at in range(len(lines))] for lines in parts]
-    notes = _notes_on_staves(parts, staves, heads)
-    of_staff = [_nearest(_middle(rest.box), staves) for rest in rests]
+    music = Music(voices, staves, heads, bars, space)
+    of_staff = [staff_at(_middle(rest.box), staves) for rest in rests]
     read = [
         each
-        for part, lines in enumerate(parts)
-        for at, line in enumerate(lines)
-        for each in _read(line, _staves_of_hands(notes, part, at), staves, heads, ends[part][at])
+        for part, lines in enumerate(music.parts)
+        for at in range(len(lines))
+        for each in _read(music, part, at)
     ]
     signs = _signs_of(read, rests, of_staff, space)
     told = Counter(rests[number].value for number in signs.values())
@@ -229,20 +221,16 @@ def with_rests_as_printed(
             changed[id(each.symbol)] = [_as_its_sign(each.symbol, rests[signs[at]])]
         elif _is_rest(each.symbol) and lost[each.value] <= told[each.value]:
             changed[id(each.symbol)] = []
-    for lines in parts:
+    for lines in music.parts:
         for line in lines:
             line[:] = [[new for old in own for new in changed.get(id(old), [old])] for own in line]
             line[:] = [group for group in line if group]
     for number, (rest, staff) in enumerate(zip(rests, of_staff, strict=True)):
-        own = notes.get(staff)
-        near = own and abs(staves[staff].down(*_middle(rest.box))) <= 2 * NEAR
-        if own and near and number not in signs.values():
-            (part, at, hand), _count = own.most_common(1)[0]
-            line = parts[part][at]
-            _put(line, rest, hand, _places(line, ends[part][at], heads), space)
-    return [
-        [each for line in lines for group in line for each in _joined(group)] for lines in parts
-    ]
+        hand = music.hand_on(staff)
+        near = hand and abs(staves[staff].down(*_middle(rest.box))) <= 2 * NEAR
+        if hand and near and number not in signs.values():
+            _put(music, rest, hand)
+    return music.voices()
 
 
 def _signs_of(
@@ -272,93 +260,26 @@ def _signs_of(
     return signs
 
 
-def _put(
-    line: list[list[Any]], rest: Rest, hand: str, places: Sequence[float | None], space: float
-) -> None:
-    """Put a rest that was not read among the symbols of a line of music, where its sign is.
-
-    What stands over or under it begins with it, and a whole rest with its bar. It is put nowhere
-    where a bar line may be on either side of it, for it is not to be found on the page.
-    """
-    x, y = _middle(rest.box)
-    after = [k for k, place in enumerate(places) if place is not None and place > x]
-    before = [k for k, place in enumerate(places) if place is not None and place < x]
-    at = before[-1] + 1 if before else min(after, default=0)
-    until = min(after, default=at)
-    if any(_ends_a_bar(group[0].rhythm) for group in line[at:until]):
+def _put(music: Music, rest: Rest, hand: Hand) -> None:
+    """Put a rest that was not read where its sign is, a whole rest at the start of its bar."""
+    part, line, position = hand
+    groups = music.parts[part][line]
+    kind = type(next(each for group in groups for each in group))
+    new = kind(f"rest_{2**rest.value}{'.' * rest.dots}", "_", "_", "_", "_", position)
+    new.image_coordinates = _middle(rest.box)
+    if rest.value > 0:
+        music.put_in(new, hand)
         return
-    near = [
-        (abs(place - x), k)
-        for k, place in enumerate(places)
-        if place is not None and _sounds(line[k]) and abs(place - x) <= TOGETHER * space
-    ]
-    if rest.value == 0:
-        while at > 0 and _sounds(line[at - 1]):
-            at -= 1
-        near = [(0.0, at)] if at < len(line) and _sounds(line[at]) else []
-    elif near:
-        at = min(near)[1]
-    group = line[at] if near else []
-    own = hand if all(each.position != hand for each in group) else f"{hand}2"
-    kind = type(next(each for group in line for each in group))
-    new = kind(f"rest_{2**rest.value}{'.' * rest.dots}", "_", "_", "_", "_", own)
-    new.image_coordinates = (x, y)
-    if rest.value == 0:
-        new.whole_bar, new.read_as = True, new.rhythm
-    if near:
-        group.append(new)
+    new.whole_bar, new.read_as = True, new.rhythm
+    at = music.after(hand, new.image_coordinates[0])
+    if at is None:
+        return
+    while at > 0 and sounds(groups[at - 1]):
+        at -= 1
+    if at < len(groups) and sounds(groups[at]):
+        add(groups[at], new, position)
     else:
-        line.insert(at, [new])
-
-
-def _places(
-    line: Sequence[Sequence[Any]], bars: Sequence[float], heads: Mapping[Place, Any]
-) -> list[float | None]:
-    """Where along the line each group of symbols is, a bar line where it is printed.
-
-    homr sees a bar line a space off or farther, and none at the end of a line: they are those
-    of the printed ones, one after the other, that are between the notes they were read between,
-    or least far from there, and then those nearest to where homr saw them. One that is not to be
-    found between its notes, as in old music with bar lines between the staves only, is nowhere.
-    """
-    places = [_place(group) for group in line]
-    own = [k for k, group in enumerate(line) if _ends_a_bar(group[0].rhythm)]
-    notes = [_across(group, heads) for group in line]
-    between = [_between(notes, k, k + 1) for k in own]
-    seen = [places[k] for k in own]
-    printed = _printed(seen, between, bars) if len(own) <= len(bars) else seen
-    for k, x, (low, high) in zip(own, printed, between, strict=True):
-        places[k] = x if x is not None and low <= x <= high else None
-    return places
-
-
-def _printed(
-    seen: Sequence[float | None], between: Sequence[tuple[float, float]], bars: Sequence[float]
-) -> Sequence[float]:
-    """The printed bar line of each that was read, the one nearest to its notes and its place."""
-    best: list[tuple[float, tuple[float, ...]]] = [(0.0, ())] * (len(bars) + 1)
-    for place, (low, high) in zip(seen, between, strict=True):
-        last, best = best, [(math.inf, ())]
-        for number, x in enumerate(bars):
-            off, chosen = last[number]
-            off += max(low - x, x - high, 0.0)
-            off += SEEN * abs(place - x) if place is not None else 0.0
-            best.append(min(best[-1], (off, (*chosen, x))))
-    return best[-1][1]
-
-
-def _ends_a_bar(rhythm: str) -> bool:
-    return "barline" in rhythm or rhythm.startswith("repeat")
-
-
-def _place(group: Sequence[Any]) -> float | None:
-    """Where along the line some symbols that belong together were seen."""
-    own = [each.image_coordinates[0] for each in group if each.image_coordinates]
-    return median(own) if own else None
-
-
-def _sounds(group: Sequence[Any]) -> bool:
-    return any(each.rhythm.startswith(("note", "rest")) for each in group)
+        groups.insert(at, [new])
 
 
 def as_whole_rests(voice: Sequence[Any]) -> list[Any]:
@@ -422,93 +343,27 @@ class _Read:
         return float(past + SEEN * off / space + OTHER * (rest.value != self.value))
 
 
-def _read(
-    line: Sequence[Sequence[Any]],
-    hands: Mapping[str, int],
-    staves: Sequence[Lines],
-    heads: Mapping[Place, Any],
-    bars: Sequence[float],
-) -> Iterator[_Read]:
+def _read(music: Music, part: int, at: int) -> Iterator[_Read]:
     """The rests that were read on a line of music."""
-    ends = [_ends_a_bar(group[0].rhythm) for group in line]
-    places = _places(line, bars, heads)
+    line, hands = music.parts[part][at], _staves_of_hands(music.notes, part, at)
+    ends = [ends_a_bar(group) for group in line]
     known = [
-        place if is_end else _across(group, heads)
-        for group, place, is_end in zip(line, places, ends, strict=True)
+        place if is_end else music.across(group)
+        for group, place, is_end in zip(line, music.places(part, at), ends, strict=True)
     ]
     for k, group in enumerate(line):
         first = max((at + 1 for at in range(k) if ends[at]), default=0)
         last = min((at for at in range(k, len(line)) if ends[at]), default=len(line))
-        whole = _between(known, first, last)
-        beside = _between(known, k, k + 1)
+        whole = between(known, first, last)
+        beside = between(known, k, k + 1)
         for symbol in group:
             value = _value(symbol)
             if value is not None and symbol.image_coordinates:
-                on = _nearest(symbol.image_coordinates, staves)
+                on = staff_at(symbol.image_coordinates, music.staves)
                 yield _Read(symbol, value, hands.get(symbol.position[:5], on), beside, whole)
 
 
-def _between(known: Sequence[float | None], first: int, end: int) -> tuple[float, float]:
-    """From where to where on the line is what is not known, by all that is before and after."""
-    return (
-        max((x for x in known[:first] if x is not None), default=-math.inf),
-        min((x for x in known[end:] if x is not None), default=math.inf),
-    )
-
-
-def _together(voice: Sequence[Any]) -> list[list[Any]]:
-    """The symbols, those that begin together in one list."""
-    groups: list[list[Any]] = []
-    joins = False
-    for symbol in voice:
-        if symbol.rhythm == "chord":
-            joins = bool(groups)
-        elif joins:
-            groups[-1].append(symbol)
-            joins = False
-        else:
-            groups.append([symbol])
-    return groups
-
-
-def _joined(group: Sequence[Any]) -> list[Any]:
-    """Symbols that begin together as homr has them in a row."""
-    return [each for symbol in group for each in (type(symbol)("chord"), symbol)][1:]
-
-
-def _parted(groups: Sequence[Sequence[Any]], ends: Any) -> list[list[Any]]:
-    """The groups in parts, each up to one that ends it."""
-    parts: list[list[Any]] = [[]]
-    for group in groups:
-        parts[-1].append(list(group))
-        if ends(group[0].rhythm):
-            parts.append([])
-    return parts
-
-
-def _across(chord: Sequence[Any], heads: Mapping[Place, Any]) -> float | None:
-    """Where along the line the notes of a chord are whose heads are known."""
-    own = [each.image_coordinates[0] for each in chord if each.image_coordinates in heads]
-    return median(own) if own else None
-
-
-def _notes_on_staves(
-    parts: Sequence[Sequence[Sequence[Sequence[Any]]]],
-    staves: Sequence[Lines],
-    heads: Mapping[Place, Any],
-) -> dict[int, Counter[_Hand]]:
-    """How many notes each hand has on each staff, on each line of music of each part."""
-    notes: dict[int, Counter[_Hand]] = {}
-    for part, lines in enumerate(parts):
-        for at, line in enumerate(lines):
-            for each in (each for group in line for each in group):
-                if each.image_coordinates in heads:
-                    staff = _nearest(each.image_coordinates, staves)
-                    notes.setdefault(staff, Counter())[part, at, each.position[:5]] += 1
-    return notes
-
-
-def _staves_of_hands(notes: Mapping[int, Counter[_Hand]], part: int, line: int) -> dict[str, int]:
+def _staves_of_hands(notes: Mapping[int, Counter[Hand]], part: int, line: int) -> dict[str, int]:
     """The staff of each hand on a line of music of a part: the one most of its notes are on."""
     seen = sorted(
         (count, staff, hand)
@@ -548,10 +403,3 @@ def _as_its_sign(symbol: Any, rest: Rest) -> Any:
 
 def _middle(box: Head) -> Place:
     return (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
-
-
-def _nearest(place: Place, staves: Sequence[Lines]) -> int:
-    """The staff a place is on, or least far over or under; -1 where none is there."""
-    x, _y = place
-    over = [at for at, each in enumerate(staves) if each.staff.left <= x <= each.staff.right]
-    return min(over, key=lambda at: abs(staves[at].down(*place)), default=-1)

@@ -25,6 +25,8 @@ ASTRAY = 2.5
 """How far up or down from where its pitch puts it homr may have seen a note, in staff spaces."""
 SQUARE = 0.35
 """How far from the middle of its line or space a head may stand, in steps, and tell its step."""
+NOT_TOLD = ""
+"""The accidental of a note that was not read, until its head's place tells which note it is."""
 _LETTERS = "CDEFGAB"
 _CLEF = re.compile(r"clef_([GFC])([1-5])")
 _CLEF_NOTE = {"G": 7 * 4 + 4, "F": 7 * 3 + 3, "C": 7 * 4}
@@ -141,13 +143,17 @@ def with_steps_as_printed(
                     symbol = _named(symbol, printed_step, printed if symbol.lift == plain else None)
                     step = printed_step
                 sign = heads[symbol.image_coordinates]
-                if sign == PLAIN and not reading.is_tied_over(hand, step, symbol.lift):
+                tied = reading.is_tied_over(hand, step, symbol.lift)
+                if (sign == PLAIN and not tied) or (sign is None and symbol.lift == NOT_TOLD):
                     sign = reading.lift(hand, step)
                 if sign and sign != symbol.lift:
                     symbol = _named(symbol, step, sign)
             reading.said[hand, step] = symbol.lift
             if over and symbol.image_coordinates in over:
                 symbol = _named(symbol, step, over[symbol.image_coordinates])
+        if symbol.lift == NOT_TOLD:
+            symbol = copy.copy(symbol)
+            symbol.lift = "_"
         out.append(symbol)
     return out
 
@@ -160,7 +166,7 @@ def _on_their_staves(voice: Sequence[Any]) -> Iterator[tuple[Any, str, int | Non
     reading = _Reading()
     for symbol in voice:
         reading.take(symbol)
-        hand, step = _hand(symbol), _step(symbol.pitch)
+        hand, step = _hand(symbol), step_of(symbol.pitch)
         middle = reading.middle.get(hand)
         known = symbol.image_coordinates and step is not None and middle is not None
         yield symbol, hand, middle - step if known else None, reading  # type: ignore[operator]
@@ -218,7 +224,7 @@ def _hand(symbol: Any) -> str:
     return str(symbol.position).rstrip("0123456789")
 
 
-def _step(pitch: str) -> int | None:
+def step_of(pitch: str) -> int | None:
     """A pitch as homr writes it, such as C4, in steps of the scale; None for a rest's."""
     if len(pitch) != 2 or pitch[0] not in _LETTERS or not pitch[1].isdigit():
         return None

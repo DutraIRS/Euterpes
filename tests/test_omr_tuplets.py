@@ -72,7 +72,7 @@ class _Page:
         if rhythm.startswith("note"):
             self.heads[x, y] = (int(x) - 12, int(y) - 9, int(x) + 12, int(y) + 9)
             if symbol.remove_tuplet().get_duration().fraction < Fraction(1, 4):
-                self.beam[int(x), int(y) - 59] = self.beams
+                self.beam[int(x) + 12, int(y) - 59] = self.beams
         return symbol
 
     def figure(self, text: str, x: float, y: float = 60.0) -> None:
@@ -90,8 +90,8 @@ class _Page:
 
         def stem(heads: tuple[Head, ...], up: bool | None) -> Stem:
             highest = min(heads, key=lambda head: head[1])
-            across = round((highest[0] + highest[2]) / 2)
             goes_up = highest not in self.down if up is None else up
+            across = highest[2] if goes_up else highest[0]
             return Stem(across, highest[1] - 50 if goes_up else highest[1] + 80, goes_up)
 
         def joined(one: Stem, other: Stem) -> bool:
@@ -411,6 +411,32 @@ def test_a_beams_notes_are_a_tuplets_whatever_voices_homr_gave_them():
     assert page.read() == [[*PLAIN, "note_4", *["note_20"] * 5]]
 
 
+def _whole_note_with(page: _Page, first: Any) -> None:
+    """A second voice's whole note that begins with another, on the same staff."""
+    x, y = first.image_coordinates
+    whole = page._symbol("note_1", x + 4, 0)
+    page.heads[x + 4, y + 30] = (int(x) - 8, int(y) + 21, int(x) + 16, int(y) + 39)
+    whole.image_coordinates, whole.position = (x + 4, y + 30), "upper2"
+    page.down.add(page.heads[x + 4, y + 30])
+    own = page.parts[-1]
+    at = next(k for k, each in enumerate(own) if each is first)
+    own[at + 1 : at + 1] = [vocabulary.EncodedSymbol("chord"), whole]
+
+
+@pytest.mark.parametrize("other", [-16, -14])
+def test_the_notes_of_a_beam_are_all_of_the_voice_most_of_them_were_read_in(other):
+    """The eighths are two triplets without a figure, and the bar is too long as it was read."""
+    page = _in_common_time()
+    page.bar((3, "note_8"), (3, "note_8"), (2, "note_4"))
+    first = page.parts[0][-16]
+    page.parts[0][other].position = "upper2"  # the first or the second under the first beam
+    _whole_note_with(page, first)
+    page.read()
+    both = {first.image_coordinates[0] + STEP * at for at in range(6)}
+    voices = [{chord.places[0][0] for chord in voice} for _staff, voice in page.timed[-1].voices]
+    assert any(both <= voice for voice in voices)
+
+
 def test_a_figure_over_notes_that_all_but_touch_is_no_tuplets():
     page = _in_common_time()
     page.step = SPACE - 5
@@ -470,13 +496,13 @@ def _given(page: _Page) -> list[Loose]:
 def test_what_is_to_be_timed_by_its_column_is_told_with_its_voice_and_its_tuplet():
     """Of the two fives the second lacks a note: only the first is a tuplet with all of its own."""
     page = _in_common_time()
-    page.bar((5, "note_16"), (4, "note_16"), over="5", at=0)
-    page.figure("5", page.parts[0][-6].image_coordinates[0] + STEP / 2)
+    page.bar((5, "note_16"), (4, "note_16"), (1, "note_4"), over="5", at=0)
+    page.figure("5", page.parts[0][-8].image_coordinates[0] + STEP / 2)
     page.parts[0][-2].position = "upper2"
     given = _given(page)
-    assert [each.tuplet for each in given] == [0] * 5 + [-1] * 4
-    assert [each.voice for each in given] == [0] * 8 + [1]
-    assert {each.chord.ratio for each in given} == {(5, 4)}
+    assert [each.tuplet for each in given] == [0] * 5 + [-1] * 5
+    assert [each.voice for each in given] == [0] * 9 + [1]
+    assert [each.chord.ratio for each in given] == [(5, 4)] * 9 + [None]
     assert all(each.seen for each in given)
 
 

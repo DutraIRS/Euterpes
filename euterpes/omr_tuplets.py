@@ -29,7 +29,7 @@ from euterpes.core.reading.notes import Chord, Head
 from euterpes.core.reading.page import Box, Glyph
 from euterpes.core.reading.timing import FLAGGED, SURE, Bar, is_whole_rest, timed_bar
 from euterpes.omr_beams import Head as Place
-from euterpes.omr_beams import Stem, beamed, stem_of
+from euterpes.omr_beams import Stem, are_one, beamed, stem_of
 from euterpes.omr_columns import Loose, Voices, by_columns
 from euterpes.omr_heads import centre
 from euterpes.omr_made_up import of_rhythm
@@ -292,12 +292,9 @@ def _share_a_stem(own: Sequence[Any], other: Sequence[Any], drawn: Drawn) -> boo
     ]
     if not all(both) or {*both[0]} & {*both[1]}:
         return False
-    stems = [*(_stem(heads, drawn) for heads in both), drawn.stem((*both[0], *both[1]), None)]
-    found = [stem for stem in stems if stem]
-    across = [stem.x for stem in found]
-    return (
-        len(found) == 3 and len({stem.up for stem in found}) == 1 and max(across) - min(across) <= 1
-    )
+    alone = [_stem(heads, drawn) for heads in both]
+    heads = (*both[0], *both[1])
+    return are_one(heads, alone, drawn.stem(heads, None), drawn.space)
 
 
 def _stem(heads: Sequence[Place], drawn: Drawn, up: bool | None = None) -> Stem | None:
@@ -352,10 +349,10 @@ def _sign(name: str, where: tuple[float, float], head: Place | None, space: floa
 
 
 def _beamed(bar: _Bar, drawn: Drawn) -> _Bar:
-    """The bar, each chord with the number of the beam it is under.
+    """The bar, each chord with the number of its beam, and those of a beam in one voice.
 
     A beam passes over no stem of its own direction without joining it, whatever voice homr gave
-    the note to.
+    the note to. All its notes are of the voice that most of them were read in.
     """
     group = 0
     found = [(k, stem) for k, stem in enumerate(bar.stems) if stem and bar.chords[k].value > 2]
@@ -369,6 +366,11 @@ def _beamed(bar: _Bar, drawn: Drawn) -> _Bar:
                 bar.chords[before] = replace(bar.chords[before], group=group)
                 group += 1
             bar.chords[after] = replace(bar.chords[after], group=bar.chords[before].group)
+    for beam in range(group):
+        own = [k for k, chord in enumerate(bar.chords) if chord.group == beam]
+        [(voice, _count)] = Counter(bar.voices[k] for k in own).most_common(1)
+        for k in own:
+            bar.voices[k] = voice
     return bar
 
 

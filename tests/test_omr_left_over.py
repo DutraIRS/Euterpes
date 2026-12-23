@@ -38,6 +38,13 @@ def test_a_note_seen_at_no_head_is_at_the_one_left_over_beside_it():
     assert _places([_Symbol("note_4", (205.0, 215.0))], [(200, 240)]) == [(200, 240)]
 
 
+def test_a_note_may_be_very_far_under_its_staff_but_not_farther_than_music_goes():
+    notes = [_Symbol("note_4", place, "lower") for place in ((150.0, 360.0), (205.0, 550.0))]
+    heads = [(150, 360), (200, 600)]  # the second nine spaces under the last line
+    assert _places(notes, heads) == heads
+    assert _places(notes, [(150, 360), (200, 650)])[1] == (205.0, 550.0)
+
+
 def test_the_head_of_another_place_along_the_line_is_not_its_own():
     assert _places([_Symbol("note_4", (205.0, 215.0))], [(240, 240)]) == [(205.0, 215.0)]
 

@@ -87,7 +87,7 @@ from euterpes.omr_fingers import (
 from euterpes.omr_geometry import PageLayout, believed, picture_dpi, staff_space, write_layout
 from euterpes.omr_heads import at_their_heads, centre, columns_of, line_of
 from euterpes.omr_joining import joined_pages
-from euterpes.omr_left_over import with_heads_left_over
+from euterpes.omr_left_over import REACH, with_heads_left_over
 from euterpes.omr_lines import lines_of
 from euterpes.omr_lyrics import Note as SungNote
 from euterpes.omr_lyrics import (
@@ -119,6 +119,7 @@ from euterpes.omr_metre import (
 from euterpes.omr_ornaments import Ornament, find_ornaments, has_ornaments, write_ornaments
 from euterpes.omr_ottava import Shift, find_shifts, write_shifts
 from euterpes.omr_page import PrintedPage, printed_page, without_signs
+from euterpes.omr_passed_over import with_notes_passed_over
 from euterpes.omr_pedal import (
     find_stars,
     in_a_pedal_row,
@@ -1783,7 +1784,9 @@ def _as_printed(
     rests: list[Rest] = []
     staves = lines_of(ink, [staff for line in lines for staff in line], space)
     for size, own in _by_size(lines, space).items():  # a small staff's signs are small too
-        near = [(top - 7 * size, bottom + 7 * size) for top, bottom in (reach[at] for at in own)]
+        near = [
+            (top - REACH * size, bottom + REACH * size) for top, bottom in (reach[at] for at in own)
+        ]
         clear = without_lines(ink.astype("uint8") * 255, size)
         found = find_accidentals(clear, size)
         rests += [
@@ -1821,6 +1824,7 @@ def _as_printed(
         voice = as_high_as_written(voice, staves, space)
         voice = at_their_heads(voice, _chords(voice), reach, heads, space, white)
         mended.append(with_heads_left_over(voice, _chords(voice), staves, (heads, white), space))
+    mended = with_notes_passed_over(mended, staves, (heads, white), bars, ink, space)
     staffs, mended = with_rests_as_printed(mended, rests, staves, all_heads, bars, space), []
     for voice in staffs:
         voice = with_steps_as_printed(voice, staves, signs, over)

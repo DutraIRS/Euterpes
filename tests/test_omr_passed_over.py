@@ -1,0 +1,344 @@
+"""The notes that the recogniser passed over, put in by their heads, stems, beams and flags."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from euterpes.omr_beams import Head
+from euterpes.omr_lines import Lines
+from euterpes.omr_passed_over import with_notes_passed_over
+from euterpes.omr_words import Staff
+
+cv2, numpy = pytest.importorskip("cv2"), pytest.importorskip("numpy")
+vocabulary = pytest.importorskip("homr.transformer.vocabulary")
+
+SPACE = 20
+UPPER, LOWER = 100, 400
+"""How far down the page the two staves begin."""
+STAVES = [Lines(Staff(20, top, 980, top + 80), (20,), (top,), SPACE) for top in (UPPER, LOWER)]
+B4, C5, A4, G4 = 140, 130, 150, 160
+"""How far down some notes of the upper staff are, in the treble clef."""
+
+
+class _Page:
+    """Two staves, and the black notes drawn on them: each a head with a stem."""
+
+    def __init__(self) -> None:
+        self.ink = numpy.zeros((600, 1000), numpy.uint8)
+        for top in (UPPER, LOWER):
+            for line in range(top, top + 81, SPACE):
+                self.ink[line : line + 2, 20:980] = 1
+        self.black: list[Head] = []
+        self.white: list[Head] = []
+
+    def head(self, x: int, y: int, *, wide: int = 13, white: bool = False) -> tuple[int, int]:
+        cv2.ellipse(self.ink, (x, y), (wide, 9), 0, 0, 360, 1, 2 if white else -1)
+        heads = self.white if white else self.black
+        heads.append((x - wide, y - 9, x + wide, y + 9))
+        return x, y
+
+    def note(self, x: int, *ys: int, up: bool = True, stem: int = 70) -> tuple[int, int]:
+        """The heads of a chord and their stem; where the first of them is."""
+        for y in ys:
+            self.head(x, y)
+        if up:
+            self.ink[min(ys) - stem : max(ys), x + 11 : x + 13] = 1
+        else:
+            self.ink[min(ys) : max(ys) + stem, x - 13 : x - 11] = 1
+        return x, ys[0]
+
+    def beam(self, first: int, last: int, y: int, count: int = 1) -> None:
+        """Beams that join the stems up of two notes, from ``y`` down."""
+        for at in range(count):
+            self.ink[y + 15 * at : y + 15 * at + 10, first + 11 : last + 13] = 1
+
+    def flags(self, x: int, y: int, count: int, *, up: bool = True) -> None:
+        """Flags at the end of a note's stem."""
+        for at in range(count):
+            tip = y - 70 + 16 * at if up else y + 70 - 16 * at
+            way, side = (1, 12) if up else (-1, -12)
+            cv2.line(self.ink, (x + side, tip + 5 * way), (x + side + 14, tip + 14 * way), 1, 7)
+
+    def dot(self, x: int, y: int) -> None:
+        cv2.circle(self.ink, (x, y), 4, 1, -1)
+
+    def read(self, voice: list[Any], *, bars: tuple[int, ...] = ()) -> list[Any]:
+        heads = self.black, self.white
+        (out,) = with_notes_passed_over([voice], STAVES, heads, [bars], self.ink > 0, SPACE)
+        return out
+
+
+def _symbol(
+    rhythm: str, place: tuple[float, float] | None = None, pitch: str = "B4", hand: str = "upper"
+) -> Any:
+    symbol = vocabulary.EncodedSymbol(rhythm, pitch, "_", "_", "_", hand if place else ".")
+    symbol.image_coordinates = place
+    return symbol
+
+
+def _said(voice: list[Any]) -> str:
+    """The notes and rests by their length and where they are; those of one time joined by &."""
+    said = ""
+    for symbol in voice:
+        if symbol.rhythm == "chord":
+            said += "&"
+        elif symbol.image_coordinates:
+            x, y = symbol.image_coordinates
+            hand = {"upper": "", "upper2": "'", "lower": "_"}[symbol.position]
+            said += f" {symbol.rhythm.partition('_')[2]}{hand}@{x:.0f},{y:.0f}"
+        else:
+            said += " |"
+    return said.replace("& ", "&").strip()
+
+
+def _between_two(page: _Page) -> list[Any]:
+    """Two crotchets that were read, far enough from each other for a third."""
+    return [_symbol("note_4", page.note(100, B4)), _symbol("note_4", page.note(500, B4))]
+
+
+def test_a_head_with_a_stem_that_no_note_has_is_a_note():
+    page = _Page()
+    voice = _between_two(page)
+    page.note(300, C5)
+    out = page.read(voice)
+    assert _said(out) == "4@100,140 4@300,130 4@500,140"
+    assert out[1].lift == ""  # not told before its place on the staff is
+
+
+@pytest.mark.parametrize("count", [1, 2, 3])
+def test_a_note_under_beams_is_as_short_as_they_are_many(count):
+    page = _Page()
+    voice = _between_two(page)
+    page.note(300, C5)
+    page.note(400, C5)
+    page.beam(300, 400, C5 - 70, count)
+    rhythm = 4 * 2**count
+    assert _said(page.read(voice)) == (f"4@100,140 {rhythm}@300,130 {rhythm}@400,130 4@500,140")
+
+
+@pytest.mark.parametrize("up", [True, False])
+@pytest.mark.parametrize("count", [1, 2])
+def test_a_note_with_flags_is_as_short_as_they_are_many(count, up):
+    page = _Page()
+    voice = _between_two(page)
+    page.note(300, C5, up=up)
+    page.flags(300, C5, count, up=up)
+    assert _said(page.read(voice)) == f"4@100,140 {4 * 2**count}@300,130 4@500,140"
+
+
+def test_the_dots_beside_a_head_are_its_notes():
+    page = _Page()
+    voice = _between_two(page)
+    page.note(300, B4)
+    page.dot(323, B4 - 10)  # over the line that the note is on
+    page.dot(345, B4 - 10)  # far from the head, but not from the first dot
+    page.dot(300, B4 + 25)  # a staccato's
+    page.dot(400, B4 - 10)
+
+    page.note(700, B4)
+    page.dot(723, B4 + 30)  # two spaces under its note
+    assert _said(page.read(voice)) == "4@100,140 4..@300,140 4@500,140 4@700,140"
+
+
+def test_what_is_not_all_of_a_note_is_none():
+    page = _Page()
+    voice = _between_two(page)
+    page.head(200, C5)  # no stem
+    page.head(260, C5, wide=9)
+    page.ink[C5 - 70 : C5, 267:269] = 1  # narrow as a letter
+    page.note(320, C5 + 5)  # on no line or space
+    page.head(400, C5, white=True)
+    page.ink[C5 - 70 : C5, 411:413] = 1
+    assert _said(page.read(voice)) == "4@100,140 4@500,140"
+
+
+def test_nothing_is_put_on_a_staff_of_no_hand_or_a_page_of_no_notes():
+    page = _Page()
+    voice = _between_two(page)
+    page.note(300, LOWER + 40)
+    assert _said(page.read(voice)) == "4@100,140 4@500,140"
+    alone = _Page()
+    alone.note(300, C5)
+    assert _said(alone.read([_symbol("note_4", (100, B4))])) == "4@100,140"
+
+
+def test_a_head_on_the_stem_of_a_chord_is_of_that_chord():
+    page = _Page()
+    page.note(100, B4)
+    page.note(300, G4, C5, G4 - 60)
+    voice = [
+        _symbol("note_4", (100, B4)),
+        _symbol("note_12.", (300, G4), "G4", "upper2"),
+        _symbol("chord"),
+        _symbol("note_12.", (300, G4 - 60), "F5", "upper2"),
+    ]
+    assert _said(page.read(voice)) == "4@100,140 12.'@300,160&12.'@300,130&12.'@300,100"
+
+
+def test_a_head_on_the_other_side_of_a_chords_stem_is_of_that_chord_too():
+    page = _Page()
+    voice = _between_two(page)
+    page.note(300, G4)
+    page.head(324, A4)
+    voice.insert(1, _symbol("note_8", (300, G4), "G4"))
+    assert _said(page.read(voice)) == "4@100,140 8@300,160&8@324,150 4@500,140"
+
+
+def test_a_chord_that_the_other_hand_plays_on_this_staff_is_that_ones_still():
+    page = _Page()
+    voice = _between_two(page)
+    page.note(300, G4, C5)
+    voice.insert(1, _symbol("note_8", (300, G4), "G4", "lower"))
+    assert _said(page.read(voice)) == "4@100,140 8_@300,160&8_@300,130 4@500,140"
+
+
+def test_a_chord_nobody_read_is_put_in_whole():
+    page = _Page()
+    voice = _between_two(page)
+    page.note(300, G4 - 60, C5, G4)
+    said = _said(page.read(voice)).split()
+    assert said[0] == "4@100,140" and said[2] == "4@500,140"
+    assert sorted(said[1].split("&")) == ["4@300,100", "4@300,130", "4@300,160"]
+
+
+def test_a_note_right_over_another_with_a_stem_of_its_own_is_a_second_voices():
+    page = _Page()
+    voice = _between_two(page)
+    page.note(300, C5 - 20)
+    page.note(300, G4 + 20, up=False)
+    voice.insert(1, _symbol("note_4", (300, C5 - 20), "E5"))
+    assert _said(page.read(voice)) == "4@100,140 4@300,110&4'@300,180 4@500,140"
+
+
+def test_notes_of_one_pitch_each_seen_at_the_head_before_move_on_in_order():
+    page = _Page()
+    heads = [page.note(x, B4) for x in (100, 200, 300, 400)]
+    voice = [
+        _symbol("note_4", heads[0]),
+        _symbol("note_8.", (140, B4)),
+        _symbol("note_16", (170, B4)),
+        _symbol("barline"),
+        _symbol("note_2.", (200, B4)),
+    ]
+    voice[-1].rhythm = "note_8"
+    assert _said(page.read(voice)) == "4@100,140 8.@200,140 16@300,140 | 8@400,140"
+    assert voice[1].image_coordinates == (140, B4)  # what homr read is not changed
+
+
+def test_notes_seen_at_the_head_after_move_back_in_order():
+    page = _Page()
+    heads = [page.note(x, B4) for x in (100, 200, 300)]
+    voice = [
+        _symbol("note_4", heads[1]),
+        _symbol("note_8", heads[2]),
+        _symbol("note_16", (350, B4)),
+    ]
+    assert _said(page.read(voice)) == "4@100,140 8@200,140 16@300,140"
+
+
+def _slipped(page: _Page, *pitches: str) -> list[Any]:
+    """Four notes read: the second has no head, and the third is seen at the second's."""
+    known = [page.note(100, B4), page.note(200, A4), page.note(400, B4)]
+    first, second, third, fourth = pitches
+    return [
+        _symbol("note_4", known[0], first),
+        _symbol("note_8", (150, B4), second),
+        _symbol("note_8", known[1], third),
+        _symbol("note_4", known[2], fourth),
+    ]
+
+
+def test_notes_move_on_where_each_comes_to_a_head_of_its_own_pitch():
+    page = _Page()
+    voice = _slipped(page, "B4", "A4", "C5", "B4")
+    page.note(300, C5)
+    assert _said(page.read(voice)) == "4@100,140 8@200,150 8@300,130 4@400,140"
+
+
+@pytest.mark.parametrize(
+    ("pitches", "left"),
+    [
+        (("B4", "A4", "A4", "B4"), 160),  # the third would come to a head of another pitch
+        (("B4", "D5", "A4", "B4"), 150),  # the second is far from the head it would come to
+    ],
+)
+def test_notes_stay_where_moving_on_takes_them_from_their_pitch(pitches, left):
+    page = _Page()
+    voice = _slipped(page, *pitches)
+    page.note(300, left)
+    assert f"4@300,{left}" in _said(page.read(voice))
+
+
+def test_notes_that_were_read_as_quite_others_do_not_move_on():
+    """The head left over is the third's by its pitch, but the second's would be three steps off."""
+    page = _Page()
+    voice = _slipped(page, "B4", "D5", "A5", "B4")
+    page.note(300, 80)
+    assert "4@300,80" in _said(page.read(voice))
+
+
+def test_of_the_notes_before_and_after_a_head_the_fewer_move():
+    page = _Page()
+    known = [page.note(x, B4) for x in (100, 200, 300, 500)]
+    voice = [
+        _symbol("note_8", (75, B4)),
+        *(_symbol("note_4", place) for place in known[:3]),
+        _symbol("note_16", (470, B4)),
+        _symbol("note_4", known[3]),
+    ]
+    page.note(400, B4)
+    said = "8@75,140 4@100,140 4@200,140 4@300,140 16@400,140 4@500,140"
+    assert _said(page.read(voice)) == said
+
+
+def test_a_chord_takes_no_head_that_is_left_over():
+    page = _Page()
+    voice = _between_two(page)
+    page.note(300, C5)
+    lost = [_symbol("note_8", (275, C5), "C5"), _symbol("chord"), _symbol("note_8", (275, C5))]
+    out = _said(page.read([voice[0], *lost, voice[1]]))
+    assert out == "4@100,140 8@275,130&8@275,130 4@300,130 4@500,140"
+
+
+def test_a_head_on_no_line_is_none_even_where_a_note_was_read_past_the_staves_end():
+    page = _Page()
+    voice = [*_between_two(page), _symbol("note_4", page.note(985, B4))]
+    page.note(300, C5 + 5)
+    assert len(page.read(voice)) == 3
+
+
+def test_a_black_note_seen_where_there_is_no_head_was_made_up():
+    page = _Page()
+    voice = _between_two(page)
+    made_up = _symbol("note_8", (300, C5), "C5")
+    assert _said(page.read([voice[0], made_up, voice[1]])) == "4@100,140 4@500,140"
+    beside = [_symbol("note_8", (500, C5 - 40), "G5"), _symbol("chord"), voice[1]]
+    assert _said(page.read([voice[0], *beside])) == "4@100,140 4@500,140"
+
+
+def test_where_most_notes_of_a_hand_have_no_head_none_of_them_was_made_up():
+    page = _Page()
+    voice = _between_two(page)
+    lost = [_symbol("note_8", (x, C5), "C5") for x in (200, 300)]
+    assert len(page.read([voice[0], *lost, voice[1]])) == 4
+    low = [_symbol("note_8", (300, LOWER + 30), "C3", "lower")]
+    assert len(page.read([voice[0], *low, voice[1]])) == 3
+
+
+@pytest.mark.parametrize(
+    ("rhythm", "pitch", "place"),
+    [
+        ("note_2", "C5", (300, C5)),  # a white head may not have been found
+        ("note_8G", "C5", (300, C5)),  # nor a small one
+        ("note_8", "_", (300, C5)),  # nobody knows what it is, and it lasted so long
+        ("note_8", "C5", (475, C5)),  # near a head, of which it may be the second note
+        ("rest_8", "_", (300, C5)),
+    ],
+)
+def test_a_note_that_may_be_there_all_the_same_stays(rhythm, pitch, place):
+    page = _Page()
+    voice = _between_two(page)
+    out = page.read([voice[0], _symbol(rhythm, place, pitch), voice[1]])
+    assert len(out) == 3

@@ -16,11 +16,12 @@ from typing import Any
 from euterpes.omr_beams import Head
 from euterpes.omr_heads import Place, centre, is_white
 from euterpes.omr_lines import Lines
+from euterpes.omr_put_in import staff_at
 from euterpes.omr_steps import SQUARE
 
 ACROSS = 1.2
 """How far along the line a head may be from where its note was seen, in staff spaces."""
-REACH = 7.0
+REACH = 10.0
 """How far over or under its staff a head is looked for, in staff spaces."""
 
 
@@ -43,7 +44,7 @@ def with_heads_left_over(
     printed = {centre(head) for each in heads for head in each}
     taken = {each.image_coordinates for each in voice}
     free = [
-        (_staff_of(head, staves), is_long, centre(head))
+        (staff_of(head, staves), is_long, centre(head))
         for is_long, each in enumerate(heads)
         for head in each
         if centre(head) not in taken
@@ -51,7 +52,7 @@ def with_heads_left_over(
     moved: dict[int, Any] = {}
     for own in _voices(chords):
         on = Counter(
-            _nearest(each.image_coordinates, staves)
+            staff_at(each.image_coordinates, staves)
             for notes in own
             for each in notes
             if each.image_coordinates in printed
@@ -104,19 +105,12 @@ def _met(notes: Sequence[Any], places: Sequence[Place]) -> dict[int, Any]:
     return met
 
 
-def _staff_of(head: Head, staves: Sequence[Lines]) -> int:
+def staff_of(head: Head, staves: Sequence[Lines]) -> int:
     """The staff a head stands squarely on a line or a space of, the nearest one; -1 for none."""
     place = centre(head)
-    at = _nearest(place, staves)
+    at = staff_at(place, staves)
     if at < 0:
         return -1
     down = staves[at].down(*place)
     square = abs(down - round(down)) <= SQUARE and abs(down) <= 4 + 2 * REACH
     return at if square else -1
-
-
-def _nearest(place: Place, staves: Sequence[Lines]) -> int:
-    """The staff a place is on, or least far over or under; -1 where none is there."""
-    x, _y = place
-    over = [at for at, each in enumerate(staves) if each.staff.left <= x <= each.staff.right]
-    return min(over, key=lambda at: abs(staves[at].down(*place)), default=-1)
