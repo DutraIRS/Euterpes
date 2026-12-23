@@ -123,9 +123,11 @@ class Sounding:
             already say; empty for none.
         tuplet: The tuplet it sits in, as (notes, in the time of), or None.
         marks: Names of :data:`MARKS`.
+        dynamic_above: Whether its dynamic stands over the staff.
         words: Words at the note, each with whether they stand below the staff.
         hairpin: ``crescendo``, ``diminuendo`` or ``stop``, beginning at the note; a hairpin set
             as words and dashes (``cresc.``) is ``crescendo text`` or ``diminuendo text``.
+        hairpin_above: Whether the hairpin stands over the staff.
         lyrics: The syllables sung on it: (verse from 1, text, syllabic, extender).
         hidden: It takes its time but is not printed: a rest, for a voice that enters later, or
             what a note has left when it goes on over a bar line.
@@ -153,8 +155,10 @@ class Sounding:
     slur_stops: int = 0
     marks: tuple[str, ...] = ()
     dynamic: str = ""
+    dynamic_above: bool = False
     words: tuple[tuple[str, bool], ...] = ()
     hairpin: str = ""
+    hairpin_above: bool = False
     grace: bool = False
     grace_slash: bool = False
     whole_bar: bool = False
@@ -662,13 +666,13 @@ def _directions(measure: ElementTree.Element, note: Sounding, voice: str) -> Non
     """The dynamic, words and hairpin at a note, as directions just before it."""
     marks: list[tuple[str, ElementTree.Element]] = []
     if note.dynamic:
-        marks.append(("below", _dynamics(note.dynamic)))
+        marks.append(("above" if note.dynamic_above else "below", _dynamics(note.dynamic)))
     if note.hairpin:
         kind, _, as_words = note.hairpin.partition(" ")
         wedge = ElementTree.Element("wedge", type=kind)
         if as_words:
             wedge.set("line-type", "dashed")
-        marks.append(("below", wedge))
+        marks.append(("above" if note.hairpin_above else "below", wedge))
     if note.pedal:
         marks.append(("below", _pedal(note.pedal)))
     if note.octave is not None:

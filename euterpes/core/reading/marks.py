@@ -6,7 +6,7 @@ Each is found from the signs and strokes of one system and given to the chord it
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Iterator, Sequence
+from collections.abc import Collection, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
 from euterpes.core.importers.partwise import MARKS
@@ -95,6 +95,8 @@ class Marks:
         octaves: The octave signs.
         taken: The words of the page that are octave signs or hairpins, and so no words.
         dynamic_places: Where each dynamic stands: (chord, its left end, its right, its height).
+        dynamics_above: The chords whose dynamic stands over their staff.
+        hairpins_above: The chords whose hairpin does.
         unfinished: The staves where a hairpin goes on into the next line of music.
         endings: The brackets over a repeat's endings.
     """
@@ -109,6 +111,8 @@ class Marks:
     more_fingers: tuple[tuple[int, str, bool], ...] = ()
     unfinished: frozenset[int] = frozenset()
     dynamic_places: tuple[tuple[int, float, float, float], ...] = ()
+    dynamics_above: frozenset[int] = frozenset()
+    hairpins_above: frozenset[int] = frozenset()
     endings: tuple[Ending, ...] = ()
 
 
@@ -170,9 +174,9 @@ def read_marks(
     mine = _Mine(page, systems, index, found, outlines, frozenset(sung))
     worded, hairpin_words = _text_hairpins(mine)
     hairpins, unfinished = _hairpins(mine, running)
-    for chord, kind in worded:
+    for chord, kind, y in worded:
         if kind != "stop" or chord not in hairpins:
-            hairpins[chord] = kind
+            hairpins[chord] = kind, y
     first = min((chord.x for chord in found.chords), default=system.right)
     endings = read_endings(page, systems, index, first)
     fingers, more_fingers = _fingers(mine, [ending.box for ending in endings if ending.box])
@@ -181,7 +185,7 @@ def read_marks(
     return Marks(
         tuple(_scripts(mine)),
         tuple((chord, text) for chord, text, *_place in dynamics),
-        tuple(sorted(hairpins.items())),
+        tuple(sorted((chord, kind) for chord, (kind, _y) in hairpins.items())),
         tuple(fingers),
         tuple(sorted([*_pedals(mine), *caught])),
         tuple(_octaves(mine, system)),
@@ -194,6 +198,8 @@ def read_marks(
         tuple(more_fingers),
         unfinished,
         tuple((chord, left, right, y) for chord, _text, left, right, y in dynamics),
+        mine.over_their_staff((chord, y) for chord, *_place, y in dynamics),
+        mine.over_their_staff((chord, y) for chord, (_kind, y) in hairpins.items()),
         tuple(endings),
     )
 
@@ -227,6 +233,11 @@ class _Mine:
     def staff_near(self, y: float) -> int:
         staves = self.system.staves
         return min(range(len(staves)), key=lambda n: staves[n].distance(y))
+
+    def over_their_staff(self, places: Iterable[tuple[int, float]]) -> frozenset[int]:
+        """The chords whose mark, given with how high on the page it is, stands over their staff."""
+        chords, staves = self.found.chords, self.system.staves
+        return frozenset(n for n, y in places if y < staves[chords[n].staff].top)
 
     def owns(self, box: Box) -> bool:
         """Whether a sign or a word between two lines of music is of this one."""
@@ -633,12 +644,15 @@ def _wedges(mine: _Mine) -> list[_Wedge]:
     return sorted(found, key=lambda wedge: wedge.left)
 
 
-def _hairpins(mine: _Mine, running: Collection[int]) -> tuple[dict[int, str], frozenset[int]]:
+def _hairpins(
+    mine: _Mine, running: Collection[int]
+) -> tuple[dict[int, tuple[str, float]], frozenset[int]]:
     """The hairpins by chord, and the staves where one goes on into the next line of music.
 
+    Each is what it does at its chord (:attr:`Marks.hairpins`) and how high on the page it stands.
     ``running`` are the staves where one came in from the line before.
     """
-    found: dict[int, str] = {}
+    found: dict[int, tuple[str, float]] = {}
     unfinished: set[int] = set()
     left_over = set(running)
     wedges = _wedges(mine)
@@ -652,7 +666,7 @@ def _hairpins(mine: _Mine, running: Collection[int]) -> tuple[dict[int, str], fr
         left_over.discard(staff)
         if wedge.whole or not wedge.opens:
             if not resumes:
-                found[start] = "crescendo" if wedge.opens else "diminuendo"
+                found[start] = "crescendo" if wedge.opens else "diminuendo", wedge.y
         elif not resumes:
             continue
         if _goes_on(mine, wedge, wedges):
@@ -660,7 +674,7 @@ def _hairpins(mine: _Mine, running: Collection[int]) -> tuple[dict[int, str], fr
             continue
         stop = _wedge_stop(mine, wedge, start)
         if stop is not None and stop not in found:
-            found[stop] = "stop"
+            found[stop] = "stop", wedge.y
     return found, frozenset(unfinished)
 
 
@@ -745,8 +759,10 @@ _TEXT_HAIRPINS = {
 """The words that open a crescendo or decrescendo set as words and a dashed line."""
 
 
-def _text_hairpins(mine: _Mine) -> tuple[list[tuple[int, str]], list[Word]]:
+def _text_hairpins(mine: _Mine) -> tuple[list[tuple[int, str, float]], list[Word]]:
     """The hairpins set as ``cresc.`` or ``dim.`` with dashes after it, and those words.
+
+    Each hairpin is its chord, what it does there and how high on the page it stands.
 
     The dashes tell it from the same word standing alone, which is a remark and no hairpin; the
     dashes end over the note where the hairpin stops.
@@ -754,7 +770,7 @@ def _text_hairpins(mine: _Mine) -> tuple[list[tuple[int, str]], list[Word]]:
     lines = _dashed_levels(mine)
     space = mine.space
     chords = mine.found.chords
-    found: list[tuple[int, str]] = []
+    found: list[tuple[int, str, float]] = []
     words: list[Word] = []
     for word in mine.page.words:
         kind = _TEXT_HAIRPINS.get(word.text.lower().rstrip("."))
@@ -774,7 +790,7 @@ def _text_hairpins(mine: _Mine) -> tuple[list[tuple[int, str]], list[Word]]:
         start = mine.found.nearest(box.left, 4 * space, staff)
         if line is None or start is None:
             continue
-        found.append((start, kind))
+        found.append((start, kind, box.middle_y))
         words.append(word)
         stop = next(
             (
@@ -785,7 +801,7 @@ def _text_hairpins(mine: _Mine) -> tuple[list[tuple[int, str]], list[Word]]:
             None,
         )
         if stop is not None and stop != start:
-            found.append((stop, "stop"))
+            found.append((stop, "stop", box.middle_y))
     return found, words
 
 

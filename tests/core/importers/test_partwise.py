@@ -162,6 +162,16 @@ def test_a_hairpin_set_as_words_is_written_dashed_and_read_back_as_words():
     ]
 
 
+def test_a_dynamic_and_a_hairpin_keep_their_side_of_the_staff():
+    half, pitch = Fraction(1, 2), (Pitch(0, 0, 4),)
+    score = _one_bar(
+        partwise.Sounding(half, pitch, dynamic="p", dynamic_above=True, hairpin="crescendo"),
+        partwise.Sounding(half, pitch, dynamic="f", hairpin="diminuendo", hairpin_above=True),
+    )
+    events = [event for event in score.events() if event.notes]
+    assert [(e.dynamic_above, e.hairpin_above) for e in events] == [(True, False), (False, True)]
+
+
 def test_a_mark_with_no_element_of_its_own_is_written_as_an_other_ornament_and_read_back():
     score = _one_bar(
         partwise.Sounding(

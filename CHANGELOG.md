@@ -100,6 +100,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A dynamic or a hairpin printed over a staff stays over it when a PDF or an MEI file is imported,
+  as it did from scans and MusicXML: it was written under the staff.
 - Android: a scanned page is read in about half the time, with the very same reading (one page on
   the emulator: 78 seconds before, about 40 now). Small sums about shapes are done where they are
   asked for, and a step of the note reader is one call to the model library instead of dozens.

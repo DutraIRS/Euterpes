@@ -206,6 +206,17 @@ def test_marks_under_words_that_are_sung_are_of_the_staff_below_them():
     assert {found.chords[n].staff for n, _ in marks.dynamics} == {0}  # words that nobody sings
 
 
+def test_a_dynamic_and_a_hairpin_are_on_the_side_of_the_staff_they_are_printed_on():
+    notes = [_whole(50, 45.25), _whole(80, 45.25), _whole(110, 45.25)]
+    over = [_line(51, 36, 78, 35), _line(51, 36, 78, 37)]
+    under = [_line(81, 53, 108, 52), _line(81, 53, 108, 54)]
+    _, marks = _read([*notes, _sign("f", 51, 32), _sign("p", 111, 53)], strokes=[*over, *under])
+    assert (marks.dynamics_above, marks.hairpins_above) == ({0}, {0})
+    dashes = [_line(93, 36, 110, 36, dashed=True)]
+    _, marks = _read(notes, strokes=dashes, words=[_word("cresc.", 80, 36, 12)])
+    assert marks.hairpins[0] == (1, "crescendo text") and 1 in marks.hairpins_above
+
+
 def test_a_short_hairpin_is_a_hairpin():
     wedge = [_line(51, 53, 53.4, 52.2), _line(51, 53, 53.4, 53.8)]
     _, marks = _read([_whole(50, 45.25), _whole(56, 45.25)], strokes=wedge)

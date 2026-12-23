@@ -513,7 +513,7 @@
   "where": [
    "euterpes/core/importers/abc.py:738",
    "euterpes/core/importers/abc.py:775",
-   "euterpes/core/importers/mei.py:467",
+   "euterpes/core/importers/mei.py:477",
    "euterpes/core/importers/midi.py:286",
    "euterpes/core/importers/musicxml.py:1636"
   ]
@@ -7202,7 +7202,7 @@
  "the music is nested too deeply": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/mei.py:557"
+   "euterpes/core/importers/mei.py:567"
   ]
  },
  "The music is nested too deeply to be read": {
