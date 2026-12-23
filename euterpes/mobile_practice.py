@@ -326,12 +326,12 @@ def recordings() -> str:
     store = _session().takes
     found = [
         {
-            "folder": folder.relative_to(store.root).as_posix(),
-            "name": take.name or take.title,
+            "folder": take.folder.relative_to(store.root).as_posix(),
+            "name": take.name,
             "created": take.created,
             "duration": _r(take.duration),
         }
-        for folder, take in store.folders()
+        for take in store.kept()
     ]
     return json.dumps(found, ensure_ascii=False)
 

@@ -93,7 +93,7 @@ def test_recording_is_off_unless_asked_for(window):
     assert not settings.get(settings.PRACTICE_RECORD)
     window._practice.start()
     window._practice.stop()
-    assert window._takes.folders() == []
+    assert window._takes.kept() == []
 
 
 def test_a_recorded_run_replays_with_its_marks_and_jumps_to_each_mistake(window, qt):

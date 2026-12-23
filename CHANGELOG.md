@@ -100,6 +100,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The list of recordings comes at once after a name is changed or a recording deleted: with sixty
+  recordings of three minutes it took over a second each time.
 - Scans: **the page's staves are measured where their lines are printed**, each followed along its
   five lines to its two ends, and every note is placed where its head is on the page. On twenty
   scans the share of signs within 1 mm of the page went from 30 to 63 %, of note heads to 78 %.

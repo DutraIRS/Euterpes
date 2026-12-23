@@ -316,13 +316,12 @@ class ReplayWindow(QDialog):
     def refresh(self, chosen: Path | None = None) -> None:
         """List the takes kept now, and choose one: ``chosen``, or the newest."""
         self.pause()
-        found = self.store.folders()
-        self._folders = [folder for folder, _take in found]
+        found = self.store.kept()
+        self._folders = [take.folder for take in found]
         self.takes.blockSignals(True)
         self.takes.clear()
-        for _folder, take in found:
-            name = take.name or take.title
-            self.takes.addItem(f"{name}\n{take.created} · {clock_text(take.duration)}")
+        for take in found:
+            self.takes.addItem(f"{take.name}\n{take.created} · {clock_text(take.duration)}")
         self.takes.blockSignals(False)
         if found:
             row = self._folders.index(chosen) if chosen in self._folders else 0
