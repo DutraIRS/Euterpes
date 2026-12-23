@@ -93,6 +93,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The reference drawings of the Nocturne op. 9 no. 2, the Polonaise in F and the Prelude op. 3 no. 2
+  follow the changes below: finger numbers of one size, stacked; a line that may end at a repeat
+  sign inside a bar; *cresc.* and *dim.* as words.
 - A photo or picture of a page that does not say its size is taken as a sheet of A4, so its
   lines of music stand on one page as in the picture, not spilt over a second one.
 - A scanned line of music with a tempo mark over it stands where the page has it, not a few
