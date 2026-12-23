@@ -563,16 +563,16 @@ def _joined_names(staves: tuple[Staff, ...]) -> tuple[Staff, ...]:
     return tuple(joined)
 
 
-_ON_BOTH = frozenset({"staccato", "staccatissimo", "tenuto", "accent", "marcato"})
-"""The marks that stand on each of two notes under a slur, and never on the second of a tie."""
+_ON_BOTH = frozenset({"staccato", "staccatissimo", "tenuto"})
+"""The marks of a repeated note under a slur: each of the notes has the same one."""
 
 
 def _slurred_where_marked(voice: Voice) -> Voice:
-    """A voice whose ties between two notes that both bear a mark are the slurs they are.
+    """A voice whose ties between two notes that both bear a dot, or a line, are the slurs they are.
 
-    A tie joins two notes into one sound, so the second of them is not struck and bears no
-    staccato dot or accent of its own. Two notes of one pitch that each bear one are two notes
-    under a slur, and an engine that reads a curve over repeated notes as a tie has mistaken it.
+    A note repeated in one bow or one breath has the same dot or line at each of its notes, under
+    a slur, and an engine that reads a curve over repeated notes as a tie has mistaken it. Accents
+    say nothing of the kind: there the curve is what it looks like.
     """
     events = list(voice.events)
     for place in range(len(events) - 1):
@@ -588,15 +588,14 @@ def _slurred_where_marked(voice: Voice) -> Voice:
 
 
 def _is_a_marked_tie(first: Event, second: Event) -> bool:
-    """Whether two neighbouring events are of the same pitches, tied, and each marked."""
+    """Whether two neighbouring events are of the same pitches, tied, and marked alike."""
     return (
         first.kind is EventKind.NOTE
         and second.kind is EventKind.NOTE
         and bool(first.notes)
         and all(note.tie for note in first.notes)
         and [note.pitch for note in first.notes] == [note.pitch for note in second.notes]
-        and bool(_ON_BOTH.intersection(first.articulations))
-        and bool(_ON_BOTH.intersection(second.articulations))
+        and bool(_ON_BOTH.intersection(first.articulations).intersection(second.articulations))
     )
 
 

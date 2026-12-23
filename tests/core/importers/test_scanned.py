@@ -127,8 +127,15 @@ def test_a_tie_between_two_dotted_notes_of_one_pitch_is_a_slur():
     assert other.slur_ends == 0
 
 
-def test_a_tie_where_the_second_note_has_no_mark_stays_a_tie():
-    first, second = _tidied_events("{ b'4-.~ b' }")
+def test_a_tie_between_two_notes_with_a_line_each_is_a_slur():
+    first, second = _tidied_events("{ b'8--~ b'-- }")
+    assert not first.notes[0].tie
+    assert (first.slur_starts, second.slur_ends) == (1, 1)
+
+
+@pytest.mark.parametrize("marks", ["{ b'4-.~ b' }", "{ b'4->~ b'-> }", "{ b'4-!~ b'-> }"])
+def test_a_tie_whose_notes_do_not_have_the_same_dot_or_line_stays_a_tie(marks):
+    first, second = _tidied_events(marks)
     assert first.notes[0].tie
     assert (first.slur_starts, second.slur_ends) == (0, 0)
 

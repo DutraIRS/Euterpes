@@ -9,6 +9,7 @@ import pytest
 
 from euterpes import omr_ties, omr_worker
 from euterpes.omr_ties import pairs_among, tie_together, tied, write_ties
+from euterpes.omr_words import notations_of
 
 SPACE = 20.0
 """The distance between two lines of the staff here."""
@@ -103,7 +104,7 @@ class Score:
     def tie(self, chord: int, kind: str) -> None:
         note = next(iter(self.chords[chord].values()))
         ElementTree.SubElement(note, "tie", type=kind)
-        ElementTree.SubElement(ElementTree.SubElement(note, "notations"), "tied", type=kind)
+        ElementTree.SubElement(notations_of(note), "tied", type=kind)
 
     def read(self) -> list[str]:
         """The ties after the page is looked at: the pitch each begins at."""
@@ -170,6 +171,12 @@ def test_a_long_tie_is_level_but_for_its_ends_and_yet_no_staff_line(y):
     score = Score((300, "F4" if y > 280 else "A4"), (560, "F4" if y > 280 else "A4"))
     _curve(score.page, 318, 542, y, 9, full=6)
     assert len(score.read()) == 1
+
+
+def test_a_tie_from_one_end_of_a_long_bar_to_the_other_is_found():
+    score = Score((100, "B4"), (700, "B4"))
+    _curve(score.page, 116, 684, _height("B4") - 14, -14, full=4)
+    assert score.read() == ["B4"]
 
 
 def test_all_the_notes_of_a_chord_are_tied():
@@ -418,15 +425,18 @@ def test_two_notes_of_a_pitch_printed_at_two_heights_are_not_tied():
     assert score.read() == []
 
 
-def test_a_note_under_a_dot_is_struck_not_tied_to():
+@pytest.mark.parametrize(("dotted", "ties"), [((0, 1), []), ((1,), ["A4"])])
+def test_two_notes_that_each_have_a_dot_are_struck_not_tied(dotted, ties):
     score = Score((300, "A4"), (400, "A4"))
     _curve(score.page, 318, 382, 265, 9)
-    score.dot(1)
-    assert score.read() == []
+    for chord in dotted:
+        score.dot(chord)
+    assert score.read() == ties
 
 
 def test_what_homr_has_for_a_tie_to_a_dotted_note_is_a_slur():
     score = Score((300, "A4"), (400, "A4"))
+    score.dot(0)
     score.dot(1)
     score.tie(0, "start")
     score.tie(1, "stop")

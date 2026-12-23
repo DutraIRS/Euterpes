@@ -80,8 +80,8 @@ BY_ITS_STAFF = 7.0
 """How far from a note the end of its staff is looked for."""
 BEFORE = (1.5, 2.5, 4.0)
 """How far before the first note of a line the tie to it may begin."""
-FARTHEST = 18.0
-"""How far apart two tied notes are at most."""
+FARTHEST = 45.0
+"""How far apart two tied notes are at most: a bar may be half a line long, of two notes."""
 
 
 @dataclass(frozen=True)
@@ -598,15 +598,16 @@ def write_ties(
 ) -> None:
     """Write the ties found into a score, and take out the slur homr read in the place of one.
 
-    A note with a dot over it is struck, so nothing is tied to it: what homr has for a tie there
-    is the slur of a note repeated in one bow.
+    Two notes that each have a dot are both struck, so they are not tied: what homr has for a tie
+    there is the slur of a note repeated in one bow. Of a tie, the second alone may have one.
     """
     arcs = {(first, second): tie for (first, second, _pair), tie in zip(pairs, found, strict=True)}
     for voice in _voices(score):
         for a, b in _neighbours(voice):
             earlier, chord = voice[a], voice[b]
-            struck = any(
-                note.find("notations/articulations/staccato") is not None for note in chord
+            struck = all(
+                any(note.find("notations/articulations/staccato") is not None for note in each)
+                for each in (earlier, chord)
             )
             both = [
                 (first, second)
