@@ -144,6 +144,34 @@ def test_a_note_with_flags_is_as_short_as_they_are_many(count, up):
     assert _said(page.read(voice)) == f"4@100,140 {4 * 2**count}@300,130 4@500,140"
 
 
+def test_the_short_lines_that_cross_a_stem_are_no_flags():
+    page = _Page()
+    voice = _between_two(page)
+    page.note(300, 280, stem=60)  # five spaces under the staff
+    for y in range(200, 290, SPACE):
+        page.ink[y : y + 5, 280:325] = 1
+    assert _said(page.read(voice)) == "4@100,140 4@300,280 4@500,140"
+
+
+def test_what_is_more_than_the_flags_of_the_shortest_note_is_none():
+    page = _Page()
+    voice = _between_two(page)
+    page.note(300, 280, stem=150)
+    for at in range(6):
+        page.ink[135 + 20 * at : 142 + 20 * at, 312:335] = 1
+    assert _said(page.read(voice)) == "4@100,140 4@300,280 4@500,140"
+
+
+def test_a_head_between_two_staves_is_on_the_one_its_short_lines_lead_from():
+    page = _Page()
+    voice = [*_between_two(page), _symbol("note_4", page.note(700, 440), hand="lower")]
+    page.note(300, 320)  # nearer to the lower staff, seven spaces under the upper one
+    assert "4_@300,320" in _said(page.read(voice))
+    for y in range(200, 330, SPACE):
+        page.ink[y : y + 3, 280:320] = 1
+    assert "4@300,320" in _said(page.read(voice))
+
+
 def test_the_dots_beside_a_head_are_its_notes():
     page = _Page()
     voice = _between_two(page)

@@ -23,6 +23,8 @@ ACROSS = 1.2
 """How far along the line a head may be from where its note was seen, in staff spaces."""
 REACH = 10.0
 """How far over or under its staff a head is looked for, in staff spaces."""
+OUTSIDE = 0.15
+"""How far beside a head the short lines of the staff it is far from are looked for, in spaces."""
 
 
 def with_heads_left_over(
@@ -105,12 +107,39 @@ def _met(notes: Sequence[Any], places: Sequence[Place]) -> dict[int, Any]:
     return met
 
 
-def staff_of(head: Head, staves: Sequence[Lines]) -> int:
-    """The staff a head stands squarely on a line or a space of, the nearest one; -1 for none."""
+def staff_of(head: Head, staves: Sequence[Lines], ink: Any = None) -> int:
+    """The staff a head stands squarely on a line or a space of, the nearest one; -1 for none.
+
+    With the page's ``ink``, true on false, one between two staves is on the one that short lines
+    lead from to it, though the other be nearer.
+    """
     place = centre(head)
     at = staff_at(place, staves)
     if at < 0:
         return -1
+    if ink is not None and not _is_led_to(head, staves[at], ink):
+        others = (n for n in (at - 1, at + 1) if 0 <= n < len(staves) and _spans(staves[n], place))
+        at = next((n for n in others if _is_led_to(head, staves[n], ink)), at)
     down = staves[at].down(*place)
     square = abs(down - round(down)) <= SQUARE and abs(down) <= 4 + 2 * REACH
     return at if square else -1
+
+
+def _spans(staff: Lines, place: Place) -> bool:
+    """Whether a staff goes on over or under a place."""
+    return staff.staff.left <= place[0] <= staff.staff.right
+
+
+def _is_led_to(head: Head, staff: Lines, ink: Any) -> bool:
+    """Whether every short line that a note so far from a staff has is there beside its head."""
+    x, y = centre(head)
+    down = staff.down(x, y)
+    if abs(down) > 4 + 2 * REACH:
+        return False
+    out = OUTSIDE * staff.space
+    columns = [round(at) for at in (head[0] - out, head[2] + out) if 0 <= round(at) < ink.shape[1]]
+    for step in range(6, round(abs(down)) + 1, 2):
+        row = round(staff.height(x, step if down > 0 else -step))
+        if not any(ink[max(row - 1, 0) : row + 3, column].any() for column in columns):
+            return False
+    return True

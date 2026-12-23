@@ -100,6 +100,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: the short lines that lead to a note far under or over its staff are no flags of it, and
+  a note between two staves is on the staff they lead from, though the other one be nearer.
 - Scans of old music with bar lines between the staves only: a note that **rings on through a whole
   bar** keeps both its bar lines. One was left out, and the staff and its words went on a bar early
   to the end of the piece.

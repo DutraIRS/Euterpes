@@ -43,6 +43,8 @@ FLAG = 0.24
 """How thick a flag is there at least: a line of the staff is thinner."""
 FROM_THE_HEAD = 0.3
 """How far from its head a stem has flags, in staff spaces."""
+MOST = 5
+"""The most beams or flags a note has here: those of a 128th. More of anything are none."""
 _PLAIN = re.compile(r"note_(\d+)(\.*)")
 
 
@@ -237,19 +239,32 @@ def beams_at(ink: Any, stem: Stem, heads: Sequence[Head], space: float) -> Beams
     So where only one side is to be told, there are at least as many as there.
     """
     sides = [_on_a_side(ink, stem, heads, side, space) for side in (-1, 1)]
-    return Beams(max(side.count for side in sides), all=all(side.all for side in sides))
+    count = max(side.count for side in sides)
+    if count > MOST:
+        return Beams(0, all=False)
+    return Beams(count, all=all(side.all for side in sides))
 
 
 def flags_at(ink: Any, stem: Stem, head: Head, space: float) -> int:
-    """How many flags hang from the end of a stem, on its right whichever way it goes."""
+    """How many flags hang from the end of a stem, on its right whichever way it goes.
+
+    What goes on at its height on the left is none: the short lines under a staff cross the stem.
+    """
     near, end = FROM_THE_HEAD * space, FROM_THE_HEAD * space
     first, last = (stem.tip - end, head[1] - near) if stem.up else (head[3] + near, stem.tip + end)
     counts = []
+    rows = slice(max(round(first), 0), max(round(last), 0))
     for beside in FLAGS:
         column = min(round(stem.x + beside * space), ink.shape[1] - 1)
-        runs = runs_of(ink[max(round(first), 0) : max(round(last), 0), column])
-        counts.append(sum(after - begins + 1 >= FLAG * space for begins, after in runs))
-    return int(median(counts))
+        left = ink[rows, max(round(stem.x - beside * space), 0)]
+        counts.append(
+            sum(
+                after - begins + 1 >= FLAG * space and not left[begins : after + 1].all()
+                for begins, after in runs_of(ink[rows, column])
+            )
+        )
+    count = int(median(counts))
+    return count if count <= MOST else 0
 
 
 def _on_a_side(ink: Any, stem: Stem, heads: Sequence[Head], side: int, space: float) -> Beams:

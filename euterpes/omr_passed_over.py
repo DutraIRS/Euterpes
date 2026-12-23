@@ -175,7 +175,7 @@ def _notes_left(
         return
     usual = [median(sizes) for sizes in zip(*known, strict=True)]
     left = [
-        (head, page.stem(head), staff_of(head, staves))
+        (head, page.stem(head), staff_of(head, staves, page.ink))
         for head in sorted(black)
         if centre(head) not in taken
         and all(
