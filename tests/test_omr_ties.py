@@ -7,7 +7,7 @@ import cv2
 import numpy
 import pytest
 
-from euterpes import omr_worker
+from euterpes import omr_ties, omr_worker
 from euterpes.omr_ties import pairs_among, tied, write_ties
 
 SPACE = 20.0
@@ -264,6 +264,102 @@ def test_dashes_over_two_notes_are_no_tie():
     for x in (300, 346):
         score.page[190:194, x - 8 : x + 20] = 0
     assert score.read() == []
+
+
+def _scrap(page: Any, x: int, y: int, wide: int, bend: float, thick: int = 3) -> None:
+    """A small curve with its ends at a height, bent down, or up if ``bend`` is negative."""
+    xs = numpy.arange(x, x + wide + 1)
+    ys = y + bend * (1 - (2 * (xs - x) / wide - 1) ** 2)
+    cv2.polylines(page, [numpy.stack([xs, ys], 1).round().astype("int32")], False, 0, thick)
+
+
+@pytest.mark.parametrize("wide", [8, 14, 20])
+def test_a_tie_hardly_wider_than_a_dot_joins_two_notes_that_all_but_touch(wide):
+    score = Score((300, "D4"), (344, "D4"))
+    _scrap(score.page, 322 - wide // 2, 299, wide, 4)
+    assert score.read() == ["D4"]
+
+
+@pytest.mark.parametrize("pushed", [-12, 12])
+def test_a_stem_or_a_flag_may_push_a_small_tie_aside(pushed):
+    score = Score((300, "D4"), (348, "D4"))
+    _scrap(score.page, 317 + pushed, 306, 14, 4)
+    assert score.read() == ["D4"]
+
+
+def test_each_note_of_two_close_chords_has_its_small_tie():
+    score = Score((300, "D4 G5"), (346, "D4 G5"))
+    _scrap(score.page, 315, _height("D4") + 11, 16, 5)
+    _scrap(score.page, 318, _height("G5") - 9, 10, -4)
+    assert score.read() == ["D4", "G5"]
+
+
+def test_one_small_tie_under_two_notes_of_a_chord_is_of_one_of_them(monkeypatch):
+    score = Score((300, "D4 E4"), (346, "D4 E4"))
+    _scrap(score.page, 315, 303, 16, 5)
+    looks, offered = [], omr_ties._of
+
+    def few(*pair: Any) -> Any:  # the note it is not of would be offered it again for ever
+        looks.append(pair)
+        assert len(looks) < 10
+        return offered(*pair)
+
+    monkeypatch.setattr(omr_ties, "_of", few)
+    assert score.read() == ["D4"]
+
+
+def test_small_ink_that_is_no_curve_between_two_close_notes_is_no_tie():
+    def dot(page: Any) -> None:
+        cv2.circle(page, (322, 301), 4, 0, -1)
+
+    def dash(page: Any) -> None:
+        page[300:303, 317:328] = 0
+
+    def stroke(page: Any) -> None:  # one end of it is higher than its middle, the other lower
+        cv2.line(page, (317, 300), (327, 306), 0, 3)
+
+    def bar(page: Any) -> None:  # hardly bent
+        _scrap(page, 317, 306, 10, 1)
+
+    def crescent(page: Any) -> None:  # as thick as a head
+        cv2.ellipse(page, (322, 306), (12, 12), 0, 0, 180, 0, -1)
+
+    for scrap in (dot, dash, stroke, bar, crescent):
+        score = Score((300, "D4"), (344, "D4"))
+        scrap(score.page)
+        assert score.read() == [], scrap.__name__
+
+
+@pytest.mark.parametrize(
+    ("x", "y", "bend"),
+    [(284, 306, 4), (350, 306, 4), (317, 322, 4), (317, 306, -4)],
+    ids=["left of midway", "right of it", "far under them", "bent towards them"],
+)
+def test_a_small_curve_that_is_not_beside_two_notes_is_not_their_tie(x, y, bend):
+    score = Score((300, "D4"), (344, "D4"))
+    _scrap(score.page, x, y, 10, bend)
+    assert score.read() == []
+
+
+def test_a_small_curve_cut_off_by_a_staff_line_is_a_piece_of_something_else():
+    score = Score((300, "E4"), (344, "E4"))
+    _scrap(score.page, 317, 282, 10, 6)
+    assert score.read() == []
+
+
+def test_a_slur_deep_under_two_close_notes_and_past_them_is_not_their_tie():
+    score = Score((300, "D4"), (364, "D4"))
+    _scrap(score.page, 292, 314, 80, 21)
+    assert score.read() == []
+
+
+@pytest.mark.parametrize(
+    ("chord", "y", "bend", "nearest"), [("E4 D4", 302, 5, "D4"), ("D4 E4", 268, -5, "E4")]
+)
+def test_a_small_tie_is_of_the_note_of_a_chord_it_is_nearest(chord, y, bend, nearest):
+    score = Score((300, chord), (346, chord))
+    _scrap(score.page, 318, y, 9, bend)
+    assert score.read() == [nearest]
 
 
 def test_two_notes_of_a_pitch_printed_at_two_heights_are_not_tied():

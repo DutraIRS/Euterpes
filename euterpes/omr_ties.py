@@ -3,13 +3,15 @@
 homr reads a tie as it reads a slur, a curve that begins at one note and ends at another. Of a
 chord whose notes are all tied it has one tie, and one under a longer slur it takes for the end of
 that slur. A tie is the easier curve to find, though: it is a flat arch from right beside one head
-to right beside the next of the same height, bent away from the middle of the chord.
+to right beside the next of the same height, bent away from the middle of the chord. Between two
+notes that all but touch it is no wider than a dot or two, and any scrap of ink would do for such
+an arch: there a curve is to be a piece of ink of its own.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from heapq import heappop, heappush
 from itertools import count, pairwise
 from typing import Any
@@ -59,6 +61,13 @@ UNBROKEN = 0.9
 """Over how much of the way it is seen."""
 FLAT = 0.35
 """How much higher one of two heads of one pitch may be printed than the other."""
+SMALL = 2.5
+"""How wide a small curve is at most."""
+SHALLOW = 0.06
+"""How far its middle is bent away from each of its ends at least."""
+ASIDE = 0.8
+"""How far its middle is from midway between its two notes at most, for a stem or a flag may be in
+its way."""
 FARTHEST = 18.0
 """How far apart two tied notes are at most."""
 
@@ -94,14 +103,20 @@ def tied(
         traced: The staff lines as homr traced them.
         space: The staff space.
     """
-    ink, thin, lines = _curves(grey, traced, space)
+    ink, thin, lines, alone = _curves(grey, traced, space)
+    small = _small_curves(alone, lines, space)
     ties: list[Tie | None] = [None for _pair in pairs]
     left = ink.copy(), thin.copy()  # what no tie has
     order = count()
     queue: list[tuple[float, int, int, _Arch]] = []
 
+    def is_free(arch: _Arch) -> bool:
+        there = arch.ys, arch.xs
+        return bool(left[1][there].sum() >= FREE * thin[there].sum())
+
     def look(at: int) -> None:
-        for arch in _arches(pairs[at], *left, lines, space):
+        own = _of(pairs[at], small, space)
+        for arch in (*_arches(pairs[at], *left, lines, space), *filter(is_free, own)):
             heappush(queue, (-arch.likely, next(order), at, arch))
 
     for at in range(len(pairs)):
@@ -111,7 +126,7 @@ def tied(
         _likely, _order, at, arch = heappop(queue)
         if ties[at]:
             continue
-        if left[1][arch.ys, arch.xs].sum() < FREE * thin[arch.ys, arch.xs].sum():
+        if not is_free(arch):
             look(at)
             continue
         if _goes_on(pairs[at], arch, ink, space):
@@ -180,10 +195,11 @@ def _crossed(pair: Pair, way: int, thin: Any, space: float) -> bool:
     return bool(thin[top:bottom, left:right].any(0).mean() >= UNBROKEN)
 
 
-def _curves(grey: Any, traced: Sequence[Polyline], space: float) -> tuple[Any, Any, Any]:
+def _curves(grey: Any, traced: Sequence[Polyline], space: float) -> tuple[Any, Any, Any, Any]:
     """Where the page has ink no thicker than a curve's line, and where a staff line or a head.
 
-    The ink comes twice: as it is, and a little thicker for the arches to be looked for in.
+    The ink comes twice: as it is, and a little thicker for the arches to be looked for in. Last
+    comes all the page's ink but its staff lines, however thick.
     """
     import cv2
     import numpy
@@ -200,6 +216,7 @@ def _curves(grey: Any, traced: Sequence[Polyline], space: float) -> tuple[Any, A
         thin,
         cv2.dilate(thin.astype("uint8"), near) > 0,
         (cv2.dilate(level, near) > 0) | (blobs > 0),
+        cv2.bitwise_and(ink, cv2.bitwise_not(level)),
     )
 
 
@@ -266,6 +283,43 @@ def _arches(pair: Pair, ink: Any, thin: Any, lines: Any, space: float) -> list[_
         likely = fit * width / space * (1 - over[:, 0] / AWAY)
         a, s = max(zip(*good.nonzero(), strict=True), key=lambda at: likely[at])
         found.append(_Arch(way, float(likely[a, s]), columns[a, 0], rows[a, s]))
+    return found
+
+
+def _small_curves(alone: Any, lines: Any, space: float) -> list[_Arch]:
+    """The pieces of ink that are small curves: thin, and bent evenly to one side."""
+    import cv2
+    import numpy
+
+    count, labels, stats, _centres = cv2.connectedComponentsWithStats(alone)
+    found = []
+    for number in range(1, count):
+        x, y, width, height = (int(value) for value in stats[number][:4])
+        if width > SMALL * space:
+            continue
+        shape = labels[y : y + height, x : x + width] == number
+        thick = shape.sum(0)
+        rows = (shape * numpy.arange(height)[:, None]).sum(0) / thick
+        middle = rows[(width - 1) // 2 : width // 2 + 1].mean()
+        bent = middle - rows[: width // 6 + 1].mean(), middle - rows[-(width // 6) - 1 :].mean()
+        if thick.max() > THIN * space or min(abs(each) for each in bent) < SHALLOW * space:
+            continue
+        xs, ys = numpy.arange(x, x + width), y + numpy.rint(rows).astype(int)
+        if bent[0] * bent[1] > 0 and not lines[ys[[0, -1]], xs[[0, -1]]].any():
+            found.append(_Arch(1 if bent[0] > 0 else -1, width / space, xs, ys))
+    return found
+
+
+def _of(pair: Pair, small: Sequence[_Arch], space: float) -> list[_Arch]:
+    """The small curves that may be the tie of two notes, each as likely as an arch there is."""
+    (x0, y0), (x1, y1) = pair.left, pair.right
+    found = []
+    for curve in small:
+        first, last = curve.xs[0], curve.xs[-1]
+        over = ((curve.ys[0] + curve.ys[-1]) - (y0 + y1)) / 2 * curve.way / space
+        aside = abs(first + last - x0 - x1) / 2 / space
+        if aside <= ASIDE and OVER[0] <= over <= OVER[1]:
+            found.append(replace(curve, likely=curve.likely * (1 - over / AWAY)))
     return found
 
 
