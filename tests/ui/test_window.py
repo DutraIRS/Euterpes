@@ -267,6 +267,19 @@ def test_play_sends_notes_and_moves_the_cursor(window):
     shown._player_stop()
 
 
+def test_an_emoji_before_a_problem_moves_neither_its_line_nor_the_way_to_the_next(window):
+    shown, _clock, _synth = window
+    shown._editor.setPlainText("{ %{ 🎵🎵🎵🎵🎵 %} x y c'4 }")
+    shown._reread_now()
+    marked = [each.cursor.selectedText() for each in shown._editor.extraSelections()]
+    assert marked == ["x", "y"]
+    visited = []
+    for _again in range(3):
+        shown.next_problem()
+        visited.append(shown._editor.textCursor().selectedText())
+    assert visited == ["x", "y", "x"]
+
+
 def test_problems_are_underlined_counted_and_visited(window):
     shown, _clock, _synth = window
     shown._editor.setPlainText("{ c4 x d }")

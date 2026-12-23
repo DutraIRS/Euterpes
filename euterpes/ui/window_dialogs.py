@@ -181,7 +181,7 @@ class Dialogs(QObject):
         problems = editor.problems
         if not problems:
             return
-        here = editor.textCursor().selectionEnd()
+        here = editor.offset(editor.textCursor().selectionEnd())
         found = next((item for item in problems if item.span.start >= here), problems[0])
         self._window.show_page(WRITE)
         editor.select_span(found.span.start, max(found.span.end, found.span.start + 1))

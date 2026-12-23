@@ -537,6 +537,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- An emoji or a musical sign in a comment no longer moves the underlines of the problems after it,
+  their tips and the way to the next one.
 - A file saved or exported under a name with a dot in it, such as "Nocturne Op. 9 No. 2", gets its
   ending: ".2" was taken for one. A name typed without an ending gets that of the kind chosen in
   the dialog, so a recorded run exported as MP3 ends in .mp3.
