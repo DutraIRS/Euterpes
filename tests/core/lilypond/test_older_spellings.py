@@ -63,6 +63,20 @@ def test_a_tuplet_with_all_its_notes_in_voices_of_their_own_prints_no_figure():
     assert {t.number for t in _tuplets_of(text)} == {True}
 
 
+def test_a_tuplet_of_nothing_but_skips_prints_no_figure():
+    """As a dynamic is set at a triplet's second note: ``\\times 2/3 { s8 s8\\pp s8 }``."""
+    skips = (r"s8 s8\pp s8", r"\skip 8 { s8 } s8", r"\times 2/3 { s8 s8 s8 } s8")
+    for music in skips:
+        shown = {
+            (t.number, t.bracket) for t in _tuplets_of(rf"{{ \times 2/3 {{ {music} }} c'2. }}")
+        }
+        assert shown == {(False, False)}, music
+    for music in ("s8 r8 s8", "s8 s8 c'8", r"\times 2/3 { s8 c'8 s8 } s8"):
+        assert {t.number for t in _tuplets_of(rf"{{ \times 2/3 {{ {music} }} c'2. }}")} == {True}, (
+            music
+        )
+
+
 def test_the_old_transparent_tuplet_number_hides_the_figure_only():
     text = r"""{ \override TupletNumber #'transparent = ##t \times 2/3 { c8 d e } f4 g2 }"""
     (tuplet,) = _tuplets_of(text)

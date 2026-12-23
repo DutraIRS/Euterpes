@@ -93,6 +93,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **A time signature written again is drawn again**, as LilyPond prints it at every `\time`, and
+  one that a PDF or a scan prints again is written again.
+- Scans: a double bar inside a bar is kept, and a repeat that no sign begins goes back to the
+  double bar where its section begins. A plain bar line on the page stays plain where the
+  recognition thought a repeat.
+- PDF import: *Primo* and *Secondo* over a page after the first go to its first note.
+- A tuplet of nothing but skips, as one that sets a dynamic at a triplet's second note, prints no
+  figure and no bracket, as in LilyPond.
 - Scans: a note or chord that was read twice, once beside its own head, is there once.
 - Scans: where the figure of a tuplet was not read, its bar is no longer made to come out whole
   with tuplets nobody prints, as ten in the time of seven; it is timed by the other staff.

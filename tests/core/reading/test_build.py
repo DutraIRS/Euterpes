@@ -32,7 +32,7 @@ from euterpes.core.reading.marks import Marks
 from euterpes.core.reading.notes import Chord, Head
 from euterpes.core.reading.outlines import Outlines
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
-from euterpes.core.reading.signatures import ClefSign
+from euterpes.core.reading.signatures import ClefSign, Signs, TimeSign
 from euterpes.core.reading.staves import Staff, System
 from euterpes.core.reading.timing import FLAGGED
 from euterpes.core.reading.timing import Bar as TimedBar
@@ -533,6 +533,15 @@ def test_a_piece_that_prints_no_bar_line_has_the_metre_that_its_lines_tell():
     lines = _bars_of(18, 15, 21, 18, 4)
     lines.barred = False
     assert _shown_metre(lines) == (3, 4, "")
+
+
+def test_a_time_signature_printed_again_is_told_again():
+    system = System((Staff((40, 42, 44, 46, 48), 10, 200),), ())
+    signs = Signs((), (), (TimeSign(12.0, 3, 4), TimeSign(90.0, 3, 4)))
+    state = _State()
+    regions = (0.0, 50.0), (50.0, 80.0), (80.0, 120.0)
+    bars = [build._signed_bar(state, signs, system, region) for region in regions]
+    assert [bar.time for bar in bars] == [(3, 4, ""), None, (3, 4, "")]
 
 
 def test_a_staff_whose_bars_are_empty_has_its_clef():

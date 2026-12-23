@@ -649,6 +649,18 @@ def _all_in_voices(body: Node | None) -> bool:
     return isinstance(body, SimultaneousNode) and body.voices
 
 
+def _is_all_skips(body: Node | None) -> bool:
+    """Whether a tuplet's music is nothing but skips, as under a dynamic set at a triplet's note.
+
+    Its figure and bracket have nothing to stand over: LilyPond prints neither.
+    """
+    if isinstance(body, SequentialNode):
+        return bool(body.items) and all(_is_all_skips(item) for item in body.items)
+    if isinstance(body, TupletNode):
+        return _is_all_skips(body.body)
+    return isinstance(body, RestNode) and body.kind is EventKind.SKIP
+
+
 @dataclass(frozen=True, slots=True)
 class _TupletSpan:
     """A tuplet whose notes stand in several groups, each under a figure of its own."""
@@ -1149,7 +1161,7 @@ class _Interpreter:
                 self._tuplet_style(item, where, position)
         home = self._home_voice(where)
         once, home.next_tuplet = home.next_tuplet, {}
-        hidden = node.hidden or _all_in_voices(node.body)
+        hidden = node.hidden or _all_in_voices(node.body) or _is_all_skips(node.body)
         tuplet = Tuplet(
             self._next_tuplet,
             node.numerator,
@@ -1923,11 +1935,7 @@ class _Interpreter:
     def _time_changes(self) -> tuple[TimeChange, ...]:
         changes = dict(self._times)
         changes.setdefault(Fraction(0), DEFAULT_TIME)
-        kept: list[TimeChange] = []
-        for at, time in sorted(changes.items()):
-            if not kept or kept[-1].time != time:  # LilyPond prints a repeated one once
-                kept.append(TimeChange(at, time))
-        return tuple(kept)
+        return tuple(TimeChange(at, time) for at, time in sorted(changes.items()))
 
     def _repeat_structure(
         self, length: Fraction

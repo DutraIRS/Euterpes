@@ -63,7 +63,8 @@ def _in_force(part: ElementTree.Element) -> InForce:
 def _leave_out(measure: ElementTree.Element, begun: InForce) -> None:
     """Take out of a page's first measure what goes on from the page before.
 
-    So does the metre where the page prints none, whatever homr worked out from its bars. A clef
+    So does the metre where the page prints none, whatever homr worked out from its bars; one that
+    it prints is printed again, as where a new piece begins. A clef
     that changes within the measure and back again is what went on before too: it stays.
     """
     now = dict(begun)
@@ -72,7 +73,8 @@ def _leave_out(measure: ElementTree.Element, begun: InForce) -> None:
             if child.tag not in IN_FORCE:
                 continue
             unprinted = child.get("print-object") == "no"
-            if unprinted or now.get(_place(child)) == _shape(child):
+            again = child.tag != "time" and now.get(_place(child)) == _shape(child)
+            if unprinted or again:
                 attributes.remove(child)
             now[_place(child)] = _shape(child)
 

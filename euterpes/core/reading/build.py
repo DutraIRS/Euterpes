@@ -600,6 +600,7 @@ def _signed_bar(
 
     A key signature belongs to its staff. A staff follows the top staff's signature unless it
     prints another of its own, so one bar tells a key to every staff, or to one staff alone.
+    The same time printed again is told again.
     """
     left, first = region
     running = state.running
@@ -612,15 +613,16 @@ def _signed_bar(
     for key in signs.staff_keys:
         if left <= key.x < first:
             running.fifths[key.staff + state.offset] = key.fifths
+    again = False
     for sign in signs.times:
         if left <= sign.x < first:
             running.time = (sign.numerator, sign.denominator, sign.symbol)
-            state.printed_time = True
+            state.printed_time = again = True
     bar = partwise.Bar()
     bar.rhythms.update(slot + 1 for slot in single - state.rhythms)
     state.rhythms |= single
     _tell_keys(state, bar, slots)
-    if state.told_time != running.time:
+    if again or state.told_time != running.time:
         bar.time = running.time
         state.told_time = running.time
     return bar

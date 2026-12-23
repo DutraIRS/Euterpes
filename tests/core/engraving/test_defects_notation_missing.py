@@ -68,8 +68,9 @@ def test_f007_a_clef_change_at_a_bar_end_stands_before_the_bar_line():
     assert clef.x < _bar_line_after(items, heads[3]).x1
 
 
-def test_f027_a_repeated_time_signature_is_printed_once():
-    assert len(_glyphs(_items("F027"), "timeSig")) == 1
+def test_f027_a_repeated_time_signature_is_printed_each_time():
+    """The fault was reported the other way round: LilyPond 2.26 prints one at every ``\\time``."""
+    assert len(_glyphs(_items("F027"), "timeSig")) == 3
 
 
 @pytest.mark.xfail(strict=True, reason="F047")

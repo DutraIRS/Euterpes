@@ -62,16 +62,6 @@ def test_a_page_counted_in_the_unit_of_the_first_after_one_in_another_keeps_its_
     assert len(lengths) == 1
 
 
-def test_what_goes_on_from_the_page_before_is_not_said_again():
-    joined = joined_pages([_page(_first()), _page(_first()), _page(_first())])
-    assert _said(joined)[1:] == [[], []]
-
-
-def test_a_key_that_comes_back_a_page_after_another_is_kept():
-    joined = joined_pages([_page(_first(key=key)) for key in ("C", "G", "C")])
-    assert _said(joined)[1:] == [[("key", None, "1")], [("key", None, "0")]]
-
-
 def _unprinted(page):
     """A page that prints no metre, with the one homr worked out from its bars."""
     for time in page.iter("time"):
@@ -79,10 +69,28 @@ def _unprinted(page):
     return page
 
 
+def test_what_goes_on_from_the_page_before_is_not_said_again():
+    later = [_unprinted(_page(_first())) for _again in range(2)]
+    assert _said(joined_pages([_page(_first()), *later]))[1:] == [[], []]
+
+
+def test_a_metre_printed_again_is_said_again():
+    """As where a new piece begins in the metre of the one before."""
+    joined = joined_pages([_page(_first()), _page(_first())])
+    assert _said(joined)[1:] == [[("time", None, "44")]]
+    (score,) = read_musicxml_book(ElementTree.tostring(joined), fit_bars=True)
+    assert [change.position for change in score.times] == [0, 1]
+
+
+def test_a_key_that_comes_back_a_page_after_another_is_kept():
+    joined = joined_pages([_unprinted(_page(_first(key=key))) for key in ("C", "G", "C")])
+    assert _said(joined)[1:] == [[("key", None, "1")], [("key", None, "0")]]
+
+
 def test_a_page_that_prints_no_metre_goes_on_in_the_one_before():
     later = [_unprinted(_page(_first(time=time))) for time in ("3/4", "4/4")]
     joined = joined_pages([_page(_first(time="6/8")), *later, _page(_first(time="6/8"))])
-    assert _said(joined)[1:] == [[], [], []]
+    assert _said(joined)[1:] == [[], [], [("time", None, "68")]]
 
 
 def test_a_metre_not_printed_on_the_first_page_is_all_there_is():
@@ -93,7 +101,7 @@ def test_a_metre_not_printed_on_the_first_page_is_all_there_is():
 
 def test_a_change_within_a_page_goes_on_over_the_turn():
     first = _page(_first(), _bar(2, key="G", time="3/4"))
-    same = _page(_first(key="G", time="3/4"))
+    same = _unprinted(_page(_first(key="G", time="3/4")))
     back = _page(_first())
     assert _said(joined_pages([first, same, back]))[2:] == [
         [],
@@ -107,12 +115,12 @@ def test_each_staff_has_a_clef_of_its_own_to_go_on_with():
         _bar(2, clefs=[(1, "bass")]),
         _bar(3, clefs=[(2, "treble")]),
     )
-    later = _page(_first(clefs=[(1, "treble"), (2, "treble")]))
+    later = _unprinted(_page(_first(clefs=[(1, "treble"), (2, "treble")])))
     assert _said(joined_pages([first, later]))[3] == [("clef", "1", "G2")]
 
 
 def test_a_clef_that_changes_within_the_first_bar_and_back_again_changes_twice():
-    later = _page(_first())
+    later = _unprinted(_page(_first()))
     bar = later.find("part/measure")
     for sign, line in (CLEFS["bass"], CLEFS["treble"]):
         again = ElementTree.SubElement(bar, "attributes")
@@ -153,7 +161,9 @@ def test_a_part_short_of_a_bar_is_with_the_others_again_on_the_next_page():
 @pytest.mark.parametrize("missing", ["key", "time", "clefs"])
 def test_a_page_of_which_something_was_not_read_is_joined_all_the_same(missing):
     empty = [] if missing == "clefs" else None
-    joined = joined_pages([_page(_first(**{missing: empty})), _page(_first())])
+    whole = _page(_first())
+    later = whole if missing == "time" else _unprinted(whole)
+    joined = joined_pages([_page(_first(**{missing: empty})), later])
     said = [name for name, _staff, _text in _said(joined)[1]]
     assert said == ["clef" if missing == "clefs" else missing]
 

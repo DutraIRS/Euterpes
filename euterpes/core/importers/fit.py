@@ -73,6 +73,8 @@ class _Measure:
     """Whether any of its notes is in a tuplet."""
     last_note: Fraction = Fraction(0)
     """How far into it its last note begins."""
+    prints_time: bool = False
+    """Whether a time signature is printed at its start, the one in force or another."""
 
 
 _CLOSING_STYLES = frozenset({"light-light", "light-heavy", "heavy-light", "heavy-heavy"})
@@ -130,7 +132,8 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
     known |= {number: chosen[order.index(number)].bar_length for number in fives}
     for index, number in enumerate(order):
         meter = chosen[index]
-        if not meters or meter != list(meters.values())[-1]:
+        again = any(measure.prints_time for measure in held[number])
+        if not meters or again or meter != list(meters.values())[-1]:
             meters[start] = meter
         length, partial = (
             (known[number], False)
@@ -456,6 +459,8 @@ def _measures(part: ElementTree.Element) -> list[_Measure]:
                 _written(measure),
                 measure.find("note/time-modification") is not None,
                 _last_note(measure, divisions),
+                _time_of(measure) is not None
+                and measure.find("attributes/time[@print-object='no']") is None,
             )
         )
     return found

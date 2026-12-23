@@ -1,7 +1,10 @@
 """Words read from a page: the header, tempo, words at notes and lyrics."""
 
+from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
+
+import pytest
 
 from euterpes.core.reading.notes import Chord, Found, Head, read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
@@ -185,6 +188,17 @@ def test_the_running_head_beside_a_page_number_is_no_words_at_notes():
     dolce = _word("dolce", 49, 38, italic=True)
     _, _, _, words = _made([_whole(50, 45.25)], [page_number, head, dolce])
     assert [text for _n, text, _below, _style in words.at_notes] == ["dolce"]
+
+
+@pytest.mark.parametrize(("number", "said"), [(1, [(50, "Primo", False, "bold")]), (0, [])])
+def test_whose_page_it_is_of_two_players_is_said_at_the_first_note_after_page_one(number, said):
+    page, _, _, _ = _made([_whole(90, 45.25), _whole(50, 45.25)], [])
+    head = (_word("4", 12, 12), _word("Marches", 80, 12), _word("Primo", 97, 22, bold=True))
+    page = replace(page, number=number, words=head)
+    systems = find_systems(page)
+    found = read_chords(page, systems, 0)
+    words = read_words(page, systems, 0, found, ())
+    assert [(round(found.chords[at].x), *rest) for at, *rest in words.at_notes] == said
 
 
 def test_a_row_set_as_a_sentence_under_quick_notes_is_a_direction_not_lyrics():

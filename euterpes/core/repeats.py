@@ -15,10 +15,11 @@ from fractions import Fraction
 from euterpes.core.model import Bar, Barline, Section, Volta
 
 _CLOSING = frozenset({Barline.REPEAT_END, Barline.REPEAT_END_START, Barline.REPEAT_END_START_THICK})
-_OPENING = frozenset(
+OPENING_SIGNS = frozenset(
     {Barline.REPEAT_START, Barline.REPEAT_END_START, Barline.REPEAT_END_START_THICK}
 )
-REPEAT_SIGNS = _CLOSING | _OPENING
+"""The bar lines that begin a repeat."""
+REPEAT_SIGNS = _CLOSING | OPENING_SIGNS
 """The bar lines that begin or end a repeat."""
 
 
@@ -163,7 +164,7 @@ def from_signs(
     written = [(bar.end, bar.barline) for bar in bars] + list(inner)
     counted = dict(passes)
     signs = sorted(
-        (item for item in written if item[1] in _CLOSING | _OPENING), key=lambda item: item[0]
+        (item for item in written if item[1] in _CLOSING | OPENING_SIGNS), key=lambda item: item[0]
     )
     ordered = sorted(voltas, key=lambda volta: volta.start)
     closed = {position for position, sign in signs if sign in _CLOSING}
@@ -175,7 +176,7 @@ def from_signs(
         if sign in _CLOSING and not inside and position > start and position not in first:
             found.append(_repeat(start, position, ordered, counted.get(position, 2)))
             start = found[-1].end
-        if sign in _OPENING:  # one inside an ending waits for the ending to be over
+        if sign in OPENING_SIGNS:  # one inside an ending waits for the ending to be over
             start = max(position, found[-1].end) if found else position
     return found
 

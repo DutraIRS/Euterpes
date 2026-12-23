@@ -99,6 +99,21 @@ def test_a_time_signature_the_engine_missed_is_worked_out_from_the_bars():
     assert len(score.bars) == 5
 
 
+@pytest.mark.parametrize(
+    ("again", "shown"),
+    [
+        ("<time><beats>2</beats><beat-type>4</beat-type></time>", [0, 1]),
+        ('<time print-object="no"><beats>2</beats><beat-type>4</beat-type></time>', [0]),
+        ("", [0]),
+    ],
+)
+def test_a_time_signature_printed_again_is_there_again(again, shown):
+    head = f"<attributes>{again}</attributes>" if again else ""
+    score = _score([("1", _note("C", 4)), ("2", _note("D", 4)), ("3", head + _note("E", 4))])
+    assert [change.position for change in score.times] == shown
+    assert len(score.bars) == 3
+
+
 _BOLD_END = '<barline location="right"><bar-style>heavy-heavy</bar-style></barline>'
 
 
@@ -319,6 +334,54 @@ def _barline(style: str, direction: str) -> str:
         f'<barline location="{place}"><bar-style>{style}</bar-style>'
         f'<repeat direction="{direction}"/></barline>'
     )
+
+
+def _bar_style(style: str) -> str:
+    return f'<barline location="right"><bar-style>{style}</bar-style></barline>'
+
+
+def test_a_repeat_that_no_sign_begins_goes_back_to_the_double_bar_its_section_begins_at():
+    note, ends = _note("C", 4), _barline("light-heavy", "backward")
+    bars = [note + ends, note, note + _bar_style("light-light"), note, note + ends]
+    score = with_usual_repeats(_score([(str(n), bar) for n, bar in enumerate(bars, 1)]))
+    text = write_score(score)
+    again = parse(text).score
+    assert [bar.barline.value for bar in again.bars] == [":|.", "|", "||", "|", ":|."]
+    assert [section.start for section in again.play_order] == [0, 0, Fraction(3, 2)]
+
+
+def test_a_repeat_goes_back_no_farther_than_its_own_sign():
+    note, ends = _note("C", 4), _barline("light-heavy", "backward")
+    begins = _barline("heavy-light", "forward")
+    bars = [note, begins + note, note + _bar_style("light-light"), note + ends]
+    score = with_usual_repeats(_score([(str(n), bar) for n, bar in enumerate(bars, 1)]))
+    assert Barline.REPEAT_START not in dict(score.inner_signs).values()
+
+
+def test_no_repeat_sign_is_put_where_the_page_shows_a_plain_line():
+    note, ends = _note("C", 4), _barline("light-heavy", "backward")
+    first, second = (
+        '<barline location="left"><ending number="1" type="start"/></barline>',
+        '<barline location="left"><ending number="2" type="start"/></barline>',
+    )
+    closed = (
+        '<barline location="right"><bar-style>light-heavy</bar-style>'
+        '<ending number="1" type="stop"/><repeat direction="backward"/></barline>'
+    )
+    open_end = '<barline location="right"><ending number="2" type="discontinue"/></barline>'
+    bars = [note, first + note + closed, second + note + open_end, note, note + ends]
+    score = with_usual_repeats(_score([(str(n), bar) for n, bar in enumerate(bars, 1)]))
+    again = parse(write_score(score)).score
+    assert [bar.barline.value for bar in again.bars] == ["|", ":|.", "|", "|", ":|."]
+
+
+def test_a_double_bar_inside_a_bar_is_kept_there():
+    """Read as two measures, the second the upbeat of what follows."""
+    whole, most = _note("C", 4), "".join(_note(step, 1) for step in "CDE")
+    bars = [whole, most + _bar_style("light-light"), _note("G", 1), whole, whole]
+    score = _score([(str(n), bar) for n, bar in enumerate(bars, 1)])
+    assert [(at, sign.value) for at, sign in score.inner_signs] == [(Fraction(7, 8), "||")]
+    assert len(score.bars) == 4
 
 
 def test_two_repeats_of_a_scan_meet_in_the_line_lilypond_draws():

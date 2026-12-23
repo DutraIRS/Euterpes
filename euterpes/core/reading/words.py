@@ -38,6 +38,8 @@ _HYPHENS = frozenset({"-", "\u2010", "\u2013"})
 _DASHES = ("-", "\u2010", "\u2013", "\u2014")
 _RANGE = re.compile(r"(\d+)(?:\s*[-\u2010\u2013\u2014]\s*(\d+))?")
 """The number of a metronome mark, and the other end of a range: ``44 - 52``."""
+_PLAYER = re.compile(r"(?:primo|secondo)\.?", re.IGNORECASE)
+"""Which of two players at one piano a page is for, as it says over its music."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -239,6 +241,7 @@ def read_words(
     system = systems[index]
     header = title_block(page, systems) if index == 0 else ()
     footer = footer_top(page, systems)
+    player = _player(page, systems, found) if index == 0 else []
     jumps, elsewhere = _jumps(page, systems, index)
     mine = [
         w
@@ -246,7 +249,7 @@ def read_words(
         if w not in taken
         and w.box.top < footer
         and (w in jumps or (w not in elsewhere and outlines.owner(w.box) == index))
-        and not any(within(w.box, p.box) for p in header)
+        and not any(within(w.box, p.box) for p in (*header, *(line for line, _chord in player)))
     ]
     tempos, mark_words, metronome = _tempos(page, systems, index, found, mine, outlines)
     rest = [w for w in mine if w not in mark_words]
@@ -257,7 +260,26 @@ def read_words(
     text = _paragraph(page, systems, index)
     plain = [w for w in rest if w not in lyric_words and not any(within(w.box, b) for b in text)]
     at_notes = _at_notes(system, found, plain, dynamics, (outlines, index))
+    at_notes += [(chord, line.text, False, _style_of(line)) for line, chord in player]
     return SystemWords(tuple(tempos), tuple(at_notes), tuple(syllables), frozenset(metronome))
+
+
+def _player(page: Page, systems: Sequence[System], found: Found) -> list[tuple[Phrase, int]]:
+    """Whose page one after the first is, of two at a piano, with its first note: it is said there.
+
+    It stands in the middle of the page, however high over the music.
+    """
+    notes = [number for number, chord in enumerate(found.chords) if not chord.small]
+    first = min(notes, key=lambda number: (found.chords[number].x, number), default=None)
+    if page.number == 0 or first is None:
+        return []
+    top = systems[0].staves[0].top
+    lines = (line for line in lines_of(page) if line.box.bottom < top)
+    return [(line, first) for line in lines if _PLAYER.fullmatch(line.text)]
+
+
+def _style_of(phrase: Phrase) -> str:
+    return " ".join(name for name, on in (("bold", phrase.bold), ("italic", phrase.italic)) if on)
 
 
 def _paragraph(page: Page, systems: Sequence[System], index: int) -> list[Box]:
@@ -469,10 +491,7 @@ def _at_notes(
             chord = _chord_of_words(system, found, place, phrase.box.left)
         if chord is None:
             continue
-        style = " ".join(
-            name for name, on in (("bold", phrase.bold), ("italic", phrase.italic)) if on
-        )
-        result.append((chord, phrase.text, below, style))
+        result.append((chord, phrase.text, below, _style_of(phrase)))
     return sorted(result)
 
 

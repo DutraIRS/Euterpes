@@ -33,7 +33,7 @@ from euterpes.core.model import (
     Voice,
 )
 from euterpes.core.pitch import C_MAJOR, Key
-from euterpes.core.repeats import REPEAT_SIGNS, from_signs, repeat_signs
+from euterpes.core.repeats import OPENING_SIGNS, REPEAT_SIGNS, from_signs, repeat_signs
 
 GUITARS = ("guitar", "guitare", "gitarre", "gitaar", "chitarra", "guitarra", "violão")
 """What a part for guitar is called on a page."""
@@ -208,18 +208,39 @@ def with_usual_repeats(score: Score) -> Score:
     thin or thick, and it misses many a sign at the beginning of a line. None of that is worth a
     ``\bar`` beside the ``\repeat volta`` that prints the sign.
     """
+    score = _begun_at_double_bars(score)
     repeats = from_signs(score.bars, score.voltas, score.inner_signs, score.repeat_passes)
     shown = repeat_signs(repeats)
-    plain = {Barline.NORMAL, *REPEAT_SIGNS}
     return replace(
         score,
         bars=tuple(
             replace(bar, barline=shown[bar.end])
-            if bar.end in shown and bar.barline in plain
+            if bar.end in shown and bar.barline in REPEAT_SIGNS
             else bar
             for bar in score.bars
         ),
     )
+
+
+def _begun_at_double_bars(score: Score) -> Score:
+    """The score, each repeat that no sign begins begun at the last double bar before its end.
+
+    A repeat sign with none before it sends the player back to the double bar where the section
+    begins, as a trio does, not to the end of the repeat before.
+    """
+    signs = {bar.end: bar.barline for bar in score.bars}
+    begun = {at for at, sign in (*signs.items(), *score.inner_signs) if sign in OPENING_SIGNS}
+    starts = []
+    for repeat in from_signs(score.bars, score.voltas, score.inner_signs, score.repeat_passes):
+        doubles = [
+            at
+            for at, sign in signs.items()
+            if sign is Barline.DOUBLE and repeat.start < at < repeat.body_end
+        ]
+        if doubles and repeat.start not in begun:
+            starts.append((max(doubles), Barline.REPEAT_START))
+    inner = sorted((*score.inner_signs, *starts), key=lambda each: each[0])
+    return replace(score, inner_signs=tuple(inner))
 
 
 def doubtful_bars(score: Score) -> tuple[int, ...]:

@@ -1,6 +1,6 @@
 [
   {"id": "F007", "status": "open", "how": "layout; compared with LilyPond 2.26 picture", "expected": "A clef change at a bar end is drawn before the bar line (clef, then bar line, then the next bar).", "seen": "The change clef is drawn after the bar line; check says nothing. (The record's 'LilyPond too' does not hold for 2.26.)"},
-  {"id": "F027", "status": "open", "how": "layout; glyph count", "expected": "A repeated identical \\time 2/2 is printed once, at the start.", "seen": "The time signature is printed again at every \\time 2/2 (three in all)."},
+  {"id": "F027", "status": "not a fault", "how": "layout; glyph count", "expected": "Reported the wrong way round: LilyPond 2.26 prints a time signature at every \\time 2/2 (compared with its picture).", "seen": "Three in all, as LilyPond prints."},
   {"id": "F047", "status": "open", "how": "layout; compared with LilyPond 2.26 picture (same as F007)", "expected": "The clef change at a bar end stands before the bar line.", "seen": "It is drawn just after the bar line, before the next bar's first note."},
   {"id": "F063", "status": "open", "how": "layout; no repeat dots between the notes", "expected": "A \\bar \":|.|:\" in mid-measure draws the repeat bar between the second and third quarter notes.", "seen": "Nothing is drawn there and check says nothing."},
   {"id": "F079", "status": "reported", "how": "check output and layout", "expected": "\\crossStaff puts one head of the chord in each staff.", "seen": "check warns 'Unknown command \\crossStaff'; both heads are drawn in the upper staff."},

@@ -23,7 +23,8 @@ def build_bars(
     r"""Cut a piece of ``length`` whole notes into bars.
 
     A bar is as long as the time signature in effect at its start says. It is cut short by a
-    time signature change that falls inside it, and the last bar stops where the music stops.
+    time signature change that falls inside it, but not by the same one printed again, and the
+    last bar stops where the music stops.
 
     Args:
         times: Time signature changes, sorted, the first at position 0.
@@ -98,5 +99,7 @@ def is_continuation(bars: Sequence[Bar], index: int) -> bool:
 
 
 def _next_change(times: Sequence[TimeChange], position: Fraction) -> Fraction | None:
-    """The position of the first time signature change after ``position``, if any."""
-    return next((change.position for change in times if change.position > position), None)
+    """The position of the first time signature after ``position`` that is another, if any."""
+    now = change_at(times, position).time
+    after = (change for change in times if change.position > position)
+    return next((change.position for change in after if change.time != now), None)

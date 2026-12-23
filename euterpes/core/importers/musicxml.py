@@ -1587,13 +1587,15 @@ class _Reader:
     def _signs_inside(self, bars: tuple[Bar, ...]) -> tuple[tuple[Fraction, Barline], ...]:
         """The repeat signs and double bars inside a bar.
 
-        Those read there, and those at the end of a measure that is only a part of its bar.
+        Those read there, and those at the end of a measure that is only a part of its bar: in a
+        page read by the program, wherever a double bar stands and no bar ends.
         """
+        page = (Barline.DOUBLE, Barline.FINAL) if self._grid is not None else ()
         ends = {bar.end for bar in bars}
         cut = {
             at: sign
             for at, sign in self._barlines.items()
-            if at not in ends and (sign in REPEAT_SIGNS or at in self._rests_of_bars)
+            if at not in ends and (sign in {*REPEAT_SIGNS, *page} or at in self._rests_of_bars)
         }
         return tuple(sorted({**self._inner, **cut}.items()))
 
