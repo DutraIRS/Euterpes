@@ -96,12 +96,11 @@ def test_only_ink_as_large_as_a_ped_is_given_to_the_reader():
     assert large_as_ped(page, SPACE) == [(50, 100, 114, 140)]
 
 
-def test_the_page_is_searched_for_the_peds_the_reader_passed_by_and_for_the_stars():
+def test_the_page_is_searched_for_the_peds_the_reader_passed_by():
     numpy = pytest.importorskip("numpy")
     page = numpy.full((300, 900), 255, numpy.uint8)
     for left, width in ((50, 64), (250, 64), (450, 80)):
         page[100:140, left : left + width] = 0
-    page[90:220, 640:770] = numpy.minimum(page[90:220, 640:770], 255 - drawn(8))
     given = []
 
     def reader(image, **_how):
@@ -110,17 +109,21 @@ def test_the_page_is_searched_for_the_peds_the_reader_passed_by_and_for_the_star
         return SimpleNamespace(txts=(text,), scores=(0.9,))
 
     known = [Line("Ped.", 50, 100, 114, 140, 0.9)]
-    pedals, stars = omr_worker._pedals_and_stars(reader, page, known, SPACE)
+    pedals = omr_worker._pedals(reader, page, known, SPACE)
     assert [(line.text, line.left) for line in pedals] == [("Ped.", 250)]
-    assert [line.text for line in stars] == ["*"]
     assert len(given) == 2, "what was read as Ped. is not read again"
 
 
-def test_a_page_of_homrs_has_its_peds_and_stars_in_the_pixels_of_the_picture_it_was_given():
-    numpy = pytest.importorskip("numpy")
+def test_a_page_of_homrs_has_its_peds_and_stars_in_the_pixels_of_the_picture_it_was_given(tmp_path):
+    """The star is seen on that picture alone: homr's page, half its size, has only a blot."""
+    cv2, numpy = pytest.importorskip("cv2"), pytest.importorskip("numpy")
     page = numpy.full((400, 900, 3), 255, numpy.uint8)
     page[260:300, 200:264] = 0
-    page[215:345, 400:530] = numpy.minimum(page[215:345, 400:530], 255 - drawn(8)[..., None])
+    printed = numpy.full((800, 1800), 255, numpy.uint8)
+    printed[480:640, 850:1010] = numpy.minimum(printed[480:640, 850:1010], 255 - drawn(8, 60))
+    page[265:295, 450:480] = 0
+    picture = str(tmp_path / "page.png")
+    cv2.imwrite(picture, printed)
     lines = [100.0, 120.0, 140.0, 160.0, 180.0]
     grid = [SimpleNamespace(x=x, y=lines) for x in (50.0, 850.0)]
     system = SimpleNamespace(staffs=[SimpleNamespace(min_x=50.0, max_x=850.0, grid=grid)])
@@ -133,7 +136,7 @@ def test_a_page_of_homrs_has_its_peds_and_stars_in_the_pixels_of_the_picture_it_
     def to_input(point):
         return 2 * point[0], 2 * point[1]
 
-    signs, _staves = omr_worker._page_words(reader, page, [system], to_input, False)[1]
+    signs, _staves = omr_worker._page_words(reader, page, [system], to_input, False, picture)[1]
     assert [line.text for line in signs] == ["Sed.", "*"]
     assert [line.left for line in signs] == pytest.approx([400, 900], abs=4)
 
@@ -145,7 +148,7 @@ def test_a_star_counts_only_where_a_ped_is_on_its_page_or_on_the_one_before(monk
     monkeypatch.setattr(
         omr_worker, "_page_words", lambda *_: (None, (pages[state["page"]], []), *[None] * 6)
     )
-    read = omr_worker._between_staves(state, found, io.StringIO())
+    read = omr_worker._between_staves(state, found, [""] * 4, io.StringIO())
     for page in range(4):
         state["page"], found[page] = page, omr_worker.PageFound()
         read(SimpleNamespace(original_image=None), [], {})

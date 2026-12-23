@@ -617,6 +617,7 @@ def _page_words(
     systems: list[Any],
     to_input: ToInput,
     first_page: bool,
+    picture: str,
 ) -> tuple[
     PageWords, PageWords, PageWords, list[str], list[Head], list[Line], PageWords, list[Line]
 ]:
@@ -638,6 +639,8 @@ def _page_words(
         systems: homr's systems of staves on the page.
         to_input: What turns a point of the page into one of the input picture.
         first_page: Whether it is the first page, whose header is read apart.
+        picture: The input picture. The pedal's stars are looked for there: on the page made
+            smaller their petals run together.
     """
     by_line = [_staves_of(system) for system in systems]
     measured = [(staff, space) for line in by_line for staff, space in line]
@@ -649,8 +652,8 @@ def _page_words(
     stars: list[Line] = []
     if measured:
         space = median(space for _staff, space in measured)
-        pedals, stars = _pedals_and_stars(reader, image, read, space)
-        read += pedals
+        read += _pedals(reader, image, read, space)
+        stars = _stars(picture, _mapped(to_input, 0.0, 0.0, 0.0, space))
         staves_seen = [staff for staff, _space in measured]
         staff_lines = _staff_lines(systems)
         boxes = digit_boxes(image, staves_seen, space, read, staff_lines)
@@ -675,7 +678,7 @@ def _page_words(
     worded = [line for line in lines if not is_trill(line)]
     return (
         (expression_words(worded, staves, first_page, heads), staves),
-        (pedal_signs(lines, _to_input(to_input, stars), staves), staves),
+        (pedal_signs(lines, stars, staves), staves),
         (digits(lines + fingers), staves),
         footnotes(lines, staves),
         heads,
@@ -685,10 +688,8 @@ def _page_words(
     )
 
 
-def _pedals_and_stars(
-    reader: Callable[..., Any], image: Any, read: list[Line], space: float
-) -> tuple[list[Line], list[Line]]:
-    """The *Ped.* signs of a page that are not among the lines read on it, and its stars."""
+def _pedals(reader: Callable[..., Any], image: Any, read: list[Line], space: float) -> list[Line]:
+    """The *Ped.* signs of a page that are not among the lines read on it."""
     clear = without_lines(ink_of(grey_picture(image)), space)
     known = [line for line in read if is_pedal(line)]
     boxes = [
@@ -697,8 +698,13 @@ def _pedals_and_stars(
         if not in_words(((box[0] + box[2]) / 2, (box[1] + box[3]) / 2), known)
     ]
     found = side_by_side(lambda box: _read_box(reader, image, *box), boxes)
-    pedals = [line for lines in found for line in lines if is_pedal(line)]
-    return pedals, find_stars(clear, space)
+    return [line for lines in found for line in lines if is_pedal(line)]
+
+
+def _stars(picture: str, a_space: tuple[float, float, float, float]) -> list[Line]:
+    """The stars of a page's own picture, where ``a_space`` is a staff space from top to bottom."""
+    space = a_space[3] - a_space[1]
+    return find_stars(without_lines(ink_of(grey_picture(picture)), space), space)
 
 
 def _read_digit(reader: Callable[..., Any], page: Any, clean: Any, box: Box) -> list[Line]:
@@ -903,7 +909,7 @@ def _word_reader(
 
 
 def _between_staves(
-    state: dict[str, int], found: Found, progress: TextIO
+    state: dict[str, int], found: Found, pictures: list[str], progress: TextIO
 ) -> Callable[[Any, list[Any], dict[str, Any]], None]:
     """What reads a page's words between its staves, and its pedal signs, into ``found``."""
 
@@ -914,7 +920,7 @@ def _between_staves(
         to_input = homr_options.get("page_to_input_image", lambda point: point)
         try:
             words, signs, fingers, under, heads, lines, tempos, figures = _page_words(
-                _words, debug.original_image, systems, to_input, page == 0
+                _words, debug.original_image, systems, to_input, page == 0, pictures[page]
             )
             before = found[page - 1].pedals if page - 1 in found else None
             pedals = with_a_pedal_down(signs[0], before[0] if before else [])
@@ -1776,7 +1782,7 @@ def read_pages(
     state = {"page": 0, "staff": 0, "staves": 1, "done": 0}
     found: Found = defaultdict(PageFound)
     read_words = _word_reader(state, found, progress)
-    read_between = _between_staves(state, found, progress)
+    read_between = _between_staves(state, found, pictures, progress)
     find_hairpins = _hairpins(state, found, progress)
     find_bar_lines_on = _bar_lines(state, found, progress)
 

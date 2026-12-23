@@ -130,6 +130,7 @@ def models(tmp_path):
 def no_words(monkeypatch):
     """No reader of words unless a test brings one."""
     monkeypatch.setattr(omr_worker, "_words", None)
+    monkeypatch.setattr(omr_worker, "_stars", lambda *_: [])  # the pages here are no pictures
 
 
 def test_homr_is_pointed_at_the_shipped_models_and_never_loads_its_title_reader(homr, models):
