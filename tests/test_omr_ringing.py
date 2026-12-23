@@ -129,6 +129,29 @@ def test_a_note_may_last_over_a_whole_bar() -> None:
     assert _bars(_rung("2 2 | 2 1 | 2", STEADY))[1:] == [["16", "16"], ["~16", "16"]]
 
 
+def test_a_bar_with_nothing_in_it_has_the_note_that_rings_all_through_it() -> None:
+    score = _rung("2 1. |  | 2 2", STEADY)
+    assert _bars(score) == [["16", "16"], ["~32"], ["16", "16"]]
+    assert _bars(_rung("2 2. |  | 2 2", STEADY)) == [["16", "24"], [], ["16", "16"]]  # too short
+    assert _bars(_rung("1 | 2 2 |  | 1", "1 | 2 2 | 1 | 1"))[2] == []  # nothing left for it
+
+
+def test_no_note_rings_all_through_a_bar_of_two_voices() -> None:
+    score = _score("2 1. | 1 | 2 2", STEADY)
+    ElementTree.SubElement(score.findall("part/measure")[1], "backup")
+    write_ringing(score, [range(1, 99)])
+    assert _bars(score) == [["16", "48"], ["32"], ["16", "16"]]
+
+
+def test_what_rings_through_an_empty_bar_comes_after_its_signs() -> None:
+    score = _score("2 1. |  | 1", "1 | 1 | 1")
+    empty = score.findall("part/measure")[1]
+    ElementTree.SubElement(empty, "print")
+    ElementTree.SubElement(empty, "barline", location="right")
+    write_ringing(score, [range(1, 99)])
+    assert [child.tag for child in empty] == ["print", "note", "barline"]
+
+
 def test_a_note_may_last_through_the_first_bar_of_a_measure_that_is_parted() -> None:
     score = _rung("2 1. | 1 | 1", *["1 | 1 1 | 1"] * 2)
     assert _bars(score) == [["16", "16"], ["~32"], ["32"], ["32"]]

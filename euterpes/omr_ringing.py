@@ -45,7 +45,8 @@ class _Bar:
     Attributes:
         measure: The measure.
         divisions: How many of the file's units of time a whole note has.
-        chords: Its notes and rests one after another; none when it is not one voice.
+        chords: Its notes and rests one after another; none when it is not one voice, or when
+            a note of a bar before rings on all through it.
         starts: When each begins, from the first one, and at last when the last one ends.
     """
 
@@ -58,6 +59,11 @@ class _Bar:
     def length(self) -> Fraction:
         """How long its notes last."""
         return self.starts[-1]
+
+    @property
+    def is_empty(self) -> bool:
+        """Whether nothing is printed in it."""
+        return self.measure.find("note") is None
 
 
 @dataclass(frozen=True, slots=True)
@@ -175,7 +181,7 @@ def _way(staff: Sequence[_Bar], counts: Sequence[int], measure: Fraction) -> _Wa
 def _left_over(bar: _Bar, held: Fraction, measure: Fraction, count: int) -> Fraction | None:
     """How long the last note of a bar rings on after it; None when the bar does not come out."""
     if not bar.chords:
-        return None
+        return held - count * measure if bar.is_empty and held >= count * measure else None
     room = count * measure - held - bar.starts[-2]
     left = bar.length - bar.starts[-2] - room
     rest = bar.chords[-1][0]
@@ -197,9 +203,9 @@ def _write(
     """Write the notes of a staff that ring on, and part the bars with no line between them."""
     left: Chord = []
     for (bar, count, held), after in zip(bars, [*bars[1:], None], strict=True):
-        if held is None or not bar.chords:
+        if held is None or not (bar.chords or held):
             continue
-        if _is_half(bar.chords[-1][0], count * measure - held - bar.starts[-2]):
+        if bar.chords and _is_half(bar.chords[-1][0], count * measure - held - bar.starts[-2]):
             _last_for(bar.chords[-1][0], _HALF, bar.divisions)
         starts = [held + start for start in bar.starts]
         sounding = list(zip(starts, starts[1:], bar.chords, strict=False))
@@ -253,7 +259,9 @@ def _cut(chord: Chord, inside: Fraction, beyond: Fraction, divisions: int) -> Ch
 
 def _begin_with(measure: ElementTree.Element, chord: Chord) -> None:
     """Put a chord held on from the bar before at the start of a measure."""
-    at = next((n for n, child in enumerate(measure) if child.tag in ("note", "direction")), 0)
+    signs = [n for n, child in enumerate(measure) if child.tag in ("attributes", "print")]
+    after = max(signs, default=-1) + 1  # where nothing is printed in it
+    at = next((n for n, child in enumerate(measure) if child.tag in ("note", "direction")), after)
     for note in reversed(chord):
         measure.insert(at, note)
 

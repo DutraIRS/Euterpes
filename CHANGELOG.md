@@ -100,6 +100,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans of old music with bar lines between the staves only: a note that **rings on through a whole
+  bar** keeps both its bar lines. One was left out, and the staff and its words went on a bar early
+  to the end of the piece.
 - In a score set smaller than its page (`\magnifyStaff`, `layout-set-staff-size`), the places of lines
   and the room between lines and between staves count in the page's staff spaces, as in LilyPond.
 - Scans: **triplets of chords** are recognised where only the beams show them, with no 3 printed, and

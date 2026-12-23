@@ -41,6 +41,8 @@ BRACKET = 3.0
 """How far beyond that they begin again at most, the bracket between, in staff spaces."""
 FEW = 8
 """How many symbols, at most, stand before a staff's clef: a range of two notes."""
+SHORTEST = 2.0
+"""How long a bar is at least, in staff spaces: nearer lines are one double bar line."""
 
 
 def find_between(page: Any, lines: Sequence[Sequence[Staff]], space: float) -> list[list[float]]:
@@ -109,18 +111,22 @@ def with_bars_between(
     voice: Sequence[Any],
     lines: Sequence[tuple[float, float]],
     places: Sequence[Sequence[float]],
+    space: float,
 ) -> list[Any]:
     """The symbols homr read of a part, its bars parted where lines stand between the staves.
 
-    On a line of music that has such bar lines, those homr made up elsewhere are left out.
+    On a line of music that has such bar lines, those homr made up elsewhere are left out. Where
+    a note rings on through a whole bar, both its lines are there, with nothing between.
 
     Args:
         voice: The symbols, in homr's order.
         lines: The top and bottom of each of the page's lines of music.
         places: Where the bar lines between the staves stand on each.
+        space: The staff space.
     """
     if not any(places):
         return list(voice)
+    places = [_without_doubles(own, space) for own in places]
     out: list[Any] = []
     before: tuple[int, float] | None = None
     end = 0  # where the notes last seen end among the symbols written
@@ -139,23 +145,28 @@ def with_bars_between(
     return out
 
 
+def _without_doubles(places: Sequence[float], space: float) -> list[float]:
+    """The places of bar lines, the two of a double one as one."""
+    return [x for at, x in enumerate(places) if at == 0 or x - places[at - 1] >= SHORTEST * space]
+
+
 def _bars_from(
     before: tuple[int, float], now: tuple[int, float], places: Sequence[Sequence[float]]
-) -> bool | None:
-    """Whether a bar line stands from one note to the next; None where the staves are not open."""
+) -> int | None:
+    """How many bar lines stand from one note to the next; None where the staves are not open."""
     if not places[before[0]]:
         return None
     after = now[1] if now[0] == before[0] else float("inf")
-    return any(before[1] < x < after for x in places[before[0]])
+    return sum(before[1] < x < after for x in places[before[0]])
 
 
-def _part(out: list[Any], end: int, bar: bool | None) -> None:
-    """Have a bar line among the symbols from ``end`` on, or none, as the page has it."""
+def _part(out: list[Any], end: int, bars: int | None) -> None:
+    """Have so many bar lines among the symbols from ``end`` on, or none, as the page has them."""
     plain = [at for at in range(end, len(out)) if out[at].rhythm == "barline"]
-    signs = any("barline" in each.rhythm or each.rhythm.startswith("repeat") for each in out[end:])
-    if bar and not signs:
-        out.insert(end, type(out[end - 1])("barline"))
-    elif bar is False:
+    signs = sum("barline" in each.rhythm or each.rhythm.startswith("repeat") for each in out[end:])
+    if bars:
+        out[end:end] = [type(out[end - 1])("barline") for _ in range(bars - signs)]
+    elif bars == 0:
         for at in reversed(plain):
             del out[at]
 

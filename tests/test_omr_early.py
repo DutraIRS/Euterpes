@@ -91,7 +91,7 @@ def _voice(*symbols):
 
 
 def _parted(symbols, *bars):
-    voice = with_bars_between(_voice(*symbols), [(60.0, 140.0)], [list(bars)])
+    voice = with_bars_between(_voice(*symbols), [(60.0, 140.0)], [list(bars)], 10.0)
     return [each.rhythm for each in voice]
 
 
@@ -125,6 +125,16 @@ def test_a_bar_line_homr_read_is_kept_where_one_stands_and_left_out_where_none_d
     ]
 
 
+def test_a_note_that_rings_through_a_whole_bar_leaves_it_empty_between_its_two_lines():
+    symbols = ["note_1.@100", "barline", "note_4@400"]
+    parted = _parted(symbols, 200, 300)
+    assert parted == ["note_1.", "barline", "barline", "note_4"]
+
+
+def test_the_two_lines_of_a_double_bar_line_are_one():
+    assert _parted(["note_4@100", "note_4@400"], 200, 208) == ["note_4", "barline", "note_4"]
+
+
 def test_where_the_bars_go_through_the_staves_homrs_are_left_as_they_are():
     symbols = ["note_4@100", "barline", "note_4@200", "note_4@300"]
     assert _parted(symbols) == ["note_4", "barline", "note_4", "note_4"]
@@ -133,8 +143,8 @@ def test_where_the_bars_go_through_the_staves_homrs_are_left_as_they_are():
 def test_the_last_bar_line_of_a_line_of_music_parts_its_notes_from_the_next_ones():
     voice = [_Symbol("note_4", (900.0, 100.0)), _Symbol("note_4", (100.0, 500.0))]
     lines = [(60.0, 140.0), (460.0, 540.0)]
-    assert len(with_bars_between(voice, lines, [[1000.0], [300.0]])) == 3
-    assert len(with_bars_between(voice, lines, [[500.0], [300.0]])) == 2
+    assert len(with_bars_between(voice, lines, [[1000.0], [300.0]], 10.0)) == 3
+    assert len(with_bars_between(voice, lines, [[500.0], [300.0]], 10.0)) == 2
 
 
 def _system(left=50, right=1150):

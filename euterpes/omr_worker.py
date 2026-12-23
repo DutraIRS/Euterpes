@@ -2087,7 +2087,7 @@ def _as_printed(
         voice = with_steps_as_printed(voice, staves, signs, over)
         voice = with_lengths_as_beamed(voice, _chords(voice), black, ink, space)
         pairs = beamed_halves(_chords(voice), {centre(each): each for each in white}, ink, space)
-        voice = with_bars_between(half_as_long(voice, pairs), reach, between)
+        voice = with_bars_between(half_as_long(voice, pairs), reach, between, space)
         trembled += pairs
         voice = without_digits_as_trills(voice, digits, reach, ink, space)
         voice = without_slashes_as_beams(voice, slashed, space)
