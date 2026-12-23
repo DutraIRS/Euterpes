@@ -10,6 +10,7 @@ import pytest
 
 from euterpes import omr_tuplets
 from euterpes.omr_beams import Head, Stem
+from euterpes.omr_brackets import Bracket
 from euterpes.omr_columns import Loose
 from euterpes.omr_timing import TimedBar, TimedChord
 from euterpes.omr_tuplets import Drawn, Figured, tuplet_figures, with_tuplets_as_printed
@@ -39,6 +40,8 @@ class _Page:
         self.down: set[Head] = set()  # the heads whose stem goes down
         self.together: dict[int, list[Any]] = {}  # those that begin with a note, by its id
         self.figures: list[Line] = []
+        self.brackets: dict[Line, Bracket] = {}  # of the figures that stand in one
+        self.apart = False  # whether a stem is looked for at the heads it goes down from too
         self.left = 100.0
         self.step = STEP
 
@@ -78,6 +81,12 @@ class _Page:
     def figure(self, text: str, x: float, y: float = 60.0) -> None:
         self.figures.append(Line(text, x - 6, y - 10, x + 6, y + 10))
 
+    def bracket(self, text: str, first: Any, last: Any, turned: int = 1, y: float = 60.0) -> None:
+        """A figure in a bracket over two notes and those between, or under them."""
+        left, right = (each.image_coordinates[0] for each in (first, last))
+        self.figure(text, (left + right) / 2, y)
+        self.brackets[self.figures[-1]] = Bracket(left - 10, right + 10, turned)
+
     def sign(self, rhythm: str) -> None:
         self.parts[-1].append(vocabulary.EncodedSymbol(rhythm))
 
@@ -85,10 +94,14 @@ class _Page:
         self,
         reach: Sequence[tuple[float, float]] = STAVES,
         goes_on: Fraction | None = None,
+        lines: Sequence[Sequence[tuple[float, float]]] | None = None,
     ) -> list[list[str]]:
         """The rhythms of each part's notes and rests once its tuplets are as printed."""
 
-        def stem(heads: tuple[Head, ...], up: bool | None) -> Stem:
+        def stem(heads: tuple[Head, ...], up: bool | None) -> Stem | None:
+            ways = {head not in self.down for head in heads}
+            if self.apart and (len(ways) > 1 or (up is not None and up not in ways)):
+                return None
             highest = min(heads, key=lambda head: head[1])
             goes_up = highest not in self.down if up is None else up
             across = highest[2] if goes_up else highest[0]
@@ -103,11 +116,18 @@ class _Page:
             [self.together.get(id(each), [each]) for each in part if each.rhythm != "chord"]
             for part in self.parts
         ]
-        drawn = Drawn(self.heads, stem, joined, SPACE)
+        drawn = Drawn(self.heads, stem, joined, self.brackets.get, SPACE)
         self.figured: list[Figured] = []
         self.timed: list[TimedBar] = []
         left = with_tuplets_as_printed(
-            self.parts, chords, self.figures, drawn, [reach], self.figured, self.timed, goes_on
+            self.parts,
+            chords,
+            self.figures,
+            drawn,
+            lines or [reach],
+            self.figured,
+            self.timed,
+            goes_on,
         )
         return [
             [each.rhythm for each in part if each.rhythm.startswith(("note", "rest"))]
@@ -435,6 +455,146 @@ def test_the_notes_of_a_beam_are_all_of_the_voice_most_of_them_were_read_in(othe
     both = {first.image_coordinates[0] + STEP * at for at in range(6)}
     voices = [{chord.places[0][0] for chord in voice} for _staff, voice in page.timed[-1].voices]
     assert any(both <= voice for voice in voices)
+
+
+def _last_notes(page: _Page, count: int) -> list[Any]:
+    """The last notes and rests put down, those that begin together from the first read on."""
+    own = [each for each in page.parts[-1] if each.rhythm.startswith(("note", "rest"))]
+    return own[-count:]
+
+
+def test_a_figure_in_a_bracket_is_that_of_the_notes_in_it():
+    """It is no finger's though the bar adds up without it, nor need it be at their middle."""
+    page = _in_common_time()
+    page.bar((2, "note_4 note_8"), (1, "note_4"), (1, "note_2"))
+    first, second, *_ = _last_notes(page, 4)
+    page.bracket("3", first, second)
+    assert page.read()[0][8:] == ["note_6", "note_12", "note_4", "note_2"]
+    plain = _in_common_time()
+    plain.bar((4, "note_4"))
+    first, _second, third, _last = _last_notes(plain, 4)
+    plain.bracket("3", first, third)
+    assert plain.read()[0][8:] == ["note_6"] * 3 + ["note_4"]
+
+
+def test_a_bracket_whose_notes_are_not_of_its_number_is_nobodys():
+    page = _in_common_time()
+    page.bar((4, "note_4"))
+    first, *_ = _last_notes(page, 4)
+    page.bracket("3", first, first)
+    page.read()
+    assert page.figured == []
+
+
+def test_one_note_in_a_bracket_may_not_have_been_read():
+    page = _in_common_time()
+    page.bar((4, "note_16"), (2, "note_4"))
+    notes = _last_notes(page, 6)
+    page.beam = {}
+    page.bracket("5", notes[0], notes[3])
+    page.read()
+    assert [len(each.places) for each in page.figured] == [4]
+
+
+def test_a_brackets_ends_turn_to_its_notes():
+    """Between the staves it is of the upper one's when they turn up, of the lower one's else."""
+    for turned, staff in ((-1, 0), (1, 1)):
+        page = _in_common_time()
+        page.bar((5, "note_4"), lower=[(5, "note_4")])
+        pairs = _last_notes(page, 10)
+        page.bracket("3", pairs[0], pairs[5], turned, y=240)
+        page.read()
+        ((_figure, places),) = [(each.number, each.places) for each in page.figured]
+        assert {y for _x, y in places} == {STAVES[staff][0] + 50}
+
+
+def test_a_bracket_is_not_of_the_other_staffs_notes_because_they_make_its_number():
+    page = _in_common_time()
+    page.bar((3, "note_4 note_8 note_8"), (2, "note_4"), lower=[(5, "note_4")])
+    notes = _last_notes(page, 10)
+    page.bracket("3", notes[0], notes[5])
+    page.read()
+    assert {y for each in page.figured for _x, y in each.places} <= {STAVES[0][0] + 50}
+
+
+def test_a_bracket_is_of_the_line_of_music_that_its_ends_turn_to():
+    """One nearer to the next line of music may be under the notes of the first."""
+    for turned, found in ((-1, 1), (1, 0)):
+        page = _in_common_time()
+        page.bar((5, "note_4"), lower=[(5, "note_4")])
+        notes = _last_notes(page, 10)
+        page.bracket("3", notes[0], notes[5], turned, y=460)
+        page.read(lines=[STAVES, [(500.0, 580.0), (700.0, 780.0)]])
+        assert len(page.figured) == found
+
+
+def test_a_brackets_notes_are_those_whose_stems_go_to_its_side_whatever_voices_they_were_read_in():
+    page = _in_common_time()
+    page.bar((3, "note_4"), (1, "note_2"))
+    notes = _last_notes(page, 4)
+    _second_voice(page, notes[0], "note_16")
+    notes[2].position = "upper2"
+    rest = page._symbol("rest_16", notes[0].image_coordinates[0] + 30, 0)
+    rest.position = "upper2"
+    after = next(k for k, each in enumerate(page.parts[0]) if each is notes[0]) + 1
+    page.parts[0][after:after] = [vocabulary.EncodedSymbol("chord"), rest]
+    page.bracket("3", notes[0], notes[2])
+    page.read()
+    ((_number, places),) = [(each.number, each.places) for each in page.figured]
+    assert places == {(round(each.image_coordinates[0]), 150) for each in notes[:3]}
+
+
+def test_the_rests_in_a_bracket_are_its_own_but_not_a_whole_bars():
+    page = _in_common_time()
+    page.bar((3, "note_4 rest_4 note_4"), (1, "note_2"))
+    notes = _last_notes(page, 4)
+    notes[1].position = "upper2"
+    page.bracket("3", notes[0], notes[2])
+    assert page.read()[0][8:] == ["note_6", "rest_6", "note_6", "note_2"]
+    assert [len(each.places) for each in page.figured] == [3]
+    page = _in_common_time()
+    page.bar((3, "note_4 rest_1 note_4"), (1, "note_2"))
+    notes = _last_notes(page, 4)
+    page.bracket("3", notes[0], notes[2])
+    page.read()
+    ((_number, places),) = [(each.number, each.places) for each in page.figured]
+    assert places == {(round(each.image_coordinates[0]), 150) for each in (notes[0], notes[2])}
+
+
+def test_a_rest_that_begins_with_a_note_in_a_bracket_is_another_voices():
+    page = _in_common_time()
+    page.bar((2, "note_4"), (1, "note_2"))
+    notes = _last_notes(page, 3)
+    rest = page._symbol("rest_4", notes[1].image_coordinates[0], 0)
+    rest.image_coordinates = (rest.image_coordinates[0], 170)
+    rest.position = "upper2"
+    page.together[id(notes[1])] = [notes[1], rest]
+    page.bracket("3", notes[0], notes[1])
+    assert "note_6" in page.read()[0]
+    ((_number, places),) = [(each.number, each.places) for each in page.figured]
+    assert len(places) == 2
+
+
+def _second_voice(page: _Page, first: Any, rhythm: str) -> Any:
+    """A note of a second voice that begins with another, its stem down, a little lower."""
+    x, y = first.image_coordinates
+    other = page._symbol(rhythm, x, 0)
+    page.heads[x, y + 40] = (int(x) - 12, int(y) + 31, int(x) + 12, int(y) + 49)
+    page.down.add(page.heads[x, y + 40])
+    other.image_coordinates, other.position = (x, y + 40), "upper2"
+    page.together.setdefault(id(first), [first]).append(other)
+    return other
+
+
+def test_notes_read_as_one_chord_are_two_where_their_stems_go_each_way():
+    """So the bar has two voices, each of which fills it."""
+    page = _in_common_time()
+    page.bar((4, "note_4"))
+    for note in _last_notes(page, 4):
+        _second_voice(page, note, "note_4").position = "upper"
+    page.apart = True
+    page.read()
+    assert [len(voice) for _staff, voice in page.timed[-1].voices] == [4, 4]
 
 
 def test_a_figure_over_notes_that_all_but_touch_is_no_tuplets():

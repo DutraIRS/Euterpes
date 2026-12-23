@@ -13,6 +13,7 @@ All notable changes to Euterpes are documented here. The format follows
 - Scans: **tuplets are read off the page**: a figure over a beam or in a bracket says which they
   are, and each bar is timed by them as a PDF's is. The recognition made them up where a bar
   seemed to want one, most often of three; a five read as a triplet and a bit is now a five.
+  A bracket is followed from its figure to the hooks at its ends, and the notes in it are its own.
 - Scans: **the pedal is read**: the release star is told by its petals and *Ped.* is looked for by
   its size, where the reader of words passed most of both by. Each goes to the note it stands
   under, however low, whether the page begins *Ped.* at its note or has it in the middle under it.
