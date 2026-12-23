@@ -537,6 +537,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Windows: the recording of a run is kept whatever its piece is called. It was lost for a title cut
+  at a space (after 80 letters) and for one Windows keeps for a device, such as "Nul".
 - Renaming a library piece never writes over another file in its folder, which it did on Linux
   without a word; and nothing is renamed by half.
 - A large library no longer holds the program still after it starts (over four seconds with 3,000

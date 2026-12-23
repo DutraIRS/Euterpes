@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from euterpes.core import take as takes
+from euterpes.core.library import DEVICES
 from euterpes.core.practice import Judgement
 from euterpes.services.listening import Listener
 from euterpes.services.player import Player
@@ -145,7 +146,10 @@ class TakeStore:
 def safe_name(text: str) -> str:
     """Words as a file or folder name that every system accepts."""
     cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', " ", text)
-    cleaned = " ".join(cleaned.split()).strip(" .")[:80]
+    # Windows takes an ending space or dot off a name it makes, and then does not find it.
+    cleaned = " ".join(cleaned.split()).strip(" .")[:80].rstrip(" .")
+    if cleaned.partition(".")[0].strip().lower() in DEVICES:
+        cleaned = f"_{cleaned}"
     return cleaned or "Untitled"
 
 

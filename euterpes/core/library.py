@@ -21,10 +21,10 @@ from typing import Any
 _SLUG_UNSAFE = re.compile(r"[^A-Za-z0-9\x80-\U0010ffff]+")
 """The ASCII that parts the words of a name: everything but its letters and digits."""
 
-_DEVICES = frozenset(
+DEVICES = frozenset(
     ("con", "prn", "aux", "nul", *(f"{port}{n}" for port in ("com", "lpt") for n in range(10)))
 )
-"""Names Windows keeps for devices, which no file or folder of a library may have."""
+"""Names Windows keeps for devices, which no file or folder may have, whatever its ending."""
 
 _NAME_BYTES = 200
 """The most UTF-8 bytes of a name outside ASCII: file systems stop at 255, suffixes included."""
@@ -54,7 +54,7 @@ def slugify(text: str) -> str:
     name = _SLUG_UNSAFE.sub("-", plain).strip("-").lower()
     if not name.isascii():
         name = name.encode("utf-8")[:_NAME_BYTES].decode("utf-8", "ignore").rstrip("-")
-    if name in _DEVICES:
+    if name in DEVICES:
         return f"{name}_"
     return name or "untitled"
 

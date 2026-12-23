@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from euterpes.core.practice import Verdict
+from euterpes.core.take import Take
 from euterpes.dsp.synth import AdditiveSynth
 from euterpes.dsp.take_mix import read_wav, render_take
 from euterpes.services.listening import Listener
@@ -144,7 +145,15 @@ def test_takes_are_renamed_and_deleted_only_inside_the_store(tmp_path):
     assert store.folders() == []
 
 
+def test_a_take_of_a_long_title_is_kept_wherever_its_name_is_cut(tmp_path):
+    """Windows takes a space off the end of a folder's name, and then does not find it."""
+    store = TakeStore(tmp_path)
+    take = Take("a" * 79 + " and more", "2026-01-01 00:00:00", "", (0,), "wait", 1.0)
+    assert store.load(store.save(take)) == take
+
+
 def test_names_are_safe_on_every_system():
     assert safe_name('a/b\\c:d*e?f"g<h>i|j. ') == "a b c d e f g h i j"
     assert safe_name("..") == "Untitled"
+    assert safe_name("nul") == "_nul" and safe_name("Aux. armes") == "_Aux. armes"
     assert Fraction(1)  # the builders keep exact time
