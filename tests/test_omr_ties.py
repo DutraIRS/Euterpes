@@ -216,6 +216,34 @@ def test_long_ledger_lines_that_nearly_meet_are_no_tie():
     assert score.read() == []
 
 
+@pytest.mark.parametrize("thick", [3, 5])
+def test_the_ledger_line_of_two_heads_a_step_apart_is_no_tie(thick):
+    """It goes on before the first of them, over the middle of the way from the note before."""
+    score = Score((300, "C4"), (376, "B3 C4"))
+    score.page[300 - thick // 2 : 301 + thick // 2, 328:400] = 0
+    assert score.read() == []
+
+
+def test_a_tie_by_a_ledger_line_is_found_past_it():
+    """The line has more of the arch it is taken for than the curve has of its own."""
+    score = Score((300, "A3"), (346, "A3"))
+    score.page[319:322, 300:346] = 0
+    _curve(score.page, 304, 342, _height("A3") + 12, 8)
+    assert score.read() == ["A3"]
+
+
+@pytest.mark.parametrize(("note", "off", "bend"), [("A4", -8, -4), ("B4", 14, 6)])
+def test_a_tie_that_lies_on_a_staff_line_for_most_of_its_way_is_found(note, off, bend):
+    score = Score((300, note), (360, note))
+    _curve(score.page, 306, 354, _height(note) + off, bend)
+    assert score.read() == [note]
+
+
+def test_a_staff_line_homr_did_not_trace_is_no_tie():
+    score = Score((300, "D4"), (380, "D4"), traced=TRACED[:4])
+    assert score.read() == []
+
+
 @pytest.mark.parametrize("step", [1, 3])
 def test_a_staff_line_that_a_scan_has_in_steps_is_no_tie(step):
     score = Score((300, "A4"), (346, "A4"))
@@ -486,3 +514,52 @@ def test_the_ties_are_looked_for_after_the_dots():
     found.beams = (SPACE, "page.png")
     changes = [name for name, _change in omr_worker._picture_changes(found)]
     assert changes.index("ties") > changes.index("staccato")
+
+
+DOWN = 480
+"""How far under the first line of music the second is."""
+
+
+def _two_lines(first: list[tuple[int, str]], second: list[tuple[int, str]]) -> Score:
+    """Two lines of music, one voice from the first into the second."""
+    score, lower = Score(*first), Score(*second)
+    score.page = numpy.vstack([score.page, lower.page])
+    score.traced = [*TRACED, *([(x, y + DOWN) for x, y in line] for line in TRACED)]
+    score.part.extend(lower.part.findall("measure"))
+    score.places += [(note, (x, y + DOWN)) for note, (x, y) in lower.places]
+    score.chords += lower.chords
+    return score
+
+
+def test_a_tie_over_the_end_of_a_line_is_printed_in_two_pieces():
+    score = _two_lines([(500, "A4"), (860, "B4")], [(200, "B4"), (400, "A4")])
+    _curve(score.page, 872, 940, _height("B4") + 12, 8)
+    _curve(score.page, 150, 192, _height("B4") + 12 + DOWN, 8)
+    assert score.read() == ["B4"]
+
+
+def test_a_note_held_in_a_chord_over_the_end_of_a_line_is_the_one_with_the_pieces():
+    score = _two_lines([(860, "A3 E4")], [(200, "A3 E4")])
+    _curve(score.page, 872, 940, _height("A3") + 12, 8)
+    _curve(score.page, 140, 192, _height("A3") + 12 + DOWN, 8)
+    assert score.read() == ["A3"]
+
+
+@pytest.mark.parametrize("piece", ["first", "second", "none"])
+def test_one_piece_alone_is_no_tie(piece):
+    """A slur from the last note of a line goes over more than the first of the next."""
+    score = _two_lines([(860, "B4")], [(200, "B4"), (300, "A4")])
+    if piece == "first":
+        _curve(score.page, 872, 940, _height("B4") + 12, 8)
+        _curve(score.page, 150, 300, _height("B4") + 16 + DOWN, 12)
+    if piece == "second":
+        _curve(score.page, 150, 192, _height("B4") + 12 + DOWN, 8)
+    assert score.read() == []
+
+
+def test_a_note_as_far_from_every_staff_line_traced_as_another_staff_has_no_end_of_line():
+    score = _two_lines([(860, "B4")], [(200, "B4")])
+    _curve(score.page, 872, 940, _height("B4") + 12, 8)
+    _curve(score.page, 150, 192, _height("B4") + 12 + DOWN, 8)
+    score.traced = score.traced[5:]
+    assert score.read() == []

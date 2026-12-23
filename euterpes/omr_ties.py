@@ -49,7 +49,7 @@ PAST = 0.8
 """How far past the middle of its note's head a curve goes at most that ends there."""
 SAMPLES = 32
 """At how many places along it an arch is looked at."""
-CLEAR = 0.5
+CLEAR = 1 / 3
 """How much of the arch is clear of the staff lines at least."""
 OFF = 0.3
 """How far a staff line is at most from where homr traced it."""
@@ -59,6 +59,10 @@ BEYOND = (0.4, 5.0)
 """How far over the top notes of two chords, or under the lowest, a slur over both is."""
 UNBROKEN = 0.9
 """Over how much of the way it is seen."""
+ASTRAY = 0.3
+"""How far over or under an arch its ink is looked for to see whether that is bent as well."""
+STRAIGHT = 0.03
+"""How far most of it is off a straight line at most, for a line that is not bent."""
 FLAT = 0.35
 """How much higher one of two heads of one pitch may be printed than the other."""
 SMALL = 2.5
@@ -68,6 +72,10 @@ SHALLOW = 0.06
 ASIDE = 0.8
 """How far its middle is from midway between its two notes at most, for a stem or a flag may be in
 its way."""
+BY_ITS_STAFF = 7.0
+"""How far from a note the end of its staff is looked for."""
+BEFORE = (1.5, 2.5, 4.0)
+"""How far before the first note of a line the tie to it may begin."""
 FARTHEST = 18.0
 """How far apart two tied notes are at most."""
 
@@ -82,6 +90,11 @@ class Pair:
     """How high the topmost note of their two chords is."""
     bottom: float
     """How high the lowest is."""
+
+    @property
+    def is_over_a_line(self) -> bool:
+        """Whether the second begins another line of music."""
+        return self.right[0] <= self.left[0]
 
 
 @dataclass(frozen=True)
@@ -103,38 +116,83 @@ def tied(
         traced: The staff lines as homr traced them.
         space: The staff space.
     """
-    ink, thin, lines, alone = _curves(grey, traced, space)
-    small = _small_curves(alone, lines, space)
-    ties: list[Tie | None] = [None for _pair in pairs]
-    left = ink.copy(), thin.copy()  # what no tie has
+    curves = _Curves(grey, traced, space)
+    halves = [_halves(pair, traced, space) for pair in pairs]
+    ties: dict[tuple[int, int], Tie] = {}  # by the pair, and which half of it
     order = count()
-    queue: list[tuple[float, int, int, _Arch]] = []
+    queue: list[tuple[float, int, tuple[int, int], Pair, _Arch]] = []
 
-    def is_free(arch: _Arch) -> bool:
-        there = arch.ys, arch.xs
-        return bool(left[1][there].sum() >= FREE * thin[there].sum())
+    def look(which: tuple[int, int]) -> None:
+        for pair in halves[which[0]][which[1]]:
+            for arch in curves.between(pair):
+                heappush(queue, (-arch.likely, next(order), which, pair, arch))
 
-    def look(at: int) -> None:
-        own = _of(pairs[at], small, space)
-        for arch in (*_arches(pairs[at], *left, lines, space), *filter(is_free, own)):
-            heappush(queue, (-arch.likely, next(order), at, arch))
-
-    for at in range(len(pairs)):
-        look(at)
+    every = [(at, half) for at, parts in enumerate(halves) for half in range(len(parts))]
+    for which in every:
+        look(which)
     # One curve is one tie: of the note it is the likeliest for. The others look at what is left.
     while queue:
-        _likely, _order, at, arch = heappop(queue)
-        if ties[at]:
+        _likely, _order, which, pair, arch = heappop(queue)
+        if which in ties:
             continue
-        if not is_free(arch):
-            look(at)
-            continue
-        if _goes_on(pairs[at], arch, ink, space):
-            continue
-        ties[at] = Tie(not _crossed(pairs[at], -arch.way, thin, space))
-        for each in left:
-            _take(arch, each, round(THIN * space / 2))
-    return ties
+        if not curves.has(arch):
+            look(which)
+        elif not (_is_straight(arch, curves.ink, space) or _goes_on(pair, arch, curves.ink, space)):
+            curves.take(arch)
+            ties[which] = Tie(not _crossed(pair, -arch.way, curves.thin, space))
+    return [
+        ties[at, 0] if parts and all((at, half) in ties for half in range(len(parts))) else None
+        for at, parts in enumerate(halves)
+    ]
+
+
+class _Curves:
+    """The ink of a page that may be a curve's, less what a tie was found to have."""
+
+    def __init__(self, grey: Any, traced: Sequence[Polyline], space: float):
+        self.ink, self.thin, self._lines, alone = _curves(grey, traced, space)
+        self._small = _small_curves(alone, self._lines, space)
+        self._left = self.ink.copy(), self.thin.copy()
+        self._space = space
+
+    def between(self, pair: Pair) -> list[_Arch]:
+        """The arches there are between two notes in what is left."""
+        own = filter(self.has, _of(pair, self._small, self._space))
+        return [*_arches(pair, *self._left, self._lines, self._space), *own]
+
+    def has(self, arch: _Arch) -> bool:
+        """Whether an arch's ink is no other's yet."""
+        there = arch.ys, arch.xs
+        return bool(self._left[1][there].sum() >= FREE * self.thin[there].sum())
+
+    def take(self, arch: _Arch) -> None:
+        """Take an arch's ink away."""
+        for each in self._left:
+            _take(arch, each, round(THIN * self._space / 2))
+
+
+def _halves(pair: Pair, traced: Sequence[Polyline], space: float) -> list[list[Pair]]:
+    """Between which places a tie is looked for, for each piece of it that is printed.
+
+    One over the end of a line is printed twice: from its first note to where the staff ends, and
+    up to its second from a little before, how far is not known. A slur that begins at a line's
+    last note goes on over the next line's first ones.
+    """
+    if not pair.is_over_a_line:
+        return [[pair]]
+    y0, (x1, y1) = pair.left[1], pair.right
+    ends = [
+        max(x for x, _y in line)
+        for line in traced
+        if len(line) and abs(line[-1][1] - y0) <= BY_ITS_STAFF * space
+    ]
+    if not ends:
+        return []
+    above, below = pair.top - y0, pair.bottom - y0
+    return [
+        [Pair(pair.left, (max(ends), y0), y0 + above, y0 + below)],
+        [Pair((x1 - far * space, y1), pair.right, y1 + above, y1 + below) for far in BEFORE],
+    ]
 
 
 @dataclass(frozen=True)
@@ -167,6 +225,24 @@ def _goes_on(pair: Pair, arch: _Arch, ink: Any, space: float) -> bool:
         if row is not None:
             return True
     return False
+
+
+def _is_straight(arch: _Arch, ink: Any, space: float) -> bool:
+    """Whether the ink an arch was found in is a level line's: a short arch fits in a thick one."""
+    import numpy
+
+    near = round(ASTRAY * space)
+    xs = numpy.arange(arch.xs[0], arch.xs[-1] + 1)
+    middles = []
+    for x, y in zip(xs, numpy.rint(numpy.interp(xs, arch.xs, arch.ys)).astype(int), strict=True):
+        rows = numpy.flatnonzero(ink[max(y - near, 0) : y + near + 1, x])
+        if len(rows):
+            middles.append((x, max(y - near, 0) + rows.mean()))
+    if len(middles) < 3:
+        return False
+    across, down = numpy.array(middles, float).T
+    off = abs(down - numpy.polyval(numpy.polyfit(across, down, 1), across))
+    return bool(numpy.percentile(off, 90) < STRAIGHT * space)
 
 
 def _next_to(ink: Any, x: int, y: int) -> int | None:
@@ -384,6 +460,9 @@ def _pair(
     if _pitch(first) != _pitch(second):
         return None
     left, right = where[first], where[second]
+    if right[1] - left[1] > BY_ITS_STAFF * space and right[0] < left[0]:
+        heights = [where[note][1] for note in earlier if note in where]
+        return Pair(left, right, min(heights), max(heights))
     if not SHORTEST * space < right[0] - left[0] <= FARTHEST * space:
         return None
     if abs(right[1] - left[1]) > FLAT * space:

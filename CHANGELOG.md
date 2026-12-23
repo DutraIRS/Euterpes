@@ -28,6 +28,8 @@ All notable changes to Euterpes are documented here. The format follows
   by, and trills and fermatas are found where the recognition passed them over. What it made up of
   them goes: a dot nobody printed, a fermata where a turn stands.
 - Scans: **ties hardly wider than a dot**, between notes that all but touch, are found.
+- Scans: **a tie over the end of a line** is found by its two pieces, and a ledger line is no longer
+  taken for a tie.
 - Scans: **old music whose bar lines stand between the staves only**: a note that rings on over
   one is a single note, as printed, from one page to the next too, instead of being cut there with
   all after it too early. Where a note of every staff rings on and no line is drawn, the bars are
