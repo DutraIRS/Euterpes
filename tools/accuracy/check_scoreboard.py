@@ -18,7 +18,6 @@ RESULT = {
             "pitch": 9,
             "length": 8,
             "extra": 2,
-            "grace": [0, 0],
             "seconds": 12.0,
             "marks": {"articulation": [3, 4, 1], "dynamic": [1, 1, 0]},
             "bars": {"bars": 4, "right_notes": 3, "right": 2, "edits": 5},

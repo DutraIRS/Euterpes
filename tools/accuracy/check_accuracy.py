@@ -681,3 +681,29 @@ def test_the_bars_of_rest_of_a_staff_that_hides_while_empty_are_not_counted():
     expected = {"1 at 1/2": 1, "0 at 0": 1}
     for side in (truth, read):
         assert sum(side.bars(lambda s: omr_accuracy.marks(s, "rest")), Counter()) == expected
+
+
+def test_grace_notes_are_counted_by_their_pitch_and_not_among_the_notes():
+    score = r"{ \grace { d''16 e'' } c''2 \acciaccatura d''8 c''2 }"
+    assert _in_all(score, "grace") == {"74": 2, "76": 1}
+    assert sum(omr_accuracy.notes(parse(score).score, False)[0].values()) == 2
+
+
+@pytest.mark.parametrize(
+    ("source", "mark"),
+    [
+        (r"{ \tempo 4. = 60 c'1 }", "\u2669. = 60"),
+        (r'{ \tempo "Lento" 2 = 40-52 c\'1 }', "\U0001d15e = 40-52"),
+        (r"{ c'1^\markup { \note {4.} #UP = 60 } }", "\u2669. = 60"),
+        (r'{ \tempo \markup { Lento ( \note {2} #UP "= ca. 40)" } c\'1 }', "\U0001d15e = 40"),
+    ],
+)
+def test_a_metronome_mark_is_counted_however_the_file_writes_it(source, mark):
+    assert _in_all(source, "metronome") == {mark: 1}
+
+
+def test_a_metronome_mark_the_file_hides_is_not_on_the_page():
+    hidden = r'{ \set Score.tempoHideNote = ##t \tempo "Lento" 4 = 60 c\'1 }'
+    assert _in_all(hidden, "metronome") == {}
+    assert _in_all(hidden, "words") == {"len": 1}
+    assert _in_all(r'{ \tempo "Lento" c\'1 }', "metronome") == {}

@@ -93,6 +93,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The accuracy tool counts metronome marks, and grace notes among the marks, with those a reading
+  makes up.
 - A markup with LilyPond's `\note {4.} #UP` is read whole: it ended at the note, and the music
   after it was lost. The note shows its own value, as does the beat of a tempo: a whole note or a
   sixteenth was drawn as a quarter.

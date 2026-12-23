@@ -23,12 +23,10 @@ two are first lined up so that a bar missed or read twice costs only itself. The
 are recall; precision (of what was read, how much is written) stands beside them. A second
 table counts by the bar: how many bars are right in their notes, how many in everything, and
 how many things would have to be added, removed or changed in every hundred bars (a note of
-the wrong length is one change). Grace notes are counted apart, by pitch and bar only: how
-long a grace note is
-written is cosmetic. A stricter count stands beside them: a note is right in place when its
-bar holds a note of the same pitch and length that begins at the same time in the bar.
-A piece whose source prints no bar lines (``\hide BarLine``) shows no
-bars on its page to read, so its notes are counted over the whole piece instead.
+the wrong length is one change). A stricter count stands beside them: a note is right in place
+when its bar holds a note of the same pitch and length that begins at the same time in the bar.
+A piece whose source prints no bar lines (``\hide BarLine``) shows no bars on its page to read,
+so its notes are counted over the whole piece instead.
 
 Marks are counted the same way, by bar and by kind: articulations, dynamics, hairpins (a
 crescendo or diminuendo begun, as a wedge or as words), the words written at the notes (each
@@ -36,8 +34,10 @@ word by its first three letters, so ``rit.`` and ``ritard.`` agree), pedal chang
 fingerings (each by its digit). Also counted: slurs begun, ties (by the tied note's pitch),
 tuplets (by the figure printed), clefs, key signatures (by their sharps or flats) and time
 signatures wherever they stand, lyrics (each syllable), octave signs begun, beams (each by
-how many notes it joins), and rests (each by its sign and its time in the bar). Marks read that
-match nothing written are counted as extra.
+how many notes it joins), rests (each by its sign and its time in the bar), grace notes (by
+pitch: how long one is written is cosmetic), and metronome marks (by the note and the number
+printed, whether the file has them as a tempo or as words). Marks read that match nothing
+written are counted as extra.
 
 ``--misses`` lists what the reading missed or invented: bar by bar when one piece is scored,
 otherwise as tables of the commonest. ``--misses KIND`` keeps to one kind: ``note`` or a kind
@@ -67,6 +67,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from euterpes.core.bars import is_continuation
+from euterpes.core.duration import HALF
+from euterpes.core.engraving.marks import tempo_words
 from euterpes.core.engraving.notation import beam_groups, score_beams
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.document import book
@@ -201,12 +203,10 @@ def _struck(event: Event) -> tuple[int, Fraction]:
     return times, event.length / times
 
 
-def notes(
-    score: Score, with_length: bool, grace: bool = False, placed: bool = False
-) -> list[Counter]:
+def notes(score: Score, with_length: bool, placed: bool = False) -> list[Counter]:
     r"""What each bar holds, all staves together: how often each pitch (and length) stands.
 
-    A note under ``\hideNotes`` is on no page, and is not counted.
+    A note under ``\hideNotes`` is on no page, and is not counted; grace notes are marks.
 
     With ``placed`` each note is also keyed by the time it begins in its bar (a struck note
     at each of its strokes), and its length counts whatever ``with_length`` says.
@@ -215,7 +215,7 @@ def notes(
     starts = _starts(score)
     for event in score.events():
         bar = score.bar_at(event.onset)
-        if bar is None or event.grace is not grace or event.hidden:
+        if bar is None or event.grace or event.hidden:
             continue
         times, length = _struck(event)
         for note in event.notes:
@@ -311,6 +311,27 @@ def _articulations(event: Event) -> list[str]:
     return [*event.articulations * times, *drawn, *lines]
 
 
+def _graces(event: Event) -> list[str]:
+    """The grace notes an event prints, each by its pitch."""
+    return [str(n.pitch.midi) for n in event.notes if event.grace and not event.hidden]
+
+
+_METRONOME = re.compile(
+    "([\u2669\u266a\U0001d15c-\U0001d164])\\s*([.]*)\\s*=\\s*(?:ca?[.]?\\s*)?"
+    r"(\d+(?:\.\d+)?)(?:\s*[-\u2013]\s*(\d+))?"
+)
+"""A metronome mark: the note counted, its dots, and its number, or the two of a range."""
+
+
+def _metronomes(text: str) -> list[str]:
+    """The metronome marks in a text, each as ``\u2669. = 60-70``."""
+    one_sign = text.replace(HALF.sign, "\U0001d15e")  # a font has the half note in one piece or two
+    return [
+        f"{note}{dots} = {number}" + (f"-{up_to}" if up_to else "")
+        for note, dots, number, up_to in _METRONOME.findall(one_sign)
+    ]
+
+
 _MARKS: dict[str, Callable[[Event], Iterable[str]]] = {
     "articulation": _articulations,
     "dynamic": lambda event: [event.dynamic] if event.dynamic else [],
@@ -335,6 +356,8 @@ _MARKS: dict[str, Callable[[Event], Iterable[str]]] = {
     "ottava": lambda event: [],  # where an octave sign begins: counted by the bar
     "beam": lambda event: [],  # a beam: counted by the bar
     "rest": lambda event: [],  # a printed rest: counted by the bar
+    "grace": _graces,
+    "metronome": lambda event: [sign for text in event.texts for sign in _metronomes(text.text)],
 }
 MARK_KINDS = tuple(_MARKS)
 """The kinds of marks counted, in the order they are reported."""
@@ -357,6 +380,15 @@ def marks(score: Score, kind: str) -> list[Counter]:
 def _tempo_words(score: Score) -> list[tuple[Fraction, str]]:
     r"""A tempo's words, written as ``\tempo`` or as words over the note alike."""
     return [(mark.position, word) for mark in score.tempos for word in _words(mark.text)]
+
+
+def _tempo_marks(score: Score) -> list[tuple[Fraction, str]]:
+    """The metronome marks of the tempos, unless the file hides them."""
+    if score.tempo_shown != "all":
+        return []
+    return [
+        (mark.position, sign) for mark in score.tempos for sign in _metronomes(tempo_words(mark))
+    ]
 
 
 def _lines(score: Score) -> list[tuple[Fraction, str]]:
@@ -585,6 +617,7 @@ def _unseen_bar(event: Event, score: Score) -> Event:
 
 _BY_THE_BAR: dict[str, Callable[[Score], list[tuple[Fraction, str]]]] = {
     "words": _tempo_words,
+    "metronome": _tempo_marks,
     "slur": _grace_slurs,
     "tie": _ties,
     "line": _lines,
@@ -1001,7 +1034,7 @@ class _Scored:
     truth: Truth
     read: Read
     seconds: float | None
-    notes: tuple[int, int, int, int, int, int, int]  # what _notes_scored returns
+    notes: tuple[int, int, int, int, int]  # what _notes_scored returns
     marks: dict[str, tuple[int, int, int]]  # what _marks_scored returns
     bars: BarScore
     route: str | None = None
@@ -1074,17 +1107,14 @@ def _score_piece(
 
 
 def _piece_line(scored: _Scored) -> str:
-    """The piece's line of the notes table: staves, the shares, the graces, and the seconds."""
-    pitched, full, count, graced, graces, extra, placed = scored.notes
+    """The piece's line of the notes table: staves, the shares, and the seconds."""
+    pitched, full, count, extra, placed = scored.notes
     staves = f"{scored.truth.staves}/{scored.read.staves}"
     shares = f"{pitched / count:>7.1%} {full / count:>8.1%} {placed / count:>8.1%}"
     read_notes = full + extra
     precision = f"{full / read_notes:>8.1%}" if read_notes else f"{'-':>8}"
     seconds = f"{scored.seconds:>8.1f}" if scored.seconds is not None else f"{'-':>8}"
-    return (
-        f"{scored.name:32} {staves:>7} {count:>6} {shares} {precision} {extra:>6} "
-        f"{graced:>3}/{graces:<3} {seconds}"
-    )
+    return f"{scored.name:32} {staves:>7} {count:>6} {shares} {precision} {extra:>6} {seconds}"
 
 
 def _untold(truth: Truth) -> dict[str, int]:
@@ -1100,7 +1130,7 @@ def _beams_by_bar(score: Score) -> list[Counter]:
 
 def _as_json(scored: _Scored) -> dict[str, Any]:
     """One piece's numbers for the JSON file."""
-    pitched, full, count, graced, graces, extra, placed = scored.notes
+    pitched, full, count, extra, placed = scored.notes
     return {
         "name": scored.name,
         "staves": [scored.truth.staves, scored.read.staves],
@@ -1109,7 +1139,6 @@ def _as_json(scored: _Scored) -> dict[str, Any]:
         "length": full,
         "placed": placed,
         "extra": extra,
-        "grace": [graced, graces],
         "seconds": scored.seconds,
         "route": scored.route,
         "route_reason": scored.reason,
@@ -1211,7 +1240,7 @@ def main(
     print(f"{f'corpus: {folder}' if corpus else f'split: {split}'}; source: {source}", flush=True)
     print(
         f"{'piece':32} {'staves':>7} {'notes':>6} {'pitch':>7} "
-        f"{'+length':>8} {'+place':>8} {'precis.':>8} {'extra':>6} {'grace':>7} {'seconds':>8}"
+        f"{'+length':>8} {'+place':>8} {'precis.':>8} {'extra':>6} {'seconds':>8}"
     )
     for piece in chosen:
         try:
@@ -1224,8 +1253,8 @@ def main(
             totals[0] + scored.notes[0],
             totals[1] + scored.notes[1],
             totals[2] + scored.notes[2],
-            totals[3] + scored.notes[5],
-            totals[4] + scored.notes[6],
+            totals[3] + scored.notes[3],
+            totals[4] + scored.notes[4],
         ]
         found_marks.append((scored.name, scored.marks))
         if misses_of is not None:
@@ -1258,18 +1287,17 @@ def _scored(truth: Truth, read: Read, of: Callable[[Score], list[Counter]]) -> t
     return matched(as_whole(truth.bars(of), whole), as_whole(read.bars(of), whole))
 
 
-def _notes_scored(truth: Truth, read: Read) -> tuple[int, int, int, int, int, int, int]:
-    """The notes found by pitch, by pitch and length, and written; the graces; the extra read.
+def _notes_scored(truth: Truth, read: Read) -> tuple[int, int, int, int, int]:
+    """The notes found by pitch, by pitch and length, and written; then the extra read.
 
-    The graces are those found and those written; the extra notes read match none written.
+    The extra notes read match none written.
     The last number is the notes found in place: pitch, length and time in the bar.
     """
     pitched, count = _scored(truth, read, lambda score: notes(score, False))
     full, _count = _scored(truth, read, lambda score: notes(score, True))
-    graced, graces = _scored(truth, read, lambda score: notes(score, False, True))
     found = sum(sum(bar.values()) for bar in read.bars(lambda score: notes(score, True)))
     placed, _count = _scored(truth, read, lambda score: notes(score, True, placed=True))
-    return pitched, full, count, graced, graces, found - full, placed
+    return pitched, full, count, found - full, placed
 
 
 def _marks_scored(truth: Truth, read: Read) -> dict[str, tuple[int, int, int]]:

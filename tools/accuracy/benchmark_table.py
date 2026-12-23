@@ -56,7 +56,7 @@ NOTES = ["pitch", "length", "placed", "precision"]
 MARKS = [
     "articulation", "dynamic", "hairpin", "words", "pedal", "fingering", "slur", "tie",
     "lyric", "barline", "ending", "tuplet", "ottava", "beam", "clef", "key", "time",
-    "rest",
+    "rest", "grace", "metronome",
 ]  # fmt: skip
 COLUMNS = NOTES + MARKS
 READ = " read"
