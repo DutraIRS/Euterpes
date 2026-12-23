@@ -8,10 +8,10 @@ from euterpes.core.engraving import LayoutOptions, layout_score
 from euterpes.core.engraving.analysis import BARLINE_WIDTHS, Analysis, analyse
 from euterpes.core.engraving.planning import BAR_PADDING, SQUEEZED_COLUMN, Plan, Planner
 from euterpes.core.lilypond import Document, parse
-from euterpes.core.lilypond.extensions import BARS, block_text
+from euterpes.core.lilypond.extensions import BARS, PLACES, block_text
 from euterpes.core.model import Barline
 
-BLOCK = block_text([BARS])
+BLOCK = block_text([BARS, PLACES])
 BAR = "c''4 d'' e'' f'' | "
 WIDTH = 200.0
 
@@ -31,6 +31,13 @@ def _plans(music: str, width: float = WIDTH, warned: bool = False) -> tuple[Anal
 def _lines(music: str, width: float = WIDTH) -> list[list[int]]:
     layout = layout_score(_document(music).score, LayoutOptions(width=width, title=False), None)
     return [list(system.bars) for system in layout.systems]
+
+
+def _centres(places: str, width: float = WIDTH) -> list[list[float]]:
+    """Where the notes of two bars stand, bar by bar, with these places given."""
+    commands = rf'\euterpes-bars "40 90" \euterpes-places "{places}" '
+    analysis, (plan,) = _plans(commands + BAR * 2, width)
+    return [[plan.centres[c.onset] for c in analysis.columns[index]] for index in plan.bars]
 
 
 def _collisions(analysis: Analysis, plan: Plan) -> list[str]:
@@ -121,3 +128,19 @@ def test_a_bar_narrower_than_its_notes_is_packed_no_tighter_than_a_lone_bar():
     for one, two in pairwise(analysis.columns[0]):  # packed, and no tighter than allowed
         step = plan.centres[two.onset] - plan.centres[one.onset]
         assert step == pytest.approx(min(one.tail + two.lead, SQUEEZED_COLUMN))
+
+
+def test_the_notes_of_a_bar_stand_where_the_file_puts_them():
+    natural = _centres("")
+    given = _centres("9 14 30.5 36 | 50 55 60 88")
+    assert given == [[9.0, 14.0, 30.5, 36.0], [50.0, 55.0, 60.0, 88.0]]
+    assert _centres(" | 50 55 60 88") == [natural[0], given[1]]
+    # A bar given other than its moments, or places outside it, is spaced as if none were.
+    for bad in ("9 14 30.5 | ", "9 14 30.5 41 | ", " | 39 55 60 88"):
+        assert _centres(bad) == natural, bad
+    assert _centres("9 14 30.5 36") == natural, "two bars, and one is told of"
+    # On paper too narrow for the line they are drawn together with the bar lines.
+    narrow = _centres("9 14 30.5 36 | 50 55 60 88", width=60.0)
+    ratio = narrow[0][0] / 9.0
+    assert 0.6 < ratio < 0.7
+    assert narrow == [pytest.approx([x * ratio for x in bar]) for bar in given]

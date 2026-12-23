@@ -470,7 +470,8 @@ class Planner:
         indent, as the file gives them; a line that would run past its room is scaled into it.
         Inside a bar the columns keep their natural proportions, stretched or packed to the
         bar's width, and no tighter than a lone bar too wide for a line is packed. A closing
-        chord stands in the middle of its bar, as in the editions.
+        chord stands in the middle of its bar, as in the editions. Where ``\euterpes-places``
+        says where the notes of a bar stand, they stand there.
         """
         last = plan.bars[-1]
         end = BARLINE_WIDTHS[at_line_end(self._score.bars[last].barline)]
@@ -486,13 +487,28 @@ class Planner:
             for column, following in zip(columns, [*columns[1:], None], strict=True):
                 plan.centres[column.onset] = x
                 x += _gap(column, following, factor)
-            if self._is_closing(index):  # the chord in the middle of its bar
+            told = self._told_places(plan.bars, number)
+            if told:
+                for column, place in zip(columns, told, strict=True):
+                    plan.centres[column.onset] = place * scale
+            elif self._is_closing(index):  # the chord in the middle of its bar
                 first = columns[0].onset
                 plan.centres[first] = max((plan.bar_starts[index] + edge) / 2, plan.centres[first])
             plan.barlines[index] = edge
             x = edge + BARLINE_WIDTHS[at_line_end(bar.barline) if index == last else bar.barline]
         plan.right = plan.barlines[last] + end
         plan.final_x = plan.barlines[last]
+
+    def _told_places(self, bars: list[int], number: int) -> tuple[float, ...]:
+        r"""Where ``\euterpes-places`` puts the columns of a line's bar; none where it does not."""
+        place = self._score.system_place(self._score.bars[bars[0]].start)
+        if place is None or len(place.columns) != len(bars):
+            return ()
+        told = place.columns[number]
+        left, right = place.bar_edges[number - 1] if number else 0.0, place.bar_edges[number]
+        if len(told) != len(self._analysis.columns[bars[number]]):
+            return ()
+        return told if left < told[0] and told[-1] < right else ()
 
     # Constant speed ------------------------------------------------------------------------
 

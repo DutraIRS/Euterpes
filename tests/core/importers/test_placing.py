@@ -7,7 +7,7 @@ import pytest
 
 from euterpes.core.engraving import LayoutOptions, layout_score
 from euterpes.core.importers import placing
-from euterpes.core.importers.placing import DEFAULT_WIDTH, fit_system_places, line_width
+from euterpes.core.importers.placing import DEFAULT_WIDTH, Printed, line_width, placed_as_printed
 from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond import parse
 from euterpes.core.model import SystemPlace
@@ -21,13 +21,13 @@ def _score():
 
 def test_a_lines_y_offset_is_its_staffs_place_less_what_its_ink_reaches_over_the_staff():
     score = _score()
-    fitted = fit_system_places(score, {Fraction(0): 30.0})
+    fitted = placed_as_printed(score, Printed({Fraction(0): 30.0}, {}))
     layout = layout_score(fitted, LayoutOptions(width=DEFAULT_WIDTH))
     reach = layout.systems[0].staff_tops[0] - layout.systems[0].top
     assert 0 < reach < 6
     assert fitted.system_places[0].y_offset == round(30 - reach, 2)
     assert fitted.system_places[1].y_offset == 7.0, "a line not placed keeps its own"
-    assert fit_system_places(score, {}) is score
+    assert placed_as_printed(score, Printed({}, {})) is score
 
 
 def test_the_fit_measures_the_score_as_its_file_is_read_back():
@@ -40,7 +40,7 @@ def test_the_fit_measures_the_score_as_its_file_is_read_back():
     source = r"""\score { \new Staff << { \time 2/4 g''4^"descending" g''-5 | g''4-4 g'' }
       \\ { s2 | c'4 c' } >> }"""
     score = replace(parse(source).score, system_places=(SystemPlace(Fraction(0), None, (), ()),))
-    fitted = fit_system_places(score, {Fraction(0): 30.0})
+    fitted = placed_as_printed(score, Printed({Fraction(0): 30.0}, {}))
     back = parse(write_score(fitted)).score
     (line,) = layout_score(back, LayoutOptions(width=DEFAULT_WIDTH)).systems
     assert line.staff_tops[0] - line.page_top() == pytest.approx(30.0, abs=0.01)
@@ -58,10 +58,76 @@ def test_a_beam_across_the_staves_does_not_count_for_the_fitted_offset(monkeypat
       \change Staff = "lower" c'-1] \change Staff = "upper" }
       \new Staff = "lower" { \clef bass s2 } >> }"""
     score = replace(parse(source).score, system_places=(SystemPlace(Fraction(0), None, (), ()),))
-    fitted = fit_system_places(score, {Fraction(0): 30.0})
+    fitted = placed_as_printed(score, Printed({Fraction(0): 30.0}, {}))
     (line,) = layout_score(fitted, LayoutOptions(width=DEFAULT_WIDTH)).systems
     assert line.skyline is not None and line.top < line.skyline[0]
     assert line.staff_tops[0] - line.page_top() == pytest.approx(30.0, abs=0.01)
+
+
+def _columns(source, edges, notes, score=None):
+    """The places of a line's notes, those of ``notes`` told by the order of the events."""
+    score = score or parse(source).score
+    events = [e for s in score.staves for v in s.voices for e in v.events]
+    place = SystemPlace(Fraction(0), None, (), edges)
+    told = {events[index].id: x for index, x in notes.items()}
+    fitted = placed_as_printed(
+        replace(score, system_places=(place,)), Printed({Fraction(0): 30.0}, told)
+    )
+    return fitted, fitted.system_places[0].columns
+
+
+def test_the_notes_of_a_line_stand_where_they_are_printed_bar_by_bar():
+    source = r"{ \time 2/4 c''4 d'' | e''8 f'' g''4 | r2 }"
+    notes = {0: 8.04, 1: 15.0, 2: 24.0, 3: 26.5, 4: 33.0}
+    fitted, columns = _columns(source, (20.0, 40.0, 50.0), notes)
+    assert columns == ((8.0, 15.0), (24.0, 26.5, 33.0), ()), "of the last bar nothing is told"
+    text = write_score(fitted)
+    assert '\\euterpes-places "8 15 | 24 26.5 33 | "' in text
+    back = parse(text)
+    assert not [d for d in back.diagnostics if d.severity.name != "INFO"]
+    assert back.score.system_places[0].columns == columns
+    (line,) = layout_score(back.score, LayoutOptions(width=DEFAULT_WIDTH)).systems
+    along = [stop.x - line.left for stop in line.stops[:5]]
+    assert along == pytest.approx([8.0, 15.0, 24.0, 26.5, 33.0])
+    # The staff stands where it is asked with its notes there.
+    assert line.staff_tops[0] - line.page_top() == pytest.approx(30.0, abs=0.01)
+
+
+def test_a_line_is_fitted_as_it_is_engraved_with_its_notes_where_they_are_printed():
+    """Words over two notes that are printed close stand one over the other: the ink is higher."""
+    source = r"""{ \time 2/4 c''4^"descending" d''^"ascending" }"""
+    for places in ({0: 8.0, 1: 40.0}, {0: 8.0, 1: 10.0}):
+        fitted, _places = _columns(source, (60.0,), places)
+        back = parse(write_score(fitted)).score
+        (line,) = layout_score(back, LayoutOptions(width=DEFAULT_WIDTH)).systems
+        assert line.staff_tops[0] - line.page_top() == pytest.approx(30.0, abs=0.01)
+
+
+def test_a_moment_stands_where_most_of_its_notes_do():
+    """One of two voices stands aside where their heads would be over one another."""
+    source = r"""<< \new Staff << { c''4 d'' e'' f'' } \\ { b'4 c'' d'' e'' } >>
+      \new Staff { c'4 d' e' f' } >>"""
+    along = {0: 8.0, 1: 14.0, 2: 20.0, 3: 26.0}
+    aside = {4 + index: x + 1.2 for index, x in along.items()}
+    below = {8 + index: x + 0.1 for index, x in along.items()}
+    assert _columns(source, (30.0,), along | aside | below)[1] == ((8.0, 14.0, 20.0, 26.0),)
+    assert _columns(source, (30.0,), along | aside)[1] == ((8.0, 14.0, 20.0, 26.0),)
+    before = {index: x - 2.4 for index, x in aside.items()}
+    assert _columns(source, (30.0,), along | before | below)[1] == ((8.0, 14.0, 20.0, 26.0),)
+
+
+def test_a_moment_of_which_nothing_is_told_is_placed_by_its_time_between_the_two_around_it():
+    source = "{ c''4 d'' e'' f'' }"
+    assert _columns(source, (40.0,), {0: 8.0, 1: 14.0, 3: 30.0})[1] == ((8.0, 14.0, 22.0, 30.0),)
+    assert _columns(source, (40.0,), {0: 8.0, 1: 20.0})[1] == ((8.0, 20.0, 26.7, 33.3),)
+    assert _columns(source, (40.0,), {1: 14.0})[1] == ((1.0, 14.0, 22.7, 31.3),)
+
+
+def test_places_out_of_order_or_past_the_bar_lines_are_not_believed():
+    source = "{ c''4 d'' e'' f'' | c''4 d'' e'' f'' }"
+    good = {4: 48.0, 5: 56.0, 6: 64.0, 7: 72.0}
+    for bad in ({0: 8.0, 1: 7.0}, {0: 8.0, 3: 41.0}):
+        assert _columns(source, (40.0, 80.0), bad | good)[1] == ((), (48.0, 56.0, 64.0, 72.0))
 
 
 def test_the_room_for_a_line_is_the_sheet_less_its_margins_in_staff_spaces():

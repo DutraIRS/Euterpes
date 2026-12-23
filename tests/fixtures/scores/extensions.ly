@@ -5,6 +5,10 @@ euterpes-bars =
 #(define-void-function (edges) (string?)
    "Euterpes' own: where the bar lines of the line beginning here stand, in staff spaces from its left end. LilyPond does nothing."
    #t)
+euterpes-places =
+#(define-void-function (places) (string?)
+   "Euterpes' own: where the notes of the line beginning here stand, bar by bar, in staff spaces from its left end. LilyPond does nothing."
+   #t)
 % euterpes-commands: end
 
 % A score's own no-op functions with plain-string arguments: kept, not run (ADR 10).
@@ -33,6 +37,7 @@ euterpes-mark =
       \clef treble
       \time 4/4
       \euterpes-bars "24 48"
+      \euterpes-places "8 12 16 20 | "
       c'4 \euterpes-note "inside music" d' e' f' |
       \euterpes-mark "around music" { g'4 a' b' c'' } |
     }

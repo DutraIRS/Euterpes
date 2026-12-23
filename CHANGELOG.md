@@ -100,6 +100,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **`\euterpes-places`**, a silent command beside `\euterpes-bars`: where the notes of a line stand
+  inside its bars. A MusicXML file that says where its notes are (`default-x`) and a scan are
+  written with it, and Euterpes prints the notes there; constant-speed spacing does not follow it.
 - Euterpes starts a little faster (about a tenth of the work of starting): the exercises make their
   first music when they are first shown, and the reader of PDFs is loaded when a PDF is imported.
 - Scans: the small tie under two words sung on one note, as in *la‿è*, is seen by its ink, not

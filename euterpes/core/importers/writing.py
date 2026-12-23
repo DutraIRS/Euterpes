@@ -22,7 +22,7 @@ from euterpes.core.importers.crossing import gathered
 from euterpes.core.importers.margins import paper_settings
 from euterpes.core.importers.notate import silences
 from euterpes.core.importers.slurs import with_ended_slurs, with_sung_slurs
-from euterpes.core.lilypond.extensions import BARS, block_text
+from euterpes.core.lilypond.extensions import BARS, PLACES, block_text
 from euterpes.core.lilypond.mark_reader import DYNAMICS
 from euterpes.core.lilypond.words import (
     CLEF_WORDS,
@@ -98,8 +98,11 @@ def write_book(scores: Sequence[Score]) -> str:
     """
     first = scores[0]
     lines = ['\\version "2.26.0"', ""]
-    if any(place.bar_edges for score in scores for place in score.system_places):
-        lines += [block_text([BARS]).rstrip("\n"), ""]
+    places = [place for score in scores for place in score.system_places]
+    commands = [BARS] * any(place.bar_edges for place in places)
+    commands += [PLACES] * any(place.columns for place in places)
+    if commands:
+        lines += [block_text(commands).rstrip("\n"), ""]
     if first.staff_size is not None:
         lines += [f"#(set-global-staff-size {first.staff_size:g})", ""]
     paper = _paper_lines(first)
@@ -213,6 +216,9 @@ def _system_place(place: SystemPlace) -> list[tuple[Fraction, int, str]]:
     if place.bar_edges:
         edges = " ".join(f"{edge:g}" for edge in place.bar_edges)
         marks.append((place.position, 7, f'\\{BARS} "{edges}"'))
+    if place.columns:
+        bars = " | ".join(" ".join(f"{x:g}" for x in bar) for bar in place.columns)
+        marks.append((place.position, 8, f'\\{PLACES} "{bars}"'))
     return marks
 
 

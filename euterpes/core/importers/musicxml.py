@@ -37,7 +37,7 @@ from euterpes.core.importers.fit import (
 )
 from euterpes.core.importers.margins import with_margins
 from euterpes.core.importers.notate import silences
-from euterpes.core.importers.placing import fit_system_places
+from euterpes.core.importers.placing import Printed, half_width, placed_as_printed
 from euterpes.core.importers.slurs import SlurMark, settle, slur_marks
 from euterpes.core.importers.tempo_text import metronome_words
 from euterpes.core.importers.untrusted import MOST_BARS, parse_xml, too_long
@@ -136,7 +136,7 @@ def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
     Raises:
         MusicXmlError: If it is not readable partwise MusicXML.
     """
-    return fit_system_places(*_read(_partwise(data), fit_bars))
+    return placed_as_printed(*_read(_partwise(data), fit_bars))
 
 
 PIECE = "euterpes-piece"
@@ -179,12 +179,12 @@ def read_musicxml_book(
     bounds: list[int | None] = [0, *starts, None]
     for number, (start, end) in enumerate(pairwise(bounds)):
         piece, head = _piece(root, start or 0, end, last=end is None) if starts else (root, ())
-        score, staff_tops = _read(piece, fit_bars)
+        score, printed = _read(piece, fit_bars)
         if number:
             score = replace(score, header=(), paragraphs=(*head, *score.paragraphs))
         if finish is not None:
             score = finish(number, score)
-        scores.append(fit_system_places(score, staff_tops))
+        scores.append(placed_as_printed(score, printed))
     return tuple(scores)
 
 
@@ -347,8 +347,8 @@ def _place_from_the_top(measure: ElementTree.Element, top: float | None) -> None
         system.insert(at, distance)
 
 
-def _read(root: ElementTree.Element, fit_bars: bool) -> tuple[Score, dict[Fraction, float]]:
-    """A partwise score's root as a score model, and where each placed line's staff stands."""
+def _read(root: ElementTree.Element, fit_bars: bool) -> tuple[Score, Printed]:
+    """A partwise score's root as a score model, and where its lines and notes are printed."""
     reader = _Reader(
         _part_names(root), grid(root.findall("part")) if fit_bars else None, _part_sounds(root)
     )
@@ -361,11 +361,11 @@ def _read(root: ElementTree.Element, fit_bars: bool) -> tuple[Score, dict[Fracti
         reader.spans = shared_spans(root.findall("part"))
     for part in root.findall("part"):
         reader.read_part(part)
-    score, staff_tops = reader.score(header, _texts(root) + _footnotes(root), _defaults(root))
+    score, printed = reader.score(header, _texts(root) + _footnotes(root), _defaults(root))
     fields = root.iterfind("identification/miscellaneous/miscellaneous-field")
     if any(entry.get("name") == UNNUMBERED for entry in fields):
-        return replace(score, first_page_numbered=False), staff_tops
-    return with_margins(score, root), staff_tops
+        return replace(score, first_page_numbered=False), printed
+    return with_margins(score, root), printed
 
 
 STAFF_TENTHS = 40.0
@@ -905,6 +905,9 @@ class _Reader:
         self._systems: dict[Fraction, _SystemLayout] = {}
         """Where a program's layout places the line beginning at a position."""
         self._widths: dict[Fraction, float] = {}
+        self._across: dict[int, tuple[Fraction, float]] = {}
+        """The measure each event is printed in, by where it begins, and how far the middle of
+        its heads is from the measure's left, in staff spaces."""
         """The width a program's layout gives the measure beginning at a position, in tenths."""
         self._pickup: Fraction | None = None
         self._measures: list[tuple[Fraction, Fraction]] = []
@@ -1037,6 +1040,7 @@ class _Reader:
         for child in measure:
             if child.tag == "note":
                 position, previous = self._note(part, child, position, state, previous)
+                self._seen_across(part, previous, child, start)
             elif child.tag in ("backup", "forward"):
                 step = self._length_of(child, state)
                 # An engine may step back further than the measure goes; never before it.
@@ -1083,20 +1087,46 @@ class _Reader:
         if layout is not None and position not in self._systems:
             self._systems[position] = layout
 
-    def _system_places(self) -> tuple[tuple[SystemPlace, ...], dict[Fraction, float]]:
-        """Where each line a program's layout places stands, and its first staff's top line.
+    def _seen_across(
+        self,
+        part: int,
+        lane: tuple[int, str] | None,
+        element: ElementTree.Element,
+        measure: Fraction,
+    ) -> None:
+        """Keep where a program or a scan has the note or rest just read along its measure.
+
+        ``default-x`` says where the head's left is. The head of a chord that others stand aside
+        from is the leftmost on a stem up, the rightmost on a stem down.
+        """
+        left = _float(element.get("default-x"))
+        if left is None or lane is None or element.get("print-object") == "no":
+            return
+        event = self._events[(part, *lane)][-1]
+        if event.grace or event.kind is EventKind.MEASURE_REST:
+            return
+        middle = left / 10 + half_width(event.kind is EventKind.REST, event.duration)
+        if event.id in self._across:
+            aside = max if element.findtext("stem") == "down" else min
+            middle = aside(middle, self._across[event.id][1])
+        self._across[event.id] = (measure, middle)
+
+    def _system_places(self) -> tuple[tuple[SystemPlace, ...], Printed]:
+        """Where each line a program's layout places stands, and what it says to place it by.
 
         The distances between a line's staves are from middle line to middle line. Its bar
         lines are where its measures' widths put them, when every measure of the line has one.
         Its staff's top line is so many staff spaces below the top margin, by position: the
         ``Y-offset`` that puts it there is fitted once the score is engraved
-        (:func:`~euterpes.core.importers.placing.fit_system_places`).
+        (:func:`~euterpes.core.importers.placing.placed_as_printed`), and its notes are placed
+        there too.
         """
         starts = sorted(self._systems)
         if not starts:
-            return (), {}
+            return (), Printed({}, {})
         measures = sorted(self._widths)
         places, tops = [], {}
+        lefts: dict[Fraction, float] = {}
         cursor: float | None = None  # the line before's bottom line, in tenths from the top margin
         for at, following in zip(starts, [*starts[1:], None], strict=True):
             layout = self._systems[at]
@@ -1109,6 +1139,7 @@ class _Reader:
             if own and own[0] == at and len(own) == self._measures_from(at, following):
                 total = 0.0
                 for measure, after in zip(own, [*own[1:], None], strict=True):
+                    lefts[measure] = total / 10
                     total += self._widths[measure]
                     if after not in self._rests_of_bars:  # else a sign inside the bar
                         edges += (round(total / 10, 2),)
@@ -1118,7 +1149,12 @@ class _Reader:
                 tops[at] = staff_top / 10
                 staves = 1 + len(layout.staff_gaps)
                 cursor = staff_top + STAFF_TENTHS * staves + sum(layout.staff_gaps)
-        return tuple(places), tops
+        notes = {
+            event: lefts[measure] + middle
+            for event, (measure, middle) in self._across.items()
+            if measure in lefts
+        }
+        return tuple(places), Printed(tops, notes)
 
     def _measures_from(self, at: Fraction, until: Fraction | None) -> int:
         """How many measures of the first part begin from a position before another."""
@@ -1624,8 +1660,8 @@ class _Reader:
         header: tuple[tuple[str, str], ...],
         paragraphs: tuple[Paragraph, ...] = (),
         page: _PageDefaults | None = None,
-    ) -> tuple[Score, dict[Fraction, float]]:
-        """The score read, and where its file stands each line's first staff, by position."""
+    ) -> tuple[Score, Printed]:
+        """The score read, and where its file has its lines and notes on the page."""
         times = dict(self._grid.meters if self._grid else self._times)
         times.setdefault(Fraction(0), DEFAULT_TIME)
         unbarred = self._grid is not None and self._grid.unbarred
@@ -1659,10 +1695,11 @@ class _Reader:
                 staves.append(self._staff(part, staff, len(staves)))
             if count > 1:
                 groups.append(StaffGroup(GroupKind.BRACE, tuple(numbers)))
-        places, tops = self._system_places()
+        places, printed = self._system_places()
         breaks = tuple(sorted(at for at in self._breaks if 0 < at < length))
         # A page whose every line has its place is laid out: its lines hold what they hold there.
-        laid_out = ((Fraction(0), length),) if {Fraction(0), *breaks} <= tops.keys() else ()
+        placed = {Fraction(0), *breaks} <= printed.staff_tops.keys()
+        laid_out = ((Fraction(0), length),) if placed else ()
         found = Score(
             staves=tuple(staves),
             groups=tuple(groups),
@@ -1691,7 +1728,7 @@ class _Reader:
             indents_mm=self._indents(page),
             system_places=places,
         )
-        return found, tops
+        return found, printed
 
     def _indents(self, page: _PageDefaults | None) -> tuple[float | None, float | None]:
         """How far in the first line and the others start, from the lines' left margins."""

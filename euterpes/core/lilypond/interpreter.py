@@ -20,7 +20,7 @@ from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_of
 from euterpes.core.jumps import find_jump, is_jump, with_jump
 from euterpes.core.lilypond.chord_names import NO_CHORD, chord_name
-from euterpes.core.lilypond.extensions import BARS, numbers
+from euterpes.core.lilypond.extensions import BARS, PLACES, numbers, numbers_by_bar
 from euterpes.core.lilypond.mark_reader import DYNAMICS
 from euterpes.core.lilypond.markup_reader import finger_row
 from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS, TOO_DEEP
@@ -1099,15 +1099,16 @@ class _Interpreter:
         return position
 
     def _system_place(self, node: SystemPlaceNode, _where: _Where, position: Fraction) -> Fraction:
-        known = self._places.get(position)
-        edges = () if known is None else known.bar_edges
-        self._places[position] = SystemPlace(position, node.y_offset, node.distances, edges)
+        known = self._places.get(position) or SystemPlace(position, None)
+        self._places[position] = replace(known, y_offset=node.y_offset, distances=node.distances)
         return position
 
     def _extension(self, node: ExtensionNode, _where: _Where, position: Fraction) -> Fraction:
         """One of Euterpes' silent commands (ADR 12), at the position it is written."""
         if node.name == BARS:
             self._bar_edges(node, position)
+        elif node.name == PLACES:
+            self._note_places(node, position)
         return position
 
     def _bar_edges(self, node: ExtensionNode, position: Fraction) -> None:
@@ -1120,6 +1121,16 @@ class _Interpreter:
         known = self._places.get(position) or SystemPlace(position, None)
         self._places[position] = replace(known, bar_edges=edges)
         self._edge_spans[position] = node.span
+
+    def _note_places(self, node: ExtensionNode, position: Fraction) -> None:
+        r"""``\euterpes-places``: where the notes of the line beginning here stand."""
+        bars = numbers_by_bar(node.arguments[0]) if len(node.arguments) == 1 else None
+        if bars is None or any(a >= b for a, b in pairwise(x for bar in bars for x in bar)):
+            message = N_("{name} needs numbers growing from left to right, with | between bars")
+            self._report(Severity.WARNING, message, node.span, name=f"\\{node.name}")
+            return
+        known = self._places.get(position) or SystemPlace(position, None)
+        self._places[position] = replace(known, columns=bars)
 
     def _beam_count(self, node: BeamCountNode, where: _Where, position: Fraction) -> Fraction:
         self._home_voice(where).beam_counts[node.right] = node.count

@@ -12,7 +12,7 @@ import pytest
 from euterpes import cli
 from euterpes.core.lilypond import Document, Severity, parse
 from euterpes.core.lilypond.extension_edits import ensure_block
-from euterpes.core.lilypond.extensions import BARS, BEGIN, END, block_text, numbers
+from euterpes.core.lilypond.extensions import BARS, BEGIN, END, PLACES, block_text, numbers
 
 FIXTURE = Path(__file__).parents[2] / "fixtures" / "scores" / "extensions.ly"
 BLOCK = block_text([BARS])
@@ -71,6 +71,21 @@ def test_a_command_this_euterpes_does_not_know_is_kept_as_written():
 def test_bad_arguments_are_a_warning_and_place_nothing():
     for arguments in ('""', '"a b"', '"40 20"', '"0 20"', '"20 20"', '"20" "40"'):
         document = _score(f"\\euterpes-bars {arguments} " + BAR * 2)
+        assert [d.severity for d in document.diagnostics] == [Severity.WARNING], arguments
+        assert document.score.system_places == (), arguments
+
+
+def test_the_places_of_the_notes_are_read_bar_by_bar_with_the_edges_and_the_line():
+    block = block_text([BARS, PLACES])
+    calls = [r'\euterpes-bars "20 40"', r'\euterpes-places "3 5.5 9 12 | "', PLACE]
+    for order in (calls, calls[::-1]):
+        document = _score(" ".join(order) + " " + BAR * 2, block=block)
+        assert _problems(document) == []
+        (place,) = document.score.system_places
+        assert place.columns == ((3.0, 5.5, 9.0, 12.0), ())
+        assert (place.y_offset, place.bar_edges) == (10.0, (20.0, 40.0))
+    for arguments in ('"a b"', '"3 2"', '"3 9 | 8 12"', '"3" "4"'):
+        document = _score(rf"\euterpes-places {arguments} " + BAR * 2, block=block)
         assert [d.severity for d in document.diagnostics] == [Severity.WARNING], arguments
         assert document.score.system_places == (), arguments
 
@@ -134,7 +149,7 @@ def test_numbers_are_separated_by_spaces_and_nothing_else():
 
 def test_the_fixture_holds_the_block_as_euterpes_writes_it():
     text = FIXTURE.read_text(encoding="utf-8")
-    assert BLOCK in text
+    assert block_text([BARS, PLACES]) in text
     assert ensure_block(text, [BARS]) is None
     (place,) = parse(text).score.system_places
     assert place.bar_edges == (24.0, 48.0)

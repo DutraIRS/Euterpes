@@ -85,6 +85,7 @@ Without the block LilyPond could not run the file, so `check` reports a warning.
 | Command | Says |
 |---|---|
 | `\euterpes-bars "e1 e2 … en"` | Written where a line's first bar begins, like `line-break-system-details`: where the bar line ending each of the line's bars begins, in staff spaces from the left end of its staff lines (after the indent), one number per bar. Each bar's notes are spaced to its width, and the line ends at the last number. |
+| `\euterpes-places "x1 x2 \| x3 … xn"` | Written beside `\euterpes-bars`: where the notes of the line stand, bar by bar, with a bar sign between bars. One number for each moment of the bar at which something begins on any staff: the middle of the note heads, or of the rest, in the same staff spaces. A bar with none, or with another count than its moments (one a note was added to), is spaced by Euterpes. |
 | `\euterpes-space "n"` | Written at the top level, between scores and markups: `n` staff spaces more room there on Euterpes' page, or less if negative. LilyPond's page does not move; `\vspace` moves both. |
 
 ## Two engravers

@@ -12,6 +12,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from euterpes.core.duration import Duration
+from euterpes.core.engraving import metrics
 from euterpes.core.importers import lilypond_fragments, read_midi, read_musicxml, write_score
 from euterpes.core.importers.fit import quintupled
 from euterpes.core.importers.midi import MidiError, parse_midi
@@ -785,6 +786,42 @@ def test_a_programs_line_and_page_breaks_are_where_its_lines_and_pages_begin():
     document = parse(text)
     assert not [d for d in document.diagnostics if d.severity.name != "INFO"]
     assert (document.score.breaks, document.score.page_breaks) == (score.breaks, score.page_breaks)
+
+
+def test_the_notes_of_a_program_stand_where_its_file_has_them():
+    """``default-x`` is where a note's left is, from the left of its measure, in tenths."""
+
+    def note(x, kind="", step="C", value="half", more=""):
+        what = (
+            "<rest/>" if kind == "rest" else f"<pitch><step>{step}</step><octave>5</octave></pitch>"
+        )
+        chord = "<chord/>" if kind == "chord" else ""
+        return (
+            f"<note default-x='{x}'>{chord}{what}<duration>2</duration><type>{value}</type>"
+            f"{more}</note>"
+        )
+
+    up, down = "<stem>up</stem>", "<stem>down</stem>"
+    score = read_musicxml(
+        (
+            "<score-partwise><part-list/><part id='P1'>"
+            "<measure number='1' width='300'><print><system-layout><top-system-distance>100"
+            "</top-system-distance></system-layout></print>"
+            "<attributes><divisions>1</divisions></attributes>"
+            # A second: its heads are on either side of the stem, the lower one by the note's place.
+            f"{note(80, more=up)}{note(92, 'chord', 'D', more=up)}"
+            f"{note(199.8, 'rest')}</measure>"
+            "<measure number='2' width='400'>"
+            f"{note(50, more=down)}{note(38, 'chord', 'B', more=down)}{note(120)}</measure>"
+            "</part></score-partwise>"
+        ).encode()
+    )
+    half, rest = metrics.box("noteheadHalf").width / 2, metrics.box("restHalf").width / 2
+    (place,) = score.system_places
+    assert place.columns == (
+        (round(8 + half, 1), round(19.98 + rest, 1)),
+        (round(35 + half, 1), round(42 + half, 1)),
+    )
 
 
 @pytest.mark.parametrize(
