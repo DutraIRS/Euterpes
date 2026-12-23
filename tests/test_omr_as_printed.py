@@ -95,6 +95,23 @@ def test_a_page_that_prints_no_metre_goes_on_in_that_of_the_page_before(tmp_path
     assert found[1].metre == before
 
 
+def test_what_only_looks_like_a_digit_on_the_picture_is_left_out(tmp_path):
+    """The reader of words takes a turn for a 2, and homr's small page hardly shows a wedge."""
+    picture = _page(tmp_path)
+    page = cv2.imread(picture)
+    page[60:84, 200:260] = page[60:94, 400:423] = 0  # as wide as a turn, and as a digit is
+    wedge = numpy.array([[600, 60], [612, 60], [606, 92]])
+    cv2.fillPoly(page, [wedge], (0, 0, 0))
+    cv2.imwrite(picture, page)
+    read = [("2", 200, 260, 84), ("2", 400, 423, 94), ("1", 600, 613, 93)]
+    digits = [Line(text, left, 60.0, right, bottom, 0.99) for text, left, right, bottom in read]
+    found: omr_worker.Found = defaultdict(omr_worker.PageFound)
+    found[0].lines, found[0].space = [[STAFF]], float(SPACE)
+    found[0].fingerings = (digits, [STAFF])
+    omr_worker._mending({"page": 0}, found, [picture], io.StringIO())([_voice()])
+    assert found[0].fingerings == ([digits[1]], [STAFF])
+
+
 def test_a_digit_read_over_a_note_takes_its_trill_off(tmp_path):
     x = _across(0, 3)
     digit = Line("4", x - 9.0, 160.0, x + 9.0, 184.0, 0.99)

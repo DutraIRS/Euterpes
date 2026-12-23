@@ -1908,14 +1908,16 @@ def _mending(
         try:
             if not page.space or not page.lines:
                 return [without_made_up_triplets(voice, _chords(voice)) for voice in staffs]
+            picture = pictures[state["page"]]
             if page.dynamics is None:
-                _take_letters(page, _letters_read(pictures[state["page"]], page, progress))
+                _take_letters(page, _letters_read(picture, page, progress))
             if page.dynamics:
                 staffs = [without_dynamics_read(each, page.dynamics, page.space) for each in staffs]
+            if page.fingerings:
+                page.fingerings = _seen_whole(page.fingerings, picture, page.space)
             digits = page.fingerings[0] if page.fingerings else []
             page.trembled, page.timed, figured = [], [], list[Figured]()
             figures = page.figures and outside_marks(page.figures, page.dynamics)
-            picture = pictures[state["page"]]
             mended = _as_printed(
                 staffs,
                 picture,
@@ -1978,6 +1980,18 @@ def _sure_digits(lines: Sequence[Line]) -> list[Line]:
         for line in lines
         if line.score >= MIN_SCORE and line.text.strip().isdigit() and line.text.strip() != "0"
     ]
+
+
+def _seen_whole(digits: PageWords, picture: str, space: float) -> PageWords:
+    """The digits of a page, less what the picture shows to be none.
+
+    homr sees the page made smaller, where a staccatissimo's wedge is a handful of pixels and
+    hardly tapers. And what the reader of words takes for a digit, a turn for a 2, was not
+    looked at yet.
+    """
+    lines, staves = digits
+    clear = without_lines(ink_of(grey_picture(picture)), space) > 0
+    return without_look_alikes(lines, 255 * (1 - clear.astype("uint8")), staves), staves
 
 
 def _as_printed(
