@@ -110,6 +110,7 @@ from euterpes.omr_geometry import (
     as_sheet,
     believed,
     picture_dpi,
+    settled,
     staff_space,
     write_layout,
 )
@@ -1447,6 +1448,10 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
     dpi = believed(found.dpi, space)
     if dpi is None:
         dpi, height = as_sheet(width, height, space)
+    staves = found.lines
+    if found.beams:
+        _space, picture = found.beams
+        staves, space = settled(picture, staves, space)
     layout = PageLayout(
         width,
         height,
@@ -1466,7 +1471,7 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
             else:
                 own.append((None, (0.0, 0.0)))
         measures.append(own)
-    write_layout(score, layout, measures, found.page == 0)
+    write_layout(score, layout, measures, found.page == 0, _notes_seen)
 
 
 def _write_shifts(

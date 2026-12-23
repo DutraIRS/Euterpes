@@ -100,6 +100,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **the page's staves are measured where their lines are printed**, each followed along its
+  five lines to its two ends, and every note is placed where its head is on the page. On twenty
+  scans the share of signs within 1 mm of the page went from 30 to 63 %, of note heads to 78 %.
 - **`\euterpes-places`**, a silent command beside `\euterpes-bars`: where the notes of a line stand
   inside its bars. A MusicXML file that says where its notes are (`default-x`) and a scan are
   written with it, and Euterpes prints the notes there; constant-speed spacing does not follow it.

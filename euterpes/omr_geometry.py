@@ -13,14 +13,17 @@ LilyPond writer writes them as ``\paper``, ``set-global-staff-size``,
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass, replace
 from itertools import pairwise
 from pathlib import Path
-from statistics import median
+from statistics import fmean, median
 from typing import Any
 from xml.etree import ElementTree
 
+from euterpes.core.duration import Duration
+from euterpes.core.importers.placing import half_width
+from euterpes.core.musicxml_names import NOTE_TYPES
 from euterpes.omr_picture import grey_picture, ink_of, runs_of
 from euterpes.omr_words import Staff
 
@@ -165,6 +168,157 @@ def staff_space(page: Any, staves: Iterable[Staff]) -> float | None:
     return median(spaces) if spaces else None
 
 
+WALK = 0.5
+"""How far a staff is followed at a time, and over what width it is looked at, in staff spaces."""
+SHOWN = 0.75
+"""How much of that width a line is dark across, where it shows."""
+THICK = 0.35
+"""How thick a staff's line is at most, in staff spaces."""
+LINES_SEEN = 4
+"""How many of its five lines show where a staff goes on: one may be worn, or lost in a beam."""
+BROKEN = 2.0
+"""How far a staff's lines may break off and still go on, in staff spaces."""
+
+
+@dataclass(frozen=True, slots=True)
+class _Drawn:
+    """A picture: where its ink is, and how light each point is."""
+
+    ink: Any
+    grey: Any
+
+
+def settled(
+    page: Any, lines: Sequence[Sequence[Staff]], space: float
+) -> tuple[list[list[Staff]], float]:
+    """The staves of a page where their lines are printed, and the staff space they show.
+
+    The staff finder tells where a staff is to about a staff space, and now and then sees only
+    a part of one. So each is followed along its five lines, both ways, to where they stop.
+
+    Args:
+        page: The picture, or its path.
+        lines: The staves of each line of music, as the finder has them.
+        space: The staff space, in pixels.
+    """
+    grey = grey_picture(page)
+    drawn = _Drawn(ink_of(grey) > 0, grey)
+    seen: list[float] = []
+    staves = [[_settled(drawn, staff, space, seen) for staff in line] for line in lines]
+    exact = median(seen) if seen else space
+    return [[replace(s, bottom=s.top + 4 * exact) for s in line] for line in staves], exact
+
+
+def _settled(drawn: _Drawn, staff: Staff, space: float, seen: list[float]) -> Staff:
+    """One staff where its lines are printed; as it was found where they do not show.
+
+    What its lines are apart is added to ``seen``.
+    """
+    step = max(2, round(WALK * space))
+    for x in range(round(staff.left), round(staff.right), step):
+        first = _comb_at(drawn, x, step, staff.top, space, reach=0.5 * space)
+        if first is not None:
+            break
+    else:
+        return staff
+    left, before = _followed(drawn, x, first, space, -step)
+    right, after = _followed(drawn, x, first, space, step)
+    combs = [first, *before, *after]
+    seen.append(fmean(apart for _top, apart in combs))
+    top = fmean(top for top, _apart in combs)
+    return Staff(left, top, right, top + 4 * space)
+
+
+def _followed(
+    drawn: _Drawn, x: int, first: tuple[float, float], space: float, step: int
+) -> tuple[float, list[tuple[float, float]]]:
+    """Where a staff's lines stop on one side of a place on it, and its lines on the way."""
+    ink = drawn.ink
+    combs, top, seen, wide = [], first[0], x, abs(step)
+    at = x + step
+    while 0 <= at < ink.shape[1] and abs(at - seen) <= BROKEN * space:
+        found = _comb_at(drawn, at, wide, top, space, reach=0.15 * space)
+        if found is not None:
+            combs.append(found)
+            top, seen = found[0], at
+        at += step
+    # The last piece seen whole reaches some way further, as far as its lines are dark.
+    rows = [round(top + line * space) for line in range(5)]
+    end, columns = seen, range(seen, seen + 3 * step, 1 if step > 0 else -1)
+    for column in columns:
+        if not 0 <= column < ink.shape[1]:
+            break
+        dark = sum(bool(ink[max(row - 1, 0) : row + 2, column].any()) for row in rows)
+        if dark < LINES_SEEN:
+            break
+        end = column
+    return float(end), combs
+
+
+def _comb_at(
+    drawn: _Drawn, x: int, wide: int, guess: float, space: float, reach: float
+) -> tuple[float, float] | None:
+    """How high a staff's top line stands at a place across, and how far its lines are apart.
+
+    It is looked for near a guess; None where no staff is there, or none of its lines is to be
+    told from what is over it.
+    """
+    import numpy
+
+    first = max(0, round(guess - reach) - 2)
+    piece = (
+        slice(first, round(guess + reach + 4 * space) + 4),
+        slice(max(0, x - wide // 2), max(0, x - wide // 2) + wide),
+    )
+    window = drawn.ink[piece]
+    if not window.size:
+        return None
+    dark = window.mean(axis=1)
+    near = numpy.maximum(dark, numpy.maximum(_moved(dark, 1), _moved(dark, -1)))
+    offs = numpy.arange(round(guess - reach), round(guess + reach) + 1) - first
+    rows = numpy.rint(offs[:, None] + space * numpy.arange(5)).astype(int)
+    rows = numpy.clip(rows, 0, len(dark) - 1)
+    shown = (near[rows] >= SHOWN).sum(axis=1)
+    if not len(shown) or shown.max() < LINES_SEEN:
+        return None
+    best = int(numpy.argmax(numpy.where(shown == shown.max(), dark[rows].sum(axis=1), -1.0)))
+    shade = 255.0 - drawn.grey[piece].mean(axis=1)  # a thin line's edges are grey: they tell more
+    half = max(2, round(0.3 * space))
+    middles: dict[int, float] = {}
+    for line, row in enumerate(rows[best]):
+        around = slice(max(row - half, 0), row + half + 1)
+        # A line, and not a beam or a head over it.
+        if near[row] >= SHOWN and dark[around].sum() < THICK * space:
+            tone = shade[around] - shade[around].min()
+            weighed = float((tone * numpy.arange(len(tone))).sum() / tone.sum())
+            middles[line] = first + max(row - half, 0) + weighed
+    apart = space
+    if 0 in middles and 4 in middles:
+        apart = (middles[4] - middles[0]) / 4
+    tops = [middle - line * apart for line, middle in middles.items()]
+    return (median(tops), apart) if tops else None
+
+
+def _moved(row: Any, by: int) -> Any:
+    """A row of numbers moved along by one, a nought coming in at its end."""
+    import numpy
+
+    out = numpy.zeros_like(row)
+    if by > 0:
+        out[by:] = row[:-by]
+    else:
+        out[:by] = row[-by:]
+    return out
+
+
+type NotesSeen = Callable[
+    [ElementTree.Element], list[tuple[ElementTree.Element, tuple[float, float]]]
+]
+"""What tells the notes and rests of a measure, each with where on the picture its middle is."""
+
+VALUES = {name: log2 for log2, name in NOTE_TYPES.items()}
+"""The note value of a MusicXML ``type``."""
+
 LINE_ROW = 0.5
 """How much of a staff's width a row must be dark across to be one of its lines."""
 
@@ -174,6 +328,7 @@ def write_layout(
     layout: PageLayout,
     measures: list[list[tuple[int | None, tuple[float, float]]]],
     first_page: bool,
+    seen: NotesSeen | None = None,
 ) -> None:
     """Write a page's layout into the MusicXML homr wrote for it.
 
@@ -183,6 +338,8 @@ def write_layout(
         measures: For each part, each measure's line (or None where it has no note seen) and
             the leftmost and rightmost of its notes, in the picture's pixels.
         first_page: Whether this is the first page, whose head holds the ``<defaults>``.
+        seen: What tells the notes and rests of a measure, each with where on the picture its
+            middle is, for their places along it to be written.
     """
     if first_page and layout.dpi:
         _write_defaults(score, layout)
@@ -195,7 +352,7 @@ def write_layout(
                 starts[index] = line
                 _write_system(measure, layout, line, first=last is None)
                 last = line
-        _write_widths(part, layout, found, starts)
+        _write_widths(part, layout, found, starts, seen)
 
 
 def _write_defaults(score: ElementTree.Element, layout: PageLayout) -> None:
@@ -273,11 +430,13 @@ def _write_widths(
     layout: PageLayout,
     found: list[tuple[int | None, tuple[float, float]]],
     starts: dict[int, int],
+    seen: NotesSeen | None,
 ) -> None:
     """Each measure's width, where the line's bar lines are as many as its measures.
 
     A measure's width runs from the bar line before it (the line's left end for the first)
-    to the bar line ending it: the first bar line standing after its notes.
+    to the bar line ending it: the first bar line standing after its notes. Those are placed
+    along it (``default-x``), each by its left.
     """
     measures = part.findall("measure")
     for start, line in starts.items():
@@ -296,7 +455,15 @@ def _write_widths(
         previous = left
         for index, edge in zip(own, edges, strict=True):
             measures[index].set("width", _number(layout.tenths(edge - previous)))
+            for note, (x, _y) in seen(measures[index]) if seen else ():
+                value = Duration(VALUES.get(note.findtext("type") or "", 2))
+                left = layout.tenths(x - previous) - 10 * half_width(_is_rest(note), value)
+                note.set("default-x", _number(left))
             previous = edge
+
+
+def _is_rest(note: ElementTree.Element) -> bool:
+    return note.find("rest") is not None
 
 
 def _number(value: float) -> str:
