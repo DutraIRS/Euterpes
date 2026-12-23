@@ -61,3 +61,9 @@ def test_from_length_prefers_the_plain_value_over_a_dotted_one():
 @pytest.mark.parametrize("length", [Fraction(5, 8), Fraction(1, 12), Fraction(1, 3), Fraction(0)])
 def test_from_length_gives_none_when_one_note_cannot_last_that_long(length):
     assert Duration.from_length(length) is None
+
+
+def test_every_note_value_has_a_sign_of_its_own_among_words():
+    signs = [Duration(log).sign for log in range(-1, 8)]
+    assert len(set(signs)) == len(signs)
+    assert (QUARTER.sign, Duration(2, dots=1).sign, EIGHTH.sign) == ("\u2669", "\u2669.", "\u266a")

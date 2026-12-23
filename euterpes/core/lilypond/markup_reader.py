@@ -7,8 +7,10 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
+from euterpes.core.duration import QUARTER, Duration
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.token_reader import TokenReader, on_network
+from euterpes.core.lilypond.value_reader import LONG_DURATIONS
 
 MARKUP_GLYPHS = frozenset({"musicglyph", "char", "note-by-number", "note", "image"})
 """Markup commands that draw a sign of their own: at the top of a markup, one ends it."""
@@ -92,9 +94,6 @@ def finger_row(text: str) -> str:
     row = re.sub(r"\s*([-~])[-\s]*", r"\1", text.strip())
     return row if _FINGER_ROW.fullmatch(row) else ""
 
-
-NOTE_SIGNS = {"0": "𝅝", "1": "𝅗𝅥", "2": "♩", "3": "♪"}
-"""The note of a metronome mark in a markup (``\\note-by-number #2``), by its duration log."""
 
 PATH_COMMANDS = frozenset({"override", "revert", "set", "unset", "omit", "hide"})
 """The settings commands: a path of names, and for some a value after it."""
@@ -336,11 +335,23 @@ def unquoted(text: str) -> str:
     return re.sub(r'\\(["\\])', r"\1", inner)
 
 
+_LOGS = {**LONG_DURATIONS, **{str(1 << log): log for log in range(8)}}
+"""The note values by the names files write them with: ``4`` is 2, ``breve`` -1."""
+
+
 def _note_sign(name: str, arguments: list[str]) -> list[str]:
-    r"""The sign of a metronome mark's note (``\note-by-number #2``) as a word; else none."""
-    if name in ("note-by-number", "note") and arguments:
-        log = arguments[0].lstrip("#").strip('"').split(".")[0]
-        return [NOTE_SIGNS.get(log, "♩")]
+    r"""The sign of a metronome mark's note as a word; none for any other command.
+
+    ``\note {4.} #1``, before LilyPond 2.22 ``\note #"4." #1``, names a duration, and
+    ``\note-by-number #2 #1 #1`` its log and its dots.
+    """
+    if name == "note" and arguments:
+        written = arguments[0].strip('#"{}\\')
+        value = written.rstrip(".")
+        return [Duration(_LOGS.get(value, QUARTER.log2), len(written) - len(value)).sign]
+    if name == "note-by-number" and len(arguments) > 1:
+        log, dots = (re.fullmatch(r"#(-?\d)", argument) for argument in arguments[:2])
+        return [Duration(int(log[1]) if log else QUARTER.log2, int(dots[1]) if dots else 0).sign]
     return []
 
 
@@ -706,7 +717,11 @@ class MarkupReader(TokenReader):
         """Take the arguments a markup command needs that are not words, as written."""
         taken = []
         for _ in range(MARKUP_ARGUMENTS.get(name, 0)):
-            if self._peek():
+            if self._at(TokenKind.OPEN_BRACE):  # the duration of \note {4.} #1
+                first = self._index
+                self._skip_block()
+                taken.append("".join(token.text for token in self._tokens[first : self._index]))
+            elif self._peek():
                 argument = self._take().text
                 taken.append(argument + (self._spaced_number() if argument == "#" else ""))
         if name == "image" and self._at(TokenKind.STRING):

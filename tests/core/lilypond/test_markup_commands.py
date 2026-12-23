@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from euterpes.cli import _problems
 from euterpes.core.lilypond import Severity, parse
 
@@ -105,3 +107,23 @@ def test_a_markup_of_space_alone_ends_before_what_follows():
     notes = [n.pitch.name() for e in document.score.events() for n in e.notes]
     assert notes == ["C4", "D4", "E4", "F4"]
     assert not any("right" in paragraph.text for paragraph in document.score.paragraphs)
+
+
+@pytest.mark.parametrize(
+    ("written", "sign"),
+    [
+        (r"\note {4} #1", "\u2669"),
+        (r"\note { 4. } #UP", "\u2669."),
+        (r'\note #"2" #1', "\U0001d157\U0001d165"),
+        (r"\note {\breve} #UP", "\U0001d15c"),
+        (r"\note-by-number #3 #1 #UP", "\u266a."),
+        (r"\note-by-number #2 #99999999 #UP", "\u2669"),
+    ],
+)
+def test_the_note_of_a_metronome_mark_in_a_markup_keeps_its_value(written, sign):
+    """And what follows the markup is read: LilyPond writes that duration in braces of its own."""
+    document = parse(f"{{ c''4^\\markup {{ {written} = 60 }} d''2. }}")
+    notes = [note.pitch.name() for event in document.score.events() for note in event.notes]
+    assert notes == ["C5", "D5"]
+    (mark,) = document.score.staves[0].voices[0].events[0].texts
+    assert mark.text == f"{sign} = 60"

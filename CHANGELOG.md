@@ -93,6 +93,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A markup with LilyPond's `\note {4.} #UP` is read whole: it ended at the note, and the music
+  after it was lost. The note shows its own value, as does the beat of a tempo: a whole note or a
+  sixteenth was drawn as a quarter.
+- `up = #(set-octavation 1)`, an octave sign of old files kept in a variable, is read where the
+  music calls it.
 - Scans: the bar lines of a song's piano are read where the voice over it has its own.
 - Each staff of a line stands at the distance the file sets for it (`alignment-distances`): the
   first distance was used for all, which pushed a song's piano staves apart, on scans above all.

@@ -305,7 +305,6 @@ def test_f170_one_italic_word_in_a_justified_markup_leaves_the_others_upright():
 # F180 -------------------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason="F180")
 def test_f180_the_note_command_of_lilypond_2_26_is_read():
     assert _errors(_source("F180")) == []
 

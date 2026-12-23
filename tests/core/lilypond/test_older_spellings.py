@@ -126,6 +126,14 @@ def test_the_octave_sign_before_ottava_is_read():
     assert document.text == text
 
 
+def test_the_octave_sign_before_ottava_is_read_from_a_variable():
+    text = "up = #(set-octavation 1)\nloco = #(set-octavation 0)\n{ c''4 \\up c'''4 \\loco c''2 }"
+    document = parse(text)
+    assert [event.ottava for event in document.score.events()] == [0, 1, 0]
+    assert document.text == text
+    assert not document.diagnostics
+
+
 def test_a_time_signature_may_show_other_numbers_than_the_bars_have():
     text = "{ \\time 5/4 c'1 e'4 \\set Score.timeSignatureFraction = #'(4 . 4) c'1 e'4 g'1 g'4 }"
     score = parse(text).score

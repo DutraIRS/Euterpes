@@ -753,7 +753,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 self._strings[name] = unquoted(token.text)
             if token.kind is TokenKind.SCHEME and FUNCTION_BODY.search(token.text):
                 self._defined.add(name)  # a no-op function Euterpes must keep, not run
-            self._variables[name] = None
+            self._variables[name] = self._old_ottava(token)
         elif self._at_command("markup"):
             self._take()
             first = self._index
@@ -1266,11 +1266,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return music
         if token.kind is TokenKind.SCHEME:
             self._take()
-            octaves = SET_OCTAVATION.fullmatch(token.text)
-            if octaves is not None:
-                return OttavaNode(self._end(token.start), int(octaves[1]))
-            self._kept("Scheme", token.start)
-            return None
+            ottava = self._old_ottava(token)
+            if ottava is None:
+                self._kept("Scheme", token.start)
+            return ottava
         self._unexpected()
         return None
 
@@ -2024,6 +2023,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         r"""``\accidentalStyle`` outside every score: for each of them."""
         self._take()
         self._accidental_style()
+
+    def _old_ottava(self, token: Token) -> OttavaNode | None:
+        r"""The octave sign ``token``, just taken, asks for: ``#(set-octavation 1)``, or None."""
+        octaves = SET_OCTAVATION.fullmatch(token.text)
+        return OttavaNode(self._end(token.start), int(octaves[1])) if octaves else None
 
     def _ottava(self) -> Node:
         r"""``\ottava #1``: how many octaves lower the notes after it are printed."""

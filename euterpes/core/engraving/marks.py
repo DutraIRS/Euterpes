@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from fractions import Fraction
 
+from euterpes.core.duration import QUARTER, Duration
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, positions
 from euterpes.core.engraving.canvas import TEXT_SIZE, THIN_LINE, Canvas, text_width
@@ -53,15 +53,6 @@ TEMPO_RISE = 2.6
 
 TEMPO_GAP = 0.8
 """The least room between a tempo mark and the notes or marks under it, in staff spaces."""
-
-BEAT_SIGNS = {
-    Fraction(1, 2): "𝅗𝅥",
-    Fraction(1, 4): "♩",
-    Fraction(3, 8): "♩.",
-    Fraction(1, 8): "♪",
-    Fraction(3, 4): "𝅗𝅥.",
-}
-"""The note a metronome mark counts, as a sign of the text font."""
 
 ARTICULATION_SIDES = {
     side: {
@@ -222,7 +213,7 @@ def tempo_words(mark: TempoMark) -> str:
     """A tempo mark as it reads: ``Allegro ♩ = 120``, the word or the number alone."""
     parts = [mark.text] if mark.text else []
     if mark.per_minute is not None:
-        sign = BEAT_SIGNS.get(mark.beat, "♩")
+        sign = (Duration.from_length(mark.beat) or QUARTER).sign
         last = "" if mark.up_to is None else f"\u2013{mark.up_to:g}"
         parts.append(f"{sign} = {mark.per_minute:g}{last}")
     return " ".join(parts)
