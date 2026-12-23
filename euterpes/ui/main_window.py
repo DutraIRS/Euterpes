@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
 )
 
 from euterpes import APP_NAME, SPONSOR_URL, settings
+from euterpes.core.lilypond import Document
 from euterpes.core.selection import ScoreState
 from euterpes.core.transport import TransportState
 from euterpes.i18n import _
@@ -193,6 +194,8 @@ class MainWindow(QMainWindow):
         """Whether the last thing done was a scribble, so that Undo takes it back first."""
         self._annotation_score = session.serial
         """The score the scribbles Undo holds belong to."""
+        self._unread = False
+        """Whether the text changed since it was last read."""
         self._reread = QTimer(self)
         self._ticker = QTimer(self)
         self._run_began = False
@@ -213,7 +216,7 @@ class MainWindow(QMainWindow):
         self.title_bar: title_bar.TitleBar | None = None
         self._frame: title_bar.WindowFrame | None = None
         self.setAcceptDrops(True)  # files dragged in from outside open or import
-        host = Host(session, lambda: self._document, self._reread_now, self.flash, self._read_now)
+        host = Host(session, self._current, self._reread_now, self.flash, self._read_now)
         parts = build(self, player, music_font, outside, host)
         self._take(parts)
         self.apply_picture_delay()
@@ -515,10 +518,11 @@ class MainWindow(QMainWindow):
         self._reread.setSingleShot(True)
         self._reread.setInterval(REREAD_DELAY_MS)
         self._reread.timeout.connect(self._reread_now)
-        self._editor.textChanged.connect(self._reread.start)
+        self._editor.textChanged.connect(self._text_changed)
         self._editor.cursorPositionChanged.connect(self._follow_text_cursor)
         self._view.note_clicked.connect(self._note_clicked)
         self._view.titles_requested.connect(self.dialogs.titles)
+        self._view.catch_up = self._catch_up
         self._staff_editor.seek = self._seek_unless_playing
         self._staff_editor.edited.connect(self._staff_edited)
         self._staff_editor.armed_changed.connect(self._on_armed_changed)
@@ -700,9 +704,33 @@ class MainWindow(QMainWindow):
 
     # Reading the text ---------------------------------------------------------------------------
 
+    def _text_changed(self) -> None:
+        """Read the text once the typing pauses."""
+        self._unread = True
+        self._reread.start()
+
+    def _current(self) -> Document:
+        """The score as its text now says, read first if it was just typed or undone.
+
+        An edit worked out from an older text would land on other letters of this one.
+        """
+        if self._unread:
+            self._read_now()
+        return self._document
+
+    def _catch_up(self) -> None:
+        """Read and show at once a text still waiting for the typing to pause."""
+        if self._reread.isActive():
+            self._reread_now()
+
     def _read_now(self) -> None:
         """Read the text but show nothing: for the edits of one step, shown when it is over."""
+        before = self._document
         self._document = self._session.set_text(self._editor.toPlainText())
+        self._unread = False
+        if self._document is not before:
+            for chosen in (self._staff_editor, self._lyrics, self._chords):
+                chosen.follow(before)
 
     def _reread_now(self) -> None:
         self._reread.stop()
@@ -711,6 +739,10 @@ class MainWindow(QMainWindow):
         timeline = self._player.timeline
         assert timeline is not None
         self._view.set_score(self._document.score, timeline.written_seconds)
+        if self._editor.hasFocus():
+            self._follow_text_cursor()
+        elif not (self._lyrics.active or self._chords.active):  # they highlight their own note
+            self._staff_editor.show_selection()
         if self._session.serial != self._annotation_score:  # another score has its own scribbles
             self._annotation_score = self._session.serial
             self._annotation_undo.clear()
@@ -859,14 +891,21 @@ class MainWindow(QMainWindow):
         if event is None or event.span is None:
             return
         self._editor.select_span(event.span.start, event.span.end)
-        self._view.select([event_id])
+        self._staff_editor.text_cursor_at(event_id)
         if self.score_state is ScoreState.READ:
             # Read: a click sets where Play starts. Edit: the cursor never moves (ADR 9 §1).
             self._seek_unless_playing(event.onset)
 
     def _follow_text_cursor(self) -> None:
+        """Highlight the note under the text cursor."""
+        if self._unread:
+            return  # its place is known once the text is read
         event = self._document.event_at(self._editor.offset(self._editor.textCursor().position()))
-        self._view.select([event.id] if event else [])
+        found = event.id if event else None
+        if self._editor.hasFocus():
+            self._staff_editor.text_cursor_at(found)
+        else:  # an edit on the staff moved it, and chooses what stays selected by itself
+            self._view.select([] if found is None else [found])
 
     # The tools --------------------------------------------------------------------------------
 

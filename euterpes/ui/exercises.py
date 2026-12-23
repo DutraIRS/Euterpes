@@ -793,15 +793,18 @@ class DictationPage(ExercisePage):
 
     def _reread(self) -> None:
         """Read the answer's text again after an edit, and show it."""
-        self._document = parse(self.answer_editor.toPlainText())
+        before, self._document = self._document, parse(self.answer_editor.toPlainText())
+        self.writer.follow(before)
         score = self._document.score
         self.answer.view.set_score(score, Timeline(score).written_seconds)
+        self.writer.show_selection()
         self.answer.view.set_marks({})
 
     def _sheet(self) -> None:
         """Put an empty answer staff out: the melody's clef, key and time, bars of rests."""
         if self.melody is None:
             return
+        self.writer.forget()
         self.answer_editor.setPlainText(self.melody.answer_sheet(self.first_note.isChecked()))
         self._reread()
         self.writer.set_state(ScoreState.EDIT)  # the staff is there to be written on

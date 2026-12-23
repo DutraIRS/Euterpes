@@ -79,6 +79,15 @@ class BarTools:
         """The selection is no longer one of bars."""
         self.scope = None
 
+    def follow(self) -> None:
+        """Take the bars chosen as those their notes are in now, in a text changed elsewhere."""
+        scope, self.scope = self.scope, None
+        bars = self.chosen()
+        if scope is None or bars is None or scope >= len(self._host.document().score.staves):
+            return
+        self.scope, self._range = scope, bars
+        self._anchor = min(max(self._anchor, bars[0]), bars[1])
+
     # Choosing ---------------------------------------------------------------------------------
 
     def chosen(self) -> tuple[int, int] | None:

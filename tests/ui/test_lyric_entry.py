@@ -5,6 +5,7 @@ import pytest
 pytest.importorskip("PySide6.QtWidgets")
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QTextCursor
 from PySide6.QtTest import QTest
 
 from euterpes.services.player import Player
@@ -79,6 +80,43 @@ def test_the_box_stays_under_its_note_when_the_score_is_laid_out_again(window):
     assert box.isVisible() and box.text() == "kl"  # what is being typed is kept
     second = window._view.event_rect(window._lyrics._note)
     assert abs(box.geometry().center().x() - second.center().x()) <= 2  # whole pixels
+
+
+def _open_on(shown, index):
+    note = [e for e in shown._document.score.events() if e.notes][index]
+    shown._view.note_pressed.emit(note.id, 0)
+    shown.type_lyrics()
+    return shown._lyrics._box
+
+
+def _change(shown, old, new):
+    """Change the text elsewhere, as Undo and another edit do; it is not read yet."""
+    cursor = QTextCursor(shown._editor.document())
+    at = shown._editor.toPlainText().index(old)
+    cursor.setPosition(at)
+    cursor.setPosition(at + len(old), QTextCursor.MoveMode.KeepAnchor)
+    cursor.insertText(new)
+
+
+@pytest.mark.parametrize("shown_first", [True, False])
+def test_the_box_stays_on_its_note_when_notes_are_added_before_it(window, shown_first):
+    box = _open_on(window, 1)
+    _change(window, "4/4 ", "4/4 c8 c ")
+    if shown_first:
+        window._reread_now()
+        assert box.isVisible()
+    QTest.keyClicks(box, "la")
+    QTest.keyClick(box, Qt.Key.Key_Return)
+    assert _sung(window) == [[], [], [], ["la"], [], [], []]
+
+
+def test_the_box_closes_when_its_note_became_a_rest(window):
+    box = _open_on(window, 1)
+    _change(window, "c4 d", "c4 r")
+    QTest.keyClicks(box, "la")
+    QTest.keyClick(box, Qt.Key.Key_Space)
+    assert not box.isVisible() and not window._lyrics.active
+    assert "addlyrics" not in window._editor.toPlainText()
 
 
 def test_escape_leaves_without_singing_and_one_undo_takes_a_syllable_back(window):

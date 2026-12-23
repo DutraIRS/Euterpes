@@ -21,6 +21,7 @@ from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication
 
+from euterpes.core.anchors import renumbered
 from euterpes.core.duration import Duration
 from euterpes.core.editing.bar_tools import BarHost, BarTools
 from euterpes.core.engraving import Place
@@ -198,6 +199,7 @@ class StaffEditor(QObject):
         tool ever looks at the selection (ADR 9 §3 amended). Selection commands and one-shot
         actions (repeats, clipboard) go on acting on the selection.
         """
+        self._catch_up()
         self._view.set_annotation_mode(None)
         if command == "view":
             if self.state is not ScoreState.READ:
@@ -352,6 +354,58 @@ class StaffEditor(QObject):
             self.selected = (self.chosen[-1], 0 if found is not None and found.notes else -1)
         self._view.select(self.chosen)
 
+    def forget(self) -> None:
+        """Let the selection go, and a span's first note: another score has been opened."""
+        self.anchor = None
+        self._choose([])
+
+    def follow(self, before: Document) -> None:
+        """Keep the selection on its notes in a text changed elsewhere, as typed or undone.
+
+        ``before`` is the text the selection's numbers were taken from; each reading of the
+        score counts its notes anew.
+        """
+        if self.selected is None and self.anchor is None:
+            return
+        after = self._document()
+        primary, note = self.selected or (None, -1)
+        numbers = renumbered(
+            [primary, self.anchor, *self.chosen],
+            before.text,
+            before.score,
+            after.text,
+            after.score,
+        )
+        there = {event.id: event for event in after.score.events()}
+        primary, self.anchor, *chosen = (i if i in there else None for i in numbers)
+        self.chosen = list(dict.fromkeys(i for i in chosen if i is not None))
+        self.selected = None
+        if primary is not None:
+            last = len(there[primary].notes) - 1  # -1 for a rest
+            self.selected = (primary, min(max(note, 0), last))
+        self.bars.follow()
+
+    def _catch_up(self) -> None:
+        """Have a text just typed or undone read before the selection is looked at.
+
+        The reading numbers the notes anew, and :meth:`follow` finds the selection again.
+        """
+        self._document()
+
+    def show_selection(self) -> None:
+        """Highlight the notes chosen, once the score they are in is shown, where it stands."""
+        self._view.select(self.chosen, reveal=False)
+
+    def text_cursor_at(self, event_id: int | None) -> None:
+        """The text cursor was sent to a note: that is highlighted, and no other stays chosen.
+
+        A command must never change notes that are not the ones shown.
+        """
+        ids = [] if event_id is None else [event_id]
+        if ids != self.chosen:
+            self._choose([])
+        self._view.select(ids)
+
     def _toggled(self, event_id: int) -> None:
         """Shift or Ctrl and a click: add an event to the selection, or take it out.
 
@@ -493,6 +547,7 @@ class StaffEditor(QObject):
 
     def command(self, command: str) -> None:
         """Do an editing command: from a key, a menu, or a drop on the selection."""
+        self._catch_up()
         if self.state is ScoreState.READ and command not in _READ_SAFE:
             self._flash(_("Press E to change the score"))
             return
@@ -658,6 +713,7 @@ class StaffEditor(QObject):
 
     def transpose(self, interval: Interval, whole: bool) -> None:
         """Transpose the selection, or every note of the score, by an interval."""
+        self._catch_up()
         if not whole and not self.chosen:
             self._flash(_("Select some notes first, or transpose the whole score"))
             return

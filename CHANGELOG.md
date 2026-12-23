@@ -537,6 +537,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- An edit on the staff within a moment of typing, Undo or Redo no longer lands on the wrong letters
+  of the text: the text is read first. The notes chosen stay the same notes when the text changes
+  elsewhere, and are let go when another score opens, where Delete changed a note never chosen; the
+  boxes for lyrics and chord names stay on their note too.
 - A MusicXML file that writes the notes of two voices by turns keeps its **tuplets** whole: a plain
   note of one hand ended the tuplet of the other, and each of its notes became a tuplet of its own,
   or one inside another. A scan is read from such a file.

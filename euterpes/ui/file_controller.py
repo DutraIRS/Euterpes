@@ -176,6 +176,7 @@ class Files(QObject):
         self._player.stop()
         self._player.set_solo(None)  # a part chosen in the last piece means nothing in this one
         self._parts.practice.stop()  # a run of the last piece ends; the reread clears its marks
+        self._parts.staff_editor.forget()  # the notes chosen in it are not these
         self._parts.editor.setPlainText(text)
         self._host.reread()
         self._screen.show_page(WRITE)

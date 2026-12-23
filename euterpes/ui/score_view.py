@@ -267,6 +267,9 @@ class ScoreView(ScoreAnnotations):
         """Whether a span tool holds an anchor: the cross pointer shows it waits (ADR 9 §4)."""
         self.pointer_miniature: Callable[[float], QPixmap | None] | None = None
         """The armed tool's icon carried at the pointer, by the screen's scale; None disarmed."""
+        self.catch_up: Callable[[], None] = lambda: None
+        """Called before a press, a key or a drop is taken: a text just typed or undone and not
+        yet read is read and shown first, so that what is hit is what the score now says."""
 
     # What to show ----------------------------------------------------------------------------
 
@@ -496,13 +499,13 @@ class ScoreView(ScoreAnnotations):
             self._cursor_emoji = emoji
         self.update()
 
-    def select(self, event_ids: Iterable[int]) -> None:
-        """Highlight these events; a single one is scrolled into view."""
+    def select(self, event_ids: Iterable[int], reveal: bool = True) -> None:
+        """Highlight these events; a single one is scrolled into view, unless not ``reveal``."""
         chosen = frozenset(event_ids)
         if chosen != self._selected:
             self._selected = chosen
             self.update()
-            if len(chosen) == 1:
+            if reveal and len(chosen) == 1:
                 rect = self.event_rect(next(iter(chosen)))
                 if rect is not None:
                     self.reveal(rect)
@@ -1239,6 +1242,7 @@ class ScoreView(ScoreAnnotations):
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Select the note or rest under the mouse, ready to drag it; or report the place."""
         super().mousePressEvent(event)
+        self.catch_up()
         if event.button() is Qt.MouseButton.MiddleButton:
             self._start_pan(event)
             return
@@ -1557,6 +1561,7 @@ class ScoreView(ScoreAnnotations):
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
         """Keys that edit the selected note, as commands; Page Up and Down turn the sheets."""
+        self.catch_up()
         if self._annotation_mode == "select" and event.key() in (
             Qt.Key.Key_Delete,
             Qt.Key.Key_Backspace,
@@ -1617,6 +1622,7 @@ class ScoreView(ScoreAnnotations):
 
     def dropEvent(self, event: QDropEvent) -> None:  # noqa: N802 - Qt's name
         """Hand over a dropped symbol with the note or the place it landed on."""
+        self.catch_up()
         self._hover = frozenset()
         self.update()
         if self._layout is None:
