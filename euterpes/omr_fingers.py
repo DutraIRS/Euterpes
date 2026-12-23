@@ -20,7 +20,7 @@ from collections import Counter
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import replace
 from fractions import Fraction
-from itertools import combinations
+from itertools import combinations, count
 from typing import Any
 from xml.etree import ElementTree
 
@@ -1020,7 +1020,7 @@ def _tuplet_of(measure: ElementTree.Element, group: list[list[ElementTree.Elemen
     ):
         return
     taken = {tuplet.get("number") for tuplet in measure.iter("tuplet")}
-    number = next(str(each) for each in range(1, 7) if str(each) not in taken)
+    number = next(str(each) for each in count(1) if str(each) not in taken)
     for note, length in zip(members, lengths, strict=True):
         duration = note.find("duration")
         shown = note.find("type")

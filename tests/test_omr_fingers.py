@@ -15,6 +15,7 @@ from euterpes.omr_fingers import (
     without_look_alikes,
     without_staff_lines,
     write_fingerings,
+    write_triplets,
 )
 from euterpes.omr_words import Line, Staff
 
@@ -462,6 +463,21 @@ def test_a_staccatissimo_homr_read_where_a_1_stands_was_the_digit():
     assert len(wedged.find("notations/ornaments")) == 0, "a bold 1 is no tr"
     assert dotted.find("notations/articulations/staccatissimo") is not None, "a 5 is no wedge"
     assert wedged.find("notations/technical/fingering").text == "1"
+
+
+def test_as_many_triplets_as_a_bar_has_are_written():
+    """Eight of them, one after the other, in a bar that is still short of its length."""
+    plain = "<note><pitch/><duration>3</duration><type>32nd</type></note>"
+    score = ElementTree.fromstring(
+        "<score><part><measure><attributes><divisions>24</divisions>"
+        "<time><beats>4</beats><beat-type>4</beat-type></time></attributes>"
+        f"{plain * 24}</measure></part></score>"
+    )
+    notes = list(score.iter("note"))
+    write_triplets(notes[1::3], score)
+    assert [note.findtext("duration") for note in notes] == ["2"] * 24
+    begun = [each.get("number") for each in score.iter("tuplet") if each.get("type") == "start"]
+    assert len(begun) == len(set(begun)) == 8
 
 
 def test_a_tuplets_figure_is_not_its_notes_fingering():

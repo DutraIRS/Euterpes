@@ -1,6 +1,7 @@
 """A page's picture opened: any path, a turned photo, clear paper."""
 
 import os
+import tracemalloc
 
 import pytest
 
@@ -40,6 +41,23 @@ def test_clear_paper_is_white_and_its_ink_black(tmp_path, kind):
     assert grey_picture(path)[:, 0].tolist() == [255, 0, 255, 255]
     assert picture_of(path)[:, 0].tolist() == [[255] * 3, [0] * 3, [255] * 3, [255] * 3]
     assert (ink_of(grey_picture(path))[:, 0] > 0).tolist() == [False, True, False, False]
+
+
+def test_a_long_score_on_clear_paper_takes_little_more_room_than_its_picture(tmp_path):
+    """A score saved as one long picture: worked out all at once it took thirty times the room."""
+    page = numpy.zeros((20_000, 200, 4), "uint8")
+    page[5_000:15_000, :, 3] = 128
+    path = tmp_path / "long.png"
+    path.write_bytes(cv2.imencode(".png", page)[1].tobytes())
+    tracemalloc.start()
+    try:
+        opened_ = picture_of(path)
+        _now, most = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert most < 3 * page.nbytes
+    assert numpy.unique(opened_[:5_000]).tolist() == [255]
+    assert numpy.unique(opened_[5_000:15_000]).tolist() == [127]
 
 
 def test_what_is_no_picture_is_none_and_its_grey_says_so(tmp_path):

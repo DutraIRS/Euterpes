@@ -13,6 +13,8 @@ from typing import Any
 
 _JPEG = b"\xff\xd8"
 """How a JPEG file begins, which has no clear parts."""
+ROWS = 256
+"""How many rows of a picture on clear paper are put on white at a time."""
 
 
 def picture_of(path: str | Path) -> Any:
@@ -100,7 +102,22 @@ def _opened(path: str | Path, how: int) -> Any:
     if data[:2].tobytes() != _JPEG:
         picture: Any = cv2.imdecode(data, cv2.IMREAD_UNCHANGED)
         if picture is not None and picture.ndim == 3 and picture.shape[2] == 4:
-            full = numpy.iinfo(picture.dtype).max
-            seen = picture[..., 3:] / full
-            return (255 * (picture[..., :3] / full * seen + 1 - seen)).round().astype(numpy.uint8)
+            return _on_white(picture)
     return cv2.imdecode(data, how)
+
+
+def _on_white(picture: Any) -> Any:
+    """A picture on clear paper as it looks on white, some rows of it at a time.
+
+    What is worked out takes many times the room the picture does, and a score saved as one long
+    picture would take up all the memory there is.
+    """
+    import numpy
+
+    full = numpy.iinfo(picture.dtype).max
+    white = numpy.empty((*picture.shape[:2], 3), numpy.uint8)
+    for top in range(0, len(picture), ROWS):
+        rows = picture[top : top + ROWS]
+        seen = rows[..., 3:] / full
+        white[top : top + ROWS] = (255 * (rows[..., :3] / full * seen + 1 - seen)).round()
+    return white
