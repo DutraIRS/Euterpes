@@ -70,7 +70,9 @@ def test_a_dynamic_read_twice_is_there_once_as_it_was_read_surest():
         ("f marcato.", ["f", "marcato."]),
         ("ff pizz.", ["ff", "pizz."]),
         ("sempre pp", ["sempre", "pp"]),
-        ("dim. p", ["dim", "p"]),
+        ("dim. p", ["dim.", "p"]),  # its stop is the word's
+        ("Ped. f", ["Ped.", "f"]),
+        ("dolce, p", ["dolce", "p"]),
         ("f", ["f"]),
         ("fine", ["fine"]),
         ("a f", ["a f"]),  # no word

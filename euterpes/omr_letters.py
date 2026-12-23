@@ -7,6 +7,7 @@ side by side are taken together, for the reader of words to say what each is.
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections.abc import Iterable, Sequence
 from typing import Any
 
@@ -50,15 +51,16 @@ def letters_clear(
     """
     import cv2  # it comes with homr, which is what reads the pages
 
-    count, _labels, stats, _centres = cv2.connectedComponentsWithStats(
+    _count, _labels, stats, _centres = cv2.connectedComponentsWithStats(
         ink.astype("uint8"), connectivity=8
     )
     letters: list[Box] = []
     small: list[Box] = []
-    for left, top, wide, tall, area in sorted(stats[1:count].tolist()):
+    longest, height = stats[:, 2:4].max(axis=1), stats[:, 3]
+    fits = (longest >= SPECK * space) & (longest <= WIDE[1] * space) & (height <= TALL[1] * space)
+    fits[0] = False  # what is no ink
+    for left, top, wide, tall, area in sorted(stats[fits].tolist()):
         box = left, top, left + wide, top + tall
-        if not SPECK * space <= max(wide, tall) <= WIDE[1] * space or tall > TALL[1] * space:
-            continue
         if _is_near_and_clear(box, staves, space):
             is_a_letter = (
                 tall >= TALL[0] * space and wide >= WIDE[0] * space and area >= INK * space**2
@@ -98,11 +100,17 @@ def _side_by_side(letters: Sequence[Box], space: float) -> list[Box]:
 
 
 def _with_their_dots(words: Iterable[Box], small: Sequence[Box], space: float) -> list[Box]:
-    """The words with what is too small for a letter of its own: a stop, an accent, a thin i."""
+    """The words with what is too small for a letter of its own: a stop, an accent, a thin i.
+
+    What is small is given from the left: that far from a word is not gone through, as a speckled
+    page has thousands.
+    """
     out = []
+    far = (WHOLE[1] + WIDE[1] + 1) * space  # no word reaches so far
     for word in words:
         left, top, right, bottom = word
-        for a, b, c, d in small:
+        near = slice(bisect_left(small, (left - far,)), bisect_left(small, (right + far,)))
+        for a, b, c, d in small[near]:
             beside = a - right <= BESIDE * space and left - c <= BESIDE * space
             if beside and top - OVER * space <= d and b < bottom:
                 left, top, right, bottom = min(left, a), min(top, b), max(right, c), max(bottom, d)

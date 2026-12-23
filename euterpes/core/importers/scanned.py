@@ -226,7 +226,8 @@ def _begun_at_double_bars(score: Score) -> Score:
     """The score, each repeat that no sign begins begun at the last double bar before its end.
 
     A repeat sign with none before it sends the player back to the double bar where the section
-    begins, as a trio does, not to the end of the repeat before.
+    begins, as a trio does, not to the end of the repeat before. Where nothing was repeated yet,
+    it sends them back to the beginning.
     """
     signs = {bar.end: bar.barline for bar in score.bars}
     begun = {at for at, sign in (*signs.items(), *score.inner_signs) if sign in OPENING_SIGNS}
@@ -237,7 +238,7 @@ def _begun_at_double_bars(score: Score) -> Score:
             for at, sign in signs.items()
             if sign is Barline.DOUBLE and repeat.start < at < repeat.body_end
         ]
-        if doubles and repeat.start not in begun:
+        if doubles and repeat.start > 0 and repeat.start not in begun:
             starts.append((max(doubles), Barline.REPEAT_START))
     inner = sorted((*score.inner_signs, *starts), key=lambda each: each[0])
     return replace(score, inner_signs=tuple(inner))

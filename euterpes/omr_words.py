@@ -99,6 +99,17 @@ _OPUS = re.compile(r"^(op\.?|opus|bwv|k\.?v?\.?|hwv|d\.?|sz\.?|no\.?|n\.)\s*\d",
 """A catalogue number: ``Op. 9 N. 2``, ``BWV 510``."""
 _PARTICLE = re.compile(r"al|da|de|del|della|den|der|des|di|do|dos|du|e|la|le|van|von|y|zu")
 """A word of a name that begins with no capital."""
+_OF_A_TEMPO = re.compile(
+    r"tempo|larghetto|lento|andantino|vivo|prestissimo|maestoso|marziale|funebre|cantabile"
+    r"|grazioso|sostenuto|tranquillo|animato|agitato|espressivo|dolce|scherzando|giusto|rubato"
+    r"|con|molto|poco|assai|quasi|non|troppo|mosso"
+    r"|slow|slowly|moderate|moderately|fast|quick|quickly|lively|brightly|gently|smoothly|freely"
+    r"|tenderly|expressively|with|time"
+    r"|langsam|mäßig|massig|schnell|bewegt|lebhaft|ruhig|sehr|nicht|zeitmaß|im"
+    r"|lent|lentement|modéré|vif|animé|mouvement|très|" + "|".join(TEMPO_WORDS),
+    re.IGNORECASE,
+)
+"""Words that say how the music goes, in the languages it is printed in: no name has one."""
 _METRONOME = re.compile(
     r"\s*\(?\s*(?:M\.\s*M\.\s*)?\S?\s*=\s*\d+(?:\s*(?:[–-]|to)\s*\d+)?\s*\.?\s*\)?\s*$"
 )
@@ -235,6 +246,7 @@ def _poet(lines: Sequence[Line], width: float) -> Line | None:
             line
             for line in lines
             if line.left < 0.4 * width
+            and not _credit(line.text)
             and _is_a_name(line.text)
             and any(
                 _same_row(line, other) and other.centre > 0.6 * width and not _credit(other.text)
@@ -252,8 +264,14 @@ def _is_a_name(text: str) -> bool:
     return (
         len(words) > 1
         and all(word[0].isupper() or _PARTICLE.fullmatch(word) for word in words)
-        and not any(word.capitalize() in (*TEMPO_WORDS, "Tempo") for word in words)
+        and not any(_OF_A_TEMPO.fullmatch(word) for word in words)
     )
+
+
+def without_poet(header: Header) -> Header:
+    """A header of music that nobody sings: it has no poet, and what was read as one instructs."""
+    said = filter(None, (header.poet, header.instruction))
+    return replace(header, poet="", instruction="\n".join(said))
 
 
 def without_tempo_words(header: Header, marks: Sequence[Line]) -> Header:

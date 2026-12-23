@@ -210,6 +210,7 @@ from euterpes.omr_words import (
     numbered,
     piece_heads,
     place,
+    without_poet,
     without_tempo_words,
     write_articulation,
     write_footnotes,
@@ -1269,7 +1270,12 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
         )
     changes += _picture_changes(found)
     if header:
-        changes.append(("words", lambda score: write_header(header, score)))
+        changes.append(  # after the syllables, which say whether somebody sings
+            (
+                "words",
+                lambda score: write_header(header if found.sung else without_poet(header), score),
+            )
+        )
     if found.footnotes:
         under, page = found.footnotes, found.page + 1
         changes.append(("footnotes", lambda score: write_footnotes(under, score, page)))

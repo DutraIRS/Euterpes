@@ -328,6 +328,30 @@ def test_an_overfull_bar_is_worth_a_look_too():
     assert doubtful_bars(_score([("1", full), ("2", over), ("3", full)])) == (2,)
 
 
+def test_a_time_signature_misread_in_one_bar_is_not_the_one_in_force_printed_again():
+    three = "<attributes><time><beats>3</beats><beat-type>4</beat-type></time></attributes>"
+    bars = [(str(n), (three if n == 5 else "") + _note("C", 4)) for n in range(1, 11)]
+    assert [change.position for change in _score(bars).times] == [0]
+
+
+def test_a_hidden_time_signature_that_changes_nothing_is_none():
+    def times(beats: int) -> list[Fraction]:
+        hidden = (
+            f'<attributes><time print-object="no"><beats>{beats}</beats>'
+            "<beat-type>4</beat-type></time></attributes>"
+        )
+        first = "<attributes><divisions>2</divisions><time><beats>2</beats><beat-type>4</beat-type>"
+        measures = (
+            f'<measure number="1">{first}</time></attributes>{_note("C", 4)}</measure>'
+            f'<measure number="2">{hidden}{_note("D", 2 * beats)}</measure>'
+        )
+        xml = f'<score-partwise><part id="P1">{measures}</part></score-partwise>'
+        return [change.position for change in read_musicxml(xml.encode()).times]
+
+    assert times(2) == [0]
+    assert times(3) == [0, Fraction(1, 2)]
+
+
 def _barline(style: str, direction: str) -> str:
     place = "left" if direction == "forward" else "right"
     return (
@@ -348,6 +372,15 @@ def test_a_repeat_that_no_sign_begins_goes_back_to_the_double_bar_its_section_be
     again = parse(text).score
     assert [bar.barline.value for bar in again.bars] == [":|.", "|", "||", "|", ":|."]
     assert [section.start for section in again.play_order] == [0, 0, Fraction(3, 2)]
+
+
+def test_a_repeat_goes_back_to_the_beginning_where_nothing_was_repeated_before():
+    note, ends = _note("C", 4), _barline("light-heavy", "backward")
+    bars = [note, note + _bar_style("light-light"), note, note + ends]
+    score = with_usual_repeats(_score([(str(n), bar) for n, bar in enumerate(bars, 1)]))
+    again = parse(write_score(score)).score
+    assert [section.start for section in again.play_order] == [0, 0]
+    assert [bar.barline.value for bar in again.bars] == ["|", "||", "|", ":|."]
 
 
 def test_a_repeat_goes_back_no_farther_than_its_own_sign():

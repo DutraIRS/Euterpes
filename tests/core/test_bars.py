@@ -51,6 +51,16 @@ def test_the_same_time_signature_again_inside_a_bar_cuts_it_nowhere():
     assert build_bars(times, Fraction(5, 2)) == build_bars(FOUR_FOUR, Fraction(5, 2))
 
 
+def test_a_change_after_the_same_one_printed_again_cuts_the_bar_it_is_in():
+    same = TimeChange(Fraction(1), TimeSignature(4, 4))
+    times = (*FOUR_FOUR, same, TimeChange(Fraction(3, 2), TimeSignature(3, 4)))
+    assert [bar.length for bar in build_bars(times, Fraction(9, 4))] == [
+        1,
+        Fraction(1, 2),
+        Fraction(3, 4),
+    ]
+
+
 def test_a_change_inside_a_bar_cuts_that_bar_short():
     times = (*FOUR_FOUR, TimeChange(Fraction(3, 2), TimeSignature(2, 4)))
     bars = build_bars(times, Fraction(5, 2))

@@ -559,7 +559,9 @@ def _places(bar: _Bar, own: Sequence[int]) -> tuple[tuple[int, int], ...]:
 
 
 def _over(bar: _Bar, figures: Sequence[Figure], space: float) -> list[Figure]:
-    """The figures of a line of music that stand over or under a bar."""
+    """The figures of a line of music that stand over or under a bar, none where it has no notes."""
+    if not bar.chords:
+        return []
     left = min(chord.x for chord in bar.chords) - space
     right = max(chord.x for chord in bar.chords) + 2 * space
     return [mark for mark in figures if left < mark.x < right]

@@ -93,6 +93,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: a page with an empty bar and a tuplet's figure keeps all that is put right on it; a bar
+  line that the scan broke is one; "dim. p" keeps its stop; a repeat after a double bar goes back
+  to the beginning where nothing was repeated before; a tempo is taken for no poet's name, and
+  music that nobody sings has none.
+- A time signature that a MusicXML file hides and that changes nothing is not printed, and scores
+  with the same `\time` in every bar open as fast as others.
 - Scans are read faster: a digit that was read is not read again as a letter, and a search down the
   page for stems goes through it by columns.
 - Scans: a dynamic with a finger's number beside it ("pp 3") is a dynamic, and no words too.

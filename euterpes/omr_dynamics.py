@@ -35,7 +35,7 @@ WORDS = 3
 
 _NAMES = "|".join(sorted(DYNAMICS, key=len, reverse=True))
 _BEFORE = re.compile(rf"({_NAMES})[\s.,]+(?=[^\W\d_]{{2}})")
-_AFTER = re.compile(rf"(?<=[^\W\d_]{{2}})[.,]?\s+({_NAMES})\W*$")
+_AFTER = re.compile(rf"(?<=[^\W\d_]{{2}})(?:\.|,?)(\s+)({_NAMES})\W*$")
 
 
 def dynamics_among(lines: Sequence[Line], space: float) -> list[Line]:
@@ -61,7 +61,7 @@ def with_dynamics_apart(lines: Sequence[Line]) -> list[Line]:
         if cut is None:
             out.append(line)
             continue
-        first, second = line.text[: cut[0]].rstrip(), line.text[cut[1] :].lstrip()
+        first, second = line.text[: cut[0]].rstrip(" ,"), line.text[cut[1] :].lstrip()
         letters = len("".join(first.split()))
         if len(line.places) == len("".join(line.text.split())):
             ended, begun = (
@@ -81,7 +81,7 @@ def _cut_at(text: str) -> tuple[int, int] | None:
     before, after = _BEFORE.match(text), _AFTER.search(text)
     if before:
         return before.end(1), before.end()
-    return (after.start(), after.start(1)) if after else None
+    return after.span(1) if after else None
 
 
 def without_dynamics_read(

@@ -184,6 +184,14 @@ def test_notes_read_in_threes_under_no_figure_are_plain_where_they_then_fill_the
     assert page.read() == [[*PLAIN, *["note_4"] * 3, *["note_16"] * 4]]
 
 
+def test_a_bar_without_notes_has_no_figure_over_it():
+    """Two bar lines side by side, as at a page's first repeat."""
+    page = _in_common_time()
+    page.sign("barline")
+    page.bar((3, "note_4"), (3, "note_8"), over="3", at=1)
+    assert page.read() == [[*PLAIN, *["note_4"] * 3, *["note_12"] * 3]]
+
+
 def test_a_bar_with_no_figure_and_nothing_read_in_threes_is_left_alone():
     """Six quavers more than fill it, and as triplets would; nobody printed any."""
     page = _in_common_time()

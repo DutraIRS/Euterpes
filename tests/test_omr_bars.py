@@ -86,6 +86,15 @@ def test_a_stem_as_tall_as_one_of_two_staves_is_no_bar_line():
     assert _kinds(*THREE, (450, 2, 500, 540)) == [(300, "|"), (600, "|"), (1300, "|")]
 
 
+def test_a_bar_line_that_the_scan_broke_goes_on_after_the_gap():
+    broken = (450, 2, 500, 634), (450, 2, 641, 660)
+    kinds = [(300, "|"), (450, "|"), (600, "|"), (1300, "|")]
+    assert _kinds(*THREE, *broken) == kinds
+    assert _kinds(*THREE, (450, 2, 500, 565), (450, 2, 600, 634), (450, 2, 641, 660)) == [
+        each for each in kinds if each[0] != 450
+    ]
+
+
 def test_bar_lines_drawn_on_each_staff_alone_are_kept():
     alone = (300, 2, 500, 540), (700, 2, 620, 660)
     assert _kinds(*alone) == [(300, "|"), (700, "|")]
@@ -157,6 +166,12 @@ def test_a_repeat_that_begins_a_line_begins_with_the_lines_first_measure():
     assert _begun("|", "|", ".|:") == [(0, ".|:")]
     assert _begun("||", ".|:") == [(0, "||"), (0, ".|:")]
     assert _begun("|", "||") == []  # the stroke that begins a line of staves
+
+
+def test_a_repeat_begins_a_line_once_whatever_measure_of_it_has_no_notes():
+    signs = [[BarLine(200, 500, 207, 661, ".|:"), BarLine(700, 500, 702, 661, "|")], []]
+    measures = [[(300, 520)], [], [(900, 520)]]
+    assert place_bar_lines(signs, LINES, measures) == [(-1, ".|:")]
 
 
 def test_a_repeat_ended_and_begun_over_a_lines_end_is_one_sign():

@@ -16,6 +16,7 @@ from euterpes.omr_words import (
     numbered,
     piece_heads,
     place,
+    without_poet,
     write_footnotes,
     write_header,
     write_unnumbered,
@@ -173,7 +174,18 @@ def test_a_subtitle_over_the_poet_is_not_the_instruction_the_poet_is_not():
 
 
 @pytest.mark.parametrize(
-    "words", ["Allegro Moderato", "Allegretto", "Con fuoco", "Tempo Primo", "Langsam"]
+    "words",
+    [
+        "Allegro Moderato",
+        "Allegretto",
+        "Con fuoco",
+        "Tempo Primo",
+        "Langsam",
+        "Moderately Slow",
+        "Andantino Grazioso",
+        "Marcia Funebre",
+        "Sehr Langsam",
+    ],
 )
 def test_a_tempo_level_with_the_composer_is_no_poet(words):
     page = [
@@ -183,6 +195,22 @@ def test_a_tempo_level_with_the_composer_is_no_poet(words):
     ]
     header = header_of(page, WIDTH, STAFF)
     assert (header.poet, header.instruction) == ("", words)
+
+
+def test_who_arranged_the_music_did_not_write_its_words():
+    page = [
+        line("Gavotte", 650, 40, height=48),
+        line("Arr. John Smith", 90, 200),
+        line("Händel", 1150, 202),
+    ]
+    header = header_of(page, WIDTH, STAFF)
+    assert (header.poet, header.arranger) == ("", "Arr. John Smith")
+
+
+def test_music_that_nobody_sings_has_no_poet():
+    header = Header("Romance", poet="Violin Solo", instruction="Lento")
+    assert without_poet(header) == Header("Romance", instruction="Violin Solo\nLento")
+    assert without_poet(Header("Romance")) == Header("Romance")
 
 
 def test_a_name_at_the_left_level_with_no_composer_is_not_known_for_a_poets():

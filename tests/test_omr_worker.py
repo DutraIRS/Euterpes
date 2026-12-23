@@ -508,6 +508,16 @@ def test_words_that_cannot_be_written_leave_the_notes_as_homr_wrote_them(
     assert len(ElementTree.parse(tmp_path / "out.musicxml").findall("part/measure/note")) == 2
 
 
+@pytest.mark.parametrize(("sung", "poet"), [({}, None), ({(0, 0): 180.0}, "Heinrich Heine")])
+def test_a_poet_is_named_only_where_somebody_sings(sung, poet):
+    header = omr_worker.Header("Ich grolle nicht", composer="Schumann", poet="Heinrich Heine")
+    score = ElementTree.fromstring("<score-partwise><part-list/></score-partwise>")
+    found = omr_worker.PageFound(header=header, sung=sung)
+    for _what, change in omr_worker._changes(found):
+        change(score)
+    assert score.findtext("identification/creator[@type='poet']") == poet
+
+
 def test_a_reader_that_fails_costs_the_page_its_words_and_nothing_else(homr, tmp_path, monkeypatch):
     def reader(image, **options):
         raise RuntimeError("model refused")

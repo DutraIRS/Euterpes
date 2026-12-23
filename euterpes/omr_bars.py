@@ -14,7 +14,7 @@ The strokes also say where each bar line stands on the line, which a scan's layo
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 from xml.etree import ElementTree
 
@@ -39,6 +39,8 @@ CROSSING = 6.0
 HUNG = 0.3
 """How tall, in staff spaces, what hangs on a stroke is at least: a head, a beam. A staff line
 broken in the scan, or a slur crossing a bar line, is thinner."""
+UNBROKEN = 0.9
+"""How much of a bar line's height is inked at least, where the scan broke it."""
 TOGETHER = 1.2
 """Strokes nearer than this, in staff spaces, make one sign: a double bar, a final bar."""
 THICK = 2.0
@@ -113,7 +115,7 @@ def find_bar_lines(page: Any, lines: list[list[Staff]], space: float) -> list[li
     return [
         [
             _sign(inked, _as_tall(group, line, space), line, space, THICK * usual)
-            for group in _together(_without_stems(found, line, space), space)
+            for group in _together(_without_stems(inked, found, line, space), space)
         ]
         for found, line in zip(strokes, lines, strict=True)
     ]
@@ -180,15 +182,24 @@ def _together(strokes: list[_Stroke], space: float) -> list[list[_Stroke]]:
     return groups
 
 
-def _without_stems(strokes: list[_Stroke], line: list[Staff], space: float) -> list[_Stroke]:
+def _without_stems(
+    ink: Any, strokes: list[_Stroke], line: list[Staff], space: float
+) -> list[_Stroke]:
     """The strokes that run from the first staff to the last, where bar lines there do so.
 
-    One that does not is a stem then. Two tell: a system's bar lines are drawn alike.
+    One that does not is a stem then. Two tell: a system's bar lines are drawn alike. One that
+    the scan broke runs on after the gap.
     """
     if len(line) < 2:
         return strokes
-    top, bottom = line[0].top + REACH * space, line[-1].bottom - REACH * space
-    whole = [each for each in strokes if each.top <= top and each.bottom >= bottom]
+    first, last = round(line[0].top), round(line[-1].bottom)
+    reach = REACH * space
+    whole = []
+    for each in strokes:
+        if each.top <= line[0].top + reach and each.bottom >= line[-1].bottom - reach:
+            whole.append(each)
+        elif ink[first:last, each.left : each.right + 1].any(axis=1).mean() >= UNBROKEN:
+            whole.append(replace(each, top=min(each.top, first), bottom=max(each.bottom, last)))
     return whole if len(whole) > 1 else strokes
 
 
@@ -288,11 +299,13 @@ def place_bar_lines(
     edges = [(bottom + top) / 2 for bottom, top in zip(bottoms[:-1], tops[1:], strict=True)]
     at = [sum(1 for edge in edges if notes[0][1] >= edge) if notes else None for notes in measures]
     placed: list[tuple[int, str]] = []
+    before = None  # the line of the last measure whose notes were seen
     for index, notes in enumerate(measures):
         line = at[index]
         if line is None or not notes:
             continue
-        if index == 0 or at[index - 1] != line:
+        if line != before:
+            before = line
             _begin_a_line(placed, index, signs[line], min(x for x, _y in notes))
         space = max(staff.height for staff in lines[line]) / 4
         start = max(x for x, _y in notes) + 0.5 * space

@@ -1195,7 +1195,8 @@ class _Reader:
             shown = time.get("print-object") != "no"
             if shown and written.sign and time.get("symbol") not in ("common", "cut"):
                 self._numeric_time = True  # MusicXML shows numbers unless it names a sign
-            if not self._grid:  # a grid brings its own metres
+            told = shown or written != self._time_in_force(position)
+            if told and not self._grid:  # a grid brings its own metres
                 self._times[position] = written
         for clef in element.findall("clef"):
             found = _clef(clef)
@@ -1207,6 +1208,10 @@ class _Reader:
             if details.findtext("staff-lines") == "1"
         }
         self._transposes(part, element, position, state.staves)
+
+    def _time_in_force(self, position: Fraction) -> TimeSignature | None:
+        """The last time signature read up to a position, if there is one."""
+        return self._times.get(max((at for at in self._times if at <= position), default=position))
 
     def _transposes(
         self, part: int, element: ElementTree.Element, position: Fraction, count: int

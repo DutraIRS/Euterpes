@@ -132,7 +132,7 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
     known |= {number: chosen[order.index(number)].bar_length for number in fives}
     for index, number in enumerate(order):
         meter = chosen[index]
-        again = any(measure.prints_time for measure in held[number])
+        again = any(each.prints_time and each.time == meter for each in held[number])
         if not meters or again or meter != list(meters.values())[-1]:
             meters[start] = meter
         length, partial = (

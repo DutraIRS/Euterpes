@@ -5,9 +5,11 @@ The LilyPond reader and the tests both need this, so it lives apart from either.
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from fractions import Fraction
+from itertools import pairwise
 
 from euterpes.core.model import Bar, Barline, TimeChange, change_at
 
@@ -45,12 +47,13 @@ def build_bars(
     """
     requested = barlines or {}
     remaining = sorted((partials or {}).items(), reverse=True)
+    changes = [after.position for now, after in pairwise(times) if after.time != now.time]
     bars: list[Bar] = []
     start = Fraction(0)
     number = 0 if partial else 1
     while start < length:
         full = partial if (partial and not bars) else change_at(times, start).time.bar_length
-        end = min(start + full, length, _next_change(times, start) or length)
+        end = min(start + full, length, *changes[bisect_right(changes, start) :][:1])
         for began, stopped in cadenzas:
             if start <= began < end:
                 closed = began == start and stopped in requested
@@ -96,10 +99,3 @@ def split_bars(
 def is_continuation(bars: Sequence[Bar], index: int) -> bool:
     """Whether a bar is the rest of the one before it, which a line break cut in two."""
     return index > 0 and bars[index - 1].number == bars[index].number
-
-
-def _next_change(times: Sequence[TimeChange], position: Fraction) -> Fraction | None:
-    """The position of the first time signature after ``position`` that is another, if any."""
-    now = change_at(times, position).time
-    after = (change for change in times if change.position > position)
-    return next((change.position for change in after if change.time != now), None)
