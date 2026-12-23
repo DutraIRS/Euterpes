@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from euterpes.omr_double_sharp import without_lines
+from euterpes.omr_accidentals import without_lines
 from euterpes.omr_picture import grey_picture, ink_of
 from euterpes.omr_tremolo import Seen
 from euterpes.omr_words import notations_of
