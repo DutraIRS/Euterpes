@@ -42,7 +42,7 @@ from concurrent.futures import Future
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from fractions import Fraction
-from functools import partial
+from functools import cache, partial
 from itertools import accumulate
 from pathlib import Path
 from statistics import median, multimode
@@ -148,7 +148,7 @@ from euterpes.omr_pedal import (
     with_a_pedal_down,
     write_pedal,
 )
-from euterpes.omr_picture import grey_picture, ink_of, picture_of
+from euterpes.omr_picture import by_columns, grey_picture, ink_of, picture_of
 from euterpes.omr_rests import (
     Rest,
     as_long_as_their_bars,
@@ -1031,8 +1031,8 @@ def _write_ties(
 
 def _write_beams(score: ElementTree.Element, picture: str, space: float) -> None:
     """Write the beams of a page's own picture into a score."""
-    ink = ink_of(grey_picture(picture))
-    write_beams(score, ink > 0, _notes_seen(score), space)
+    ink = by_columns(ink_of(grey_picture(picture)) > 0)
+    write_beams(score, ink, _notes_seen(score), space)
 
 
 def _notes_seen(
@@ -1165,7 +1165,7 @@ def _write_articulations(
             chords.append([(note, where)])
     ink = ink_of(grey_picture(picture)) > 0
     clear = without_lines(ink.astype("uint8") * 255, space)
-    texts = [line for line in words if sum(map(str.isalpha, line.text)) > 1]
+    texts = _of_letters(words)
     signs = [
         sign
         for sign in find_articulations(ink, clear, space)
@@ -1893,13 +1893,27 @@ def _letters_read(picture: str, found: PageFound, progress: TextIO) -> list[Line
     try:
         image = picture_of(picture)
         staves = [staff for line in found.lines or [] for staff in line]
-        texts = [line for line in words if sum(map(str.isalpha, line.text)) > 1]
-        boxes = letters_clear(ink_of(grey_picture(image)) > 0, staves, texts, space)
+        ink = ink_of(grey_picture(picture)) > 0
+        boxes = letters_clear(ink, staves, _of_letters(words) + _sure_digits(words), space)
         read = side_by_side(lambda box: _read_box(reader, image, *box), boxes)
         return [line for lines in read for line in lines]
     except Exception as error:  # whatever the reader raises, the notes go on
         progress.write(f"letters not read: {error}\n")
         return []
+
+
+def _of_letters(lines: Sequence[Line]) -> list[Line]:
+    """The lines read that are words: a letter or a number alone may be a sign taken for one."""
+    return [line for line in lines if sum(map(str.isalpha, line.text)) > 1]
+
+
+def _sure_digits(lines: Sequence[Line]) -> list[Line]:
+    """The digits the reader is sure of. A 0 is none of them: it may be the syllable *o*."""
+    return [
+        line
+        for line in lines
+        if line.score >= MIN_SCORE and line.text.strip().isdigit() and line.text.strip() != "0"
+    ]
 
 
 def _as_printed(
@@ -1927,8 +1941,9 @@ def _as_printed(
     are printed.
     """
     grey = grey_picture(picture)
-    ink = ink_of(grey) > 0
-    texts = [line for line in words if sum(map(str.isalpha, line.text)) > 1]
+    # Column by column, for the stems: a search down the page is many times faster so.
+    ink = by_columns(ink_of(grey) > 0)
+    texts = _of_letters(words)
     lines = [line for line in lines if line]
     reach = [
         (min(staff.top for staff in line), max(staff.bottom for staff in line)) for line in lines
@@ -2022,15 +2037,13 @@ def _text_in(picture: str, digits: list[Line]) -> Callable[[Box], str]:
     What it is not sure of is no text, nor is there any where a digit was read: it is known. How
     a digit on a staff's lines leans is not, so one of those may be the figure of a tuplet.
     """
-    import cv2
-
-    page = cv2.imread(picture)
+    page = cache(lambda: picture_of(picture))  # most pages have nothing to look for
 
     def read(box: Box) -> str:
-        middles = (((each.left + each.right) / 2, (each.top + each.bottom) / 2) for each in digits)
+        middles = (each.middle for each in digits)
         if _words is None or any(box[0] < x < box[2] and box[1] < y < box[3] for x, y in middles):
             return ""
-        lines = _read_box(_words, page, *box, margin=0)
+        lines = _read_box(_words, page(), *box, margin=0)
         return "".join(line.text for line in lines if line.score >= MIN_SCORE)
 
     return read

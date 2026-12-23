@@ -389,7 +389,9 @@ def test_signs_and_numbers_the_reader_took_for_words_are_left_out():
         word("Seo.", 500, 680),
         word("崇", 600, 680),  # the pedal released
         word("12121", 700, 470),  # fingering
-        word("pp", 800, 570),  # a dynamic, which homr reads
+        word("pp", 800, 570),  # a dynamic, written by itself
+        word("pp3", 850, 570),  # one with a finger's number beside it
+        word("mf. p", 400, 570),  # two of them
         word("8va", 900, 450),
         word("dolce", 1000, 570, score=0.5),  # doubted
     ]

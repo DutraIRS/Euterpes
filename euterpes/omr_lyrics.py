@@ -25,8 +25,7 @@ from xml.etree import ElementTree
 
 import numpy
 
-from euterpes.omr_dynamics import dynamic_of
-from euterpes.omr_words import Line, Staff, footer_top
+from euterpes.omr_words import Line, Staff, dynamic_of, footer_top, in_words
 
 SURE = 0.6
 """The least confidence of the reader that a line is part of a verse, where others stand by it."""
@@ -249,7 +248,7 @@ def with_short_syllables(lines: Sequence[Line], letters: Iterable[Line]) -> list
         )
         if is_a_syllable(line) and any(letter in VOWELS for letter in line.text.lower())
     ]
-    return [line for line in lines if not any(_middle_in(line, each) for each in new)] + new
+    return [line for line in lines if not in_words(line.middle, new)] + new
 
 
 Sung = Mapping[tuple[int, int], tuple[float, int]]
@@ -605,16 +604,9 @@ def _together(words: Sequence[Syllable]) -> Syllable:
 def in_a_verse(line: Line, found: Iterable[Verse]) -> bool:
     """Whether what was read as words for the player is a piece of a verse."""
     return any(
-        _middle_in(line, other) or _middle_in(other, line)
+        in_words(line.middle, [other]) or in_words(other.middle, [line])
         for verse in found
         for other in verse.lines
-    )
-
-
-def _middle_in(line: Line, other: Line) -> bool:
-    return (
-        other.left <= line.centre <= other.right
-        and other.top <= (line.top + line.bottom) / 2 <= other.bottom
     )
 
 

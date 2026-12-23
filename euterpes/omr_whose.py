@@ -11,14 +11,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from euterpes.omr_words import Staff
+from euterpes.omr_words import Box, Staff
 
 PLAINLY = 0.5
 """How much less blank paper, in staff spaces, there is on a mark's own side at least."""
 CLOSE = 0.9
 """How much there is at most, where a mark stands against its own notes."""
-
-Box = tuple[float, float, float, float]
 
 
 def on_its_own_line(

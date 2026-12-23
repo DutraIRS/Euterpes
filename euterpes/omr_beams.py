@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any
 from xml.etree import ElementTree
@@ -89,9 +89,14 @@ def filled_heads(
     of a chord that touch are one, as large as they are, where ``tallest`` and ``widest`` staff
     spaces allow it.
     """
+    return _heads_of(_solid(ink, space), space, tallest, widest)
+
+
+def _heads_of(solid: Any, space: float, tallest: float, widest: float) -> list[Head]:
+    """The heads among what a disc the size of one fits into."""
     import cv2
 
-    count, _, stats, _ = cv2.connectedComponentsWithStats(_solid(ink, space), connectivity=8)
+    count, _, stats, _ = cv2.connectedComponentsWithStats(solid, connectivity=8)
     return [
         (int(x), int(y), int(x + wide), int(y + tall))
         for x, y, wide, tall in stats[1:count, :4]
@@ -117,7 +122,7 @@ def each_head(ink: Any, space: float) -> list[Head]:
     """
     out: list[Head] = []
     solid = _solid(ink, space)
-    for head in filled_heads(ink, space, STACKED, ABREAST[1]):
+    for head in _heads_of(solid, space, STACKED, ABREAST[1]):
         left, top, right, bottom = head
         wide = (right - left) / space
         if wide > ABREAST[0]:
@@ -411,6 +416,7 @@ def _own_heads(
     note's head and before the next one that is known: the notes of a voice follow each other
     along the line.
     """
+    heads = _about(seen, heads, max(ON_IT, BESIDE, LEVEL) * space)
     own: list[Head | None] = [None] * len(seen)
     past = -space
     for index, at in enumerate(seen):
@@ -426,6 +432,22 @@ def _own_heads(
         if (head := own[index]) is not None:
             past = _middle(head)
     return own
+
+
+def _about(
+    seen: Sequence[tuple[float, float] | None], heads: Iterable[Head], reach: float
+) -> list[Head]:
+    """The heads of a page about the notes of a voice: a page has hundreds, a voice a few."""
+    places = [at for at in seen if at is not None]
+    if not places:
+        return []
+    left, right = min(x for x, _y in places) - reach, max(x for x, _y in places) + reach
+    top, bottom = min(y for _x, y in places) - reach, max(y for _x, y in places) + reach
+    return [
+        head
+        for head in heads
+        if head[2] >= left and head[0] <= right and head[3] >= top and head[1] <= bottom
+    ]
 
 
 def _middle(head: Head) -> float:

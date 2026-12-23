@@ -19,7 +19,14 @@ from xml.etree import ElementTree
 
 from euterpes.omr_beams import run_through
 from euterpes.omr_picture import grey_picture, ink_of
-from euterpes.omr_words import Staff, Whose, onsets, write_articulation, write_direction
+from euterpes.omr_words import (
+    Box,
+    Staff,
+    Whose,
+    onsets,
+    write_articulation,
+    write_direction,
+)
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
 SHORTEST = 2.0
@@ -448,10 +455,7 @@ def place_wedges(
     placed = []
     for wedge in wedges:
         box = wedge.left, wedge.top, wedge.right, wedge.bottom
-        lines = whose(box) if whose else systems
-        placed.append(
-            (staff_beside(wedge.left, wedge.right, wedge.middle, lines, below=0.8), wedge)
-        )
+        placed.append((staff_of_mark(box, systems, whose), wedge))
     found = sorted(placed, key=lambda each: (each[0], each[1].left))
     joined: set[int] = set()
     out = []
@@ -532,6 +536,18 @@ def staff_beside(
         if _staff(systems, where).left <= right and left <= _staff(systems, where).right
     ]
     return min(along or every, key=distance)
+
+
+def staff_of_mark(
+    box: Box, systems: Sequence[list[Staff]], whose: Whose | None = None
+) -> tuple[int, int]:
+    """The line and the staff on it that a mark in a box between the staves belongs to.
+
+    ``whose`` tells the lines of music that what is in a box may belong to.
+    """
+    left, top, right, bottom = box
+    lines = whose(box) if whose else systems
+    return staff_beside(left, right, (top + bottom) / 2, lines, below=0.8)
 
 
 def _first_on(

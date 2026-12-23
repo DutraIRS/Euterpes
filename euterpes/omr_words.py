@@ -23,6 +23,7 @@ from xml.etree import ElementTree
 from euterpes.core.importers.musicxml import UNNUMBERED
 from euterpes.core.lilypond.mark_reader import DYNAMICS
 from euterpes.core.lilypond.note_edits import TEMPO_WORDS
+from euterpes.core.reading.words import PLAYER
 
 MIN_SCORE = 0.8
 """The least confidence of the reader that a line is kept."""
@@ -46,6 +47,11 @@ class Line:
     places: tuple[tuple[float, float], ...] = field(default=(), compare=False)
     """From where to where along the page each letter stands, the spaces left out; none where
     the reader does not say."""
+
+    @property
+    def middle(self) -> tuple[float, float]:
+        """Its middle, across the page and down it."""
+        return self.centre, (self.top + self.bottom) / 2
 
     @property
     def height(self) -> float:
@@ -156,7 +162,7 @@ def header_of(lines: list[Line], width: float, staff_top: float) -> Header:
         for line in merged([each for each in lines if each.score >= MIN_SCORE])
         if line.bottom <= staff_top + 0.2 * line.height
         and re.search(r"[^\W\d_]{2}", line.text)  # two letters in a row: not a number or a mark
-        and not _is_dynamics(line.text)
+        and not _DYNAMICS.fullmatch(line.text)
     ]
     paragraph = _paragraph_columns(above, width)
     above = [line for line in above if line not in paragraph]  # none of them is a title
@@ -436,8 +442,6 @@ def _words_before_the_first_note(musicxml: ElementTree.Element, text: str) -> No
 
 _LATIN = re.compile(r"[\sA-Za-zÀ-ɏ0-9.,:;!?'’()\[\]\-–—=/&]*")
 """What words over music are written in: not a sign the reader took for a character (崇)."""
-_WHOSE_PAGE = re.compile(r"^(primo|secondo)\.?$", re.IGNORECASE)
-"""What stands over a page of music for four hands."""
 PEDAL = re.compile(r"^[A-Z%&]e[doO]{1,2}\.?$")
 """The pedal sign as the reader reads it: ``Ped.``, ``Red.``, ``Seo.``, ``Sedo.``."""
 _OTTAVA = re.compile(r"^(8|15|22)\s*(va|vb|ma|mb|ba)\b", re.IGNORECASE)
@@ -471,7 +475,9 @@ class Staff:
         return self.bottom - self.top
 
 
-Whose = Callable[[tuple[float, float, float, float]], Sequence[list[Staff]]]
+Box = tuple[float, float, float, float]
+"""The left, the top, the right and the bottom of what is on a page."""
+Whose = Callable[[Box], Sequence[list[Staff]]]
 """What tells, of what is in a box on a page, the lines of music that it may belong to: all of
 them, those left empty that it does not belong to."""
 
@@ -503,8 +509,17 @@ def _nearest_staff(line: Line, staves: list[Staff]) -> Staff:
     return min(staves, key=lambda staff: distance(line, staff))
 
 
-def _is_dynamics(text: str) -> bool:
-    return all(word in DYNAMICS for word in text.replace(".", " ").split())
+_NAMES = "|".join(sorted(DYNAMICS, key=len, reverse=True))
+_DYNAMIC = re.compile(rf"\W*({_NAMES})[\W\d]*")
+"""A dynamic as it is read, with what stands beside it: a digit, a stop, a hairpin's tip."""
+_DYNAMICS = re.compile(rf"\W*(?:{_NAMES})(?:[\W\d]+(?:{_NAMES}))*[\W\d]*")
+"""One or more of them, read as one line."""
+
+
+def dynamic_of(text: str) -> str | None:
+    """The dynamic a text says and nothing else; None where it says no dynamic."""
+    said = _DYNAMIC.fullmatch(text.strip())
+    return said[1] if said else None
 
 
 def is_words(text: str) -> bool:
@@ -514,7 +529,7 @@ def is_words(text: str) -> bool:
         and _LATIN.fullmatch(text) is not None
         and not PEDAL.match(text)
         and not _OTTAVA.match(text)
-        and not _is_dynamics(text)  # homr reads them
+        and not _DYNAMICS.fullmatch(text)  # each is written as what it is
         and not _SYLLABLES.search(text)
         and not _FOOTER.search(text)
     )
@@ -532,9 +547,9 @@ def expression_words(
         heads: The heads of the pieces beginning on the page (:func:`piece_heads`), whose
             lines are no words at the notes.
 
-    Left out: lines the reader doubts, numbers (fingering, bar numbers), dynamics (homr reads
-    them), the pedal and octave signs, what is not in the Latin alphabet (a sign the reader took
-    for a character), lyrics, an instrument's name left of its staff, a page's head and foot,
+    Left out: lines the reader doubts, numbers (fingering, bar numbers), dynamics (written by
+    themselves), the pedal and octave signs, what is not in the Latin alphabet (a sign the reader
+    took for a character), lyrics, an instrument's name left of its staff, a page's head and foot,
     and what stands far from every staff. What is left of a metronome mark once its note is gone
     is dropped from the words, as the dash that draws them on. Which of two players at one piano a
     page is for stands in its middle, however far over the music: it goes to the first note.
@@ -551,7 +566,7 @@ def expression_words(
     for line in _columns(merged(words), staves, blocks):
         text = _METRONOME.sub("", line.text.strip().rstrip(" -–—_")).strip()
         staff = _nearest_staff(line, staves)
-        if _WHOSE_PAGE.match(text) and not first_page and line.bottom < top:
+        if PLAYER.fullmatch(text) and not first_page and line.bottom < top:
             kept.append(replace(line, text=text, left=staff.left))
             continue
         if (
@@ -892,9 +907,10 @@ def place(
         nearest = _nearest_staff(word, [staff for line in lines for staff in line] or staves)
         crossing = [x for x, top, bottom in bars if top < nearest.bottom and nearest.top < bottom]
         begun = max((x for x in crossing if x < word.left), default=float("-inf"))
-        if not _starts(word, nearest, notes, begun):  # past the line's last note
-            begun = float("-inf")
         starts = _starts(word, nearest, notes, begun)
+        if not starts:  # past the line's last note
+            begun = float("-inf")
+            starts = _starts(word, nearest, notes, begun)
         if not starts or starts[0][0] > AT_ITS_NOTE * nearest.height:
             for staff in next((system for system in systems if nearest in system), []):
                 starts += _starts(word, staff, notes, begun)

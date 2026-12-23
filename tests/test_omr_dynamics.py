@@ -9,14 +9,13 @@ from xml.etree import ElementTree
 import pytest
 
 from euterpes.omr_dynamics import (
-    dynamic_of,
     dynamics_among,
     place_dynamics,
     with_dynamics_apart,
     without_dynamics_read,
     write_dynamics,
 )
-from euterpes.omr_words import Line, Staff
+from euterpes.omr_words import Line, Staff, dynamic_of
 
 SPACE = 20.0
 UPPER, LOWER = Staff(50, 100, 950, 180), Staff(50, 300, 950, 380)

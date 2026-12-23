@@ -38,7 +38,7 @@ _HYPHENS = frozenset({"-", "\u2010", "\u2013"})
 _DASHES = ("-", "\u2010", "\u2013", "\u2014")
 _RANGE = re.compile(r"(\d+)(?:\s*[-\u2010\u2013\u2014]\s*(\d+))?")
 """The number of a metronome mark, and the other end of a range: ``44 - 52``."""
-_PLAYER = re.compile(r"(?:primo|secondo)\.?", re.IGNORECASE)
+PLAYER = re.compile(r"(?:primo|secondo)\.?", re.IGNORECASE)
 """Which of two players at one piano a page is for, as it says over its music."""
 
 
@@ -275,7 +275,7 @@ def _player(page: Page, systems: Sequence[System], found: Found) -> list[tuple[P
         return []
     top = systems[0].staves[0].top
     lines = (line for line in lines_of(page) if line.box.bottom < top)
-    return [(line, first) for line in lines if _PLAYER.fullmatch(line.text)]
+    return [(line, first) for line in lines if PLAYER.fullmatch(line.text)]
 
 
 def _style_of(phrase: Phrase) -> str:

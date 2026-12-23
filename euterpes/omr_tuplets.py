@@ -36,6 +36,7 @@ from euterpes.omr_heads import centre
 from euterpes.omr_made_up import of_rhythm
 from euterpes.omr_metre import is_metre
 from euterpes.omr_timing import TimedBar, as_timed
+from euterpes.omr_words import Box as Bounds
 from euterpes.omr_words import Line, Staff
 
 WIDE = 1.2
@@ -78,7 +79,7 @@ class Drawn:
     beamed: Callable[[Stem, Stem], bool]
     bracket: Callable[[Line], Bracket | None]
     space: float
-    text_in: Callable[[tuple[float, float, float, float]], str] = lambda _box: ""
+    text_in: Callable[[Bounds], str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,10 +130,7 @@ class _Bar:
 
 
 def drawn_on(
-    ink: Any,
-    heads: Sequence[Place],
-    space: float,
-    text_in: Callable[[tuple[float, float, float, float]], str],
+    ink: Any, heads: Sequence[Place], space: float, text_in: Callable[[Bounds], str]
 ) -> Drawn:
     """What a page's ink, of these heads, shows of the notes; each stem is looked for once."""
     return Drawn(

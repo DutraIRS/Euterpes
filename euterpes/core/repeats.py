@@ -163,9 +163,7 @@ def from_signs(
     """
     written = [(bar.end, bar.barline) for bar in bars] + list(inner)
     counted = dict(passes)
-    signs = sorted(
-        (item for item in written if item[1] in _CLOSING | OPENING_SIGNS), key=lambda item: item[0]
-    )
+    signs = sorted((item for item in written if item[1] in REPEAT_SIGNS), key=lambda item: item[0])
     ordered = sorted(voltas, key=lambda volta: volta.start)
     closed = {position for position, sign in signs if sign in _CLOSING}
     first = {volta.start for volta in voltas if volta.end in closed} - {v.end for v in voltas}

@@ -18,14 +18,12 @@ from typing import Any
 from xml.etree import ElementTree
 
 from euterpes.core.lilypond.mark_reader import DYNAMICS
-from euterpes.omr_wedges import staff_beside
-from euterpes.omr_words import Line, Staff, Whose, write_direction
+from euterpes.omr_wedges import staff_beside, staff_of_mark
+from euterpes.omr_words import MIN_SCORE, Line, Staff, Whose, dynamic_of, write_direction
 
 Place = tuple[float, float]
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
-SURE = 0.8
-"""How sure the reader is of a dynamic at least, of 1."""
 SAME = 2.0, 1.5
 """How far apart, across and down, what was read twice stands at most."""
 SEEN = 4.0, 5.0
@@ -36,16 +34,8 @@ WORDS = 3
 """How many words a line has at most that a dynamic is a part of: *sempre pp*, no sentence."""
 
 _NAMES = "|".join(sorted(DYNAMICS, key=len, reverse=True))
-_DYNAMIC = re.compile(rf"\W*({_NAMES})[\W\d]*")
-"""A dynamic as it is read, with what stands beside it: a digit, a stop, a hairpin's tip."""
 _BEFORE = re.compile(rf"({_NAMES})[\s.,]+(?=[^\W\d_]{{2}})")
 _AFTER = re.compile(rf"(?<=[^\W\d_]{{2}})[.,]?\s+({_NAMES})\W*$")
-
-
-def dynamic_of(text: str) -> str | None:
-    """The dynamic a text says and nothing else; None where it says no dynamic."""
-    said = _DYNAMIC.fullmatch(text.strip())
-    return said[1] if said else None
 
 
 def dynamics_among(lines: Sequence[Line], space: float) -> list[Line]:
@@ -53,9 +43,9 @@ def dynamics_among(lines: Sequence[Line], space: float) -> list[Line]:
     out: list[Line] = []
     for line in sorted(lines, key=lambda each: -each.score):
         said = dynamic_of(line.text)
-        if said is None or line.score < SURE:
+        if said is None or line.score < MIN_SCORE:
             continue
-        if not any(_are_within(_middle(line), _middle(each), SAME, space) for each in out):
+        if not any(_are_within(line.middle, each.middle, SAME, space) for each in out):
             out.append(replace(line, text=said))
     return out
 
@@ -106,7 +96,7 @@ def without_dynamics_read(
         dynamics: What was read, from :func:`dynamics_among`.
         space: The staff space.
     """
-    places = [_middle(line) for line in dynamics]
+    places = [line.middle for line in dynamics]
     out: list[Any] = []
     joined = False
     for symbol in voice:
@@ -150,9 +140,9 @@ def place_dynamics(
     on = [staff_beside(x, x, y, systems, below=1.0) for x, y in notes]
     pairs = []
     for number, line in enumerate(dynamics):
-        x, y = _middle(line)
-        lines = whose((line.left, line.top, line.right, line.bottom)) if whose else systems
-        row, staff = staff_beside(line.left, line.right, y, lines, below=0.8)
+        x, y = line.middle
+        box = line.left, line.top, line.right, line.bottom
+        row, staff = staff_of_mark(box, systems, whose)
         above = y < systems[row][staff].top
         other = staff + 1 if not above else staff - 1
         for at, (a, _b) in enumerate(notes):
@@ -178,10 +168,6 @@ def write_dynamics(
         dynamics = ElementTree.Element("dynamics")
         ElementTree.SubElement(dynamics, "other-dynamics").text = name
         write_direction(parents, note, dynamics, above)
-
-
-def _middle(line: Line) -> Place:
-    return line.centre, (line.top + line.bottom) / 2
 
 
 def _are_within(one: Place, other: Place, reach: tuple[float, float], space: float) -> bool:

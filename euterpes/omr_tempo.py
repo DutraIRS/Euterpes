@@ -13,7 +13,7 @@ import re
 from dataclasses import replace
 from typing import Any
 
-from euterpes.omr_words import Line
+from euterpes.omr_words import Line, in_words
 
 _MARK = re.compile(r"^(?P<before>[^=]*)=(?P<after>\s*(?:c(?:a)?\.\s*)?\d{2,3}\b.*)$")
 """A line that gives a speed: what stands before the ``=``, and the number after it."""
@@ -62,15 +62,7 @@ def outside_marks(lines: list[Line], marks: list[Line]) -> list[Line]:
 
     The digits of a metronome's number are no fingerings, and the *z* of a dynamic is no 7.
     """
-    return [
-        line
-        for line in lines
-        if not any(
-            mark.left <= (line.left + line.right) / 2 <= mark.right
-            and mark.top <= (line.top + line.bottom) / 2 <= mark.bottom
-            for mark in marks
-        )
-    ]
+    return [line for line in lines if not in_words(line.middle, marks)]
 
 
 def _note_before_equals(image: Any, line: Line) -> str:

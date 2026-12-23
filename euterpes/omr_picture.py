@@ -38,6 +38,13 @@ def ink_of(grey: Any) -> Any:
     return cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
 
 
+def by_columns(ink: Any) -> Any:
+    """The same ink kept a column at a time, in which a search down the page is far faster."""
+    import numpy
+
+    return numpy.asfortranarray(ink)
+
+
 def opened(ink: Any, shape: Any) -> Any:
     """What of the ink a shape fits into, all of it where it was.
 

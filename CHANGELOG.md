@@ -93,6 +93,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans are read faster: a digit that was read is not read again as a letter, and a search down the
+  page for stems goes through it by columns.
+- Scans: a dynamic with a finger's number beside it ("pp 3") is a dynamic, and no words too.
 - Scans: **the figure of a tuplet that a slur or a finger's number runs through is read**: it is
   looked for at the middle of the beam, where it must stand, when its bar does not add up.
 - Scans: **grace notes that were passed over are put in**, told by their small heads and stems.

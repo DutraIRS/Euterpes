@@ -944,6 +944,28 @@ def test_a_page_can_be_looked_at_without_its_notes_being_read(homr, monkeypatch,
     assert sorted(each.name for each in tmp_path.iterdir()) == ["page.musicxml", "page.png"]
 
 
+def test_a_digit_that_was_read_is_not_read_again_among_the_letters(tmp_path, monkeypatch):
+    page = numpy.full((400, 700), 255, numpy.uint8)
+    for x in (100, 200, 300, 400):
+        page[260:290, x : x + 24] = 0
+    picture = tmp_path / "page.png"
+    cv2 = pytest.importorskip("cv2")
+    cv2.imwrite(str(picture), page)
+    read = []
+    monkeypatch.setattr(omr_worker, "_words", object())
+    monkeypatch.setattr(
+        omr_worker, "_read_box", lambda _reader, _page, *box: read.append(box) or []
+    )
+    known = [
+        Line("3", 100, 260, 124, 290, 0.9),
+        Line("0", 200, 260, 224, 290, 0.9),  # it may be an o
+        Line("1", 300, 260, 324, 290, 0.5),  # the reader is not sure
+    ]
+    found = omr_worker.PageFound(lines=[[Staff(50, 100, 650, 180)]], space=20.0, signs=known)
+    assert omr_worker._letters_read(str(picture), found, io.StringIO()) == []
+    assert sorted(left for left, *_rest in read) == [200, 300, 400]
+
+
 def test_a_grace_note_passed_over_is_among_the_symbols_as_printed(tmp_path):
     """The steps that mend what homr read are run on the page, one after the other."""
     cv2, numpy = pytest.importorskip("cv2"), pytest.importorskip("numpy")
