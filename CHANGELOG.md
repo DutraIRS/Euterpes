@@ -537,6 +537,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A scan that is read for the library in the background no longer takes along the pictures of a
+  score imported meanwhile.
 - A score opened from the file manager while a dialog is open waits for the dialog to close: Save
   As wrote the score just opened under the name chosen for the other.
 - An edit on the staff within a moment of typing, Undo or Redo no longer lands on the wrong letters

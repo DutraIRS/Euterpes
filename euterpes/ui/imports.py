@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -147,7 +147,6 @@ class Imports(QObject):
         super().__init__(window)
         self._window = window
         self.importer = importer
-        self._pictures: list[Path] = []
         self.status = status or ImportStatus(window)
         """Where an import carried on in the background shows, in the bottom bar."""
         self.slow: SlowImport | None = None
@@ -175,7 +174,6 @@ class Imports(QObject):
                 )
             )
             return
-        self._pictures = _named_pictures(path) if kind is FileKind.LILYPOND else []
         if kind is FileKind.PICTURE:
             self._picture(path, to_library)
         elif kind in SLOW:
@@ -186,7 +184,8 @@ class Imports(QObject):
             )
             self._in_background(path, None, to_library, message.format(name=path.name))
         else:
-            self._done(self._read_now(path), to_library)
+            pictures = _named_pictures(path) if kind is FileKind.LILYPOND else []
+            self._done(self._read_now(path), to_library, pictures)
 
     def _say(self, words: str) -> None:
         QMessageBox.information(self._window, APP_NAME, words)
@@ -327,8 +326,11 @@ class Imports(QObject):
         self.status.hide()
         self._done(slow.result, slow.to_library)
 
-    def _done(self, result: object, to_library: bool) -> None:
-        """Hand over what an import found, or say what went wrong."""
+    def _done(self, result: object, to_library: bool, pictures: Sequence[Path] = ()) -> None:
+        """Hand over what an import found, or say what went wrong.
+
+        ``pictures`` are those a LilyPond file names, for the library to keep with it.
+        """
         if isinstance(result, NoEngineError):
             self._no_engine()
             return
@@ -344,7 +346,7 @@ class Imports(QObject):
         if text is None:
             return
         if to_library:
-            self.for_library.emit(text, result.name, self._pictures)
+            self.for_library.emit(text, result.name, list(pictures))
         else:
             self.opened.emit(text, result.name)
         if result.doubtful or result.unread:
