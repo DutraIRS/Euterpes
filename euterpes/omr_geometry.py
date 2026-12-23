@@ -21,7 +21,7 @@ from statistics import median
 from typing import Any
 from xml.etree import ElementTree
 
-from euterpes.omr_picture import grey_picture, ink_of
+from euterpes.omr_picture import grey_picture, ink_of, runs_of
 from euterpes.omr_words import Staff
 
 TENTHS = 40.0
@@ -137,7 +137,7 @@ def staff_space(page: Any, staves: Iterable[Staff]) -> float | None:
         if bottom <= top or right <= left:
             continue
         rows = (ink[top:bottom, left:right] > 0).mean(axis=1) >= LINE_ROW
-        centres = [top + (start + end - 1) / 2 for start, end in _row_runs(rows)]
+        centres = [top + (first + last) / 2 for first, last in runs_of(rows)]
         if len(centres) >= 5:
             # The five nearest to the staff's own height are its lines.
             best = min(
@@ -146,21 +146,6 @@ def staff_space(page: Any, staves: Iterable[Staff]) -> float | None:
             )
             spaces.append((best[4] - best[0]) / 4)
     return median(spaces) if spaces else None
-
-
-def _row_runs(flags: Any) -> list[tuple[int, int]]:
-    """The runs of true rows: each its first row and the row after its last."""
-    runs = []
-    start = None
-    for index, flag in enumerate(flags):
-        if flag and start is None:
-            start = index
-        elif not flag and start is not None:
-            runs.append((start, index))
-            start = None
-    if start is not None:
-        runs.append((start, len(flags)))
-    return runs
 
 
 LINE_ROW = 0.5

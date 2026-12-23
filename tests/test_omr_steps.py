@@ -1,0 +1,167 @@
+"""How high a note stands on its staff, and which note it is."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+import pytest
+
+from euterpes.omr_accidentals import PLAIN
+from euterpes.omr_lines import Lines
+from euterpes.omr_steps import as_high_as_written, with_steps_as_printed
+from euterpes.omr_words import Staff
+
+SPACE = 20
+UPPER, LOWER = (
+    Lines(Staff(50, top, 950, top + 80), (50,), (top,), SPACE) for top in (100.0, 340.0)
+)
+"""The two staves of a piano, their lines 20 pixels apart."""
+
+
+@dataclass
+class _Symbol:
+    rhythm: str
+    image_coordinates: tuple[float, float] | None = None
+    pitch: str = "."
+    position: str = "."
+    lift: str = "_"
+
+
+def _hand(clef: str, position: str, *notes: tuple[str, float, float]) -> list[_Symbol]:
+    return [
+        _Symbol(clef, (60, 140), "_", position.rstrip("2")),  # a clef is both voices'
+        *(_Symbol("note_8", (x, y), pitch, position) for pitch, x, y in notes),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("clef", "position", "pitch", "seen", "height"),
+    [
+        ("clef_G2", "upper", "G4", 175, 160),  # on the clef's own line, the second from below
+        ("clef_G2", "upper", "C4", 230, 200),  # a ledger line under the staff
+        ("clef_G2", "upper2", "A5", 60, 80),  # a second voice's, over it
+        ("clef_F4", "lower", "F3", 395, 360),
+        ("clef_F4", "lower", "C4", 300, 320),  # nearer the other hand's notes than its own
+        ("clef_C3", "upper", "C4", 175, 140),
+    ],
+)
+def test_a_note_is_as_high_as_its_pitch_is_on_its_staff(clef, position, pitch, seen, height):
+    voice = _hand(clef, position, (pitch, 300, seen))
+    placed = as_high_as_written(voice, [UPPER, LOWER], SPACE)
+    assert placed[1].image_coordinates == (300, height)
+    assert voice[1].image_coordinates == (300, seen)  # what homr read is not changed
+
+
+def test_the_height_follows_a_change_of_clef_in_the_same_hand():
+    voice = [
+        *_hand("clef_F4", "lower", ("C3", 200, 390)),
+        *_hand("clef_G2", "lower", ("G4", 400, 390)),
+    ]
+    placed = as_high_as_written(voice, [UPPER, LOWER], SPACE)
+    assert [each.image_coordinates for each in placed[1::2]] == [(200, 390), (400, 400)]
+
+
+def test_a_note_seen_far_from_where_its_pitch_is_stays_where_it_was_seen():
+    """homr has the pitch wrong, or the clef: an octave is three and a half spaces."""
+    voice = _hand("clef_G2", "upper", ("G5", 300, 160))
+    assert as_high_as_written(voice, [UPPER, LOWER], SPACE) == voice
+
+
+def test_a_rest_and_a_note_before_any_clef_stay_where_they_were_seen():
+    voice = [_Symbol("note_8", (200, 150), "G4", "upper"), _Symbol("rest_8", (300, 150), "_")]
+    assert as_high_as_written(voice, [UPPER, LOWER], SPACE) == voice
+
+
+def test_a_note_seen_far_from_its_pitch_is_on_the_staff_of_the_notes_beside_it():
+    """homr is surer of the pitch: seen anywhere, a low note of the left hand is one."""
+    voice = _hand("clef_F4", "lower", ("F3", 200, 362), ("D2", 300, 300), ("G2", 400, 418))
+    placed = as_high_as_written(voice, [UPPER, LOWER], SPACE)
+    assert [each.image_coordinates for each in placed[1:]] == [(200, 360), (300, 450), (400, 420)]
+
+
+def test_the_notes_of_another_line_do_not_say_which_staff_a_note_is_on():
+    voice = _hand("clef_F4", "lower", ("F3", 200, 362))
+    voice += [_Symbol("newline"), *_hand("clef_F4", "lower", ("D2", 300, 290))]
+    assert as_high_as_written(voice, [UPPER, LOWER], SPACE)[-1].image_coordinates == (300, 290)
+
+
+def _read(key: int, *notes: tuple[Any, ...], heads: bool = True) -> list[str]:
+    """What notes are at last, each homr's pitch and alteration and how high its head stands.
+
+    A note may have what is printed before its head as well.
+    """
+    voice = [_Symbol(f"keySignature_{key}"), _Symbol("clef_G2", (60, 140), "_", "upper")]
+    before: dict[Any, str | None] = {}
+    for at, (pitch, lift, y, *sign) in enumerate(notes):
+        if pitch == "|":
+            voice.append(_Symbol("barline"))
+        else:
+            voice.append(_Symbol("note_8", (100 + 40 * at, y), pitch, "upper", lift))
+            before[100 + 40 * at, y] = sign[0] if sign else None
+    out = with_steps_as_printed(voice, [UPPER, LOWER], before if heads else {})
+    return [each.pitch + each.lift.strip("_") for each in out if each.rhythm == "note_8"]
+
+
+def test_a_note_is_the_one_its_head_stands_on():
+    assert _read(0, ("B4", "_", 140), ("B4", "_", 130), ("C6", "_", 60)) == ["B4", "C5", "C6"]
+    assert _read(0, ("F2", "_", 280)) == ["B2"]  # far under the staff homr is out by more
+
+
+def test_a_note_far_off_is_on_the_staff_of_its_hands_other_notes():
+    """homr took a treble clef's low notes for a bass clef's: the upper staff has those nearer."""
+    notes = ("B4", "_", 380), ("C5", "_", 370), ("E1", "_", 490)
+    assert _read(0, *notes) == ["B4", "C5", "E3"]
+
+
+def test_one_note_far_off_does_not_move_the_hand_to_another_staff():
+    notes = ("E1", "_", 490), ("E1", "_", 490), ("B4", "_", 380)  # one is sure, two are not
+    assert _read(0, *notes) == ["E3", "E3", "B4"]
+
+
+def test_no_note_is_put_under_the_lowest_there_is():
+    assert _read(0, ("B4", "_", 380), ("C0", "_", 740)) == ["B4", "C0"]
+
+
+def test_a_note_seen_at_no_head_stays_what_homr_took_it_for():
+    assert _read(0, ("B4", "_", 130), heads=False) == ["B4"]
+
+
+def test_a_head_between_a_line_and_a_space_tells_nothing():
+    assert _read(0, ("B4", "_", 125.5)) == ["B4"]
+
+
+@pytest.mark.parametrize(
+    ("key", "homr", "y", "note"),
+    [
+        (-3, ("C5", "_"), 140, "B4b"),  # as the key alters it
+        (-3, ("B4", "b"), 130, "C5"),  # and not as it altered the note homr had
+        (2, ("E5", "_"), 100, "F5#"),
+        (-3, ("C5", "#"), 140, "B4#"),  # an accidental homr saw at it is still at it
+    ],
+)
+def test_a_note_put_on_its_step_is_altered_as_the_key_says(key, homr, y, note):
+    assert _read(key, (*homr, y)) == [note]
+
+
+def test_a_note_put_on_its_step_is_altered_as_the_one_before_it_in_the_bar():
+    assert _read(0, ("B4", "b", 140), ("C5", "_", 140)) == ["B4b", "B4b"]
+    assert _read(0, ("B4", "b", 140), ("|", "", 0), ("C5", "_", 140)) == ["B4b", "B4"]
+
+
+def test_the_sign_printed_before_a_head_is_the_notes():
+    assert _read(0, ("B4", "_", 140, "bb"), ("B4", "b", 140, "N")) == ["B4bb", "B4N"]
+    assert _read(-2, ("B4", "b", 140, "#")) == ["B4#"]
+
+
+def test_with_no_sign_printed_the_key_and_the_bar_say_how_a_note_is_altered():
+    assert _read(0, ("B4", "#", 140, PLAIN)) == ["B4"]
+    assert _read(-1, ("B4", "_", 140, PLAIN)) == ["B4b"]
+    assert _read(0, ("B4", "_", 140, "b"), ("B4", "_", 140, PLAIN)) == ["B4b", "B4b"]
+
+
+def test_a_tie_carries_an_alteration_over_the_bar_line():
+    first, over = ("B4", "b", 140, "b"), ("B4", "b", 140, PLAIN)
+    assert _read(0, first, ("|", "", 0), over) == ["B4b", "B4b"]
+    assert _read(0, first, ("|", "", 0), ("B4", "#", 140, PLAIN)) == ["B4b", "B4"]
+    assert _read(0, first, ("|", "", 0), ("C5", "_", 130), ("|", "", 0), over)[-1] == "B4"

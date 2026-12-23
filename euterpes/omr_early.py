@@ -20,7 +20,7 @@ import cv2
 import numpy
 
 from euterpes.omr_heads import line_of
-from euterpes.omr_picture import ink_of
+from euterpes.omr_picture import ink_of, runs_of
 from euterpes.omr_words import Staff
 
 LEAN = 0.15
@@ -94,7 +94,7 @@ def _in_the_gap(ink: Any, upper: Staff, lower: Staff, space: float) -> tuple[lis
     above = inked(upper.bottom - 3 * edge, upper.bottom - edge)
     below = inked(lower.top + edge, lower.top + 3 * edge)
     between, through = [], 0
-    for first, last in _runs(across):
+    for first, last in runs_of(across):
         if last - first + 1 > WIDE * space:
             continue
         ends = [side[first : last + 1] for side in (above, below)]
@@ -103,13 +103,6 @@ def _in_the_gap(ink: Any, upper: Staff, lower: Staff, space: float) -> tuple[lis
         elif first > space and all(end.max() >= 0.5 for end in ends):
             through += 1
     return between, through
-
-
-def _runs(flags: Any) -> list[tuple[int, int]]:
-    """The runs of true values in a row of flags, each its first and last index."""
-    padded = numpy.concatenate(([False], flags.astype(bool), [False]))
-    edges = numpy.flatnonzero(padded[1:] != padded[:-1])
-    return [(int(start), int(end) - 1) for start, end in zip(edges[::2], edges[1::2], strict=True)]
 
 
 def with_bars_between(
@@ -191,7 +184,7 @@ def without_preface(page: Any, system: Any) -> None:
             for off in (-1, 0, 1):
                 near = numpy.clip(numpy.rint(rows).astype(int) + off, 0, len(ink) - 1)
                 inked |= ink[near, columns] > 0
-    breaks = [run for run in _runs(~inked) if run[1] - run[0] + 1 >= BROKEN * space]
+    breaks = [run for run in runs_of(~inked) if run[1] - run[0] + 1 >= BROKEN * space]
     if not breaks:
         return
     begin = first + max(end for start, end in breaks if start - breaks[0][0] <= BRACKET * space)

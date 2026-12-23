@@ -11,6 +11,7 @@ from euterpes.omr_beams import (
     each_head,
     filled_heads,
     run_through,
+    stem_of,
     white_heads,
     write_beams,
 )
@@ -91,7 +92,7 @@ HEADS = [(x - 10, 119, x + 10, 133) for x in COLUMNS]
     ],
 )
 def test_each_note_has_its_place_in_its_beam_and_the_beam_its_size(beams, places):
-    found = beamed_together(list(enumerate(HEADS)), _page(beams), SPACE)
+    found = beamed_together([(at, [head]) for at, head in enumerate(HEADS)], _page(beams), SPACE)
     assert [found.get(key) for key in range(4)] == places
 
 
@@ -99,7 +100,7 @@ def test_a_beam_beside_a_note_with_no_stem_seen_has_no_size():
     """It may have gone on to that note: two of three would pass for a pair."""
     ink = _page([(0, 2)])
     ink[78:119, COLUMNS[2] + 8 : COLUMNS[2] + 10] = False
-    assert beamed_together(list(enumerate(HEADS)), ink, SPACE) == {}
+    assert beamed_together([(at, [head]) for at, head in enumerate(HEADS)], ink, SPACE) == {}
 
 
 def test_a_head_the_print_left_a_pale_spot_in_is_a_filled_one_and_a_white_one_is_not():
@@ -144,8 +145,9 @@ def test_the_touching_heads_of_a_chord_are_joined_by_the_chords_stem():
         ([(60, 40), (60, 56)], [40, 56]),  # a third: the heads touch
         ([(60, 40), (60, 56), (60, 72)], [40, 56, 72]),
         ([(60, 40), (60, 64)], [40, 64]),  # a fourth: apart already
-        ([(60, 40), (78, 48)], []),  # a second, side by side: which is which is not told
-        ([(60, 40), (70, 56)], []),  # as wide as two: a cluster, or no heads at all
+        ([(60, 48), (78, 40)], [48, 40]),  # a second, side by side: the left one first
+        ([(60, 40), (60, 56), (78, 64)], [40, 56, 64]),  # and one more over it, on its side
+        ([(60, 40), (70, 56)], []),  # neither over each other nor side by side: no heads
     ],
 )
 def test_the_touching_heads_of_a_chord_are_told_apart(heads, middles):
@@ -156,6 +158,42 @@ def test_the_touching_heads_of_a_chord_are_told_apart(heads, middles):
         ink[40 : heads[-1][1], 54:67] = 1
     found = [(top + bottom) / 2 for _left, top, _right, bottom in each_head(ink, SPACE)]
     assert found == pytest.approx(middles, abs=2)
+
+
+def test_a_chord_whose_stem_goes_down_from_its_top_note_is_joined():
+    """homr's first note of a chord is its lowest, and the stem starts at the highest."""
+    ink = _page([]).astype(numpy.uint8)[::-1].copy()  # the stems down, on the left of the heads
+    ink = numpy.ascontiguousarray(ink[:, ::-1])
+    across = [399 - x for x in reversed(COLUMNS)]
+    low = 199 - 126
+    ink[122:130, across[0] - 10 : across[-1] - 8] = 1
+    chords = []
+    score = ElementTree.fromstring(
+        "<score-partwise><part><measure>"
+        + "<note><pitch/><type>eighth</type></note><note><chord/><pitch/><type>eighth</type></note>"
+        * 4
+        + "</measure></part></score-partwise>"
+    )
+    for x in across:
+        cv2.ellipse(ink, (x, low - 32), (10, 7), -20, 0, 360, 1, -1)
+        ink[low - 32 : low, x - 9 : x - 7] = 1
+        chords += [(float(x), float(low)), (float(x), float(low - 32))]
+    seen = list(zip(score.iter("note"), chords, strict=True))
+
+    write_beams(score, ink > 0, seen, SPACE)
+
+    assert _written(score)[::2] == ["begin", "continue", "continue", "end"]
+
+
+def test_a_second_at_the_end_of_a_beam_is_joined():
+    """Its two heads stand side by side, one on each side of the stem."""
+    score, seen = _score()
+    ink = _page([(0, 3)]).astype(numpy.uint8)
+    cv2.ellipse(ink, (COLUMNS[3] + 19, 118), (10, 7), -20, 0, 360, 1, -1)
+
+    write_beams(score, ink > 0, seen, SPACE)
+
+    assert _written(score) == ["begin", "continue", "continue", "end"]
 
 
 def test_a_short_note_sharing_a_white_head_is_joined_by_the_beam_that_reaches_its_stem():
@@ -218,3 +256,43 @@ def test_a_bar_line_near_the_stem_of_a_half_note_hides_no_head():
     ink[100:170, 137:139] = 1
     (white,) = white_heads(ink > 0, 20, [])
     assert abs((white[0] + white[2]) / 2 - 150) <= 2
+
+
+def _chord(*heads: tuple[int, int], stem: tuple[int, int, int] = (109, 60, 142)):
+    """Heads at their middles and one stem: where it is across, its top and its bottom."""
+    ink = numpy.zeros((260, 260), dtype=numpy.uint8)
+    for x, y in heads:
+        cv2.ellipse(ink, (x, y), (10, 7), -20, 0, 360, 1, -1)
+    x, top, bottom = stem
+    ink[top:bottom, x - 1 : x + 1] = 1
+    return ink > 0, [(x - 10, y - 7, x + 10, y + 7) for x, y in heads]
+
+
+def test_a_chords_stem_sticks_out_past_its_farthest_head():
+    ink, heads = _chord((100, 142), (100, 126), (100, 110))
+    stem = stem_of(ink, heads, SPACE)
+    assert stem is not None
+    assert (stem.up, stem.tip) == (True, pytest.approx(60, abs=1))
+
+
+def test_a_line_that_goes_on_both_over_and_under_a_head_is_no_stem_of_it():
+    ink, heads = _chord((100, 142), stem=(109, 40, 200))
+    assert stem_of(ink, heads, SPACE) is None
+
+
+def test_a_stem_goes_up_on_the_right_of_a_head_and_down_on_its_left():
+    ink, heads = _chord((100, 142), stem=(91, 142, 200))
+    stem = stem_of(ink, heads, SPACE)
+    assert stem is not None
+    assert not stem.up
+    ink, heads = _chord((100, 142), stem=(91, 80, 142))
+    assert stem_of(ink, heads, SPACE) is None  # another note's, beside it
+
+
+def test_the_beam_over_a_chord_joins_it_to_the_next():
+    ink = _page([(0, 3)]).astype(numpy.uint8)
+    cv2.ellipse(ink, (COLUMNS[1], 110), (10, 7), -20, 0, 360, 1, -1)
+    x = COLUMNS[1]
+    chord = [HEADS[1], (x - 10, 103, x + 10, 117)]
+    notes = [(0, [HEADS[0]]), (1, chord), (2, [HEADS[2]]), (3, [HEADS[3]])]
+    assert beamed_together(notes, ink > 0, SPACE) == {at: (at, 4) for at in range(4)}

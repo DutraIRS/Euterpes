@@ -4,10 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-import pytest
-
-from euterpes.omr_heads import as_high_as_written, at_their_heads, heads_of
-from euterpes.omr_words import Staff
+from euterpes.omr_heads import at_their_heads, columns_of, heads_of
 
 SPACE = 20
 
@@ -155,68 +152,6 @@ def test_a_white_note_takes_no_blot_at_another_height():
     assert heads_of(seen, heads, SPACE) == [[heads[0]], [None], [heads[2]]]
 
 
-UPPER, LOWER = Staff(50, 100, 950, 180), Staff(50, 340, 950, 420)
-"""The two staves of a piano, their lines 20 pixels apart."""
-
-
-def _hand(clef: str, position: str, *notes: tuple[str, float, float]) -> list[_Symbol]:
-    return [
-        _Symbol(clef, (60, 140), "_", position.rstrip("2")),  # a clef is both voices'
-        *(_Symbol("note_8", (x, y), pitch, position) for pitch, x, y in notes),
-    ]
-
-
-@pytest.mark.parametrize(
-    ("clef", "position", "pitch", "seen", "height"),
-    [
-        ("clef_G2", "upper", "G4", 175, 160),  # on the clef's own line, the second from below
-        ("clef_G2", "upper", "C4", 230, 200),  # a ledger line under the staff
-        ("clef_G2", "upper2", "A5", 60, 80),  # a second voice's, over it
-        ("clef_F4", "lower", "F3", 395, 360),
-        ("clef_F4", "lower", "C4", 300, 320),  # nearer the other hand's notes than its own
-        ("clef_C3", "upper", "C4", 175, 140),
-    ],
-)
-def test_a_note_is_as_high_as_its_pitch_is_on_its_staff(clef, position, pitch, seen, height):
-    voice = _hand(clef, position, (pitch, 300, seen))
-    placed = as_high_as_written(voice, [UPPER, LOWER], SPACE)
-    assert placed[1].image_coordinates == (300, height)
-    assert voice[1].image_coordinates == (300, seen)  # what homr read is not changed
-
-
-def test_the_height_follows_a_change_of_clef_in_the_same_hand():
-    voice = [
-        *_hand("clef_F4", "lower", ("C3", 200, 390)),
-        *_hand("clef_G2", "lower", ("G4", 400, 390)),
-    ]
-    placed = as_high_as_written(voice, [UPPER, LOWER], SPACE)
-    assert [each.image_coordinates for each in placed[1::2]] == [(200, 390), (400, 400)]
-
-
-def test_a_note_seen_far_from_where_its_pitch_is_stays_where_it_was_seen():
-    """homr has the pitch wrong, or the clef: an octave is three and a half spaces."""
-    voice = _hand("clef_G2", "upper", ("G5", 300, 160))
-    assert as_high_as_written(voice, [UPPER, LOWER], SPACE) == voice
-
-
-def test_a_rest_and_a_note_before_any_clef_stay_where_they_were_seen():
-    voice = [_Symbol("note_8", (200, 150), "G4", "upper"), _Symbol("rest_8", (300, 150), "_")]
-    assert as_high_as_written(voice, [UPPER, LOWER], SPACE) == voice
-
-
-def test_a_note_seen_far_from_its_pitch_is_on_the_staff_of_the_notes_beside_it():
-    """homr is surer of the pitch: seen anywhere, a low note of the left hand is one."""
-    voice = _hand("clef_F4", "lower", ("F3", 200, 362), ("D2", 300, 300), ("G2", 400, 418))
-    placed = as_high_as_written(voice, [UPPER, LOWER], SPACE)
-    assert [each.image_coordinates for each in placed[1:]] == [(200, 360), (300, 450), (400, 420)]
-
-
-def test_the_notes_of_another_line_do_not_say_which_staff_a_note_is_on():
-    voice = _hand("clef_F4", "lower", ("F3", 200, 362))
-    voice += [_Symbol("newline"), *_hand("clef_F4", "lower", ("D2", 300, 290))]
-    assert as_high_as_written(voice, [UPPER, LOWER], SPACE)[-1].image_coordinates == (300, 290)
-
-
 def _hands(*notes: tuple[str, str, tuple[float, float]]) -> list[tuple[float, float] | None]:
     """Where notes are seen at last that homr has begin one by one, each with its hand."""
     heads = [_head(x, 100) for x in (100, 160, 220, 280)] + [_head(x, 300) for x in (100, 190, 280)]
@@ -252,3 +187,33 @@ def test_a_note_takes_no_head_beyond_its_own_voice_or_at_another_height():
     before = ("upper", "note_8", (160, 100))
     assert _hands(before, ("upper", "note_8", (170, 180)))[1] == (170, 180)
     assert _hands(("lower", "note_4", (190, 300)), ("lower", "note_4", (194, 300)))[0] != (280, 300)
+
+
+def test_each_note_of_a_chord_takes_a_head_of_its_own():
+    """homr took the third over the lowest note for a second: both are nearest to one head."""
+    heads = [_head(100, 140), _head(100, 120), _head(100, 100)]
+    seen = [[(100.0, 140.0), (100.0, 130.0), (100.0, 118.0)]]
+    assert heads_of(seen, heads, SPACE) == [[heads[0], heads[1], heads[2]]]
+
+
+def test_a_unison_of_two_voices_is_one_head():
+    head = _head(100, 140)
+    assert heads_of([[(100.0, 140.0), (101.0, 141.0)]], [head], SPACE) == [[head, head]]
+
+
+def test_a_note_left_without_a_head_in_its_chord_has_none():
+    head = _head(100, 140)
+    assert heads_of([[(100.0, 140.0), (100.0, 120.0)]], [head], SPACE) == [[head, None]]
+
+
+def test_a_chord_with_a_second_is_one_whatever_is_over_it():
+    """The head over the second's right one is as far along the line, and touches neither."""
+    low, high, top, after = (87, 131, 110, 149), (110, 121, 133, 139), (110, 81, 133, 99), 160
+    assert columns_of([low, top, high, _head(after, 140)], SPACE)[0] == [low, top, high]
+
+
+def test_two_heads_side_by_side_are_one_chord():
+    """A second, one head on each side of the stem, then the next note."""
+    low, high, after = (87, 131, 110, 149), (110, 121, 133, 139), _head(160, 140)
+    seen = [[(104.0, 140.0), (104.0, 130.0)], [(158.0, 140.0)]]
+    assert heads_of(seen, [low, high, after], SPACE) == [[low, high], [after]]

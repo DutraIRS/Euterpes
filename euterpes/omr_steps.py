@@ -1,0 +1,219 @@
+"""How high a note stands on its staff, and which note it is: each told from the other.
+
+homr is surer of what a note is than of where it saw it, so a note is first looked for where its
+pitch is written. Once it has found its printed head there, the head is surer still: the line or
+the space it stands on is the note's, whatever homr took it for. homr is out by a step or two in
+a run, and by more far over or under the staff, where there are ledger lines to count.
+"""
+
+from __future__ import annotations
+
+import copy
+import math
+import re
+from collections import Counter
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from euterpes.omr_accidentals import PLAIN
+from euterpes.omr_lines import Lines, nearest_height
+
+Place = tuple[float, float]
+
+ASTRAY = 2.5
+"""How far up or down from where its pitch puts it homr may have seen a note, in staff spaces."""
+SQUARE = 0.35
+"""How far from the middle of its line or space a head may stand, in steps, and tell its step."""
+_LETTERS = "CDEFGAB"
+_CLEF = re.compile(r"clef_([GFC])([1-5])")
+_CLEF_NOTE = {"G": 7 * 4 + 4, "F": 7 * 3 + 3, "C": 7 * 4}
+"""The note each clef names, on its own line, in steps of the scale from the lowest C."""
+_KEY = re.compile(r"keySignature_(-?\d)")
+_SHARPS = (3, 0, 4, 1, 5, 2, 6)
+"""The letters that a key's sharps raise, in their order; its flats lower the same from the end."""
+
+
+@dataclass(slots=True)
+class _Reading:
+    """What was read of a part so far that says what a place on a staff means.
+
+    Attributes:
+        middle: The step on the middle line of each hand's staff, by its clef.
+        key: The sharps of the key, or its flats under 0.
+        said: How the notes of the bar so far are altered, by hand and step.
+        before: The same of the bar before it: a tie carries that over the bar line.
+    """
+
+    middle: dict[str, int] = field(default_factory=dict)
+    key: int = 0
+    said: dict[tuple[str, int], str] = field(default_factory=dict)
+    before: dict[tuple[str, int], str] = field(default_factory=dict)
+
+    def take(self, symbol: Any) -> None:
+        """Take a clef, a key or the end of a bar into account."""
+        clef, key = _CLEF.match(symbol.rhythm), _KEY.match(symbol.rhythm)
+        if clef:
+            self.middle[_hand(symbol)] = _CLEF_NOTE[clef[1]] - 2 * (int(clef[2]) - 3)
+        elif key:
+            self.key = int(key[1])
+        elif "barline" in symbol.rhythm or symbol.rhythm.startswith("repeat"):
+            self.before, self.said = self.said or self.before, {}
+
+    def lift(self, hand: str, step: int) -> str:
+        """The alteration, as homr writes it, of a note with no accidental printed at it."""
+        plain = "_"
+        if self.key > 0 and step % 7 in _SHARPS[: self.key]:
+            plain = "#"
+        elif self.key < 0 and step % 7 in _SHARPS[self.key :]:
+            plain = "b"
+        return self.said.get((hand, step), plain)
+
+    def is_tied_over(self, hand: str, step: int, lift: str) -> bool:
+        """Whether a note may be altered so by a tie from the bar before, with no sign printed."""
+        return (hand, step) not in self.said and self.before.get((hand, step)) == lift
+
+
+def as_high_as_written(voice: Sequence[Any], staves: Sequence[Lines], space: float) -> list[Any]:
+    """The symbols homr read of a part, each note as high on the page as its pitch is on its staff.
+
+    Where the heads of a chord touch, homr may see one two spaces off, nearer to the other hand's
+    notes. The clef and the pitch say on which line or space the note stands, and where homr saw
+    it, on which staff.
+
+    Args:
+        voice: The symbols, in homr's order.
+        staves: The lines of the page's staves, in the same pixels.
+        space: The staff space.
+    """
+    out: list[Any] = []
+    unsure: dict[str, list[tuple[int, int]]] = {}  # each with how far its step is from mid staff
+    last: dict[str, Lines] = {}
+    for symbol, hand, down, _reading in _on_their_staves(voice):
+        if symbol.rhythm == "newline":
+            _on_the_staff_of(last, unsure, out)
+            last.clear()
+        if down is not None:
+            height, on = nearest_height(staves, symbol.image_coordinates, down)
+            if abs(height - symbol.image_coordinates[1]) <= ASTRAY * space:
+                symbol = _seen_at(symbol, height)
+                last[hand] = staves[on]
+                _on_the_staff_of({hand: staves[on]}, unsure, out)
+            else:
+                unsure.setdefault(hand, []).append((len(out), down))
+        out.append(symbol)
+    _on_the_staff_of(last, unsure, out)
+    return out
+
+
+def with_steps_as_printed(
+    voice: Sequence[Any], staves: Sequence[Lines], heads: Mapping[Place, str | None]
+) -> list[Any]:
+    """The symbols of a part, each note at a printed head the note that the head's place says.
+
+    It is altered as the sign before the head says; with none there, as the key and the notes
+    before it in the bar have that step. Where that is unclear its accidental stays, if one was
+    read at it.
+
+    Args:
+        voice: The symbols, each note seen at its head.
+        staves: The lines of the page's staves, in the same pixels.
+        heads: What is printed before each of the page's heads, by the heads' middles
+            (:func:`~euterpes.omr_accidentals.signs_at`).
+    """
+    out: list[Any] = []
+    lines = iter(_staves_of_hands(voice, staves))
+    own = next(lines)
+    for symbol, hand, down, reading in _on_their_staves(voice):
+        if symbol.rhythm == "newline":
+            own = next(lines)
+        if down is not None:
+            step = reading.middle[hand] - down
+            printed = plain = reading.lift(hand, step)
+            if symbol.image_coordinates in heads and hand in own:
+                printed_step = reading.middle[hand] - _down(own[hand], symbol, down)
+                if printed_step != step and printed_step >= 0:
+                    printed = reading.lift(hand, printed_step)
+                    symbol = _named(symbol, printed_step, printed if symbol.lift == plain else None)
+                    step = printed_step
+                sign = heads[symbol.image_coordinates]
+                if sign == PLAIN and not reading.is_tied_over(hand, step, symbol.lift):
+                    sign = reading.lift(hand, step)
+                if sign and sign != symbol.lift:
+                    symbol = _named(symbol, step, sign)
+            reading.said[hand, step] = symbol.lift
+        out.append(symbol)
+    return out
+
+
+def _on_their_staves(voice: Sequence[Any]) -> Iterator[tuple[Any, str, int | None, _Reading]]:
+    """Each symbol with its hand, and for a note, how many steps under the middle line it is.
+
+    None is said where it is no note, or was not seen, or has no clef before it.
+    """
+    reading = _Reading()
+    for symbol in voice:
+        reading.take(symbol)
+        hand, step = _hand(symbol), _step(symbol.pitch)
+        middle = reading.middle.get(hand)
+        known = symbol.image_coordinates and step is not None and middle is not None
+        yield symbol, hand, middle - step if known else None, reading  # type: ignore[operator]
+
+
+def _staves_of_hands(voice: Sequence[Any], staves: Sequence[Lines]) -> list[dict[str, Lines]]:
+    """The staff of each hand on each line of music: the one most of its notes were seen on.
+
+    A note homr took for quite another may stand where the other hand's staff has that one.
+    """
+    seen: list[Counter[tuple[str, int]]] = [Counter()]
+    for symbol, hand, down, _reading in _on_their_staves(voice):
+        if symbol.rhythm == "newline":
+            seen.append(Counter())
+        if down is not None:
+            height, on = nearest_height(staves, symbol.image_coordinates, down)
+            if height < math.inf:
+                off = abs(height - symbol.image_coordinates[1])
+                seen[-1][hand, on] += off <= staves[on].space  # one far off tells only for want
+    return [
+        {hand: staves[on] for (hand, on), _count in reversed(line.most_common())} for line in seen
+    ]
+
+
+def _down(lines: Lines, note: Any, down: int) -> int:
+    """How many steps under the middle line of its staff a head is; ``down`` where it is unclear."""
+    found = lines.down(*note.image_coordinates)
+    return round(found) if abs(found - round(found)) <= SQUARE else down
+
+
+def _on_the_staff_of(
+    hands: Mapping[str, Lines], unsure: dict[str, list[tuple[int, int]]], voice: list[Any]
+) -> None:
+    """Put the notes homr saw far from any place of their pitch on the staff of those beside."""
+    for hand, staff in hands.items():
+        for at, down in unsure.pop(hand, ()):
+            voice[at] = _seen_at(voice[at], staff.height(voice[at].image_coordinates[0], down))
+
+
+def _seen_at(symbol: Any, height: float) -> Any:
+    symbol = copy.copy(symbol)
+    symbol.image_coordinates = (symbol.image_coordinates[0], height)
+    return symbol
+
+
+def _named(symbol: Any, step: int, lift: str | None) -> Any:
+    """A note as another step of the scale, and altered so; as it was where None is given."""
+    symbol = copy.copy(symbol)
+    symbol.pitch = f"{_LETTERS[step % 7]}{step // 7}"
+    symbol.lift = symbol.lift if lift is None else lift
+    return symbol
+
+
+def _hand(symbol: Any) -> str:
+    return str(symbol.position).rstrip("0123456789")
+
+
+def _step(pitch: str) -> int | None:
+    """A pitch as homr writes it, such as C4, in steps of the scale; None for a rest's."""
+    if len(pitch) != 2 or pitch[0] not in _LETTERS or not pitch[1].isdigit():
+        return None
+    return 7 * int(pitch[1]) + _LETTERS.index(pitch[0])

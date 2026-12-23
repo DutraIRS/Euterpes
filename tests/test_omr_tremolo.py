@@ -241,9 +241,12 @@ def test_a_tremolo_can_hang_from_its_heads() -> None:
     pytest.importorskip("cv2")
     numpy = pytest.importorskip("numpy")
     ink, white = _halves(numpy, 3)
-    heads = {(x, 69.0): (a, 220 - d, c, 220 - b) for (x, _), (a, b, c, d) in white.items()}
+    heads = {
+        (400 - x, 70.0): (400 - c, 220 - d, 400 - a, 220 - b)
+        for (x, _), (a, b, c, d) in reversed(white.items())
+    }
     notes = [_Half("note_2", where) for where in heads]
-    (pair,) = beamed_halves([[note] for note in notes], heads, ink[::-1], SPACE)
+    (pair,) = beamed_halves([[note] for note in notes], heads, ink[::-1, ::-1], SPACE)
     assert pair.strokes == 3
 
 

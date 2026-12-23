@@ -10,9 +10,12 @@ from __future__ import annotations
 
 import itertools
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 from xml.etree import ElementTree
+
+from euterpes.omr_picture import runs_of
 
 BESIDE = 2.5
 """How far from where the recogniser saw a note, across, its head is looked for, in staff
@@ -21,6 +24,10 @@ LEVEL = 2.2
 """How far up or down from there, in staff spaces."""
 STEM = 2.2
 """How long a stem is at least, in staff spaces."""
+ASIDE = 0.2
+"""How far beside the heads it may stand, in staff spaces."""
+SIDE = 0.4
+"""How far it may be from the edge of the head it stands at, in staff spaces."""
 AT_THE_HEAD = 1.0
 """How far from a note's middle, up or down, its stem's own end may stand, in staff spaces."""
 BEAM = 0.35
@@ -39,10 +46,16 @@ LOW = 0.6
 has none to tell."""
 ON_IT = 0.5
 """How near a head's middle a note stands that is that head's own, in staff spaces."""
+ANYWHERE = -math.inf, math.inf
+"""The columns of a page a head is looked for between, where any will do."""
 SINGLE, STACKED = 1.5, 4.5
 """How tall a head is at most, and the touching heads of a chord, in staff spaces."""
 ONE_WIDE = 1.7
 """How wide one head is at most, in staff spaces: two side by side, a second, are wider."""
+ABREAST = 2.0, 3.5
+"""How wide those two are, one on each side of the stem, in staff spaces."""
+OWN_SIDE = 0.42
+"""How much of the width of the two is the one's alone."""
 UNEVEN = 0.3
 """How far from a whole number of staff spaces the touching heads of a chord are tall, at most."""
 _SHORT = ("eighth", "16th", "32nd", "64th")
@@ -61,42 +74,71 @@ class Stem:
     up: bool
 
 
-def filled_heads(ink: Any, space: float, tallest: float = SINGLE) -> list[Head]:
+def filled_heads(
+    ink: Any, space: float, tallest: float = SINGLE, widest: float = ABREAST[0]
+) -> list[Head]:
     """The filled note heads of a page, each as its left, top, right and bottom.
 
     What a disc the size of a head fits into: stems, beams, staff lines and slurs do not. The heads
-    of a chord that touch are one, as tall as they are, where ``tallest`` staff spaces allow it.
+    of a chord that touch are one, as large as they are, where ``tallest`` and ``widest`` staff
+    spaces allow it.
     """
+    import cv2
+
+    count, _, stats, _ = cv2.connectedComponentsWithStats(_solid(ink, space), connectivity=8)
+    return [
+        (int(x), int(y), int(x + wide), int(y + tall))
+        for x, y, wide, tall in stats[1:count, :4]
+        if 0.8 * space <= wide <= widest * space and 0.6 * space <= tall <= tallest * space
+    ]
+
+
+def _solid(ink: Any, space: float) -> Any:
+    """The ink that a disc the size of a head fits into."""
     import cv2
 
     size = (max(round(0.9 * space), 3), max(round(0.65 * space), 3))
     disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, size)
-    solid = cv2.morphologyEx(_filled(ink, PALE * space**2), cv2.MORPH_OPEN, disc)
-    count, _, stats, _ = cv2.connectedComponentsWithStats(solid, connectivity=8)
-    return [
-        (int(x), int(y), int(x + wide), int(y + tall))
-        for x, y, wide, tall in stats[1:count, :4]
-        if 0.8 * space <= wide <= 2.0 * space and 0.6 * space <= tall <= tallest * space
-    ]
+    return cv2.morphologyEx(_filled(ink, PALE * space**2), cv2.MORPH_OPEN, disc)
 
 
 def each_head(ink: Any, space: float) -> list[Head]:
     """The filled heads of a page one by one, those of a chord that touch as well.
 
     Heads touch in a chord of thirds, each a staff space under the last: so what is as tall as two
-    or three heads, and as wide as one, is two or three.
+    or three heads, and as wide as one, is two or three. Two notes a step apart have their heads
+    side by side: what is as wide as two is a column of heads on the left and one on the right.
     """
-    out = []
-    for head in filled_heads(ink, space, STACKED):
+    out: list[Head] = []
+    solid = _solid(ink, space)
+    for head in filled_heads(ink, space, STACKED, ABREAST[1]):
         left, top, right, bottom = head
-        tall = (bottom - top) / space
-        count = round(tall)
-        if tall <= SINGLE:
+        wide = (right - left) / space
+        if wide > ABREAST[0]:
+            middle, own = (left + right) // 2, round(OWN_SIDE * (right - left))
+            for start, end, inner in (
+                (left, middle, slice(left, left + own)),
+                (middle, right, slice(right - own, right)),
+            ):
+                rows = solid[top:bottom, inner].any(axis=1)
+                for upper, lower in runs_of(rows):
+                    out += _stacked((start, top + upper, end, top + lower + 1), space)
+        elif bottom - top <= SINGLE * space:
             out.append(head)
-        elif right - left <= ONE_WIDE * space and abs(tall - count) <= UNEVEN:
-            rows = [top + round(at * (bottom - top) / count) for at in range(count + 1)]
-            out += [(left, upper, right, lower) for upper, lower in itertools.pairwise(rows)]
+        elif wide <= ONE_WIDE:
+            out += _stacked(head, space)
     return out
+
+
+def _stacked(head: Head, space: float) -> list[Head]:
+    """The heads over each other in what is as wide as one; none where they come out uneven."""
+    left, top, right, bottom = head
+    tall = (bottom - top) / space
+    count = max(round(tall), 1)
+    if abs(tall - count) > UNEVEN:
+        return []
+    rows = [top + round(at * (bottom - top) / count) for at in range(count + 1)]
+    return [(left, upper, right, lower) for upper, lower in itertools.pairwise(rows)]
 
 
 def white_heads(ink: Any, space: float, filled: list[Head]) -> list[Head]:
@@ -134,28 +176,35 @@ def _filled(ink: Any, largest: float, low: float = math.inf) -> Any:
     return (ink.astype(bool) | small[labels]).astype(numpy.uint8)
 
 
-def find_stem(ink: Any, head: tuple[int, int, int, int], space: float) -> Stem | None:
-    """The stem at a head's side, or None where none is seen.
+def find_stem(ink: Any, head: Head, space: float) -> Stem | None:
+    """The stem at a head's side, or None where none is seen."""
+    return stem_of(ink, [head], space)
 
-    That of a chord's heads begins at the farthest of them: the lowest where it goes up.
+
+def stem_of(ink: Any, heads: Sequence[Head], space: float) -> Stem | None:
+    """The stem that the heads of a chord share, or None where none is seen.
+
+    It begins at the farthest of them, the lowest where it goes up, and goes on past the last.
+    One that goes up stands on the right of a head, and one that goes down on the left: of two
+    side by side, a second, it is between them either way.
     """
-    left, _top, right, _bottom = head
-    near = AT_THE_HEAD * space
-    highest, lowest = _rows(head, space)
-    best: tuple[int, Stem] | None = None
-    first, last = left - round(0.2 * space), right + round(0.2 * space)
-    for column in range(max(first, 0), min(last, ink.shape[1])):
+    near, aside = AT_THE_HEAD * space, ASIDE * space
+    rows = [row for head in heads for row in _rows(head, space)]
+    highest, lowest = min(rows), max(rows)
+    best: tuple[float, Stem] | None = None
+    first, last = min(head[0] for head in heads) - aside, max(head[2] for head in heads) + aside
+    for column in range(max(round(first), 0), min(round(last), ink.shape[1])):
         run = run_through(ink[:, column], int(highest - near / 2), math.ceil(lowest + near / 2))
         if run is None:
             continue
         top, bottom = run
-        length = bottom - top
+        length = bottom - top - (lowest - highest)
         up = highest - top > bottom - lowest
         if length < STEM * space or abs(bottom - lowest if up else top - highest) > near:
             continue
-        stem = Stem(column, top if up else bottom, up)
-        if best is None or length > best[0]:
-            best = (length, stem)
+        side = min(abs(column - (head[2] if up else head[0])) for head in heads)
+        if side <= SIDE * space and (best is None or length > best[0]):
+            best = (length, Stem(column, top if up else bottom, up))
     return None if best is None else best[1]
 
 
@@ -196,12 +245,12 @@ def run_through(column: Any, top: int, bottom: int) -> tuple[int, int] | None:
 
 
 def beamed_together(
-    notes: list[tuple[int, Head]], ink: Any, space: float
+    notes: Sequence[tuple[int, Sequence[Head]]], ink: Any, space: float
 ) -> dict[int, tuple[int, int]]:
     """Where in its beam each note stands, for notes that follow each other in a bar.
 
     Args:
-        notes: Each note's key and its head, in order.
+        notes: The key of each note or chord and its heads, in order.
         ink: The page's own picture, True where it is inked.
         space: The staff space.
 
@@ -209,7 +258,7 @@ def beamed_together(
         By key, the note's place in its beam, from 0, and how many notes the beam joins. A group
         next to a note whose stem was not found is left out, as its size is not known.
     """
-    stems = [find_stem(ink, head, space) for _key, head in notes]
+    stems = [stem_of(ink, heads, space) for _key, heads in notes]
     places: dict[int, tuple[int, int]] = {}
     start = 0
     for end in range(1, len(notes) + 1):
@@ -217,7 +266,7 @@ def beamed_together(
         if before and after and beamed(ink, before, after, space):
             continue
         if end - start > 1 and all(stems[max(start - 1, 0) : end + 1]):
-            for place, (key, _head) in enumerate(notes[start:end]):
+            for place, (key, _heads) in enumerate(notes[start:end]):
                 places[key] = (place, end - start)
         start = end
     return places
@@ -241,39 +290,51 @@ def write_beams(
         space: The staff space, in the picture's pixels.
     """
     where = {note: at for note, at in seen}
-    heads = filled_heads(ink, space, STACKED)
+    heads = each_head(ink, space)
     for measure in musicxml.iter("measure"):
         for voice in _voices(measure):
-            _join(voice, ink, _stems(voice, ink, where, heads, space), space)
+            stems = _stems(voice, ink, where, heads, space)
+            _join([chord[0] for chord in voice], ink, stems, space)
 
 
-def _voices(measure: ElementTree.Element) -> list[list[ElementTree.Element]]:
-    """A measure's notes by voice and staff, in order, without chords' other notes and graces."""
-    voices: dict[tuple[str, str], list[ElementTree.Element]] = {}
+def _voices(measure: ElementTree.Element) -> list[list[list[ElementTree.Element]]]:
+    """A measure's notes by voice and staff, in order, those of a chord in one list, no graces."""
+    voices: dict[tuple[str, str], list[list[ElementTree.Element]]] = {}
+    chord: list[ElementTree.Element] = []
     for note in measure.findall("note"):
-        if note.find("chord") is None and note.find("grace") is None:
-            key = (note.findtext("voice") or "1", note.findtext("staff") or "1")
-            voices.setdefault(key, []).append(note)
+        if note.find("grace") is not None:
+            continue
+        if note.find("chord") is not None:
+            chord.append(note)
+            continue
+        chord = [note]
+        key = (note.findtext("voice") or "1", note.findtext("staff") or "1")
+        voices.setdefault(key, []).append(chord)
     return list(voices.values())
 
 
 def _stems(
-    voice: list[ElementTree.Element],
+    voice: list[list[ElementTree.Element]],
     ink: Any,
     where: dict[ElementTree.Element, tuple[float, float]],
     heads: list[Head],
     space: float,
 ) -> list[Stem | None]:
-    """The stem of each note of a voice shorter than a quarter, None where none is seen.
+    """The stem of each chord of a voice shorter than a quarter, None where none is seen.
 
     A note that shares the white head of a longer one has no filled head of its own: its stem is
     the one its neighbour's beam runs to.
     """
     seen = [
         where.get(note) if note.find("rest") is None and note.findtext("type") in _SHORT else None
-        for note in voice
+        for note, *_others in voice
     ]
-    stems = [head and find_stem(ink, head, space) for head in _own_heads(seen, heads, space)]
+    stems: list[Stem | None] = []
+    for chord, at, head in zip(voice, seen, _own_heads(seen, heads, space), strict=True):
+        others = [where.get(note) for note in chord[1:]] if at is not None else []
+        own = [_nearest(each, heads, space, (ON_IT, ON_IT), ANYWHERE) for each in others]
+        found = [each for each in (head, *own) if each is not None]
+        stems.append(stem_of(ink, found, space) if found else None)
     for index in reversed(range(len(stems))):
         after = stems[index + 1] if index + 1 < len(stems) else None
         at = seen[index]
@@ -309,7 +370,7 @@ def _own_heads(
     own: list[Head | None] = [None] * len(seen)
     past = -space
     for index, at in enumerate(seen):
-        head = _nearest(at, heads, space, (ON_IT, ON_IT), (past + space / 2, math.inf))
+        head = _nearest(at, heads, space, (ON_IT, ON_IT), (past + space / 2, ANYWHERE[1]))
         if head is not None:
             own[index], past = head, _middle(head)
     past = -space

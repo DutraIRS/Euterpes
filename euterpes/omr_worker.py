@@ -50,6 +50,7 @@ from typing import Any, TextIO
 from euterpes.core.importers.musicxml import PIECE
 from euterpes.core.ports import RecognitionError
 from euterpes.core.text import N_
+from euterpes.omr_accidentals import find_accidentals, rubbed_out, signs_at, without_lines
 from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
 from euterpes.omr_beams import Head as NoteHead
 from euterpes.omr_beams import beamed_together, each_head, white_heads, write_beams
@@ -57,12 +58,6 @@ from euterpes.omr_beside import in_reading_order, regions_of
 from euterpes.omr_boxes import may_touch, merged_boxes
 from euterpes.omr_breaths import find_breaths, write_breaths
 from euterpes.omr_clefs import eights_below, lower_an_octave
-from euterpes.omr_double_sharp import (
-    DoubleSharp,
-    find_double_sharps,
-    without_lines,
-    write_double_sharps,
-)
 from euterpes.omr_early import find_between, from_the_clef, with_bars_between, without_preface
 from euterpes.omr_endings import Ending, find_endings, without_endings_read, write_endings
 from euterpes.omr_extenders import find_extenders, write_extenders
@@ -82,8 +77,10 @@ from euterpes.omr_fingers import (
     write_triplets,
 )
 from euterpes.omr_geometry import PageLayout, believed, picture_dpi, staff_space, write_layout
-from euterpes.omr_heads import as_high_as_written, at_their_heads, centre
+from euterpes.omr_heads import at_their_heads, centre, columns_of, line_of
 from euterpes.omr_joining import joined_pages
+from euterpes.omr_left_over import with_heads_left_over
+from euterpes.omr_lines import lines_of
 from euterpes.omr_lyrics import Note as SungNote
 from euterpes.omr_lyrics import (
     Verse,
@@ -117,6 +114,7 @@ from euterpes.omr_picture import grey_picture, ink_of, picture_of
 from euterpes.omr_small import with_small_staves
 from euterpes.omr_staccato import staccato_chords, without_slur_ends_as_dots
 from euterpes.omr_staves import SideBySide, share_processors, shared, side_by_side
+from euterpes.omr_steps import as_high_as_written, with_steps_as_printed
 from euterpes.omr_tempo import outside_marks, spelled_marks
 from euterpes.omr_threes import Beams, with_triplets_beamed
 from euterpes.omr_ties import pairs_among, tied, write_ties
@@ -133,6 +131,7 @@ from euterpes.omr_tremolo import (
 )
 from euterpes.omr_trills import without_digits_as_trills
 from euterpes.omr_tuplets import drawn_on, tuplet_figures, with_tuplets_as_printed
+from euterpes.omr_values import with_lengths_as_beamed
 from euterpes.omr_wedges import (
     Wedge,
     accents_among,
@@ -722,7 +721,6 @@ class PageFound:
         shifts: The reach of each octave sign.
         slashed: The staff space and the stems slashed for a note repeated.
         trembled: The tremolos between two notes.
-        doubles: The staff space and the double sharps.
         breaths: The breath marks, with the page's staves.
         endings: The brackets of a repeat's endings.
         extenders: Each ``cresc.`` or ``dim.`` with a dashed line, with the page's staves.
@@ -749,7 +747,6 @@ class PageFound:
     figures: list[Line] | None = None
     shifts: list[Shift] | None = None
     slashed: tuple[float, list[Slashed]] | None = None
-    doubles: tuple[float, list[DoubleSharp]] | None = None
     trembled: list[Trembled] | None = None
     breaths: tuple[list[tuple[float, float, int]], list[Staff]] | None = None
     endings: list[Ending] | None = None
@@ -881,7 +878,6 @@ def _read_the_picture(picture: str, found: PageFound, progress: TextIO) -> None:
         ("clefs", "eights", lambda: eights_below(picture, lines, space)),
         ("octave signs", "shifts", lambda: find_shifts(picture, words, lines, space)),
         ("tremolos", "slashed", lambda: (space, find_slashed(picture, space))),
-        ("double sharps", "doubles", lambda: (space, find_double_sharps(picture, space))),
         ("breath marks", "breaths", lambda: (_breaths(picture, staves, words, space), staves)),
         (
             "dashed lines",
@@ -1094,14 +1090,6 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
         changes.append(("pedal", lambda score: _write_pedals(score, pedals)))
     if fingerings and fingerings[0]:
         changes.append(("fingerings", lambda score: _write_fingerings(score, fingerings)))
-    if found.doubles and found.doubles[1]:
-        between_lines, signs = found.doubles
-        changes.append(
-            (
-                "double sharps",
-                lambda score: write_double_sharps(score, signs, between_lines, _notes_seen),
-            )
-        )
     if found.slashed and found.slashed[1]:
         space, slashed = found.slashed
         changes.append(
@@ -1678,22 +1666,39 @@ def _as_printed(
     heads: list[NoteHead] = []
     white: list[NoteHead] = []
     slashed: list[Slashed] = []
+    signs: dict[tuple[float, float], str | None] = {}
     for size, own in _by_size(lines, space).items():  # a small staff's signs are small too
         near = [(top - 7 * size, bottom + 7 * size) for top, bottom in (reach[at] for at in own)]
-        filled = each_head(ink, size)
-        heads += [head for head in filled if any(a < head[1] < b for a, b in near)]
-        white += [
-            head for head in white_heads(ink, size, filled) if any(a < head[1] < b for a, b in near)
-        ]
+        clear = without_lines(ink.astype("uint8") * 255, size)
+        found = find_accidentals(clear, size)
+        bare = rubbed_out(ink, found)
+        filled = each_head(bare, size)
+        own_heads, own_white = (
+            [head for head in each if any(a < head[1] < b for a, b in near)]
+            for each in (filled, white_heads(bare, size, filled))
+        )
+        of_line: dict[int, list[NoteHead]] = defaultdict(list)
+        for head in (*own_heads, *own_white):
+            of_line[line_of(centre(head)[1], reach)].append(head)
+        for each in of_line.values():
+            before = signs_at(columns_of(each, size), found, clear, size)
+            signs.update((centre(head), sign) for head, sign in before.items())
+        heads += own_heads
+        white += own_white
         slashed += [
             stem for stem in find_slashed(picture, size) if any(a < stem.top < b for a, b in near)
         ]
     between = find_between(grey, lines, space)
+    staves = lines_of(ink, [staff for line in lines for staff in line], space)
+    black = {centre(head): head for head in heads}
     mended = []
     for voice in staffs:
         voice = with_bars_ended_once(without_endings_read(from_the_clef(voice)))
-        voice = as_high_as_written(voice, [staff for line in lines for staff in line], space)
+        voice = as_high_as_written(voice, staves, space)
         voice = at_their_heads(voice, _chords(voice), reach, heads, space, white)
+        voice = with_heads_left_over(voice, _chords(voice), staves, (heads, white), space)
+        voice = with_steps_as_printed(voice, staves, signs)
+        voice = with_lengths_as_beamed(voice, _chords(voice), black, ink, space)
         pairs = beamed_halves(_chords(voice), {centre(each): each for each in white}, ink, space)
         voice = with_bars_between(half_as_long(voice, pairs), reach, between)
         trembled += pairs
@@ -1729,13 +1734,18 @@ def _beams_over(chords: Any, heads: list[NoteHead], ink: Any, space: float) -> B
     at = {centre(head): head for head in heads}
     places: dict[int, tuple[int, int]] = {}
     for bar in bars_of(chords):
-        voices: dict[str, list[tuple[int, NoteHead]]] = defaultdict(list)
+        voices: dict[str, list[list[Any]]] = defaultdict(list)
         for chord in bar:
+            own: dict[str, list[Any]] = defaultdict(list)
             for note in chord:
                 if note.image_coordinates in at:
-                    voices[note.position].append((id(note), at[note.image_coordinates]))
-        for notes in voices.values():
-            places.update(beamed_together(notes, ink, space))
+                    own[note.position].append(note)
+            for position, notes in own.items():
+                voices[position].append(notes)
+        for chorded in voices.values():
+            of = [[at[each.image_coordinates] for each in notes] for notes in chorded]
+            for number, where in beamed_together(list(enumerate(of)), ink, space).items():
+                places.update({id(note): where for note in chorded[number]})
     return places
 
 

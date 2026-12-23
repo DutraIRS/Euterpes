@@ -38,6 +38,15 @@ def ink_of(grey: Any) -> Any:
     return cv2.threshold(grey, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
 
 
+def runs_of(flags: Any) -> list[tuple[int, int]]:
+    """The runs of true values in a row of flags, each its first and last index."""
+    import numpy
+
+    padded = numpy.concatenate(([False], flags.astype(bool), [False]))
+    edges = numpy.flatnonzero(padded[1:] != padded[:-1])
+    return [(int(start), int(end) - 1) for start, end in zip(edges[::2], edges[1::2], strict=True)]
+
+
 @lru_cache(maxsize=1)
 def _grey(path: str, _changed: int) -> Any:
     """:func:`grey_picture` of a file, known by when it was changed: the last one is kept."""

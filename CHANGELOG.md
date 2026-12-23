@@ -65,6 +65,17 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: a note is the one its printed head stands for. The five lines of each staff are measured
+  in the ink, so the line or space of a head is known to a hair, far over and under the staff as
+  well, where the recogniser miscounts the ledger lines; each note of a chord has a head of its
+  own, a second is two heads, and a note the recogniser saw astray takes the head left over at its
+  place.
+- Scans: a note is as short as the beams at its stem's end are many, counted on the page, and a
+  black head with a bare stem is a quarter. The beams over chords are followed from the chord's own
+  stem.
+- Scans: sharps, flats, naturals, double sharps and double flats are read from the page by their
+  shape and given to the head they stand at; with none printed, a note is altered as the key, the
+  bar so far or a tie says. Double flats were hardly ever read before.
 - The metronome's **bar and circle views follow the score's own bars** while it plays: over a waltz
   they showed the four beats set on the Metronome page.
 - Android: the **metronome behind the score** too, set on the Metronome page with its size.

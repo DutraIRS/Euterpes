@@ -21,7 +21,7 @@ from xml.etree import ElementTree
 import cv2
 import numpy
 
-from euterpes.omr_picture import grey_picture, ink_of
+from euterpes.omr_picture import grey_picture, ink_of, runs_of
 from euterpes.omr_words import Staff
 
 TALL = 0.9
@@ -124,12 +124,12 @@ def _strokes(ink: Any, line: list[Staff], space: float) -> list[_Stroke]:
         region.astype(numpy.uint8), cv2.MORPH_OPEN, numpy.ones((height, 1), numpy.uint8)
     )
     found = []
-    for first, last in _runs(tall.any(axis=0)):
+    for first, last in runs_of(tall.any(axis=0)):
         if last - first + 1 > WIDEST * space:
             continue
         rows = [
             (a, b)
-            for a, b in _runs(tall[:, first : last + 1].any(axis=1))
+            for a, b in runs_of(tall[:, first : last + 1].any(axis=1))
             if _spans_a_staff(a + top, b + top, line, space)
         ]
         if not rows:
@@ -138,13 +138,6 @@ def _strokes(ink: Any, line: list[Staff], space: float) -> list[_Stroke]:
         if not _attached(ink, stroke, space):
             found.append(stroke)
     return found
-
-
-def _runs(flags: Any) -> list[tuple[int, int]]:
-    """The runs of true values in a row of flags, each its first and last index."""
-    padded = numpy.concatenate(([False], flags.astype(bool), [False]))
-    edges = numpy.flatnonzero(padded[1:] != padded[:-1])
-    return [(int(start), int(end) - 1) for start, end in zip(edges[::2], edges[1::2], strict=True)]
 
 
 def _spans_a_staff(top: int, bottom: int, line: list[Staff], space: float) -> bool:
@@ -167,7 +160,7 @@ def _attached(ink: Any, stroke: _Stroke, space: float) -> bool:
     width = left + right + stroke.width
     beside = numpy.maximum(left, right)
     hung = (beside >= ATTACHED * space) & (width < CROSSING * space)
-    return any(last - first + 1 >= HUNG * space for first, last in _runs(hung))
+    return any(last - first + 1 >= HUNG * space for first, last in runs_of(hung))
 
 
 def _together(strokes: list[_Stroke], space: float) -> list[list[_Stroke]]:
