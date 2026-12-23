@@ -83,7 +83,7 @@ def _note_before_equals(image: Any, line: Line) -> str:
         (index, int(x), int(y), int(wide), int(tall))
         for index, (x, y, wide, tall) in enumerate(stats[1:count, :4], 1)
     ]
-    found = _equals(boxes)
+    found = _equals([box for box in boxes if box[3] < high])  # a staff line under it is longer
     if found is None:
         return ""
     equals, stroke = found

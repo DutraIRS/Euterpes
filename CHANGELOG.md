@@ -93,6 +93,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: a metronome mark close over the staff is read: two staff lines were taken for its `=`.
 - The accuracy tool counts metronome marks, and grace notes among the marks, with those a reading
   makes up.
 - A markup with LilyPond's `\note {4.} #UP` is read whole: it ended at the note, and the music

@@ -64,6 +64,14 @@ def test_a_line_with_no_note_before_its_equals_sign_is_no_mark():
     assert spelled_marks(_page(), [_line("x = y"), _line("dolce")]) == []
 
 
+def test_the_staff_close_under_a_mark_is_not_its_equals_sign():
+    page = _page(hollow=True)
+    for y in (102, 114):
+        cv2.line(page, (0, y), (299, y), 0, 2)
+    (mark,) = spelled_marks(page, [_line("= 120")])
+    assert metronome_words(mark.text).beat == Fraction(1, 2)
+
+
 def test_a_digit_of_a_marks_number_is_outside_no_mark():
     mark = _line()
     inside = Line("2", 140.0, 60.0, 150.0, 80.0, 0.99)
