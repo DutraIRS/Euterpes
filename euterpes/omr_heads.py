@@ -55,7 +55,7 @@ def at_their_heads(
     """The symbols homr read of a part, each note that has a printed head seen at that head.
 
     Half and whole notes take white heads, once the others have theirs, each between those of
-    the notes before and after it.
+    the notes before and after it. A grace note takes none: its own is too small to be among them.
 
     Args:
         voice: The symbols, in homr's order.
@@ -68,7 +68,9 @@ def at_their_heads(
     columns: list[list[list[Any]]] = [[] for _ in lines]
     for chord in chords:
         notes = [
-            each for each in chord if each.rhythm.startswith("note") and each.image_coordinates
+            each
+            for each in chord
+            if each.rhythm.startswith("note") and "G" not in each.rhythm and each.image_coordinates
         ]
         if notes:
             columns[line_of(notes[0].image_coordinates[1], lines)].append(notes)

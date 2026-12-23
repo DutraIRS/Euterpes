@@ -177,6 +177,7 @@ from euterpes.omr_wedges import (
     write_accents,
     write_wedges,
 )
+from euterpes.omr_whole_staves import follow_staves
 from euterpes.omr_words import (
     Head,
     Header,
@@ -1665,6 +1666,7 @@ def read_pages(
     def counted_staves(debug: Any, staffs: list, *args: Any, **kwargs: Any) -> Any:
         state["staff"], state["staves"] = 0, max(sum(len(row.staffs) for row in staffs), 1)
         tell(SEGMENTATION_SHARE)
+        _follow_staves(debug, staffs, progress)
         staffs = in_reading_order(staffs)
         _without_preface(debug, staffs[:1] if state["page"] == 0 else [], progress)
         read_between(debug, staffs, kwargs)
@@ -1707,6 +1709,14 @@ def read_pages(
             tell(1.0)
             state["done"] += 1
     return written
+
+
+def _follow_staves(debug: Any, systems: list[Any], progress: TextIO) -> None:
+    """Have the staves that homr saw a part of go to the ends of their lines."""
+    try:
+        follow_staves(grey_picture(debug.original_image), systems)
+    except Exception as error:  # whatever goes wrong, the staves are read as homr saw them
+        progress.write(f"staves not followed: {error}\n")
 
 
 def _without_preface(debug: Any, first: list[Any], progress: TextIO) -> None:

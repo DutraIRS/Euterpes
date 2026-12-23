@@ -93,6 +93,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: a staff of which only a part was seen, as where a run of short notes covers its lines, is
+  now followed to where its lines end on the page and read whole. Its other bars were lost before.
+- Scans: a grace note no longer takes the place of a full-size note beside it that was missed, so
+  that note is put in.
 - Scans: a note may be ten spaces over or under its staff, no longer seven, and the notes under one
   beam are of one voice.
 - Scans: **a bar that does not come out whole is timed by the voices that do**. One note missed or

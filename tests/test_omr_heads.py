@@ -217,3 +217,10 @@ def test_two_heads_side_by_side_are_one_chord():
     low, high, after = (87, 131, 110, 149), (110, 121, 133, 139), _head(160, 140)
     seen = [[(104.0, 140.0), (104.0, 130.0)], [(158.0, 140.0)]]
     assert heads_of(seen, [low, high, after], SPACE) == [[low, high], [after]]
+
+
+def test_a_grace_note_takes_no_head_for_its_own_is_too_small_to_be_among_them():
+    """homr missed the note at 200 and saw a grace note, printed after the bar line, near it."""
+    notes = [("note_16", (100, 100)), ("note_8G", (212, 96)), ("note_16", (300, 100))]
+    heads = [_head(100, 100), _head(200, 100), _head(300, 100)]
+    assert _seen(notes, heads, []) == [(100, 100), (212, 96), (300, 100)]

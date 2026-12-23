@@ -238,6 +238,23 @@ def test_homr_keeps_a_small_staff_while_a_page_is_read(homr, tmp_path, monkeypat
     assert staff_detection.filter_unusual_anchors is usual
 
 
+def test_the_staves_are_followed_to_their_ends_before_they_are_read(homr, tmp_path, monkeypatch):
+    done, parse = [], homr.parse_staffs
+
+    def follow(page, systems):
+        done.append((page.shape, [len(system.staffs) for system in systems]))
+
+    def parse_staffs(*args, **options):
+        done.append("read")
+        return parse(*args, **options)
+
+    monkeypatch.setattr(omr_worker, "follow_staves", follow)
+    monkeypatch.setattr(homr, "parse_staffs", parse_staffs)
+    omr_worker.read([str(tmp_path / "one.png")], tmp_path / "out.musicxml", io.StringIO())
+    assert done[0] == ((1000, 1500), [2])
+    assert set(done[1:]) == {"read"}
+
+
 def test_what_a_reading_wraps_is_put_back_even_when_it_stops(homr, tmp_path):
     """The phone reads page after page in one process: a second reading must not wrap twice."""
     import homr.staff_parsing as staff_parsing
