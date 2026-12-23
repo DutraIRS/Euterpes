@@ -330,10 +330,12 @@ def test_what_has_no_vowel_or_is_a_dynamic_is_no_short_syllable(text):
     assert with_short_syllables([], [_line(("é", 200), score=0.5)]) == []
 
 
-def test_a_nought_is_an_o_only_level_with_other_syllables():
+@pytest.mark.parametrize(("tall", "sung"), [(14, "o"), (22, "O")])
+def test_a_nought_is_an_o_only_level_with_other_syllables(tall, sung):
+    """A small letter is as tall as two fifths of its line, a capital as three."""
     row = _line(("child", 200), ("-", 260), ("hood", 330))
-    nought = _line(("0", 420))
-    assert [line.text for line in with_short_syllables([row], [nought])] == [row.text, "o"]
+    nought = _line(("0", 420), top=300, height=tall)
+    assert [line.text for line in with_short_syllables([row], [nought])] == [row.text, sung]
     assert with_short_syllables([_line(("dolce", 200))], [nought]) == [_line(("dolce", 200))]
 
 

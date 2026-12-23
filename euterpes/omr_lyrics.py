@@ -66,6 +66,8 @@ HALF_A_LETTER = 0.18
 """From the middle of a letter to its side, in the heights of its line."""
 ROOM = 3.0
 """What the width of a gap counts against how far it is from where two words were seen to part."""
+CAPITAL = 0.46
+"""How tall a letter is at least, in the heights of the lines level with it, to be a capital."""
 VOWELS = frozenset("aeiouyàáâãäåæèéêëìíîïòóôõöøœùúûüýÿ")
 _FOR_THE_PLAYER = re.compile(
     r"(rit|ritard|riten|rall|dim|dimin|cresc|decresc|accel|string|sost|espr|marc|legg)\."
@@ -235,20 +237,27 @@ def is_a_syllable(line: Line) -> bool:
 def with_short_syllables(lines: Sequence[Line], letters: Iterable[Line]) -> list[Line]:
     """The lines read, with the syllables that were read by themselves.
 
-    A syllable has a vowel, as no dynamic has. A 0 level with others is an *o*: the reader cannot
-    tell them apart alone. A piece of one that was read as a line before, the *l* of *lu*, goes.
+    A syllable has a vowel, as no dynamic has. A piece of one that was read as a line before, the
+    *l* of *lu*, goes.
     """
     new = [
         line
-        for line in (
-            replace(each, text="o")
-            if each.text == "0" and beside_syllables(each.top, each.bottom, lines)
-            else each
-            for each in letters
-        )
+        for line in (_with_an_o(each, lines) for each in letters)
         if is_a_syllable(line) and any(letter in VOWELS for letter in line.text.lower())
     ]
     return [line for line in lines if not in_words(line.middle, new)] + new
+
+
+def _with_an_o(line: Line, lines: Sequence[Line]) -> Line:
+    """What was read by itself: a 0 level with syllables is an *o*, or an *O* where it is as tall.
+
+    The reader cannot tell them apart alone.
+    """
+    if line.text != "0" or not beside_syllables(line.top, line.bottom, lines):
+        return line
+    middle = (line.top + line.bottom) / 2
+    level = median(each.height for each in lines if each.top <= middle <= each.bottom)
+    return replace(line, text="O" if line.height >= CAPITAL * level else "o")
 
 
 Sung = Mapping[tuple[int, int], tuple[float, int]]
