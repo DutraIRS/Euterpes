@@ -23,7 +23,7 @@ from euterpes.core.model import TimeSignature
 from euterpes.core.recording import GRIDS
 from euterpes.i18n import N_, _, language
 from euterpes.ui.keyboard import PianoKeyboard
-from euterpes.ui.practice_panel import KEYBOARD, MICROPHONE, MIDI_PREFIX
+from euterpes.ui.practice_panel import KEYBOARD, offer_inputs
 
 TIME_SIGNATURES = ((2, 4), (3, 4), (4, 4), (5, 4), (6, 8), (9, 8), (12, 8), (2, 2))
 _GRID_NAMES = {
@@ -129,13 +129,7 @@ class RecordingDialog(QDialog):
 
     def set_inputs(self, midi_ports: list[str]) -> None:
         """Offer the on-screen keys, these MIDI keyboards and the microphone."""
-        keep = self._input.currentData()
-        self._input.clear()
-        self._input.addItem(_("On-screen and computer keys"), KEYBOARD)
-        for name in midi_ports:
-            self._input.addItem(_("MIDI: {name}").format(name=name), MIDI_PREFIX + name)
-        self._input.addItem(_("Microphone (one voice)"), MICROPHONE)
-        self._input.setCurrentIndex(max(self._input.findData(keep), 0))
+        offer_inputs(self._input, midi_ports, str(self._input.currentData() or KEYBOARD))
 
     def options(self) -> RecordingOptions:
         """The choices made now."""

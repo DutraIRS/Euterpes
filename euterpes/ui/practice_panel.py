@@ -5,6 +5,7 @@ It only gathers choices and shows results; the window runs the practice service 
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
 
 from PySide6.QtCore import Qt, Signal
@@ -37,6 +38,27 @@ from euterpes.ui.suggestions import SuggestionsCard
 KEYBOARD = "keyboard"
 MICROPHONE = "microphone"
 MIDI_PREFIX = "midi:"
+
+_PORT_NUMBER = re.compile(r" \d+(:\d+)?$")
+"""The number the system puts after a MIDI port's name, "Piano 1" or "Piano:Piano MIDI 1 20:0"."""
+
+
+def offer_inputs(box: QComboBox, midi_ports: Iterable[str], chosen: str) -> None:
+    """List what notes can be played on, with the input chosen before as the current one.
+
+    A MIDI keyboard is known without its port's number, which changes as devices come and go;
+    the on-screen keys stand in for one that is not connected.
+    """
+    box.clear()
+    box.addItem(_("On-screen and computer keys"), KEYBOARD)
+    for name in midi_ports:
+        box.addItem(_("MIDI: {name}").format(name=name), MIDI_PREFIX + name)
+    box.addItem(_("Microphone (one voice)"), MICROPHONE)
+    inputs = [str(box.itemData(index)) for index in range(box.count())]
+    if chosen not in inputs:
+        inputs = [_PORT_NUMBER.sub("", each) for each in inputs]
+        chosen = _PORT_NUMBER.sub("", chosen)
+    box.setCurrentIndex(inputs.index(chosen) if chosen in inputs else 0)
 
 
 def staff_labels(score: Score) -> list[str]:
@@ -389,14 +411,7 @@ class PracticePanel(QWidget):
 
     def set_midi_ports(self, names: list[str]) -> None:
         """Offer the on-screen keyboard, these MIDI keyboards and the microphone as inputs."""
-        wanted = settings.get(settings.PRACTICE_INPUT)
-        self._input.clear()
-        self._input.addItem(_("On-screen and computer keys"), KEYBOARD)
-        for name in names:
-            self._input.addItem(_("MIDI: {name}").format(name=name), MIDI_PREFIX + name)
-        self._input.addItem(_("Microphone (one voice)"), MICROPHONE)
-        index = self._input.findData(wanted)
-        self._input.setCurrentIndex(max(index, 0))
+        offer_inputs(self._input, names, settings.get(settings.PRACTICE_INPUT))
 
     def input(self) -> str:
         """The chosen input."""

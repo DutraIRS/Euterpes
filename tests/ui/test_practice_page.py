@@ -114,6 +114,22 @@ def test_the_practice_page_always_raises_its_piano(qt):
         shown.close()
 
 
+@pytest.mark.parametrize(
+    ("chosen", "connected", "found"),
+    [
+        ("Piano 1", ["Synth 0", "Piano 2"], "Piano 2"),  # as Windows numbers them
+        ("P-45:P-45 MIDI 1 20:0", ["P-45:P-45 MIDI 1 24:0"], "P-45:P-45 MIDI 1 24:0"),  # Linux
+        ("Piano 1", ["Piano 0", "Piano 1"], "Piano 1"),
+        ("Piano 1", ["Synth 0"], None),
+    ],
+)
+def test_the_midi_keyboard_chosen_is_found_under_another_number(practice, chosen, connected, found):
+    settings.put(settings.PRACTICE_INPUT, MIDI_PREFIX + chosen)
+    panel = practice[0]._panel
+    panel.set_midi_ports(connected)
+    assert panel.input() == (MIDI_PREFIX + found if found else KEYBOARD)
+
+
 def test_the_microphone_follows_an_input_chosen_during_a_run(practice):
     shown, _clock, source, _midi = practice
     pick(shown, MICROPHONE)

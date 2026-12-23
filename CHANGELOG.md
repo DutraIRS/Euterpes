@@ -544,6 +544,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- The MIDI keyboard chosen for practice is chosen again when it comes back under another port
+  number, as after other devices were plugged in or Linux started anew; the on-screen keys took its
+  place.
 - Windows: when ffmpeg gives up on a video, what it says is shown, not "Invalid argument".
 - A recorded run exported over an older video or sound file leaves that file as it was when the
   export is cancelled or fails; it was deleted, or left cut short.
