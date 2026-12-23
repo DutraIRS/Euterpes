@@ -537,6 +537,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A large library no longer holds the program still after it starts (over four seconds with 3,000
+  pieces), is shown again in less than half the time after a change, and when its audio is rendered
+  again a piece that cannot be read no longer stops the others.
 - An emoji or a musical sign in a comment no longer moves the underlines of the problems after it,
   their tips and the way to the next one.
 - A file saved or exported under a name with a dot in it, such as "Nocturne Op. 9 No. 2", gets its

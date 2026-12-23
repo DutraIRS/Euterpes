@@ -88,6 +88,22 @@ def test_an_older_library_of_era_folders_is_tidied_into_era_and_author(tmp_path,
     assert library.find("mine") == library.root / "baroque" / "mine", "the user's own stays"
 
 
+def test_audio_is_rendered_again_for_every_piece_that_can_be_read(tmp_path):
+    library = Library(tmp_path / "library")
+    score = tmp_path / "score.ly"
+    score.write_text(A_SHORT_LY, encoding="utf-8")
+    broken = tmp_path / "broken.ly"
+    broken.write_bytes(b"{ c'4 } % \xe9\xff")  # not UTF-8
+    for slug, source, under in (("a", broken, ""), ("b", score, ""), ("b", score, "again")):
+        piece = LibraryPiece(slug=slug, title=slug, composer="Me")
+        library.add_piece(piece, {"ly": source}, under=under)
+
+    assert library_seed.render_audio(library) == 2
+
+    made = sorted(path.relative_to(library.root).as_posix() for path in library.root.rglob("*.wav"))
+    assert made == ["again/b/b.wav", "b/b.wav"], "two pieces of one name each have theirs"
+
+
 def test_seeding_again_does_not_duplicate_a_piece_already_there(tmp_path, monkeypatch):
     piece = LibraryPiece(slug="a-tune", title="A Tune", composer="Nobody")
     _fake_seed(monkeypatch, tmp_path / "seed", piece)
