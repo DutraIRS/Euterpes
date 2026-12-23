@@ -515,7 +515,7 @@
    "euterpes/core/importers/abc.py:775",
    "euterpes/core/importers/mei.py:467",
    "euterpes/core/importers/midi.py:286",
-   "euterpes/core/importers/musicxml.py:1597"
+   "euterpes/core/importers/musicxml.py:1613"
   ]
  },
  "A tuplet needs a fraction such as 3/2": {
@@ -2963,7 +2963,7 @@
  "homr found no music ({detail})": {
   "plural": null,
   "where": [
-   "euterpes/omr_worker.py:254"
+   "euterpes/omr_worker.py:255"
   ]
  },
  "homr's models are missing": {
@@ -4339,7 +4339,7 @@
  "not a compressed MusicXML file: {error}": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:522"
+   "euterpes/core/importers/musicxml.py:526"
   ]
  },
  "Not a duration multiplier": {
@@ -6893,14 +6893,14 @@
  "the compressed file holds no score": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:543"
+   "euterpes/core/importers/musicxml.py:547"
   ]
  },
  "the compressed score is too large": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:518",
-   "euterpes/core/importers/musicxml.py:530"
+   "euterpes/core/importers/musicxml.py:522",
+   "euterpes/core/importers/musicxml.py:534"
   ]
  },
  "The Cracked Lyre": {
@@ -6975,13 +6975,13 @@
   "where": [
    "euterpes/core/importers/abc.py:149",
    "euterpes/core/importers/mei.py:89",
-   "euterpes/core/importers/musicxml.py:507"
+   "euterpes/core/importers/musicxml.py:511"
   ]
  },
  "the file keeps time with {divisions} divisions": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:1161"
+   "euterpes/core/importers/musicxml.py:1177"
   ]
  },
  "the file or its folder is no longer there": {
@@ -7883,7 +7883,7 @@
  "this is not a MusicXML score": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:184"
+   "euterpes/core/importers/musicxml.py:188"
   ]
  },
  "this is not an MEI file": {
@@ -8052,7 +8052,7 @@
  "timewise MusicXML is not supported; save it as partwise": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:182"
+   "euterpes/core/importers/musicxml.py:186"
   ]
  },
  "Timing": {

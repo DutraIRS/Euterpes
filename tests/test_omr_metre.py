@@ -16,6 +16,7 @@ from euterpes.omr_metre import (
     Metre,
     lengths_as_drawn,
     lengths_printed,
+    metre_left,
     metres_seen,
     with_its_sign,
     with_metres_passed_over,
@@ -145,6 +146,14 @@ def test_quintuplets_under_a_printed_metre_stay(tmp_path: Path, place: tuple[flo
     voice = _voice(_symbol("timeSignature/2", *place), "note_10", 10)
     (mended,) = omr_worker._as_printed([voice], picture, [[STAFF]], float(SPACE), [], [])
     assert [each.rhythm for each in mended] == [each.rhythm for each in voice]
+
+
+def test_a_page_goes_on_in_the_metre_that_the_one_before_it_ends_in():
+    before, plain = Fraction(3, 2), _sign(4)
+    plain.printed = Fraction(3, 4)
+    assert metre_left(_voice(_symbol("clef_G2"), "note_4", 2), before) == before
+    assert metre_left(_voice(plain, "note_4", 2), before) == Fraction(3, 4)
+    assert metre_left([plain, *_voice(_sign(4), "note_4", 2)], before) is None  # not plain
 
 
 def test_bars_under_no_time_signature_are_told_nothing():

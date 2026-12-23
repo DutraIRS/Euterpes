@@ -9,6 +9,7 @@ from xml.etree import ElementTree
 import pytest
 
 from euterpes import omr_worker
+from euterpes.core.importers.musicxml import TIMED
 from euterpes.core.reading.lanes import Gap, Lane
 from euterpes.core.reading.notes import Chord
 from euterpes.core.reading.page import Box, Glyph
@@ -136,6 +137,21 @@ def test_the_notes_of_a_chord_stay_one_and_a_rest_a_rest():
     )
     write_timed(score, [bar], _seen)
     assert _told(score)[1:] == ["10 v1 4 quarter", "+10 v1 4 quarter", "20 v1 4 quarter"]
+
+
+def test_a_rest_and_a_note_seen_at_one_place_are_each_what_they_are():
+    score = _score(_note(10, 1).replace("pitch", "rest") + _note(10, 1))
+    note, rest = _chord(QUARTER), _chord(EIGHTH, rest=True)
+    bar = TimedBar(((0, (_timed("0", note, (10, 1)),)), (0, (_timed("1/4", rest, (10, 1)),))))
+    write_timed(score, [bar], _seen)
+    assert _told(score)[1:] == ["10 v1 4 quarter", "10 v2 2 eighth"]
+    assert [each.find("rest") is None for each in score.iter("note")] == [True, False]
+
+
+def test_a_timed_measure_says_so():
+    score = _score(_note(10, 1), _note(20, 1))
+    write_timed(score, [TimedBar(((0, (_timed("0", _chord(QUARTER), (20, 1)),)),))], _seen)
+    assert [each.get(TIMED) for each in score.iter("measure")] == [None, "yes"]
 
 
 def test_what_stands_before_a_note_goes_with_it():

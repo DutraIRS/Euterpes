@@ -79,6 +79,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **a bar that does not come out whole is timed by the voices that do**. One note missed or
+  one length misread used to move everything after it; now the staves and voices that fill the bar
+  say when each of its columns begins, what stands in a column begins with it, and the rest go on
+  from the note before them. On generated pages, notes in their right place go from 83 to 90 %.
+- Scans: a page that prints no time signature goes on in that of the page before it.
 - Scans: **bars are written as the page times them**: what stands in one column begins together,
   and where a bar then comes out full, each note begins when it should and is in a voice of its
   own, a third one of a staff too. One length misread used to move all that came after it.

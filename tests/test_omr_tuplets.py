@@ -8,8 +8,10 @@ from typing import Any
 
 import pytest
 
+from euterpes import omr_tuplets
 from euterpes.omr_beams import Head, Stem
-from euterpes.omr_timing import TimedBar
+from euterpes.omr_columns import Loose
+from euterpes.omr_timing import TimedBar, TimedChord
 from euterpes.omr_tuplets import Drawn, Figured, tuplet_figures, with_tuplets_as_printed
 from euterpes.omr_words import Line, Staff
 
@@ -38,6 +40,7 @@ class _Page:
         self.together: dict[int, list[Any]] = {}  # those that begin with a note, by its id
         self.figures: list[Line] = []
         self.left = 100.0
+        self.step = STEP
 
     def bar(self, *upper: Group, lower: Sequence[Group] = (), over: str = "", at: int = 0) -> None:
         """A bar of the last part, with the figure ``over`` its group at the place ``at``."""
@@ -45,8 +48,8 @@ class _Page:
         for staff, groups in enumerate((upper, lower)):
             across = self.left
             for index, (count, rhythm) in enumerate(groups):
-                places = [across + STEP * k for k in range(count)]
-                across += STEP * count
+                places = [across + self.step * k for k in range(count)]
+                across += self.step * count
                 self.beams += 1
                 rhythms = rhythm.split()
                 for k, x in enumerate(places):
@@ -78,7 +81,11 @@ class _Page:
     def sign(self, rhythm: str) -> None:
         self.parts[-1].append(vocabulary.EncodedSymbol(rhythm))
 
-    def read(self, reach: Sequence[tuple[float, float]] = STAVES) -> list[list[str]]:
+    def read(
+        self,
+        reach: Sequence[tuple[float, float]] = STAVES,
+        goes_on: Fraction | None = None,
+    ) -> list[list[str]]:
         """The rhythms of each part's notes and rests once its tuplets are as printed."""
 
         def stem(heads: tuple[Head, ...], up: bool | None) -> Stem:
@@ -100,12 +107,21 @@ class _Page:
         self.figured: list[Figured] = []
         self.timed: list[TimedBar] = []
         left = with_tuplets_as_printed(
-            self.parts, chords, self.figures, drawn, [reach], self.figured, self.timed
+            self.parts, chords, self.figures, drawn, [reach], self.figured, self.timed, goes_on
         )
         return [
             [each.rhythm for each in part if each.rhythm.startswith(("note", "rest"))]
             for part in left
         ]
+
+    def begins(self, staff: int) -> dict[int, str]:
+        """When each note of a staff begins in the last bar that is timed, by where it was seen."""
+        return {
+            chord.places[0][0]: str(chord.onset)
+            for on, voice in self.timed[-1].voices
+            for chord in voice
+            if on == staff
+        }
 
 
 def _in_common_time() -> _Page:
@@ -319,6 +335,128 @@ def test_a_bar_is_as_long_as_the_time_signature_over_it_says_where_that_is_plain
             page.bar((3, "note_4"))
         page.read()
         assert len(page.timed) == full
+
+
+def test_the_bars_before_a_pages_first_time_signature_are_as_long_as_those_of_the_page_before():
+    for goes_on, full in ((Fraction(1), 1), (None, 3)):
+        page = _Page()
+        page.bar((4, "note_4"))
+        for _ in range(3):
+            page.bar((3, "note_4"))
+        page.read(goes_on=goes_on)
+        assert len(page.timed) == full
+
+
+def _without(page: _Page, place: int) -> Any:
+    """Take a symbol of the last bar off a page, by its place from the bar's end; that symbol."""
+    symbol = page.parts[-1][place]
+    del page.parts[-1][place - 1 : place + 1]
+    return symbol
+
+
+def test_a_staff_that_lacks_a_note_is_timed_by_the_one_that_fills_the_bar():
+    """The second crotchet was not read: the third begins with that of the other staff."""
+    page = _in_common_time()
+    page.bar((4, "note_4"), lower=[(4, "note_4")])
+    _without(page, -12)
+    page.read()
+    assert list(page.begins(0).values()) == ["0", "1/2", "3/4"]
+    assert list(page.begins(1).values()) == ["0", "1/4", "1/2", "3/4"]
+
+
+def test_a_voice_that_fills_the_bar_only_against_its_figure_does_not_time_it():
+    """Five semiquavers under a five, and a dot misread: as plain ones they would fill it."""
+    groups = [(1, "note_4."), (1, "note_16"), (1, "note_4"), (5, "note_16")]
+    for over, timed in (("5", 0), ("", 1)):
+        page = _in_common_time()
+        page.bar(*groups, lower=[(3, "note_4")], over=over, at=3)
+        page.read()
+        assert len(page.timed) - 2 == timed
+
+
+def test_a_voice_with_a_silence_that_nothing_places_does_not_time_the_bar():
+    page = _in_common_time()
+    page.sign("timeSignature/2")
+    page.parts[0][-1].printed = Fraction(3, 2)
+    page.bar((1, "rest_2."), (1, "note_4."), lower=[(1, "note_4")])
+    page.read()
+    assert len(page.timed) == 2
+
+
+def test_a_beams_notes_are_a_tuplets_whatever_voices_homr_gave_them():
+    page = _in_common_time()
+    page.bar((1, "note_4"), (5, "note_16"), over="5", at=1)
+    page.parts[0][-4].position = "upper2"
+    assert page.read() == [[*PLAIN, "note_4", *["note_20"] * 5]]
+
+
+def test_a_figure_over_notes_that_all_but_touch_is_no_tuplets():
+    page = _in_common_time()
+    page.step = SPACE - 5
+    page.bar((3, "note_8"), over="3")
+    assert page.read() == [[*PLAIN, *["note_8"] * 3]]
+
+
+def test_a_note_that_is_nowhere_on_the_page_stands_where_homr_read_it_in_the_bar():
+    """homr saw it at the first of the bar and read it as the third, before the fourth."""
+    page = _in_common_time()
+    page.bar((4, "note_4"))
+    first, third = page.parts[0][-8], page.parts[0][-4]
+    del page.heads[third.image_coordinates]
+    third.image_coordinates = (first.image_coordinates[0] + 5, first.image_coordinates[1])
+    page.read()
+    assert list(page.begins(0).values()) == ["0", "1/4", "1/2", "3/4"]
+
+
+def test_a_note_that_is_nowhere_on_the_page_stands_with_those_it_begins_with():
+    page = _in_common_time()
+    page.bar((4, "note_4"), lower=[(4, "note_4")])
+    upper = page.parts[0][-4]
+    _without(page, -12)
+    del page.heads[upper.image_coordinates]
+    first = page.parts[0][-14].image_coordinates[0]
+    upper.image_coordinates = (first + 5, 150.0)
+    page.together = {id(upper): [upper, _without(page, -2)]}
+    page.read()
+    begins = page.begins(0)
+    assert begins[round(first)] == "0"
+    assert begins[round(first + 5)] == "3/4"
+    lost, *_ = _last(page)
+    assert lost.chord.x == max(each.chord.x for _, voice in page.timed[-1].voices for each in voice)
+
+
+def _last(page: _Page) -> list[TimedChord]:
+    """What was nowhere to be seen in the last bar that is timed."""
+    return [each for _, voice in page.timed[-1].voices for each in voice if not each.seen]
+
+
+def test_a_note_that_is_nowhere_on_the_page_is_known_to_be_so():
+    page = _in_common_time()
+    page.bar((3, "note_8"), (1, "rest_8"))
+    del page.heads[page.parts[0][-6].image_coordinates]
+    assert [each.seen for each in _given(page)] == [True, False, True, True]
+
+
+def _given(page: _Page) -> list[Loose]:
+    """The chords of a page's last bar that are to be timed by their columns."""
+    given: list[Loose] = []
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(omr_tuplets, "by_columns", lambda sure, loose, *_: given.extend(loose))
+        page.read()
+    return given
+
+
+def test_what_is_to_be_timed_by_its_column_is_told_with_its_voice_and_its_tuplet():
+    """Of the two fives the second lacks a note: only the first is a tuplet with all of its own."""
+    page = _in_common_time()
+    page.bar((5, "note_16"), (4, "note_16"), over="5", at=0)
+    page.figure("5", page.parts[0][-6].image_coordinates[0] + STEP / 2)
+    page.parts[0][-2].position = "upper2"
+    given = _given(page)
+    assert [each.tuplet for each in given] == [0] * 5 + [-1] * 4
+    assert [each.voice for each in given] == [0] * 8 + [1]
+    assert {each.chord.ratio for each in given} == {(5, 4)}
+    assert all(each.seen for each in given)
 
 
 def test_a_bar_that_comes_out_full_is_told_with_when_each_note_begins():

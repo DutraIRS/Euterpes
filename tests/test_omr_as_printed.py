@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 from collections import defaultdict
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -79,6 +80,18 @@ def test_quavers_the_page_beams_in_threes_are_written_as_triplets_at_their_heads
         note.image_coordinates[0] - _across(0, at) for at, note in enumerate(_notes(mended)[:12])
     ]
     assert max(map(abs, off)) <= 2
+
+
+@pytest.mark.parametrize(("before", "timed"), [(None, 3), (Fraction(3, 2), 3), (Fraction(2), 0)])
+def test_a_page_that_prints_no_metre_goes_on_in_that_of_the_page_before(tmp_path, before, timed):
+    """Three bars of twelve quavers: with none before it, most of them tell."""
+    known = {"lines": [[STAFF]], "space": float(SPACE), "figures": []}
+    found = {0: omr_worker.PageFound(metre=before), 1: omr_worker.PageFound(**known)}
+    pictures = ["not looked at", _page(tmp_path)]
+    mend = omr_worker._mending({"page": 1}, found, pictures, io.StringIO())
+    mend([_voice()[1:]])
+    assert len(found[1].timed) == timed
+    assert found[1].metre == before
 
 
 def test_a_digit_read_over_a_note_takes_its_trill_off(tmp_path):

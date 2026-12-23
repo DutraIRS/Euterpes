@@ -181,6 +181,22 @@ def test_tuplets_made_up_around_a_misread_rest_are_undone(misread):
     assert not any(event.kind.name == "REST" for event in score.events())
 
 
+def test_the_tuplets_of_a_measure_that_is_timed_stay():
+    """Nothing in it is made up: a triplet that lacks two notes, there, is one all the same."""
+    bar = "".join(_six(step, 3) for step in "GBED")
+    bar += _six("C", 2, "start") + _six("B", 2, "middle") + _six("A", 2, "stop")
+    bar += _six("G", 2, "alone")
+    for timed, tuplets in ((' euterpes-timed="yes"', 4), ("", 0)):
+        xml = (
+            '<score-partwise><part-list><score-part id="P0"/></part-list><part id="P0">'
+            f'<measure number="1"{timed}><attributes><divisions>6</divisions>'
+            f"<time><beats>4</beats><beat-type>4</beat-type></time></attributes>{bar}</measure>"
+            "</part></score-partwise>"
+        )
+        score = read_musicxml(xml.encode(), fit_bars=True)
+        assert sum(bool(event.tuplets) for event in score.events() if event.notes) == tuplets
+
+
 def test_a_whole_triplet_beside_a_rest_stays():
     bar = _six("C", 2, "start") + _six("D", 2, "middle") + _six("E", 2, "stop")
     bar += _six("F", 3) + _six("", 3, rest=True)

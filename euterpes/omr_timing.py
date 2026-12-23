@@ -12,10 +12,11 @@ from __future__ import annotations
 import math
 import xml.etree.ElementTree as ElementTree
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 
+from euterpes.core.importers.musicxml import TIMED
 from euterpes.core.musicxml_names import NOTE_TYPES
 from euterpes.core.reading.notes import Chord
 from euterpes.core.reading.timing import Bar, is_whole_rest
@@ -33,12 +34,16 @@ _AFTER_TYPE = ("chord", "pitch", "rest", "unpitched", "duration", "tie", "voice"
 
 @dataclass(frozen=True, slots=True)
 class TimedChord:
-    """The notes of a chord, or a rest: where they are, when they begin, how long they sound."""
+    """The notes of a chord, or a rest: where they are, when they begin, how long they sound.
+
+    ``seen`` is whether the chord is known to stand where the recogniser saw it.
+    """
 
     places: tuple[Place, ...]
     onset: Fraction
     length: Fraction
     chord: Chord
+    seen: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,21 +53,28 @@ class TimedBar:
     voices: tuple[tuple[int, tuple[TimedChord, ...]], ...]
 
 
-def as_timed(bar: Bar, places: Sequence[tuple[Place, ...]]) -> TimedBar:
+def as_timed(
+    bar: Bar,
+    places: Sequence[tuple[Place, ...]],
+    first: int = 0,
+    unseen: Collection[int] = frozenset(),
+) -> TimedBar:
     """The voices of a bar with when each of their chords begins.
 
     Args:
         bar: The bar as its columns time it.
         places: Where the notes of each of its chords are, by the chord's number.
+        first: The number of the bar's first staff in its line of music.
+        unseen: The chords that are not known to stand where they were seen, by number.
     """
     voices = []
-    for staff, lanes in enumerate(bar.staves):
+    for staff, lanes in enumerate(bar.staves, first):
         for lane in lanes:
             now, own = Fraction(0), []
             for gaps, (number, chord) in zip(lane.gaps, lane.entries, strict=False):
                 now += sum((gap.length for gap in gaps), Fraction(0))
                 length = bar.length if is_whole_rest(chord) else chord.length
-                own.append(TimedChord(places[number], now, length, chord))
+                own.append(TimedChord(places[number], now, length, chord, number not in unseen))
                 now += length
             voices.append((staff, tuple(own)))
     return TimedBar(tuple(voices))
@@ -86,6 +98,7 @@ def write_timed(score: ElementTree.Element, bars: Iterable[TimedBar], seen: Seen
         divisions = _in_whole_divisions(part, [voices for _measure, voices in planned])
         for measure, voices in planned:
             _rewrite(measure, voices, divisions)
+            measure.set(TIMED, "yes")
 
 
 _Voices = list[tuple[int, list[tuple[TimedChord, list[ElementTree.Element]]]]]
@@ -99,20 +112,21 @@ def _notes_of(
 
     Every note of the measure has to be the bar's, and all that the bar has on its staves there.
     """
-    notes: dict[Place, list[ElementTree.Element]] = defaultdict(list)
+    notes: dict[tuple[Place, bool], list[ElementTree.Element]] = defaultdict(list)
     for note in measure.findall("note"):
         if note.find("grace") is None:
             if id(note) not in where:
                 return None
-            notes[where[id(note)]].append(note)
-    bar = next((of[place][0] for place in notes if place in of), None)
+            notes[where[id(note)], note.find("rest") is not None].append(note)
+    bar = next((of[place][0] for place, _rest in notes if place in of), None)
     if bar is None:
         return None
     voices: _Voices = []
     for staff, voice in bar.voices:
         own = []
         for chord in voice:
-            found = [notes[place].pop(0) for place in chord.places if notes.get(place)]
+            keys = [(place, chord.chord.rest is not None) for place in chord.places]
+            found = [notes[key].pop(0) for key in keys if notes.get(key)]
             if len(found) not in (0, len(chord.places)):
                 return None
             own.append((chord, found))

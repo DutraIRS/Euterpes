@@ -148,6 +148,10 @@ instruction. Another program shows them as words over the music."""
 UNNUMBERED = "euterpes-unnumbered"
 """The miscellaneous field that says a scanned first page carries no page number."""
 
+TIMED = "euterpes-timed"
+"""The attribute of a scanned page's measure whose notes are where its columns time them, so that
+nothing the engine made up is left in it to undo."""
+
 
 def read_musicxml_book(data: bytes, fit_bars: bool = False) -> tuple[Score, ...]:
     """Read a MusicXML file into the scores it holds, one after another, as a book prints them.
@@ -926,7 +930,7 @@ class _Reader:
             elif measure.get("implicit") == "yes":
                 self._unnumbered.add(start)
             if span is not None:
-                self._fit(index, before, span[0], end)
+                self._fit(index, before, span[0], end, timed=measure.get(TIMED) == "yes")
             self._slur_graces(index, before)
             if index == 0:
                 self._measures.append((start, end))
@@ -969,24 +973,36 @@ class _Reader:
                 lane[first:] = _slurred_graces(lane[first:])
 
     def _fit(
-        self, part: int, before: dict[tuple[int, int, str], int], start: Fraction, end: Fraction
+        self,
+        part: int,
+        before: dict[tuple[int, int, str], int],
+        start: Fraction,
+        end: Fraction,
+        *,
+        timed: bool,
     ) -> None:
         """Cut what a measure just read put past its end, in each voice of the part.
 
-        Tuplets an engine made up to account for a rest it misread are undone first
-        (:func:`~euterpes.core.importers.fit.untupled`).
+        Tuplets an engine made up to account for a rest it misread are undone first, except in a
+        measure that is timed already (:data:`TIMED`).
         """
         for key, lane in self._events.items():
             if key[0] == part:
                 first = before.get(key, 0)
-                fives = None
-                if self._grid and start in self._grid.quintuplets:
-                    fives = quintupled(lane[first:], start, end, self._next_tuplet)
-                    ids = [each.id for event in fives or () for each in event.tuplets]
-                    self._next_tuplet = max(ids, default=self._next_tuplet - 1) + 1
-                lane[first:] = fitted(fives or untupled(lane[first:], start, end), end)
+                own = lane[first:] if timed else self._as_printed(lane[first:], start, end)
+                lane[first:] = fitted(own, end)
                 if self._grid and start not in self._grid.partials:
                     lane[first:] = with_bars_rest(lane[first:], start, end)
+
+    def _as_printed(self, voice: list[Event], start: Fraction, end: Fraction) -> list[Event]:
+        """A voice of a measure with the tuplets the page prints, not those an engine made up."""
+        if self._grid and start in self._grid.quintuplets:
+            fives = quintupled(voice, start, end, self._next_tuplet)
+            if fives:
+                ids = [each.id for event in fives for each in event.tuplets]
+                self._next_tuplet = max(ids, default=self._next_tuplet - 1) + 1
+                return fives
+        return untupled(voice, start, end)
 
     def _read_measure(
         self,

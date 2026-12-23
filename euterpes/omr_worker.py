@@ -100,6 +100,7 @@ from euterpes.omr_made_up import (
 from euterpes.omr_metre import (
     lengths_as_drawn,
     lengths_printed,
+    metre_left,
     metres_seen,
     with_its_sign,
     with_metres_passed_over,
@@ -753,6 +754,7 @@ class PageFound:
         figures: The digits that may be a tuplet's, in the same; None when no words were read.
         figured: The notes found under each of those; None where they were not looked for.
         timed: The bars that come out full as their columns time them.
+        metre: How long the bars at its end are, by the metre printed last; None where not plain.
         shifts: The reach of each octave sign.
         slashed: The staff space and the stems slashed for a note repeated.
         trembled: The tremolos between two notes.
@@ -784,6 +786,7 @@ class PageFound:
     figures: list[Line] | None = None
     figured: list[Figured] | None = None
     timed: list[TimedBar] | None = None
+    metre: Fraction | None = None
     shifts: list[Shift] | None = None
     slashed: tuple[float, list[Slashed]] | None = None
     ornaments: tuple[float, list[Ornament]] | None = None
@@ -1690,7 +1693,8 @@ def _mending(
     """
 
     def mended(staffs: Any) -> Any:
-        page = found[state["page"]]
+        page, before = found[state["page"]], found.get(state["page"] - 1)
+        goes_on = before.metre if before is not None else None
         try:
             if not page.space or not page.lines:
                 return [without_made_up_triplets(voice, _chords(voice)) for voice in staffs]
@@ -1707,7 +1711,9 @@ def _mending(
                 page.figures,
                 figured,
                 page.timed,
+                goes_on,
             )
+            page.metre = metre_left(mended[0], goes_on) if mended else goes_on
             page.figured = None if page.figures is None else figured
             return mended
         except Exception as error:  # whatever goes wrong, the notes go on
@@ -1727,6 +1733,7 @@ def _as_printed(
     figures: list[Line] | None = None,
     figured: list[Figured] | None = None,
     timed: list[TimedBar] | None = None,
+    goes_on: Fraction | None = None,
 ) -> Any:
     """The symbols, each note seen at its own head and as long as its beams on the page say.
 
@@ -1734,6 +1741,7 @@ def _as_printed(
     between two notes are added to ``trembled``. The tuplets are those that ``figures`` show, and
     the notes under each are added to ``figured``, and the bars that come out full with them to
     ``timed``; where None are given, no digit was looked for, and they stay as they were read.
+    ``goes_on`` is how long a bar is by the metre at the end of the page before.
     """
     grey = grey_picture(picture)
     ink = ink_of(grey) > 0
@@ -1796,7 +1804,7 @@ def _as_printed(
     drawn = drawn_on(ink, [*heads, *white], space)
     staves = [[(staff.top, staff.bottom) for staff in line] for line in lines]
     chords = [_chords(voice) for voice in mended]
-    return with_tuplets_as_printed(mended, chords, figures, drawn, staves, figured, timed)
+    return with_tuplets_as_printed(mended, chords, figures, drawn, staves, figured, timed, goes_on)
 
 
 def _by_size(lines: list[list[Staff]], space: float) -> dict[float, list[int]]:

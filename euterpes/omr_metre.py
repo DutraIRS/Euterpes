@@ -222,6 +222,16 @@ def with_units_as_printed(
     return [new.get(id(symbol), symbol) for symbol in voice]
 
 
+def metre_left(voice: Sequence[Any], before: Fraction | None) -> Fraction | None:
+    """How long the bars at the end of a page are, to go on so on the next one.
+
+    As the last metre printed on it says; ``before`` where it prints none; None where the last is
+    not plain to read.
+    """
+    signs = [symbol for symbol in voice if is_metre(symbol)]
+    return getattr(signs[-1], "printed", None) if signs else before
+
+
 def _of_bars_so_long(likeness: Likeness, length: Fraction, unit: int) -> Metre | None:
     """The metre of bars so long that the page looks most like; over homr's unit when in doubt."""
     alike = [metre for metre in likeness if metre.length == length]
