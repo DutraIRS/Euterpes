@@ -1,11 +1,12 @@
 r"""The note of a metronome mark, read from the page (``omr_tempo.py``)."""
 
 from fractions import Fraction
+from types import SimpleNamespace
 
 import pytest
 
 from euterpes.core.importers.tempo_text import metronome_words
-from euterpes.omr_tempo import outside_marks, spelled_marks
+from euterpes.omr_tempo import drawn_in, outside_marks, spelled_marks, without_notes_of
 from euterpes.omr_words import Line
 
 cv2 = pytest.importorskip("cv2")
@@ -70,6 +71,31 @@ def test_the_staff_close_under_a_mark_is_not_its_equals_sign():
         cv2.line(page, (0, y), (299, y), 0, 2)
     (mark,) = spelled_marks(page, [_line("= 120")])
     assert metronome_words(mark.text).beat == Fraction(1, 2)
+
+
+def test_the_box_of_a_marks_note_is_that_of_its_ink():
+    page = numpy.full((420, 700), 255, numpy.uint8)
+    page[200:320, 300:600] = _page(hollow=True)
+    line = Line("= 120", 340.0, 240.0, 480.0, 292.0, 0.99)
+    (box,) = drawn_in(page, spelled_marks(page, [line]))
+    assert box == pytest.approx((338, 218, 366, 292), abs=2)
+    assert drawn_in(numpy.full_like(page, 255), [_line()]) == []
+
+
+def test_the_note_of_a_mark_is_no_note_of_the_chord_under_it():
+    """A mark close over the staff is read as one more note of the first chord."""
+    page = _page(hollow=True)
+    drawn = drawn_in(page, spelled_marks(page, [_line("= 120")]))
+    marks_head, own_head = (39.0, 71.0, 65.0, 89.0), (39.0, 131.0, 65.0, 149.0)
+
+    def symbol(rhythm, place=None):
+        return SimpleNamespace(rhythm=rhythm, image_coordinates=place)
+
+    voice = [symbol("clef_G2", (10.0, 140.0)), symbol("note_2", (52.0, 80.0)), symbol("chord")]
+    voice += [symbol("note_2", (52.0, 140.0)), symbol("note_4", (52.5, 80.0))]
+    left = without_notes_of(voice, [marks_head, own_head], drawn)
+    # one seen at no head is not taken off: where it is on the page is not sure
+    assert left == [voice[0], voice[3], voice[4]]
 
 
 def test_a_digit_of_a_marks_number_is_outside_no_mark():

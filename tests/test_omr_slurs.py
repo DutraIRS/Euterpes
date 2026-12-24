@@ -1077,3 +1077,24 @@ def test_a_curve_between_words_is_none():
     words = [Line("cantabile", 190, 90, 510, 160)]
     omr_worker._write_slurs(score.xml, page, BOXES, words, [], SPACE)
     assert score.xml.find(".//slur") is None
+
+
+@pytest.mark.parametrize(("bend", "side"), [(-30, "above"), (30, "below")])
+def test_a_slur_is_told_the_side_it_is_bent_to(bend, side):
+    score = _four()
+    y = 145 if bend < 0 else 195
+    score.curve((200, y), (500, y), bend)
+    score.read()
+    begun, ended = score.xml.iter("slur")
+    assert (begun.get("placement"), ended.get("placement")) == (side, None)
+
+
+@pytest.mark.parametrize(("y", "bend", "side"), [(303, 18, "below"), (277, -18, "above")])
+def test_so_is_a_tie(y, bend, side):
+    score = Score()
+    for x in (200, 400):
+        score.chord(x, 290)
+    score.curve((215, y), (385, y), bend)
+    score.read()
+    begun, ended = score.xml.iter("tied")
+    assert (begun.get("placement"), ended.get("placement")) == (side, None)

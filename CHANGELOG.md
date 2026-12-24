@@ -100,6 +100,22 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Slurs and ties curve to the side the page prints them.** PDFs and scans are read with the side
+  of each, also from `placement` in MusicXML files, and the file says it (`^(`, `_~`) only where
+  the program or LilyPond would have chosen the other.
+- In a file that places its own lines, ties have the shape and the place LilyPond gives them. They
+  go over their heads or lie beside them as the lines of the staff leave room, start past stems,
+  flags and dots, the outer two of a chord are alike, and all are as thick as LilyPond's.
+- Scans: a tempo mark stands where the page has it, as large as it prints it, and the last words of
+  a page no longer stand 2 to 4 mm too high.
+- **Scans: rests stand as high as they are printed**, as those of two voices on a staff do.
+- **The key and time signatures stand as far from the clef as the page prints them**, where that is
+  not the usual room, with `Score.Clef.space-alist.key-signature` in the file, which the program
+  now reads and draws as LilyPond does.
+- Scans: the note of a metronome mark close over the staff ("♩ = 60") is no longer read as a note
+  of the music under it.
+- A second piece on a page whose lines may not break by themselves (`\autoPageBreaksOff`) no longer
+  runs off the paper.
 - **Chords written by name on a staff** (`\new Staff \chordmode { c1 g:7 d:m7/c }`) sound and
   show the notes LilyPond gives them, checked with 200 sorts of chord. They were left out, and
   the music after them began too early.

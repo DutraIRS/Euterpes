@@ -23,8 +23,8 @@ from euterpes.core.importers.crossing import gathered
 from euterpes.core.importers.margins import paper_settings
 from euterpes.core.importers.notate import silences
 from euterpes.core.importers.sides import AsPrinted, as_printed, numbers_of, side_commands
-from euterpes.core.importers.slurs import with_ended_slurs, with_sung_slurs
-from euterpes.core.lilypond import bar_number_look, lyric_look
+from euterpes.core.importers.slurs import with_ended_slurs, with_sung_slurs, with_told_graces
+from euterpes.core.lilypond import bar_number_look, key_room, lyric_look
 from euterpes.core.lilypond.document import SCORE_TITLES
 from euterpes.core.lilypond.extensions import BARS, PLACES, block_text
 from euterpes.core.lilypond.header_fields import field_words
@@ -168,6 +168,7 @@ def _score_lines(score: Score, first: Score, own: Collection[str] = ()) -> list[
     ]
     if score.bar_numbers:
         hidden += bar_number_look.settings(score.bar_number_look)
+    hidden += key_room.settings(score.key_room)
     settings = _own_indents(score, first)
     if hidden:
         settings.append(f"\\context {{ \\Score {' '.join(hidden)} }}")
@@ -555,7 +556,9 @@ class _VoiceWriter:
         self._singing: frozenset[int] = frozenset()
         """The first notes of the beams by hand that have a syllable under each note."""
         self._flagged = _flagged_alone(voice.events)
-        self._graces = _slurred_groups(voice.events)
+        self._events = with_told_graces(voice.events, moves.turned.slurs)
+        """What the voice writes: its slurs as they have to be written out."""
+        self._graces = _slurred_groups(self._events)
         rested = directives and not _spacers_only(voice) and not score.blank_gaps
         self._gap = "r" if rested else "s"
         """What fills a gap: rests in the first voice, skips in the others and among spacers,
@@ -578,7 +581,7 @@ class _VoiceWriter:
         self._emit_marks(Fraction(0))
         if self.score.bars and self.score.bars[0].number == 0 and self.global_marks:
             self._line.append(f"\\partial {write_duration(as_duration(self.score.bars[0].length))}")
-        events = with_ended_slurs(_with_whole_pairs(self.voice.events, self._bar_ends))
+        events = with_ended_slurs(_with_whole_pairs(self._events, self._bar_ends))
         if any(e.beam is BeamMark.OFF and e.id not in self._flagged for e in events):
             self._line.append("\\autoBeamOff")  # before a beam written by hand opens the voice
             self._beam_off = True
@@ -719,7 +722,7 @@ class _VoiceWriter:
     def _write_event(self, event: Event, check: bool = True) -> None:
         self._write_before(event)
         if event.kind is EventKind.NOTE:
-            text = _chord_text(event.notes)
+            text = _chord_text(event.notes, self._tied(event))
         elif event.kind is EventKind.MEASURE_REST:
             text = "R"
             limit = event.place("MultiMeasureRest.expand-limit")
@@ -798,14 +801,24 @@ class _VoiceWriter:
             for _ in range(event.slur_ends + event.phrase_ends)
         )
         starts = ""
+        side = self.moves.turned.slurs.get(event.id, "")
         kinds = [False] * event.slur_starts + [True] * event.phrase_starts
         for phrasing in kinds:
             phrase = False in self._slurs or (phrasing and True not in self._slurs)
             self._slurs.append(phrase)
-            starts += "\\(" if phrase else "("
+            starts += side + ("\\(" if phrase else "(")
         flag = r"\noBeam" if event.id in self._flagged else ""
         sides = self.moves.turned.marks.get(event.id, {})
-        return _after(event, ends + starts, sides) + flag
+        return _after(event, ends + starts, sides, self._tied(event)) + flag
+
+    def _tied(self, event: Event) -> dict[int, str]:
+        """The ``^`` or ``_`` of the ties of an event that need one, by the number of the note."""
+        told = self.moves.turned.ties
+        return {
+            index: told[event.id, index]
+            for index in range(len(event.notes))
+            if (event.id, index) in told
+        }
 
     def _tuplet(self, events: Sequence[Event], start: int, depth: int) -> int:
         r"""Write ``\tuplet n/d { }`` around the events sharing their first ``depth`` tuplets.
@@ -1044,14 +1057,15 @@ def _plain_before(end: Fraction, limit: Fraction, ratio: Fraction) -> Fraction:
     return end
 
 
-def _chord_text(notes: Sequence[Note]) -> str:
+def _chord_text(notes: Sequence[Note], ties: Mapping[int, str]) -> str:
+    """The pitches of a note or a chord; ``ties`` has the ``^`` or ``_`` of those that need one."""
     heads = [write_pitch(each.pitch) + ("!" if each.forced_accidental else "") for each in notes]
     if len(notes) == 1:
         return heads[0]
-    every_tied = all(note.tie for note in notes)
+    apart = ties or not all(note.tie for note in notes)
     inner = " ".join(
-        head + _finger(note) + ("~" if note.tie and not every_tied else "")
-        for head, note in zip(heads, notes, strict=True)
+        head + _finger(note) + (ties.get(index, "") + "~" if note.tie and apart else "")
+        for index, (head, note) in enumerate(zip(heads, notes, strict=True))
     )
     return f"<{inner}>"
 
@@ -1094,16 +1108,14 @@ def _flagged_alone(events: Sequence[Event]) -> frozenset[int]:
 _BEAMS = {BeamMark.START: "[", BeamMark.END: "]"}
 
 
-def _after(event: Event, slurs: str, sides: Mapping[str, str]) -> str:
+def _after(event: Event, slurs: str, sides: Mapping[str, str], ties: Mapping[int, str]) -> str:
     """What follows a note's duration: its tremolo and tie, then its marks and words.
 
-    ``sides`` has the ``^`` or ``_`` of the marks that need one.
+    ``sides`` has the ``^`` or ``_`` of the marks that need one, ``ties`` that of the ties.
     """
     text = f":{event.tremolo}" if event.tremolo and not event.tremolo_pair else ""
-    if event.notes and (
-        all(note.tie for note in event.notes) if len(event.notes) > 1 else event.notes[0].tie
-    ):
-        text += "~"
+    if event.notes and all(note.tie for note in event.notes):  # else each has its own
+        text += ties.get(0, "") + "~" if len(event.notes) == 1 else "" if ties else "~"
     if len(event.notes) == 1:  # a chord's fingerings stand by its pitches
         text += _finger(event.notes[0])
     text += _more_fingers(event.notes)

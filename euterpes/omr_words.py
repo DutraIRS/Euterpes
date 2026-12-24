@@ -642,12 +642,17 @@ def _apart(places: Iterable[float]) -> float:
     return ordered[-1] - ordered[0]
 
 
-def write_header(header: Header, musicxml: ElementTree.Element) -> None:
+def write_header(
+    header: Header,
+    musicxml: ElementTree.Element,
+    look: Callable[[str], Mapping[str, str]] = lambda _text: {},
+) -> None:
     """Put the header's words into a MusicXML score, over what homr wrote.
 
     The title fills ``work-title`` when it is empty; the names and the catalogue number go
     to ``identification``, the subtitle to a credit of its own; the instruction is words above
-    the first note of the first part. A word the score has already is left as it is.
+    the first note of the first part, printed as ``look`` has them. A word the score has already is
+    left as it is.
     """
     if header.title:
         _title(musicxml, header.title)
@@ -657,7 +662,7 @@ def write_header(header: Header, musicxml: ElementTree.Element) -> None:
             if text:
                 _typed_credit(musicxml, kind, text)
     for text in _instructions(header.instruction):
-        _words_before_the_first_note(musicxml, text)
+        _words_before_the_first_note(musicxml, text, look(text))
 
 
 def _instructions(text: str) -> list[str]:
@@ -750,13 +755,17 @@ def _identification(musicxml: ElementTree.Element, header: Header) -> None:
                 ElementTree.SubElement(own, "miscellaneous-field", name=name).text = text
 
 
-def _words_before_the_first_note(musicxml: ElementTree.Element, text: str) -> None:
+def _words_before_the_first_note(
+    musicxml: ElementTree.Element, text: str, look: Mapping[str, str]
+) -> None:
     part = musicxml.find("part")
     measure = part.find("measure") if part is not None else None
     if measure is None:
         return
     direction = ElementTree.Element("direction", placement="above")
-    ElementTree.SubElement(ElementTree.SubElement(direction, "direction-type"), "words").text = text
+    words = ElementTree.SubElement(ElementTree.SubElement(direction, "direction-type"), "words")
+    words.attrib.update(look)
+    words.text = text
     index = 0
     for position, child in enumerate(measure):
         if child.tag == "note":

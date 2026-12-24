@@ -114,6 +114,10 @@ class _Ringing:
     left: partwise.Sounding
 
 
+_OPENING = 7.0
+"""How far from the left end of its staff a key begins at most that opens a line, in spaces."""
+
+
 @dataclass
 class _State:
     """What is carried from bar to bar and from system to system."""
@@ -141,6 +145,7 @@ class _State:
     margins: partwise.Margins | None = None
     numbers: partwise.BarNumbers | None = None  # of the bars that begin the lines
     lyrics: list[SungAt] = field(default_factory=list)  # the syllables so far
+    key_lefts: list[float] = field(default_factory=list)  # where each line's key begins on it
     hyphened: dict[tuple[int, int], bool] = field(default_factory=dict)
     sung: frozenset[tuple[str, float]] = frozenset()  # the fonts of the lyrics, with their sizes
     sung_words: frozenset[Word] = frozenset()  # the lyrics of the last line of music
@@ -190,7 +195,8 @@ def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
     lines = {name: _as_set(found) for name, found in titles.lines.items()}
     texts = *titles.texts, *state.under
     sung = read_lyric_lines(state.lyrics)
-    dress = partwise.Dress(texts, state.margins, lines, state.numbers, sung)
+    keys = state.key_lefts
+    dress = partwise.Dress(texts, state.margins, lines, state.numbers, sung, keys)
     sheet = replace(state.sheet, enlarged=by) if state.sheet is not None else None
     written = partwise.to_musicxml([state.part], titles.fields, sheet, dress)
     return written, tuple(state.unsolved)
@@ -332,6 +338,7 @@ def _next_score(state: _State, part: partwise.Part, staves: int, piece: int) -> 
         last_page=state.last_page,
         last_bottom=state.last_bottom,
         slurs=state.slurs,
+        key_lefts=state.key_lefts,
     )
     fresh.opening = (piece, staves)
     fresh.first = len(part.bars)
@@ -405,6 +412,12 @@ def _widths(
         before = edge
 
 
+def _keys_at_the_start(signs: Signs, system: System) -> list[float]:
+    """How far from the left end of a line its key signature begins, in staff spaces, if it does."""
+    lefts = ((key.left - system.left) / system.space for key in signs.keys if key.fifths)
+    return [left for left in lefts if left <= _OPENING]
+
+
 def _read_system(
     state: _State, page: Page, systems: list[System], index: int, outlines: Outlines
 ) -> None:
@@ -413,6 +426,7 @@ def _read_system(
     found = replace(found, chords=(*found.chords, *again.bars_kept(page, system, found.chords)))
     found = replace(found, chords=(*found.chords, *rests_kept(page, system, found.chords)))
     signs = read_signs(page, systems, index, found)
+    state.key_lefts += _keys_at_the_start(signs, system)
     joins = read_joins(page, systems, index, found, state.next_page, signs.clefs)
     numbers = _tuplet_words(page, systems, index, found.usual, outlines)
     said = (said_by(word.text) for words in numbers.values() for word in words)
@@ -1010,7 +1024,12 @@ def _ring_on(state: _State, bar: partwise.Bar, over: Overrun) -> None:
             last = voice[place]
             voice[place] = replace(last, over=left_over, ties=())
             left = partwise.Sounding(
-                left_over, last.pitches, ties=last.ties, staff=last.staff, hidden=True
+                left_over,
+                last.pitches,
+                ties=last.ties,
+                tie_sides=last.tie_sides,
+                staff=last.staff,
+                hidden=True,
             )
             state.ringing[slot] = _Ringing(voice, place, left)
 
@@ -1350,6 +1369,7 @@ def _sounding(
         length=chord.length,
         pitches=tuple(pitch for pitch, _ in pairs),
         ties=ties if any(ties) else (),
+        tie_sides=tuple(joins.tie_sides.get((number, place), 0) for _, place in pairs),
         reminders=reminders if any(reminders) else (),
         tuplet=chord.ratio,
         tuplet_start=chord.opens,

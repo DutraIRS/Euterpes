@@ -23,7 +23,7 @@ from fractions import Fraction
 from itertools import pairwise
 
 from euterpes.core.importers.beaming import beams_shown
-from euterpes.core.model import Event, EventKind
+from euterpes.core.model import Event, EventKind, grace_slurs
 
 VoiceName = tuple[int, int, str]
 """A voice's part, its staff and its name."""
@@ -41,6 +41,8 @@ class SlurMark:
     number: str
     event: int
     voice: VoiceName
+    side: int = 0
+    """Which side of its notes a slur that begins there is on: 1 over them, -1 under them."""
 
     @property
     def when(self) -> tuple[Fraction, bool, int, bool]:
@@ -52,7 +54,7 @@ def slur_marks(ends: Iterable[tuple[str, str]], event: Event, voice: VoiceName) 
     """The slurs that ``start`` or ``stop`` at an event, each given by its type and number."""
     grace = event.id + 1 if event.grace else 0
     return [
-        SlurMark(event.onset, grace, kind == "start", number, event.id, voice)
+        SlurMark(event.onset, grace, kind == "start", number, event.id, voice, event.slur_side)
         for kind, number in ends
         if kind in ("start", "stop")
     ]
@@ -206,7 +208,7 @@ def _begin(voices: Voices, begin: SlurMark, end: SlurMark | None) -> None:
             first, last = _note_at(lane, begin.onset), _note_at(lane, end.onset)
             whole = _plays_on(lane, begin.onset, end.onset)
             if first is not None and last is not None and first != last and whole:
-                _count(lane, first, starts=1)
+                _count(lane, first, starts=1, side=begin.side)
                 _count(lane, last, ends=1)
                 return
     lane = voices[begin.voice]
@@ -220,7 +222,7 @@ def _begin(voices: Voices, begin: SlurMark, end: SlurMark | None) -> None:
         lane = voices[end.voice]
         first = _first_under(lane, begin.onset, end)
         if first is not None:
-            _count(lane, first, starts=1)
+            _count(lane, first, starts=1, side=begin.side)
             _count(lane, end.event, ends=1)
 
 
@@ -252,14 +254,15 @@ def _note_at(lane: Sequence[Event], onset: Fraction) -> int | None:
     )
 
 
-def _count(lane: list[Event], event: int, starts: int = 0, ends: int = 0) -> None:
-    """Add to how many slurs begin and end at an event of a voice."""
+def _count(lane: list[Event], event: int, starts: int = 0, ends: int = 0, side: int = 0) -> None:
+    """Add to how many slurs begin and end at an event of a voice, those that begin on a side."""
     for index, each in enumerate(lane):
         if each.id == event:
             lane[index] = replace(
                 each,
                 slur_starts=max(0, each.slur_starts + starts),
                 slur_ends=max(0, each.slur_ends + ends),
+                slur_side=side or each.slur_side,
             )
 
 
@@ -281,12 +284,30 @@ def with_sung_slurs(events: Sequence[Event]) -> list[Event]:
             past = index
             first, last = made[start], made[index]
             made[start] = replace(
-                first, slur_starts=first.slur_starts - 1, phrase_starts=first.phrase_starts + 1
+                first,
+                slur_starts=first.slur_starts - 1,
+                phrase_starts=first.phrase_starts + 1,
             )
             made[index] = replace(
                 last, slur_ends=last.slur_ends - 1, phrase_ends=last.phrase_ends + 1
             )
         open_at += [index] * event.slur_starts
+    return made
+
+
+def with_told_graces(events: Sequence[Event], told: Collection[int]) -> list[Event]:
+    r"""The events of a voice, the slurs of some grace notes written out as slurs of their own.
+
+    The slur of ``\acciaccatura`` takes no ``^`` or ``_``: one ``told``, by the id of the note it
+    begins at, to be on another side than LilyPond's is ``\slashedGrace d'8^( c'4)``.
+    """
+    made = list(events)
+    place = {event.id: index for index, event in enumerate(made)}
+    for first, last in grace_slurs(events):
+        if first in told:
+            start, end = made[place[first]], made[place[last]]
+            made[place[first]] = replace(start, grace_slur=False, slur_starts=1)
+            made[place[last]] = replace(end, slur_ends=end.slur_ends + 1)
     return made
 
 

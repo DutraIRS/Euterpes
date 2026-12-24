@@ -18,7 +18,7 @@ at which something begins (``\euterpes-places``), so those of a moment are told 
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from itertools import pairwise
@@ -34,7 +34,7 @@ from euterpes.core.importers.tempo_places import PrintedTempo, with_tempos_moved
 from euterpes.core.importers.word_places import with_words_moved
 from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond import parse
-from euterpes.core.model import Bar, Score
+from euterpes.core.model import Bar, Event, EventKind, Score
 from euterpes.core.page_scale import staff_space_mm
 
 type Columns = tuple[tuple[float, ...], ...]
@@ -110,6 +110,15 @@ def placed_as_printed(score: Score, printed: Printed) -> Score:
         for place in score.system_places
     )
     return replace(score, system_places=places)
+
+
+def lefts_of(events: Iterable[Event], middles: Mapping[int, float]) -> dict[int, float]:
+    """Where the left of each note's head, or of a rest, is, of those whose middle is known."""
+    return {
+        event.id: middles[event.id] - half_width(event.kind is not EventKind.NOTE, event.duration)
+        for event in events
+        if event.id in middles
+    }
 
 
 def _with_bar_lines(score: Score, written: Score) -> Score:

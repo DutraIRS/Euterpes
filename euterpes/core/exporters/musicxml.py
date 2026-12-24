@@ -89,10 +89,12 @@ _FORWARD = (Barline.REPEAT_START, Barline.REPEAT_END_START, Barline.REPEAT_END_S
 _MOST_SLURS = 16  # the numbers MusicXML allows
 _GRACE_SLUR = "grace-slur"
 """What names the slur of an acciaccatura or appoggiatura, which no text writes out."""
-_SLUR_ELEMENTS = (_GRACE_SLUR, "slur", "slur")
-"""The element of each kind of slur, each paired apart: a grace's, a slur, a phrasing slur."""
+_PHRASE = "phrase"
+"""What a phrasing slur is until it is written: MusicXML has one kind of slur."""
+_SLUR_ELEMENTS = (_GRACE_SLUR, "slur", _PHRASE)
+"""What each kind of slur is called, each paired apart: a grace's, a slur, a phrasing slur."""
 type _Span = tuple[str, str, int]
-"""An end of a line between notes: its element (slur, glissando), start or stop, and number."""
+"""An end of a line between notes: what it is (slur, glissando), start or stop, and number."""
 
 
 SPACER_VOICES = 100
@@ -756,7 +758,7 @@ class _Part:
             _text(element, "staff", lane.staff)
         notations = Element("notations")
         for kind in ties:
-            SubElement(notations, "tied", type=kind)
+            _on_side(SubElement(notations, "tied", type=kind), _tie_side(note, kind))
         if index == 0:
             _marks(notations, event, marks, lane.roles)
         _fingerings(notations, note, event.texts if index == len(event.notes) - 1 else ())
@@ -928,6 +930,28 @@ def _shape(element: Element, event: Event) -> None:
         _text(modification, "normal-notes", tuplet.denominator)
 
 
+def _on_side(curve: Element, side: int) -> None:
+    """Say which side of its notes a slur or a tie is on: 1 over them, -1 under them, 0 nothing."""
+    if side:
+        curve.set("placement", "above" if side > 0 else "below")
+
+
+def _tie_side(note: Note | None, kind: str) -> int:
+    """The side asked for the tie that starts at a note; 0 for none, and for a tie's end."""
+    if note is None or kind != "start" or note.tie_up is None:
+        return 0
+    return 1 if note.tie_up else -1
+
+
+def _slur(notations: Element, event: Event, element: str, kind: str, number: int) -> None:
+    """One end of a slur, a slur's beginning with the side of the notes it is on."""
+    slur = SubElement(notations, "slur", type=kind, number=str(number))
+    side = event.phrase_side if element == _PHRASE else event.slur_side
+    _on_side(slur, side if kind == "start" else 0)
+    if element == _GRACE_SLUR:  # named, so that reading it back finds the appoggiatura
+        slur.set("id", f"{_GRACE_SLUR}-{kind}-{event.id}")
+
+
 def _marks(
     notations: Element,
     event: Event,
@@ -936,9 +960,8 @@ def _marks(
 ) -> None:
     """Slurs, glissandos, tuplet brackets, articulations, ornaments and a fermata."""
     for element, kind, number in spans:
-        if element == _GRACE_SLUR:  # named, so that reading it back finds the appoggiatura
-            name = f"{_GRACE_SLUR}-{kind}-{event.id}"
-            SubElement(notations, "slur", type=kind, number=str(number), id=name)
+        if element in _SLUR_ELEMENTS:
+            _slur(notations, event, element, kind, number)
         else:
             SubElement(notations, element, type=kind, number=str(number))
     _tuplet_marks(notations, event, roles)

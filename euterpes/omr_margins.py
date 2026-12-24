@@ -22,6 +22,7 @@ from euterpes.core.importers import partwise
 from euterpes.core.reading.margins import read_margins
 from euterpes.core.reading.page import Box, Page, Word
 from euterpes.core.reading.phrases import POINT_MM
+from euterpes.core.reading.sheet import standing_on_words
 from euterpes.core.reading.staves import Staff, System
 from euterpes.core.reading.titles import Titles
 from euterpes.omr_picture import grey_picture
@@ -152,6 +153,7 @@ def write_margins(pages: Sequence[ElementTree.Element]) -> bool:
         top = _highest(margins, laid)
         if top is not None:
             _begin_at(pages[0], min([top, *tops]) * 10 / space)
+        _end_at(pages[0], standing_on_words(sheet, margins).margins[1] * 10 / space)
     return True
 
 
@@ -182,6 +184,16 @@ def _begin_at(first: ElementTree.Element, top: float) -> None:
     moved = float(margin.text or 0) - top
     margin.text = f"{top:.2f}"
     system.text = f"{float(system.text or 0) + moved:.2f}"
+
+
+def _end_at(first: ElementTree.Element, foot: float) -> None:
+    """Set the pages' bottom margin, in tenths of a staff space, to where their footers end.
+
+    Nothing is where they have none.
+    """
+    margin = first.find("defaults/page-layout/page-margins/bottom-margin")
+    if margin is not None and foot > 0:
+        margin.text = f"{foot:.2f}"
 
 
 def _take_off_the_running_head(first: ElementTree.Element, told: Sequence[dict[str, Any]]) -> None:

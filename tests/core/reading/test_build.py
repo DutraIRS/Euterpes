@@ -23,6 +23,7 @@ from euterpes.core.reading import again, build
 from euterpes.core.reading.build import (
     _early,
     _end_of_rest,
+    _keys_at_the_start,
     _open_clef,
     _shown_metre,
     _State,
@@ -40,7 +41,7 @@ from euterpes.core.reading.outlines import Outlines
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
 from euterpes.core.reading.phrases import Phrase
 from euterpes.core.reading.sheet import sheet_of
-from euterpes.core.reading.signatures import ClefSign, Signs, TimeSign
+from euterpes.core.reading.signatures import ClefSign, KeySign, Signs, TimeSign
 from euterpes.core.reading.staves import Boundary, Staff, System, find_systems
 from euterpes.core.reading.timing import FLAGGED
 from euterpes.core.reading.timing import Bar as TimedBar
@@ -388,6 +389,20 @@ def test_the_sheet_is_the_sources():
     assert read.staff_size == pytest.approx(18, abs=0.3)
     assert read.margins_mm[2] == pytest.approx(12, abs=0.3)
     assert read.margins_mm[3] == pytest.approx(12, abs=0.3)
+
+
+def test_the_keys_that_begin_the_lines_are_told_where_they_begin():
+    """At LilyPond's own place, which the file does not have to say."""
+    written, _unsolved = read_score([_page("piano")])
+    key = ElementTree.fromstring(written).find("part/measure/attributes/key")
+    assert float(key.get("default-x")) == pytest.approx(41.5, abs=1.3)
+
+
+def test_a_key_that_changes_along_a_line_tells_nothing_of_its_start():
+    system = find_systems(_page("piano"))[0]
+    keys = [KeySign(0.0, 2, 0, system.left + spaces * system.space) for spaces in (4.75, 30.0)]
+    signs = Signs((), (*keys, KeySign(0.0, 0, 0, system.left)), ())
+    assert _keys_at_the_start(signs, system) == [pytest.approx(4.75)]
 
 
 def test_the_first_line_is_indented():
@@ -848,3 +863,12 @@ def test_stems_voices_and_rests_are_written_as_the_page_turns_them():
         "voiceTwo": 2,
         "oneVoice": 2,
     }
+
+
+def test_a_chord_is_told_the_side_of_each_of_its_ties():
+    joins = Joins(frozenset({(0, 0), (0, 1)}), (), tie_sides={(0, 0): -1, (0, 1): 1})
+    marks = Marks((), (), (), (), (), (), ())
+    extras = build._Extras(joins, {}, marks, {}, SystemWords((), (), (), frozenset()), {})
+    pitches = {0: ((Pitch(0, 0, 4), 1), (Pitch(4, 0, 4), 0), (Pitch(0, 0, 5), 2))}
+    sound = build._sounding(_chord(10), 0, (pitches, extras), 1)
+    assert (sound.ties, sound.tie_sides) == ((True, True, False), (1, -1, 0))

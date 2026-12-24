@@ -101,10 +101,9 @@ def book_pages(
         if pages[-1]:
             # The words begin below what the page holds: the gap below the score before, or
             # just below it when the first line is placed, which goes back to its offset.
-            below = used / scale + (PLACED_PADDING if offset is not None else gap)
-            top = -below
+            top = -(used / scale + (PLACED_PADDING if offset is not None else gap))
             if offset is not None:
-                shift = -below
+                shift = top
             if first.new_page or first.bottom + shift - top > room:
                 pages.append([])
                 top, shift = 0.0, 0.0

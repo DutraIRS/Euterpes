@@ -63,12 +63,14 @@ class ClefSign:
 class KeySign:
     """A key signature: where it stands, and its sharps (positive) or flats (negative).
 
-    ``staff`` is the staff of the system that prints it, from 0.
+    ``staff`` is the staff of the system that prints it, from 0. ``left`` is where its ink begins:
+    in some music fonts that is not where its first sign is set.
     """
 
     x: float
     fifths: int
     staff: int = 0
+    left: float = field(default=0.0, compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -310,7 +312,8 @@ def _groups(
             fifths = sum(1 for g in group if names.accidental(g.name) == 1)
             fifths -= sum(1 for g in group if names.accidental(g.name) == -1)
             place = min((start - 0.1, *(glyph.x for glyph in group)))
-            row.append(KeySign(place, fifths, staff) if group else None)
+            ink = min((glyph.box.left for glyph in group), default=0.0)
+            row.append(KeySign(place, fifths, staff, ink) if group else None)
         out.append(row)
     return out
 

@@ -37,6 +37,8 @@ do."""
 ROOM = 3.0
 """How far above its first staff a page's first line reaches at least, in staff spaces, when
 the staff stands too close to the top for the usual margin."""
+KEYS = 3.4, 7.0
+"""Where a key signature begins, from the left end of its staff, in staff spaces: past the clef."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -331,6 +333,27 @@ VALUES = {name: log2 for log2, name in NOTE_TYPES.items()}
 
 LINE_ROW = 0.5
 """How much of a staff's width a row must be dark across to be one of its lines."""
+
+
+def after_clefs(signs: Sequence[tuple[float, float]], layout: PageLayout) -> list[float]:
+    """How far from the left end of each staff its key signature begins, in staff spaces.
+
+    It is where the first sharp or flat of the staff stands: if it has a key, that is of it.
+
+    Args:
+        signs: The sharps and flats of the page: the left of each, and how far down it stands.
+        layout: The page's layout.
+    """
+    lefts = []
+    for staff in (staff for line in layout.lines for staff in line):
+        space = staff.height / 4
+        own = (
+            (left - staff.left) / space
+            for left, y in signs
+            if staff.top - space <= y <= staff.bottom + space
+        )
+        lefts += sorted(left for left in own if KEYS[0] <= left <= KEYS[1])[:1]
+    return lefts
 
 
 def write_layout(

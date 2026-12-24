@@ -23,7 +23,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from euterpes.core.lilypond import bar_number_look, lyric_look
+from euterpes.core.lilypond import bar_number_look, key_room, lyric_look
 from euterpes.core.lilypond.beat_settings import beats_of, metre_of_parts, structure_of
 from euterpes.core.lilypond.extensions import COMMANDS, SPACE, numbers
 from euterpes.core.lilypond.function_reader import FUNCTIONS, SILENT_FUNCTIONS, Argument
@@ -1313,6 +1313,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             reading.bar_numbers = False
         joined = words.replace(" ", "")
         reading.bar_number_look = bar_number_look.with_settings(reading.bar_number_look, joined)
+        reading.key_room = key_room.with_settings(reading.key_room, joined)
         reading.lyric_look = lyric_look.with_layout(reading.lyric_look, joined)
         if _BAR_LINES_HIDDEN.search(words):
             reading.bar_lines = False

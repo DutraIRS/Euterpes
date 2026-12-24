@@ -5,7 +5,7 @@ from fractions import Fraction
 import pytest
 
 from euterpes.core.engraving import Glyph, LayoutOptions, Text, layout_score
-from euterpes.core.engraving.pages import book_pages, page_breaks
+from euterpes.core.engraving.pages import SCORE_GAP, book_pages, page_breaks
 from euterpes.core.lilypond import parse
 
 BARS = "c''4 d'' e'' f'' | "
@@ -122,6 +122,10 @@ def test_with_auto_breaks_off_a_page_holds_its_lines_down_to_the_edge_of_the_pap
         assert len(page_breaks(layout, room, below=2.0)) == 2, "past the paper it cannot go"
         assert len(book_pages([layout], room, below=5.0)) == pages
         assert len(book_pages([layout], room, below=2.0)) == 2
+        # The margin is as wide under a piece that begins below another on its page.
+        under = room + layout.systems[-1].bottom + SCORE_GAP
+        assert len(book_pages([layout, layout], under, below=5.0)) == pages
+        assert len(book_pages([layout, layout], under, below=2.0)) == 2
 
 
 def test_a_repeat_that_begins_and_ends_inside_a_bar_is_drawn_there():

@@ -8,11 +8,11 @@ them where a line of the staff leaves room for the arc.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
-from euterpes.core.engraving import metrics
+from euterpes.core.engraving import metrics, tie_shapes
 from euterpes.core.engraving.analysis import Analysis, Placed
 from euterpes.core.engraving.canvas import Drawn, Head
 from euterpes.core.engraving.primitives import Curve
@@ -56,6 +56,8 @@ def draw_ties(analysis: Analysis, drawn: list[Drawn]) -> None:
     for number, lines in enumerate(drawn):
         for key, head in lines.heads.items():
             where[key] = (number, head)
+    near = analysis.manner.near
+    signs = [tie_shapes.Signs.of(lines) for lines in drawn] if near else []
     for item in analysis.placed:
         event = item.event
         if event.kind is not EventKind.NOTE or event.grace:
@@ -66,15 +68,70 @@ def draw_ties(analysis: Analysis, drawn: list[Drawn]) -> None:
             if source is None:
                 continue
             _open(drawn, event, source)
-            target = _target(item.voice.events, item.index, note.pitch.midi) if note.tie else None
+            target = (
+                tie_target(item.voice.events, item.index, note.pitch.midi) if note.tie else None
+            )
             landing = where.get(target) if target else None
             if landing:
                 ties.append(_Tie(index, source, landing))
         ties.sort(key=lambda tie: -tie.source[1].y)
-        sides = _sides(item, ties)
+        sides = _sides(analysis, item, ties)
+        if near:
+            _set(drawn, signs, event.id, ties, sides)
+            continue
         for at, (tie, below) in enumerate(zip(ties, sides, strict=True)):
             outer = at == (0 if below else len(ties) - 1)
             _draw(drawn, tie, event.id, below, outer)
+
+
+def _set(
+    drawn: list[Drawn],
+    signs: Sequence[tie_shapes.Signs],
+    event_id: int,
+    ties: Sequence[_Tie],
+    sides: Sequence[bool],
+) -> None:
+    """Draw the ties of an event in a file that places its own lines."""
+    ways = []
+    for at, (tie, below) in enumerate(zip(ties, sides, strict=True)):
+        outer = at == (0 if below else len(ties) - 1)
+        ways.append(_way(drawn, signs, event_id, tie, below, outer))
+    pieces = [list(way) for way in ways]
+    for number in range(max(map(len, pieces), default=0)):
+        there = [at for at, piece in enumerate(pieces) if number < len(piece)]
+        found = tie_shapes.stands([pieces[at][number] for at in there])
+        for at, stand in zip(there, found, strict=True):
+            way, tie = pieces[at][number], ties[at]
+            line, head = tie.landing if number else tie.source
+            y = head.y + (stand.away if sides[at] else -stand.away)
+            drawn[line].items.append(tie_shapes.curve(stand.ends(way), y, sides[at], event_id))
+
+
+def _way(
+    drawn: list[Drawn],
+    signs: Sequence[tie_shapes.Signs],
+    event_id: int,
+    tie: _Tie,
+    below: bool,
+    outer: bool,
+) -> list[tie_shapes.Way]:
+    """What a tie runs between: its heads, or each and the end or the start of its line."""
+    (first, start), (last, end) = tie.source, tie.landing
+    far = -1 if below else 1
+    leaves = tie_shapes.starts(start, below, outer, signs[first].flags.get(event_id))
+    comes = tie_shapes.lands(end, below, outer)
+    dotted = start.place % 2 == 0 and signs[first].dotted(start, below)
+    past = signs[first].past(start)
+    if first == last:
+        stemmed = start.stem == far == 1 or end.stem == far == -1
+        over, beside = zip(leaves, comes, strict=True)
+        return [tie_shapes.Way(start.place * far, over, beside, outer, stemmed, dotted, past)]
+    edge, begins = drawn[first].ties[1], drawn[last].ties[0]
+    over, beside = ((left, max(edge, left + SHORTEST)) for left in leaves)
+    before = tie_shapes.Way(start.place * far, over, beside, outer, False, dotted, past, True)
+    over, beside = ((min(begins, right - SHORTEST), right) for right in comes)
+    after = tie_shapes.Way(end.place * far, over, beside, outer, broken=True)
+    return [before, after]
 
 
 def _open(drawn: list[Drawn], event: Event, found: tuple[int, Head]) -> None:
@@ -89,7 +146,7 @@ def _open(drawn: list[Drawn], event: Event, found: tuple[int, Head]) -> None:
             drawn[number].items.append(arc.moved(*event.tie_shift))
 
 
-def _target(events: Sequence[Event], index: int, midi: int) -> tuple[int, int] | None:
+def tie_target(events: Sequence[Event], index: int, midi: int) -> tuple[int, int] | None:
     """Where a tie from a note lands: the same pitch in the next main event, if it touches."""
     current = events[index]
     following = next((later for later in events[index + 1 :] if not later.grace), None)
@@ -101,44 +158,62 @@ def _target(events: Sequence[Event], index: int, midi: int) -> tuple[int, int] |
     return None
 
 
-def _sides(item: Placed, ties: Sequence[_Tie]) -> list[bool]:
+def _sides(analysis: Analysis, item: Placed, ties: Sequence[_Tie]) -> list[bool]:
     """Whether each of an event's ties bows below, the lowest note's first.
 
-    The side written with the note wins, then the voice's among several voices. Of a chord's,
-    the lowest then bows below and the highest above, and so do the two of a second; each other
-    goes with the half of the staff it stands in.
+    The side written with the note wins.
     """
+    own = own_sides(
+        [tie.source[1].place for tie in ties],
+        [(tie.source[1].stem, tie.landing[1].stem) for tie in ties],
+        among(analysis, item),
+    )
     written = [item.event.notes[tie.note].tie_up for tie in ties]
-    sides = [None if up is None else not up for up in written]
-    if item.number:
-        return [
-            tie.source[1].below if side is None else side
-            for tie, side in zip(ties, sides, strict=True)
-        ]
-    if len(ties) == 1:
-        return [_alone(ties[0]) if sides[0] is None else sides[0]]
-    if ties:
-        sides[0] = True if sides[0] is None else sides[0]
-        sides[-1] = False if sides[-1] is None else sides[-1]
-    for at, (lower, upper) in enumerate(pairwise(ties)):
-        if lower.source[1].y - upper.source[1].y <= 0.5:
+    return [side if up is None else not up for side, up in zip(own, written, strict=True)]
+
+
+def among(analysis: Analysis, item: Placed) -> int:
+    """The side the ties of a voice among several are on, its stems': 1 over, -1 under, else 0."""
+    if not item.number:
+        return 0
+    return 1 if analysis.up.get(item.event.id, True) else -1
+
+
+def own_sides(
+    places: Sequence[int], stems: Sequence[Collection[int]], voice: int = 0
+) -> list[bool]:
+    """Whether each tie of a note or a chord bows below where no side is asked for.
+
+    The side of the voice among several voices wins. Of a chord's, the lowest then bows below and
+    the highest above, and so do the two of a second; each other goes with the half of the staff
+    it stands in.
+
+    Args:
+        places: How many steps over the middle line of the staff each stands, the lowest first.
+        stems: Which way the stems of the two notes of each go: 1 up, -1 down, 0 without one.
+        voice: The side of the voice (:func:`among`).
+    """
+    if voice:
+        return [voice < 0] * len(places)
+    if len(places) == 1:
+        return [_alone(places[0], stems[0])]
+    sides: list[bool | None] = [None] * len(places)
+    if sides:
+        sides[0], sides[-1] = True, False
+    for at, (lower, upper) in enumerate(pairwise(places)):
+        if upper - lower <= 1:
             sides[at] = True if sides[at] is None else sides[at]
             sides[at + 1] = False if sides[at + 1] is None else sides[at + 1]
-    return [
-        tie.source[1].place <= 0 if side is None else side
-        for tie, side in zip(ties, sides, strict=True)
-    ]
+    return [place <= 0 if side is None else side for place, side in zip(places, sides, strict=True)]
 
 
-def _alone(tie: _Tie) -> bool:
+def _alone(place: int, stems: Collection[int]) -> bool:
     """Whether a tie alone bows below: away from the stems, or into its half of the staff.
 
     A note without a stem leaves it to the other; two stems that differ leave it to the staff.
     """
-    stems = {tie.source[1].stem, tie.landing[1].stem} - {0}
-    if len(stems) == 1:
-        return stems == {1}
-    return tie.source[1].place < 0
+    ways = set(stems) - {0}
+    return ways == {1} if len(ways) == 1 else place < 0
 
 
 def _draw(drawn: list[Drawn], tie: _Tie, event_id: int, below: bool, outer: bool) -> None:

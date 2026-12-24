@@ -10,10 +10,14 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Sequence
 from dataclasses import replace
 from typing import Any
 
-from euterpes.omr_words import Line, in_words
+from euterpes.omr_beams import Head
+from euterpes.omr_heads import centre
+from euterpes.omr_made_up import without
+from euterpes.omr_words import Box, Line, in_words
 
 _MARK = re.compile(r"^(?P<before>[^=]*)=(?P<after>\s*(?:c(?:a)?\.\s*)?\d{2,3}\b.*)$")
 """A line that gives a speed: what stands before the ``=``, and the number after it."""
@@ -49,12 +53,45 @@ def spelled_marks(image: Any, lines: list[Line]) -> list[Line]:
         found = _MARK.match(line.text.strip())
         if found is None:
             continue
-        note = _note_before_equals(image, line)
+        note, _box = _drawn_before_equals(image, line)
         if note:
             before = _UNIT.sub("", found["before"].rstrip()).rstrip()
             gap = "" if not before or before[-1] in "([" else " "
             out.append(replace(line, text=f"{before}{gap}{note} ={found['after']}"))
     return out
+
+
+def drawn_in(image: Any, marks: Sequence[Line]) -> list[Box]:
+    """The box of the note drawn in each of the metronome marks of a page, where one is seen.
+
+    Args:
+        image: The page the marks are on, grey or in colour.
+        marks: The metronome marks, as :func:`spelled_marks` spells them.
+    """
+    found = (_drawn_before_equals(image, mark) for mark in marks)
+    return [box for note, box in found if note]
+
+
+def is_drawn_in(head: Head, drawn: Sequence[Box]) -> bool:
+    """Whether a head on the page is that of a metronome mark's note, one of ``drawn``."""
+    x, y = centre(head)
+    return any(left <= x <= right and top <= y <= bottom for left, top, right, bottom in drawn)
+
+
+def without_notes_of(
+    voice: Sequence[Any], heads: Sequence[Head], drawn: Sequence[Box]
+) -> list[Any]:
+    """The symbols read of a part without those seen at the head of a metronome mark's note.
+
+    A mark close over the staff is read with the notes under it, as one more of their chord.
+
+    Args:
+        voice: The symbols, in homr's order, the notes seen at their heads.
+        heads: Every head on the page.
+        drawn: The boxes of the marks' notes, as :func:`drawn_in` finds them.
+    """
+    theirs = {centre(head) for head in heads if is_drawn_in(head, drawn)}
+    return without(voice, {at for at, each in enumerate(voice) if each.image_coordinates in theirs})
 
 
 def outside_marks(lines: list[Line], marks: list[Line]) -> list[Line]:
@@ -65,8 +102,11 @@ def outside_marks(lines: list[Line], marks: list[Line]) -> list[Line]:
     return [line for line in lines if not in_words(line.middle, marks)]
 
 
-def _note_before_equals(image: Any, line: Line) -> str:
-    """The note drawn before the ``=`` of a line, as its sign, dotted if it is; else empty."""
+def _drawn_before_equals(image: Any, line: Line) -> tuple[str, Box]:
+    """The note drawn before the ``=`` of a line, as its sign, dotted if it is, and its box.
+
+    The sign is empty where none is drawn.
+    """
     import cv2
     import numpy
 
@@ -74,8 +114,9 @@ def _note_before_equals(image: Any, line: Line) -> str:
     top, left = max(int(line.top - high), 0), max(int(line.left - 2 * high), 0)
     bottom, right = math.ceil(line.bottom + high / 2), math.ceil(line.right)
     crop = image[top:bottom, left:right]
+    none = "", (0.0, 0.0, 0.0, 0.0)
     if crop.size == 0:
-        return ""
+        return none
     grey = crop if crop.ndim == 2 else cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
     ink = (grey < 128).astype(numpy.uint8)
     count, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
@@ -85,15 +126,16 @@ def _note_before_equals(image: Any, line: Line) -> str:
     ]
     found = _equals([box for box in boxes if box[3] < high])  # a staff line under it is longer
     if found is None:
-        return ""
+        return none
     equals, stroke = found
     before = [box for box in boxes if box[1] + box[3] <= equals and box[4] >= TALL * stroke]
     for index, x, y, wide, tall in sorted(before, key=lambda box: -box[1]):
         value = _value(labels[y : y + tall, x : x + wide] == index)
         if value:
             dotted = any(_is_dot(box, (x + wide // 2, y + tall), equals, tall) for box in boxes)
-            return value + ("." if dotted else "")
-    return ""
+            at = (left + x, top + y, left + x + wide, top + y + tall)
+            return value + ("." if dotted else ""), at
+    return none
 
 
 def _equals(boxes: list[tuple[int, int, int, int, int]]) -> tuple[int, int] | None:

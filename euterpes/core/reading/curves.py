@@ -29,6 +29,8 @@ class Joins:
             seems, but a slur may look the same.
         ringing: The chords with a short tie that leads to no note: they are left to ring.
         resumed: The chords with a short tie that comes from no note, as at a second ending.
+        sides: Which side of its notes each of the ``slurs`` is on: 1 over them, -1 under them.
+        tie_sides: The same of the ``ties``, by the head each begins at.
     """
 
     ties: frozenset[tuple[int, int]]
@@ -37,6 +39,8 @@ class Joins:
     loose: tuple[int, ...] = ()
     ringing: frozenset[int] = frozenset()
     resumed: frozenset[int] = frozenset()
+    sides: tuple[int, ...] = ()
+    tie_sides: Mapping[tuple[int, int], int] = field(default_factory=dict)
 
     @property
     def slur_starts(self) -> tuple[tuple[int, int], ...]:
@@ -91,19 +95,21 @@ def read_joins(
     posts = _posts(chords, stems, space)
     placed = _by_pitch(chords, clefs)
     own = {head.glyph for chord in chords for head in chord.heads}
-    ties: set[tuple[int, int]] = set()
+    ties: dict[tuple[int, int], int] = {}
     tied: dict[tuple[int, int], tuple[int, int]] = {}
     slurs: list[tuple[int | None, int | None]] = []
+    sides: list[int] = []
     loose: list[int] = []
     mine = [a for a in arcs(page) if _system_of(a, page, systems, stems, (index, own)) == index]
     open_ties = _open_ties(mine, placed, systems[index])
     for arc in sorted((arc for arc in mine if arc not in open_ties), key=_from_outside):
         level = _is_level(arc, space)
-        tie, end = _tie(arc, placed, space, edges[1], ties) if level else (None, None)
+        tie, end = _tie(arc, placed, space, edges[1], ties.keys()) if level else (None, None)
         if tie and arc.right[0] > edges[1] + space:
             tie = _goes_on((page, systems, index), following, chords, tie, arc)
+        side = 1 if arc.up else -1
         if tie is not None:
-            ties.add(tie)
+            ties[tie] = side
             if end is not None:
                 tied[end] = tie
         elif arc.right[0] - arc.left[0] >= TINY:
@@ -112,10 +118,12 @@ def read_joins(
                 loose += [] if slur is None or slur[1] is None else [slur[1]]
             elif slur is not None:
                 slurs.append(slur)
+                sides.append(side)
     ringing, resumed = (
         frozenset(number for number, side in open_ties.values() if side == way) for way in (1, -1)
     )
-    return Joins(frozenset(ties), tuple(slurs), tied, tuple(loose), ringing, resumed)
+    ends = tuple(slurs), tied, tuple(loose), ringing, resumed
+    return Joins(frozenset(ties), *ends, tuple(sides), ties)
 
 
 def _is_level(arc: Arc, space: float) -> bool:

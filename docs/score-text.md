@@ -70,7 +70,11 @@ Euterpes reads the common part of LilyPond, including the ten pieces of the libr
   `nonstaff-nonstaff-spacing.minimum-distance` (from verse to verse),
 - where a line of dynamics and hairpins stands, from the middle of the staff:
   `\once \override DynamicLineSpanner.Y-offset = #-6`, and a dynamic moved from its note:
-  `-\tweak extra-offset #'(1.5 . 0)\f`.
+  `-\tweak extra-offset #'(1.5 . 0)\f`,
+- how large a tempo mark is and where it stands: `\once \override Score.MetronomeMark.font-size`
+  and `extra-offset`,
+- how far from the clef the key signatures stand, for the whole score:
+  `\override Score.Clef.space-alist.key-signature = #'(minimum-space . 3.5)`.
 
 Slurs, ties, articulations, fermatas, trills and dynamics are drawn on the staff.
 

@@ -501,3 +501,14 @@ def test_a_curve_over_a_bar_line_and_the_end_of_the_line_is_a_slur():
         found = read_chords(first, systems, 0)
         joins = read_joins(first, systems, 0, found, (after, find_systems(after)))
         assert joins.ties == ties, (bar, notes)
+
+
+def test_each_curve_is_told_the_side_it_is_bent_to():
+    heads = [_whole(x, 45.25) for x in (50, 60, 90, 100)]
+    ties = [_arc(52.6, 44.4, 59.7, 44.4, 1), _arc(92.6, 46.1, 99.7, 46.1, -1)]
+    _, joins = _joined(heads, ties)
+    assert joins.tie_sides == {(0, 0): 1, (2, 0): -1}
+    heads = [_whole(50, 45.25), _whole(60, 43.5), _whole(90, 45.25), _whole(100, 43.5)]
+    slurs = [_arc(51, 47, 61, 45.5, -1.5), _arc(91, 43.5, 101, 42, 1.5)]
+    _, joins = _joined(heads, slurs)
+    assert dict(zip(joins.slurs, joins.sides, strict=True)) == {(0, 1): -1, (2, 3): 1}

@@ -656,3 +656,17 @@ def test_two_notes_tied_together_have_one_sharp():
     )
     tie_together(first, second)
     assert [second.findtext("pitch/alter"), second.find("tie").get("type")] == ["1", "stop"]
+
+
+@pytest.mark.parametrize(("away", "bend", "side"), [(12, 9, "below"), (-12, -9, "above")])
+@pytest.mark.parametrize("known", [False, True])
+def test_a_tie_is_told_the_side_it_is_bent_to(away, bend, side, known):
+    """Also one that homr has already."""
+    score = Score((300, "A4"), (400, "A4"))
+    if known:
+        score.tie(0, "start")
+        score.tie(1, "stop")
+    _curve(score.page, 318, 382, _height("A4") + away, bend)
+    assert score.read() == ["A4"]
+    begun, ended = score.xml.iter("tied")
+    assert (begun.get("placement"), ended.get("placement")) == (side, None)

@@ -36,11 +36,14 @@ class _Line:
         loose: The chords that a level curve from the line before leads to, the last first: the
             rest of a tie or, when more of them come in than ties went out, of a slur.
         ties: How many ties go over the end of the line.
+        sides: The side of its notes each slur is on, by the chord it begins at: 1 over them, -1
+            under them, 0 for two that differ.
     """
 
     slurs: list[tuple[int | None, int | None]] = field(default_factory=list)
     loose: list[int] = field(default_factory=list)
     ties: int = 0
+    sides: dict[int, int] = field(default_factory=dict)
 
     def ends(self, waiting: int, ties: int) -> list[int]:
         """The chords that slurs begun before end at, so many of them being open, and ties."""
@@ -75,6 +78,9 @@ class Slurs:
             (None if start is None else first + start, None if stop is None else first + stop)
             for start, stop in joins.slurs
         ]
+        for (start, _stop), side in zip(line.slurs, joins.sides, strict=False):
+            if start is not None:
+                line.sides[start] = side if line.sides.get(start, side) == side else 0
         line.loose += [first + chord for chord in sorted(joins.loose, reverse=True)]
         line.ties += len(joins.ties - set(joins.tied.values()))
         self.chords += chords
@@ -92,12 +98,14 @@ class Slurs:
             for place in notes.played(chord, chord):
                 sound = place[0].sound
                 sound.marks = tuple(sorted({*sound.marks, "repeat-tie"}))
+        sides = {chord: side for line in self.found for chord, side in line.sides.items()}
         for start, stop in self._whole(notes):
             for first, last in notes.played(start, stop):
                 one = first.voice == last.voice
                 ends = (first, last) if one else notes.in_one_voice(first, last)
                 if ends is not None:
                     ends[0].sound.slur_starts += 1
+                    ends[0].sound.slur_side = sides.get(start, 0)
                     ends[1].sound.slur_stops += 1
 
     def _resumed(self) -> Iterator[int]:

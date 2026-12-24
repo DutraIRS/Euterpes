@@ -11,12 +11,18 @@ either side.
 from __future__ import annotations
 
 import math
+import xml.etree.ElementTree as ElementTree
 from collections import Counter
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any
 
+from euterpes.core.engraving.notation import MIDDLE_LINE
+from euterpes.core.engraving.rests import place_given
+from euterpes.core.importers.musicxml import clef_of
+from euterpes.core.model import Clef
+from euterpes.core.pitch import Pitch
 from euterpes.omr_accidentals import Accidental
 from euterpes.omr_beams import Head
 from euterpes.omr_lines import Lines
@@ -272,6 +278,48 @@ def with_rests_as_printed(
         if hand and near and number not in signs.values():
             _put(music, rest, hand)
     return music.voices()
+
+
+def heights_of(rests: Sequence[Rest], staves: Sequence[Lines]) -> dict[Place, int]:
+    """How many steps over the middle line of its staff each rest is set, by its middle.
+
+    The middle is in whole pixels, as homr writes in its score where it saw a note.
+    """
+    found: dict[Place, int] = {}
+    for rest in rests:
+        x, y = _middle(rest.box)
+        staff = staff_at((x, y), staves)
+        if staff >= 0:
+            top = -staves[staff].down(x, rest.box[1]) / 2
+            found[round(x), round(y)] = place_given(top, rest.value)
+    return found
+
+
+def write_heights(
+    score: ElementTree.Element,
+    heights: Mapping[Place, int],
+    seen: Iterable[tuple[ElementTree.Element, Place]],
+) -> None:
+    """Say in a score how high its rests stand, as MusicXML does: at the height of which note.
+
+    Args:
+        score: The score, its clefs as they are printed.
+        heights: How high each rest of the page is, as :func:`heights_of` finds them.
+        seen: The notes and rests of the score, each with where on the picture it was seen.
+    """
+    places = {id(note): heights[at] for note, at in seen if at in heights}
+    for part in score.findall("part"):
+        clefs: dict[str, Clef] = {}
+        for element in part.iter():
+            if element.tag == "clef" and (clef := clef_of(element)) is not None:
+                clefs[element.get("number", "1")] = clef
+            elif id(element) in places:
+                clef = clefs.get(element.findtext("staff", "1"), Clef.TREBLE)
+                rest = element.find("rest")
+                if rest is not None and not len(rest):
+                    height = Pitch.from_diatonic(MIDDLE_LINE[clef] + places[id(element)])
+                    ElementTree.SubElement(rest, "display-step").text = "CDEFGAB"[height.step]
+                    ElementTree.SubElement(rest, "display-octave").text = str(height.octave)
 
 
 def _without_signs_as_notes(

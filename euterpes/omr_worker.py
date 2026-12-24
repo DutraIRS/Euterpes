@@ -48,6 +48,7 @@ from pathlib import Path
 from statistics import median, multimode
 from typing import Any, TextIO
 
+from euterpes.core.importers.key_rooms import say_key_left
 from euterpes.core.importers.musicxml import PIECE
 from euterpes.core.importers.partwise import write_bar_numbers
 from euterpes.core.ports import RecognitionError
@@ -120,6 +121,7 @@ from euterpes.omr_fingers import (
 )
 from euterpes.omr_geometry import (
     PageLayout,
+    after_clefs,
     as_sheet,
     believed,
     picture_dpi,
@@ -154,7 +156,7 @@ from euterpes.omr_made_up import (
     with_chords_of_one_length,
     without_made_up_triplets,
 )
-from euterpes.omr_margins import say_lines, write_margins
+from euterpes.omr_margins import are_alike, say_lines, write_margins
 from euterpes.omr_mark_heights import dynamic_place
 from euterpes.omr_metre import (
     lengths_as_drawn,
@@ -198,7 +200,9 @@ from euterpes.omr_rests import (
     as_long_as_their_bars,
     as_whole_rests,
     find_rests,
+    heights_of,
     with_rests_as_printed,
+    write_heights,
 )
 from euterpes.omr_ringing import open_stretches, say_open, write_ringing
 from euterpes.omr_sides import say_sides
@@ -224,7 +228,7 @@ from euterpes.omr_steps import (
     with_the_clef_in_force,
 )
 from euterpes.omr_sung_lines import with_lines_between
-from euterpes.omr_tempo import outside_marks, spelled_marks
+from euterpes.omr_tempo import drawn_in, outside_marks, spelled_marks, without_notes_of
 from euterpes.omr_threes import Beams, with_triplets_beamed
 from euterpes.omr_ties import pairs_among, tie_together, tied, untie, write_ties
 from euterpes.omr_timing import TimedBar, write_timed
@@ -917,6 +921,8 @@ class PageFound:
         slashed: The staff space and the stems slashed for a note repeated.
         trembled: The tremolos between two notes.
         repeats: The signs that say the beat or the bar before once more.
+        rests: How many steps over the middle of its staff each rest is, by where it is seen.
+        altering: The sharps and flats, by the left of each and how far down it stands.
         ornaments: The staff space and the turns, mordents and pralls.
         open: Where bar lines stand between the staves only, as in editions of old music, on each
             line of music that has a staff; empty where they go through the staves.
@@ -959,6 +965,8 @@ class PageFound:
     open: list[list[float]] = field(default_factory=list)
     trembled: list[Trembled] | None = None
     repeats: list[Repeat] | None = None
+    rests: dict[tuple[float, float], int] = field(default_factory=dict)
+    altering: list[tuple[float, float]] = field(default_factory=list)
     breaths: tuple[list[tuple[float, float, int]], list[Staff]] | None = None
     endings: list[Ending] | None = None
     extenders: tuple[list[tuple[Line, float]], list[Staff]] | None = None
@@ -1214,8 +1222,8 @@ def _write_slurs(
     slurs = slurs_of(curves, posts, space, staves)
     for first, second in slurs_for_ties(slurs, posts, space):
         untie(first, second)
-    for first, second in ties_among(slurs, posts, space):
-        tie_together(first, second)
+    for (first, second), below in ties_among(slurs, posts, space):
+        tie_together(first, second, below)
     slurs = without_ties(slurs, posts, space)
     notes = list(score.iter("note"))
     ties = [(notes[a], notes[b]) for a, b in unseen]
@@ -1266,8 +1274,12 @@ def _write_between(
     score: ElementTree.Element,
     between: PageWords,
     found: PageFound,
+    from_the_top: bool = False,
 ) -> None:
-    """Write the words between the staves into a score, each at the note nearest its start."""
+    """Write the words between the staves into a score, each at the note nearest its start.
+
+    How high they stand is told from the staff of that note, or ``from_the_top`` one of its line.
+    """
     words, staves = between
     notes = _notes_seen(score)
     bars = [(bar.x, bar.top, bar.bottom) for line in found.barlines or [] for bar in line]
@@ -1280,13 +1292,38 @@ def _write_between(
         for word, at, _above in placed:
             note, (x, y) = notes[at]
             row, staff = staff_beside(x, x, y, lines, below=1.0)
-            left = x - layout.space * (_WHOLE if note.findtext("type") == "whole" else _HEAD)
-            looks.append(word_look(page, word, left, lines[row][staff], layout))
+            left = _left_of(note, x, layout.space)
+            its = lines[row][0 if from_the_top else staff]
+            looks.append(word_look(page, word, left, its, layout))
     write_words([(notes[i][0], word.text, above) for word, i, above in placed], score, looks)
 
 
 _HEAD, _WHOLE = 0.6, 1.0
 """How far the left of a note's head is from its middle, in staff spaces, and of a whole note's."""
+
+
+def _left_of(note: ElementTree.Element, x: float, space: float) -> float:
+    """Where the left of a note's head is whose middle is at ``x``."""
+    return x - space * (_WHOLE if note.findtext("type") == "whole" else _HEAD)
+
+
+def _write_header(score: ElementTree.Element, header: Header, found: PageFound) -> None:
+    """Write the header into a score, what it says over the first note as it is printed there."""
+    notes = _notes_seen(score)
+    if not (notes and found.signs and found.beams and found.size and any(found.lines or [])):
+        write_header(header, score)
+        return
+    (note, (x, _y)), lines = notes[0], found.signs
+    layout, page = _layout_of(found), grey_picture(found.beams[1])
+    staff = next(line for line in layout.lines if line)[0]
+
+    def look(text: str) -> dict[str, str]:
+        line = next((line for line in lines if are_alike(line.text.strip(), text)), None)
+        if line is None:
+            return {}
+        return word_look(page, line, _left_of(note, x, layout.space), staff, layout)
+
+    write_header(header, score, look)
 
 
 def _write_words(score: ElementTree.Element, between: PageWords, found: PageFound) -> None:
@@ -1502,7 +1539,7 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
         changes.append(("words", lambda score: _write_words(score, between, found)))
     if found.tempos and found.tempos[0]:
         tempos = found.tempos  # a mark's words are written with its tempo, not in the header
-        changes.append(("tempo", lambda score: _write_between(score, tempos, found)))
+        changes.append(("tempo", lambda score: _write_between(score, tempos, found, True)))
         header = header and without_tempo_words(header, tempos[0])
     if found.dynamics:
         changes.append(("dynamics", lambda score: _write_dynamics(score, found)))
@@ -1524,7 +1561,9 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
         changes.append(  # after the syllables, which say whether somebody sings
             (
                 "words",
-                lambda score: write_header(header if found.sung else without_poet(header), score),
+                lambda score: _write_header(
+                    score, header if found.sung else without_poet(header), found
+                ),
             )
         )
     if found.footnotes:
@@ -1586,14 +1625,23 @@ def _picture_changes(
     return changes
 
 
-def _page_changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:
-    """What to write into a score of the page's lines: breaks, pieces, bar lines, layout."""
-    lines, number, eights = found.lines, found.page, found.eights
-    if not lines:
-        return []
+def _staff_changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:
+    """What to write into a score of how its staves are read: the 8 of a clef, the rests' height."""
+    eights, rests = found.eights, found.rests
     changes: list[tuple[str, Callable[[ElementTree.Element], None]]] = []
     if eights and any(map(any, eights)):
         changes.append(("clefs", lambda score: lower_an_octave(score, eights)))
+    if rests:  # after the clefs: a height is told as the note that stands there
+        changes.append(("rests", lambda score: write_heights(score, rests, _notes_seen(score))))
+    return changes
+
+
+def _page_changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:
+    """What to write into a score of the page's lines: breaks, pieces, bar lines, layout."""
+    lines, number = found.lines, found.page
+    if not lines:
+        return []
+    changes = _staff_changes(found)
     if found.shifts:
         shifts = found.shifts
         changes.append(("octave signs", lambda score: _write_shifts(score, shifts, lines)))
@@ -1683,6 +1731,7 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
                 own.append((None, (0.0, 0.0)))
         measures.append(own)
     write_layout(score, layout, measures, found.page == 0, _notes_seen)
+    say_key_left(score, after_clefs(found.altering, layout))
     write_titles(score, titles, layout)
     if found.beams and found.signs:
         words = found.signs + found.numbers
@@ -2191,7 +2240,7 @@ def _mending(
                 fingers, staves = _seen_whole(page.fingerings, picture, page.space)
                 page.fingerings = outside_marks(fingers, page.dynamics), staves
             digits = page.fingerings[0] if page.fingerings else []
-            page.trembled, page.repeats, page.timed, figured = [], [], [], list[Figured]()
+            page.trembled, page.timed, figured = [], [], list[Figured]()
             figures = page.figures and outside_marks(page.figures, page.dynamics)
             mended = _as_printed(
                 staffs,
@@ -2206,7 +2255,7 @@ def _mending(
                 goes_on,
                 page.signs or [],
                 [[bar.x for bar in line] for line in _bars_of_lines(page)],
-                page.repeats,
+                page,
             )
             page.metre = metre_left(mended[0], goes_on) if mended else goes_on
             page.figured = None if figures is None else figured
@@ -2306,19 +2355,20 @@ def _as_printed(
     goes_on: Fraction | None = None,
     words: Sequence[Line] = (),
     bars: Sequence[Sequence[float]] = (),
-    repeats: list[Repeat] | None = None,
+    page: PageFound | None = None,
 ) -> Any:
     """The symbols, each note seen at its own head and as long as its beams on the page say.
 
     What was made of a digit over a note, one of ``digits``, is taken off it, and what is a piece
     of a note's head is taken out of them. The tremolos
-    between two notes are added to ``trembled``, and the signs that say a beat or a bar once more to
-    ``repeats``. The tuplets are those that ``figures`` show, and
+    between two notes are added to ``trembled``. The tuplets are those that ``figures`` show, and
     the notes under each are added to ``figured``, and the bars that come out full with them to
     ``timed``; where None are given, no digit was looked for, and they stay as they were read.
     ``goes_on`` is how long a bar is by the metre at the end of the page before. An accidental in
     one of the ``words`` is a letter. The ``bars`` are where the bar lines of each line of music
-    are printed.
+    are printed. The note drawn in one of the metronome marks of the ``page`` is none of the
+    music's. It is told its signs that say a beat or a bar once more, how high each rest stands
+    and where its sharps and flats are.
     """
     grey = grey_picture(picture)
     # Column by column, for the stems: a search down the page is many times faster so.
@@ -2337,8 +2387,8 @@ def _as_printed(
     staves = lines_of(ink, [staff for line in lines for staff in line], space)
     ink = with_thin_lines(ink, staves)
     again = find_repeats(ink, staves)
-    if repeats is not None:
-        repeats += again
+    page = page or PageFound()
+    page.repeats, page.altering = again, []
     rests += as_rests(again)
     for size, own in _by_size(lines, space).items():  # a small staff's signs are small too
         near = [
@@ -2353,6 +2403,7 @@ def _as_printed(
             and not in_words(centre(rest.box), texts)
             and not any(sign.has(centre(rest.box)) for sign in again)
         ]
+        page.altering += [(sign.box[0], sign.y) for sign in found if sign.kind in ("#", "b")]
         bare = rubbed_out(ink, found)
         own_heads, own_white = (
             [head for head in each if any(a < head[1] < b for a, b in near)]
@@ -2374,7 +2425,9 @@ def _as_printed(
         slashed += [
             stem for stem in find_slashed(picture, size) if any(a < stem.top < b for a, b in near)
         ]
+    page.rests = heights_of(rests, staves)
     between, is_printed = find_between(grey, lines, space), clefs_printed(ink, staves, space)
+    of_marks = drawn_in(grey, page.tempos[0] if page.tempos else [])
     black, hollow = ({centre(head): head for head in each} for each in (heads, white))
     all_heads = black | hollow
     mended, printed = [], (heads, white)
@@ -2384,6 +2437,7 @@ def _as_printed(
         voice = with_the_clef_in_force(voice, is_printed, partial(is_at_one_of, again))
         voice = as_high_as_written(voice, staves, space)
         voice = at_their_heads(voice, _chords(voice), reach, heads, space, white)
+        voice = without_notes_of(voice, [*heads, *white], of_marks)
         mended.append(with_heads_left_over(voice, _chords(voice), staves, printed, ink, space))
     seen = {each.image_coordinates for voice in mended for each in voice} & all_heads.keys()
     read = [all_heads[place] for place in seen]

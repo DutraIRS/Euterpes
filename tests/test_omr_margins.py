@@ -154,7 +154,8 @@ def test_a_page_number_is_no_part_of_a_catalogue_number():
 
 def _with_a_margin(score, top, distance):
     page = ElementTree.fromstring(
-        f"<page-layout><page-margins><top-margin>{top}</top-margin></page-margins></page-layout>"
+        f"<page-layout><page-margins><top-margin>{top}</top-margin>"
+        "<bottom-margin>63</bottom-margin></page-margins></page-layout>"
     )
     score.find("defaults").append(page)
     printed = ElementTree.fromstring(
@@ -189,6 +190,25 @@ def test_the_top_margin_ends_where_what_heads_the_pages_begins(head, number, foo
     system = "part/measure/print/system-layout/top-system-distance"
     assert margin + float(written[0].findtext(system)) == pytest.approx(300)
     assert margin == pytest.approx(59 if top is None else top * 10 / SPACE, abs=0.6)
+
+
+@pytest.mark.parametrize(
+    ("feet", "end"),
+    [
+        ({"Copyright": 3300}, 3300 + 0.2 * 44),  # as low as its letters hang
+        ({"Copyright": 3300, "Hall": 3390}, 3390),  # lower than the margin of a page without one
+        ({}, None),
+        ({"1": 3390}, None),  # a page number has a place of its own there
+    ],
+)
+def test_the_bottom_margin_ends_where_the_lowest_footer_does(feet, end):
+    page = _Page("Hill").word("Hill", 400, middle=WIDTH / 2)
+    for text, base in feet.items():
+        page.word(text, base, middle=WIDTH / 2)
+    written = [_with_a_margin(page.written(), 59, 241)]
+    write_margins(written)
+    margin = float(written[0].findtext("defaults/page-layout/page-margins/bottom-margin"))
+    assert margin == pytest.approx(63 if end is None else (HEIGHT - end) * 10 / SPACE, abs=0.6)
 
 
 def test_a_line_under_the_music_moves_no_top_margin():

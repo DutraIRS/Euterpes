@@ -10,7 +10,7 @@ an arch: there a curve is to be a piece of ink of its own.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from heapq import heappop, heappush
 from itertools import count, pairwise
@@ -112,6 +112,8 @@ class Tie:
 
     alone: bool
     """Whether no other curve goes from the one to the other, on the other side of the chords."""
+    below: bool = False
+    """Whether it is bent down, under its notes."""
 
 
 def tied(
@@ -133,7 +135,7 @@ def tied(
             if (at, half) not in held:
                 _hand_over((at, half), places, held, curves, space)
     ties = {
-        which: Tie(not _crossed(pair, -arch.way, curves.thin, space))
+        which: Tie(not _crossed(pair, -arch.way, curves.thin, space), arch.way > 0)
         for which, (pair, arch) in held.items()
     }
     return [
@@ -691,7 +693,23 @@ def write_ties(
             for notations, slur in () if homrs else curves:
                 notations.remove(slur)
     _write_across([two for two, tie in arcs.items() if tie], _across(voices, times_of(score)))
+    _say_sides(arcs)
     return unseen
+
+
+def _say_sides(
+    ties: Mapping[tuple[ElementTree.Element, ElementTree.Element], Tie | None],
+) -> None:
+    """Say of the ties found on the page which side of their notes each is on."""
+    for (first, _second), tie in ties.items():
+        if tie:
+            _say_side(first, tie.below)
+
+
+def _say_side(note: ElementTree.Element, below: bool) -> None:
+    """Say of the tie that begins at a note, if one does, which side of it it is on."""
+    for tie in note.findall("notations/tied[@type='start']"):
+        tie.set("placement", "below" if below else "above")
 
 
 def _write_across(
@@ -712,11 +730,20 @@ def _is_struck(chord: Sequence[ElementTree.Element]) -> bool:
     return any(note.find("notations/articulations/staccato") is not None for note in chord)
 
 
-def tie_together(first: ElementTree.Element | None, second: ElementTree.Element | None) -> None:
-    """Write a tie from a note to another where there is none; None is a note on another page."""
+def tie_together(
+    first: ElementTree.Element | None,
+    second: ElementTree.Element | None,
+    below: bool | None = None,
+) -> None:
+    """Write a tie from a note to another where there is none; None is a note on another page.
+
+    ``below`` says which side of them it is on, where that is seen.
+    """
     for note, kind in ((first, "start"), (second, "stop")):
         if note is not None and not is_tied(note, kind):
             _write_tie(note, kind)
+    if first is not None and below is not None:
+        _say_side(first, below)
     if first is not None and second is not None:
         _alter_as(first, second)
 

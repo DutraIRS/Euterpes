@@ -97,15 +97,17 @@ class Span:
     phrase: bool = False
 
     def below(self, analysis: Analysis) -> bool:
-        """Whether it is under its notes.
-
-        Where no side is asked for, that is where every stem goes up, and always from a grace
-        note.
-        """
-        if self.side or self.grace:
-            return self.side < 0 or not self.side
+        """Whether it is under its notes, by the side asked for or by itself."""
         members = (self.ids[0], *(each for each, _line, _heads in self.passed), self.ids[1])
-        return all(analysis.up.get(each, True) for each in members)
+        return self.side < 0 if self.side else hangs(analysis, members, self.grace)
+
+
+def hangs(analysis: Analysis, notes: Iterable[int], grace: bool) -> bool:
+    """Whether a slur over some notes goes under them where no side is asked for.
+
+    That is where every stem goes up, and always from a ``grace`` note.
+    """
+    return grace or all(analysis.up.get(each, True) for each in notes)
 
 
 def slur_spans(analysis: Analysis, drawn: Sequence[Drawn]) -> Iterator[Span]:

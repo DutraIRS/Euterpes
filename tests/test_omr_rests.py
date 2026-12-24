@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import xml.etree.ElementTree as ElementTree
 from collections import defaultdict
 from fractions import Fraction
 from typing import Any
@@ -10,6 +11,7 @@ from typing import Any
 import pytest
 
 from euterpes import omr_worker
+from euterpes.core.engraving.rests import usual_place
 from euterpes.omr_accidentals import Accidental
 from euterpes.omr_bars import BarLine
 from euterpes.omr_lines import Lines
@@ -18,7 +20,9 @@ from euterpes.omr_rests import (
     as_long_as_their_bars,
     as_whole_rests,
     find_rests,
+    heights_of,
     with_rests_as_printed,
+    write_heights,
 )
 from euterpes.omr_words import Line, Staff
 from euterpes.paths import resource_path
@@ -267,6 +271,53 @@ def _symbol(rhythm: str, x: float | None = None, position: str = "upper", y: flo
     if x is not None:
         symbol.image_coordinates = (x, y or (140 if position.startswith("upper") else 380))
     return symbol
+
+
+def _of(score: ElementTree.Element) -> list[ElementTree.Element]:
+    return list(score.iter("rest"))
+
+
+@pytest.mark.parametrize(
+    ("value", "over", "height"),
+    [(0, 1.0, 0), (0, 3.0, 4), (1, 0.624, 0), (2, 1.584, 0), (2, 2.55, 2), (3, -1.2, -4)],
+)
+def test_the_height_of_a_rest_is_that_of_the_place_it_is_set_at(value, over, height):
+    """Of a whole rest it is the line under the one it hangs from, as LilyPond counts."""
+    top = 140 - over * SPACE  # from the middle line of the staff
+    rest = Rest((200, round(top), 215, round(top) + 20), value)
+    assert heights_of([rest], [STAFF, LOWER]) == {(208, round(top) + 10): height}
+    assert usual_place(value, 0) - (2 if value == 0 else 0) == 0
+
+
+def test_a_rest_past_the_ends_of_every_staff_has_no_height():
+    assert heights_of([Rest((980, 100, 995, 120), 3)], [STAFF, LOWER]) == {}
+
+
+def test_the_height_of_a_rest_is_told_by_the_clef_it_stands_under():
+    """That of its own staff, as it is there: each says which note is so high."""
+
+    def rest(staff: int, x: int, what: str = "<rest/>") -> str:
+        return f"<note id='{x}'>{what}<staff>{staff}</staff></note>"
+
+    clef = "<attributes><clef number='{}'><sign>{}</sign><line>{}</line>{}</clef></attributes>"
+    score = ElementTree.fromstring(
+        "<score-partwise><part><measure>"
+        + clef.format(1, "G", 2, "")
+        + clef.format(2, "F", 4, "")
+        + rest(1, 1)
+        + rest(2, 2)
+        + clef.format(1, "G", 2, "<clef-octave-change>-1</clef-octave-change>")
+        + rest(1, 3)
+        + rest(1, 4)  # was seen at no sign
+        + rest(1, 5, "<pitch/>")
+        + rest(1, 6, "<rest><display-step>C</display-step></rest>")
+        + "</measure></part></score-partwise>"
+    )
+    seen = [(note, (int(note.get("id", 0)), 0)) for note in score.iter("note")]
+    write_heights(score, {(1, 0): 2, (2, 0): -3, (3, 0): 0, (5, 0): 1, (6, 0): 1}, seen)
+    said = [(rest.findtext("display-step"), rest.findtext("display-octave")) for rest in _of(score)]
+    assert said == [("D", "5"), ("A", "2"), ("B", "3"), (None, None), ("C", None)]
+    assert score.find(".//pitch/display-step") is None
 
 
 HEADS = {(100, 140): None, (300, 140): None}
@@ -619,11 +670,13 @@ SIGNS = {rhythm: chr(0xE4E3 + at) for at, rhythm in enumerate(("1", "2", "4", "8
 """Signs of the music font: a note's head, and the rests."""
 
 
-def _read(folder, *printed: tuple[str, int, int], words=(), figures=None, before=None) -> str:
+def _read(
+    folder, *printed: tuple[str, int, int], words=(), figures=None, before=None, found=None
+) -> str:
     """Two bars of 3/4 read as a note and two crotchet rests, and as a bar of rest.
 
     The rests ``printed`` are drawn with the music font. The metre is that of the page ``before``
-    if that is given, and else the page's own.
+    if that is given, and else the page's own. What is seen is told to ``found``.
     """
     image, drawing = pytest.importorskip("PIL.Image"), pytest.importorskip("PIL.ImageDraw")
     fonts = pytest.importorskip("PIL.ImageFont")
@@ -649,7 +702,7 @@ def _read(folder, *printed: tuple[str, int, int], words=(), figures=None, before
         if symbol.rhythm.startswith(("note", "rest")):
             symbol.pitch = "B4" if symbol.rhythm.startswith("note") else "_"
             symbol.image_coordinates = (symbol.image_coordinates[0], 240)
-    found = defaultdict(omr_worker.PageFound)
+    found = defaultdict(omr_worker.PageFound) if found is None else found
     found[0].metre, page = before, found[1]
     page.lines, page.space, page.signs = [[Staff(50, 200, 950, 280)]], float(SPACE), list(words)
     page.barlines = [[BarLine(x - 1, 200, x + 1, 280, "|") for x in BARS[:3]]]
@@ -667,6 +720,27 @@ def test_the_rests_of_a_page_are_as_printed(tmp_path, figures, before):
     printed = ("8", 230, 240), ("8", 300, 240), ("1", 500, 220)
     said = _read(tmp_path, *printed, figures=figures, before=before)
     assert said == "note_4 rest_8 rest_8 rest_2."
+
+
+def test_how_high_each_rest_stands_is_said_in_the_score(tmp_path):
+    """Set as the notes over it would have it: one on its usual place needs no telling after."""
+    found = defaultdict(omr_worker.PageFound)
+    _read(tmp_path, ("8", 230, 220), ("8", 300, 240), ("1", 500, 220), found=found)
+    assert sorted(found[1].rests.values()) == [0, 0, 2]
+    notes = "".join(
+        f"<note><!-- imgpos: {x}, {y} --><rest/><duration>1</duration></note>"
+        for x, y in found[1].rests
+    )
+    score = ElementTree.fromstring(
+        "<score-partwise><part id='P1'><measure>"
+        f"<attributes><clef><sign>G</sign><line>2</line></clef></attributes>{notes}"
+        "</measure></part></score-partwise>",
+        ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True)),
+    )
+    for _name, change in omr_worker._staff_changes(found[1]):
+        change(score)
+    said = [(rest.findtext("display-step"), rest.findtext("display-octave")) for rest in _of(score)]
+    assert sorted(said) == [("B", "4"), ("B", "4"), ("D", "5")]
 
 
 def test_the_step_is_given_each_rest_once_and_the_bar_lines_and_whole_rests_are_timed_as_such(

@@ -513,3 +513,21 @@ def test_the_words_of_a_tempo_are_one_with_a_metronome_mark_or_without(per_minut
     data = partwise.to_musicxml([partwise.Part(bars=[bar])], {})
     (mark,) = read_musicxml(data).tempos
     assert (mark.text, mark.per_minute or 0) == ("Vivace", per_minute)
+
+
+def test_slurs_and_ties_are_written_with_the_side_of_their_notes_they_are_on():
+    chord = (Pitch(0, 0, 4), Pitch(4, 0, 4))
+    first = partwise.Sounding(
+        Fraction(1), chord, ties=(True, True), tie_sides=(-1, 0), slur_starts=1, slur_side=1
+    )
+    last = partwise.Sounding(Fraction(1), chord, slur_stops=1)
+    part = partwise.Part(bars=[partwise.Bar(voices={"1": [first]}), partwise.Bar({"1": [last]})])
+    root = ElementTree.fromstring(partwise.to_musicxml([part], {}))
+    said = [(each.tag, each.get("placement")) for each in root.iter() if each.tag in _CURVES]
+    assert said == [("tied", "below"), ("slur", "above"), ("tied", None), ("slur", None)]
+    first.tie_sides, first.slur_side = (), 0
+    root = ElementTree.fromstring(partwise.to_musicxml([part], {}))
+    assert not [each for each in root.iter() if each.tag in _CURVES and each.get("placement")]
+
+
+_CURVES = ("slur", "tied")

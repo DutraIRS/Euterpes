@@ -694,10 +694,17 @@ def _cut(posts: Sequence[Post], curve: Curve, known: Post | None, space: float) 
     return None
 
 
-def ties_among(slurs: Sequence[Slur], posts: Sequence[Post], space: float) -> list[Two]:
-    """The notes the curves that are ties join, two and two; None for a note on another page."""
+def ties_among(
+    slurs: Sequence[Slur], posts: Sequence[Post], space: float
+) -> list[tuple[Two, bool]]:
+    """The notes the curves that are ties join, two and two; None for a note on another page.
+
+    With each two is whether their tie is under them.
+    """
     tied = ((slur, _tied_by(slur, space)) for slur in slurs)
-    return [_both(two, slur, posts, space) for slur, two in tied if two is not None]
+    return [
+        (_both(two, slur, posts, space), not slur.curve.up) for slur, two in tied if two is not None
+    ]
 
 
 def _both(two: Two, slur: Slur, posts: Sequence[Post], space: float) -> Two:
@@ -904,6 +911,8 @@ def write_slurs(score: ElementTree.Element, slurs: Sequence[Slur]) -> None:
             until[part, number] = _when(ends[1][0])
         for post, kind in ends:
             made = ElementTree.Element("slur", type=kind, number=str(number))
+            if kind == "start":
+                made.set("placement", "above" if slur.curve.up else "below")
             notations_of(post.notes[0]).append(made)
 
 

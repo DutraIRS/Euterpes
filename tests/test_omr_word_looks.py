@@ -107,3 +107,61 @@ def test_a_metronome_mark_with_a_stop_after_it_is_a_tempo():
     xml = SCORE.replace("<note>", direction)
     text = write_score(read_musicxml(xml.encode(), fit_bars=True))
     assert re.search(r'\\tempo "Sehr langsam\." 4 = 63', text)
+
+
+def _headed(page, header, x=1000.0, **fields):
+    """The words over the first note of a page's score, once its header is written there."""
+    parser = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
+    score = ElementTree.fromstring(SCORE.replace("AT", f"imgpos: {x}, 640.0"), parser)
+    layout = page.layout()
+    found = omr_worker.PageFound(
+        header=header,
+        lines=layout.lines,
+        space=SPACE,
+        beams=(SPACE, page.picture),
+        size=(WIDTH, HEIGHT),
+        dpi=300.0,
+        signs=page.lines,
+    )
+    omr_worker._write_header(score, header, replace(found, **fields))
+    return {words.text: words.attrib for words in score.iter("words")}
+
+
+def test_the_tempo_over_the_first_note_is_written_as_it_is_printed():
+    page = ScannedPage().word("Hill", 500, left=900).word("Hall", 540, left=1040)
+    said = _headed(page, omr_worker.Header(instruction="Hall"))["Hall"]
+    assert float(said["relative-x"]) == pytest.approx(30.0, abs=0.6)
+    assert float(said["default-y"]) == pytest.approx(30.0, abs=0.6), "from the page's first staff"
+    assert said["font-size"]
+    said = _headed(page, omr_worker.Header(instruction="Lento\nHill"))
+    assert said["Lento"] == {}, "it was not read on the page"
+    assert said["Hill"]
+
+
+@pytest.mark.parametrize("lost", ["signs", "beams", "size", "lines"])
+def test_a_page_not_looked_at_has_its_tempo_plain(lost):
+    page = ScannedPage().word("Hall", 540, left=1040)
+    assert _headed(page, omr_worker.Header(instruction="Hall"), **{lost: None}) == {"Hall": {}}
+
+
+def test_a_tempo_mark_is_told_from_the_top_staff_of_its_line(tmp_path):
+    """Its note may be on a lower one."""
+    page = ScannedPage().word("Hall", 540, left=1040)
+    layout = page.layout()
+    line = [layout.lines[0][0], replace(layout.lines[0][0], top=800, bottom=880)]
+    parser = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
+    heights = []
+    for from_the_top in (True, False):
+        score = ElementTree.fromstring(SCORE.replace("AT", "imgpos: 1000.0, 840.0"), parser)
+        parser = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
+        found = omr_worker.PageFound(
+            lines=[line, *layout.lines[1:]],
+            space=SPACE,
+            beams=(SPACE, page.picture),
+            size=(WIDTH, HEIGHT),
+            dpi=300.0,
+        )
+        omr_worker._write_between(score, (page.lines, [line[1]]), found, from_the_top)
+        (words,) = score.iter("words")
+        heights.append(float(words.get("default-y")))
+    assert heights == pytest.approx([30.0, 130.0], abs=0.6)

@@ -20,8 +20,10 @@ from euterpes.core.engraving.notation import has_stem, staff_position
 from euterpes.core.engraving.rest_places import rest_place
 from euterpes.core.engraving.rests import hung
 from euterpes.core.engraving.scripts import is_above, is_script
+from euterpes.core.engraving.slurs import hangs
+from euterpes.core.engraving.ties import among, own_sides, tie_target
 from euterpes.core.importers.mark_places import moved_lines
-from euterpes.core.model import Event, EventKind, Score, Voice
+from euterpes.core.model import Event, EventKind, Score, Voice, grace_slurs, slur_pairs
 
 _VOICE_COMMANDS = ("\\oneVoice", "\\voiceOne", "\\voiceTwo", "\\voiceThree", "\\voiceFour")
 _STEMS = {1: "\\stemUp", -1: "\\stemDown", 0: "\\stemNeutral"}
@@ -141,6 +143,9 @@ class AsPrinted:
             themselves, by the event's id: each with ``^`` for over it, or ``_``.
         tuplets: The ``\tupletUp``, ``\tupletDown`` or ``\tupletNeutral`` to write before a
             tuplet, by its id.
+        slurs: ``^`` or ``_`` for the slurs that begin at an event, where they are on the other
+            side of their notes than they would be by themselves.
+        ties: The same for the ties, by the event and the number of the note in it.
     """
 
     stems: Mapping[int, str]
@@ -148,6 +153,8 @@ class AsPrinted:
     dynamics: Mapping[int, float] = field(default_factory=dict)
     marks: Mapping[int, Mapping[str, str]] = field(default_factory=dict)
     tuplets: Mapping[int, str] = field(default_factory=dict)
+    slurs: Mapping[int, str] = field(default_factory=dict)
+    ties: Mapping[tuple[int, int], str] = field(default_factory=dict)
 
 
 def as_printed(score: Score, gathered: Score) -> AsPrinted:
@@ -160,7 +167,9 @@ def as_printed(score: Score, gathered: Score) -> AsPrinted:
     sided = any(event.forced_above or event.forced_below for event in score.events())
     figured = any(tuplet.side for event in score.events() for tuplet in event.tuplets)
     turned = any(event.stem or event.rest_pitch for event in score.events())
-    if not (placed or sided or figured or turned):
+    slurred = any(event.slur_side for event in score.events())
+    tied = any(note.tie_up is not None for event in score.events() for note in event.notes)
+    if not (placed or sided or figured or turned or slurred or tied):
         return AsPrinted({}, ())
     lanes: list[tuple[Voice, Numbers]] = []
     for staff in gathered.staves:
@@ -180,14 +189,69 @@ def as_printed(score: Score, gathered: Score) -> AsPrinted:
         ]
         found |= _turned(stems, numbers, _STEMS)
     raised = any(event.rest_pitch for event in score.events())
-    if not (placed or raised or sided or figured):
+    if not (placed or raised or sided or figured or slurred or tied):
         return AsPrinted(found, ())
     told = _left_to(score, own, stems=True)
     lines = moved_lines(told) if placed else {}
     tuplets: dict[int, str] = {}
     for voice, numbers in lanes if figured else ():
         tuplets |= _turned(_tuplet_sides(voice, numbers, told, starts), numbers, _TUPLETS)
-    return AsPrinted(found, _raised(score, told), lines, _on_other_sides(told), tuplets)
+    slurs: dict[int, str] = {}
+    for voice, numbers in lanes if slurred else ():
+        slurs |= _slur_sides(voice, numbers, told, starts)
+    marks, ties = _on_other_sides(told), _tie_sides(told) if tied else {}
+    return AsPrinted(found, _raised(score, told), lines, marks, tuplets, slurs, ties)
+
+
+def _tie_sides(analysis: Analysis) -> dict[tuple[int, int], str]:
+    """The ties whose side has to be said, by the event and the number of the note in it."""
+    after = {item.event.id: item for item in analysis.placed}
+    found = {}
+    for item in analysis.placed:
+        event, clef = item.event, item.staff.clef_at(item.event.onset)
+        ties = []
+        for index, note in enumerate(event.notes if not event.grace else ()):
+            to = tie_target(item.voice.events, item.index, note.pitch.midi) if note.tie else None
+            if to is not None and to[0] in after:
+                stems = _stem_of(analysis, event), _stem_of(analysis, after[to[0]].event)
+                ties.append((staff_position(note.pitch, clef), stems, index))
+        ties.sort()
+        own = own_sides([tie[0] for tie in ties], [tie[1] for tie in ties], among(analysis, item))
+        for (_place, _stems, index), below in zip(ties, own, strict=True):
+            up = event.notes[index].tie_up
+            if up is not None and up == below:
+                found[event.id, index] = "^" if up else "_"
+    return found
+
+
+def _stem_of(analysis: Analysis, event: Event) -> int:
+    """Which way the stem of a note goes: 1 up, -1 down, 0 without one."""
+    if not has_stem(event.duration):
+        return 0
+    return 1 if analysis.up.get(event.id, True) else -1
+
+
+def _slur_sides(
+    voice: Voice, numbers: Numbers, analysis: Analysis, starts: Sequence[Fraction]
+) -> dict[int, str]:
+    """The slurs of a voice whose side has to be said, by the event they begin at.
+
+    A voice with a number has its slurs on the side its stems are on.
+    """
+    events = sorted(voice.events, key=lambda event: (event.onset, event.id))
+    place = {event.id: index for index, event in enumerate(events)}
+    pairs = [(first, last.id) for first, last, _phrase in slur_pairs(events)]
+    graces = dict(grace_slurs(events))
+    pairs += [(event, graces[event.id]) for event in events if event.id in graces]
+    found = {}
+    for first, last in pairs:
+        under = events[place[first.id] : place[last] + 1]
+        number = numbers.get(bisect_right(starts, first.onset) - 1, 0)
+        ids = (event.id for event in under)
+        above = number % 2 > 0 if number else not hangs(analysis, ids, first.grace)
+        if first.slur_side and (first.slur_side > 0) != above:
+            found[first.id] = "^" if first.slur_side > 0 else "_"
+    return found
 
 
 def _on_other_sides(analysis: Analysis) -> dict[int, dict[str, str]]:

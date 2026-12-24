@@ -393,7 +393,13 @@ def _altered(folder, sharp: tuple[int, int], *blots, read: str = "b", **by) -> l
 
 
 def test_an_editors_sharp_over_a_note_is_for_that_note_alone(tmp_path):
-    assert _altered(tmp_path, (500, 105)) == ["b", "#", "b"]
+    page = omr_worker.PageFound()
+    assert _altered(tmp_path, (500, 105), page=page) == ["b", "#", "b"]
+    # the page is told where they are, for the key that a line begins with is one of them
+    assert sorted(page.altering) == [
+        (pytest.approx(261, abs=3), pytest.approx(190, abs=3)),
+        (pytest.approx(493, abs=4), pytest.approx(105, abs=4)),
+    ]
 
 
 def test_the_letters_of_a_dynamic_are_no_heads_of_the_chord_over_them(tmp_path):

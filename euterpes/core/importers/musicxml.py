@@ -14,7 +14,7 @@ import copy
 import io
 import re
 import zipfile
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from itertools import pairwise
@@ -37,6 +37,7 @@ from euterpes.core.importers.fit import (
     with_bars_rest,
 )
 from euterpes.core.importers.hairpins import HAIRPIN_END, Marks, Spacer, end_where_begun, taken_out
+from euterpes.core.importers.key_rooms import with_key_room
 from euterpes.core.importers.long_rests import (
     LongRest,
     as_thick_bar,
@@ -48,11 +49,12 @@ from euterpes.core.importers.margins import with_margins
 from euterpes.core.importers.mark_places import Spot, dynamic_spot, hairpin_spot
 from euterpes.core.importers.notate import silences
 from euterpes.core.importers.number_looks import with_number_look
-from euterpes.core.importers.placing import Printed, half_width, placed_as_printed
+from euterpes.core.importers.placing import Printed, half_width, lefts_of, placed_as_printed
 from euterpes.core.importers.slurs import SlurMark, settle, slur_marks
 from euterpes.core.importers.tempo_places import (
     PrintedTempo,
     read_tempo_place,
+    tempos_kept,
     with_tempos_sized,
 )
 from euterpes.core.importers.tempo_text import metronome_words
@@ -216,7 +218,9 @@ def read_musicxml_book(
                 opens_page=head.opens_page,
             )
         if finish is not None:
-            score = finish(number, score)
+            read, score = score, finish(number, score)
+            notes = lefts_of(read.events(), printed.notes)
+            printed = replace(printed, tempos=tempos_kept(score, read, printed.tempos, notes))
         scores.append(_placed(score, printed, root, titled=not number))
     return tuple(scores)
 
@@ -489,6 +493,7 @@ def _placed(
     page = _defaults(root)
     space = None if page is None else 10 * page.tenth_mm
     score = with_lyric_look(with_number_look(score, root, space), root, space)
+    score = with_key_room(score, root)
     if printed.staff_tops and space is not None:  # its lines are placed: so are its words
         score = with_tempos_sized(with_words_sized(score, space), printed.tempos, space)
         if titled:
@@ -1340,13 +1345,31 @@ class _Reader:
             for event, (measure, middle) in self._across.items()
             if measure in lefts
         }
-        tempos = {
-            at: replace(place, along=lefts[measure] + place.along)
-            for at, place in self._tempo_places.items()
-            for measure in [start for start, _end in self._measures if start <= at][-1:]
-            if measure in lefts
-        }
-        return tuple(places), Printed(tops, notes, self._sung, tempos)
+        return tuple(places), Printed(tops, notes, self._sung, self._tempos_along(lefts, notes))
+
+    def _tempos_along(
+        self, measures: Mapping[Fraction, float], notes: Mapping[int, float]
+    ) -> dict[Fraction, PrintedTempo]:
+        """How far along its line each tempo mark is that the file places, by its position.
+
+        ``measures`` and ``notes`` are the lefts of the measures and the middles of the notes there.
+        """
+        found = {}
+        for at, place in self._tempo_places.items():
+            if place.beside is None:
+                measure = max((start for start, _end in self._measures if start <= at), default=at)
+                left = measures.get(measure)
+            else:
+                there = (
+                    event
+                    for lane, events in self._events.items()
+                    for event in events
+                    if lane[:2] == place.beside and event.onset == at
+                )
+                left = min(lefts_of(there, notes).values(), default=None)
+            if left is not None:
+                found[at] = replace(place, along=left + place.along, beside=None)
+        return found
 
     def _measures_from(self, at: Fraction, until: Fraction | None) -> int:
         """How many measures of the first part begin from a position before another."""
@@ -1446,7 +1469,7 @@ class _Reader:
             if told and not self._grid:  # a grid brings its own metres
                 self._times[position] = written
         for clef in element.findall("clef"):
-            found = _clef(clef)
+            found = clef_of(clef)
             if found is not None:
                 self._clefs.setdefault((part, int(clef.get("number", "1"))), {})[position] = found
         self._rhythms |= {
@@ -1523,6 +1546,7 @@ class _Reader:
                     texts=(*before.texts, *_finger_changes(element)),
                     slur_starts=before.slur_starts + sum(1 for kind, _ in new if kind == "start"),
                     slur_ends=before.slur_ends + sum(1 for kind, _ in new if kind == "stop"),
+                    slur_side=before.slur_side or _curves_side(slurs),
                 )
             return position, previous
         state.slurred = _slur_ends(slurs)
@@ -1563,6 +1587,7 @@ class _Reader:
                 texts=(*marks.texts, *_finger_changes(element)),
                 slur_starts=sum(1 for slur in slurs if slur.get("type") == "start"),
                 slur_ends=sum(1 for slur in slurs if slur.get("type") == "stop"),
+                slur_side=_curves_side([*slurs, *implied]),
                 lyrics=_lyrics(element),
                 hairpin_start=marks.hairpin_start,
                 hairpin_end=marks.hairpin_end,
@@ -1599,7 +1624,10 @@ class _Reader:
             return False
         before, pitch = lane[-1], _pitch(element)
         printed = any(tie.get("type") == "start" for tie in element.findall("notations/tied"))
-        notes = tuple(replace(n, tie=printed) if n.pitch == pitch else n for n in before.notes)
+        up = _tie_up(element)
+        notes = tuple(
+            replace(n, tie=printed, tie_up=up) if n.pitch == pitch else n for n in before.notes
+        )
         if element.find("chord") is not None:
             lane[-1] = replace(before, notes=notes)
             return True
@@ -1634,6 +1662,7 @@ class _Reader:
             or (self._grid is not None and printed and pitch.alter == 0),
             finger_below=below,
             extra_fingers=tuple(fingers[1:]),
+            tie_up=_tie_up(element) if tie else None,
         )
 
     def _tuplets(self, element: ElementTree.Element, state: _PartState) -> tuple[Tuplet, ...]:
@@ -1688,7 +1717,9 @@ class _Reader:
             self._to_spacer(part, staff, state)  # marks elsewhere that no note took
         tempo = self._tempos.get(position)
         self._direction_marks(element, (part, staff), position, state)
-        if self._tempos.get(position) is not tempo and (place := read_tempo_place(element)):
+        if self._tempos.get(position) is not tempo and (
+            place := read_tempo_place(element, (part, staff))
+        ):
             self._tempo_places[position] = place
         if state.waiting(staff):
             state.pending_at.setdefault(staff, position)
@@ -2224,7 +2255,8 @@ def _range_end(written: str | None) -> float | None:
     return float(found[1]) if found else None
 
 
-def _clef(element: ElementTree.Element) -> Clef | None:
+def clef_of(element: ElementTree.Element) -> Clef | None:
+    """The clef that a ``clef`` element of MusicXML is; None for one that is not known."""
     sign = element.findtext("sign") or "G"
     line = int(element.findtext("line") or {"G": 2, "F": 4, "C": 3}.get(sign, 2))
     found = _CLEFS.get((sign, line))
@@ -2412,6 +2444,28 @@ def _tremolo_pair(element: ElementTree.Element, trembled: int) -> int:
 def _slur_ends(slurs: Iterable[ElementTree.Element]) -> set[tuple[str, str]]:
     """The slurs that start and stop at a note, each by its type and its number, else 1."""
     return {_slur_end(slur) for slur in slurs}
+
+
+def _tie_up(element: ElementTree.Element) -> bool | None:
+    """Whether the tie from a note is printed over it; None where nothing says it."""
+    side = _curves_side(element.findall("notations/tied"))
+    return side > 0 if side else None
+
+
+def _curves_side(slurs: Iterable[ElementTree.Element]) -> int:
+    """The side of their notes the curves that start at one are on: 1 over them, -1 under them.
+
+    It is 0 where nothing says it, or where two of them differ.
+    """
+    said = {
+        _CURVE_SIDES.get(slur.get("placement") or slur.get("orientation") or "", 0)
+        for slur in slurs
+        if slur.get("type") == "start"
+    }
+    return said.pop() if len(said) == 1 else 0
+
+
+_CURVE_SIDES = {"above": 1, "over": 1, "below": -1, "under": -1}
 
 
 def _slur_end(slur: ElementTree.Element) -> tuple[str, str]:

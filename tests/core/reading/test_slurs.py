@@ -1,5 +1,6 @@
 """Slurs written between two notes of one voice."""
 
+from dataclasses import replace
 from fractions import Fraction
 
 from euterpes.core.importers.partwise import Bar, Sounding
@@ -148,3 +149,32 @@ def test_a_level_curve_from_the_line_before_is_the_rest_of_the_tie_that_went_out
     slurs.add_line(_joins([], loose=[0]), 2)
     slurs.write(bars)
     assert _marked(bars) == ([1], [2])
+
+
+def _sided(bars):
+    """The side of the slurs that begin at each chord that begins one."""
+    sounds = [s for bar in bars for voice in bar.voices.values() for s in voice]
+    return {s.chord: s.slur_side for s in sounds if s.slur_starts}
+
+
+def test_a_slur_begins_on_its_side():
+    slurs, bars = Slurs(), _bars({"1": [1, 2, 3, 4]})
+    slurs.add_line(replace(_joins([(0, 1), (2, 3)]), sides=(1, -1)), 4)
+    slurs.write(bars)
+    assert _sided(bars) == {1: 1, 3: -1}
+
+
+def test_two_slurs_from_a_chord_on_two_sides_have_none():
+    slurs, bars = Slurs(), _bars({"1": [1, 2, 3]})
+    slurs.add_line(replace(_joins([(0, 1), (0, 2)]), sides=(1, -1)), 3)
+    slurs.write(bars)
+    assert _sided(bars) == {1: 0}
+
+
+def test_a_slur_cut_by_a_line_has_the_side_of_its_first_half():
+    slurs, bars = Slurs(), _bars({"1": [1, 2]}, {"1": [3, 4]})
+    bars[1].new_line = True
+    slurs.add_line(replace(_joins([(1, None)]), sides=(-1,)), 2)
+    slurs.add_line(replace(_joins([(None, 1)]), sides=(1,)), 2)
+    slurs.write(bars)
+    assert _sided(bars) == {2: -1}

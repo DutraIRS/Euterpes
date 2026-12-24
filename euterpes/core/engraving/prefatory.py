@@ -39,6 +39,9 @@ _KEY_STEP = 1.0
 _AFTER_BAR = 0.4
 """The room between a bar line and the signs that a bar begins with."""
 
+ROOM_FROM = 0.77
+"""From where a file's own room between the clef and the key counts: where LilyPond's begins."""
+
 _CLEF_EXCESS = 0.15
 """How much further right the ink of a clef reaches than LilyPond's own does."""
 _NEAR_NOTE = 5.75
@@ -131,7 +134,8 @@ def opening(
     if near:
         reach = max((metrics.box(glyph).right for glyph in clefs), default=0.0)
         clef = PREFIX_START - _CLEF_EXCESS + reach
-        key = clef + _CLEF_TO_KEY
+        asked = score.key_room
+        key = clef + _CLEF_TO_KEY if asked is None else max(clef, ROOM_FROM + asked)
         time = key + keys + _KEY_TO_TIME if keys else clef + _CLEF_TO_TIME
         last, head, clear, sign = clef, _NEAR_NOTE, clef + _CLEF_TO_SIGN, clef + _CLEF_TO_REPEAT
         carried = clef + _CARRIED_AFTER_CLEF

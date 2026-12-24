@@ -16,6 +16,7 @@ from itertools import chain, repeat
 from xml.etree import ElementTree
 
 from euterpes.core.duration import Duration
+from euterpes.core.importers.key_rooms import say_key_left
 from euterpes.core.importers.musicxml import PIECE
 from euterpes.core.importers.placing import half_width
 from euterpes.core.model import Clef, TextRun
@@ -174,11 +175,15 @@ class Sounding:
         pitches: What sounds; none for a rest.
         shown: The note value it is drawn as, before any tuplet; None to work it out.
         ties: For each pitch, whether it is tied to the next note.
+        tie_sides: For each pitch, which side of it that tie is on: 1 over it, -1 under it, 0
+            where that is not known; empty for none known.
         reminders: For each pitch, whether an accidental is printed that the key and the bar
             already say; empty for none.
         tuplet: The tuplet it sits in, as (notes, in the time of), or None.
         around: The tuplet that ``tuplet`` is a part of, or None.
         marks: Names of :data:`MARKS`, and the ties with one end, of ``OPEN_TIES``.
+        slur_side: Which side of the notes the slurs that begin at it are on: 1 over them, -1
+            under them, 0 where that is not known.
         marks_below: Those of ``marks`` that are printed under it, the others standing over it;
             None where nothing says it.
         dynamic_above: Whether its dynamic stands over the staff.
@@ -213,6 +218,7 @@ class Sounding:
     pitches: tuple[Pitch, ...] = ()
     shown: Duration | None = None
     ties: tuple[bool, ...] = ()
+    tie_sides: tuple[int, ...] = ()
     reminders: tuple[bool, ...] = ()
     tuplet: tuple[int, int] | None = None
     tuplet_start: bool = False
@@ -222,6 +228,7 @@ class Sounding:
     around_stop: bool = False
     slur_starts: int = 0
     slur_stops: int = 0
+    slur_side: int = 0
     marks: tuple[str, ...] = ()
     marks_below: tuple[str, ...] | None = None
     dynamic: str = ""
@@ -596,6 +603,8 @@ class Dress:
         titles: How the fields of the header are printed, by name.
         numbers: How its lines are numbered; None when that is not known.
         lyrics: How what is sung is set; None when that is not known.
+        key_lefts: How far from the left end of its staff the key signature of each line begins,
+            in staff spaces.
     """
 
     texts: tuple[Text, ...] = ()
@@ -603,6 +612,7 @@ class Dress:
     titles: Mapping[str, TitleLine] = field(default_factory=dict)
     numbers: BarNumbers | None = None
     lyrics: LyricLines | None = None
+    key_lefts: Sequence[float] = ()
 
 
 def to_musicxml(
@@ -639,6 +649,7 @@ def to_musicxml(
         write_bar_numbers(first, dress.numbers)
     if dress.lyrics is not None:
         write_lyric_lines(root, dress.lyrics)
+    say_key_left(root, dress.key_lefts)
     _as_small_as_printed(root, sheet)
     written: bytes = ElementTree.tostring(root, encoding="utf-8")
     return written
@@ -1278,7 +1289,7 @@ def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: i
         ElementTree.SubElement(element, "staff").text = str(note.staff)
         if index == 0 and note.beam and not note.tremolo_pair:
             ElementTree.SubElement(element, "beam", number="1").text = note.beam
-        _notations(element, note, tied, first=index == 0)
+        _notations(element, note, index, tied)
         _fingers(element, note, index)
         if index == 0:
             _lyrics(element, note)
@@ -1337,8 +1348,9 @@ def _look(
         ElementTree.SubElement(modification, "normal-notes").text = str(tuplet[1])
 
 
-def _notations(element: ElementTree.Element, note: Sounding, tied: bool, first: bool) -> None:
+def _notations(element: ElementTree.Element, note: Sounding, index: int, tied: bool) -> None:
     """Ties, and on the first note of a chord its slurs, tuplet brackets and marks."""
+    first = index == 0
     wanted = tied or (
         first
         and (
@@ -1357,7 +1369,8 @@ def _notations(element: ElementTree.Element, note: Sounding, tied: bool, first: 
         return
     notations = ElementTree.SubElement(element, "notations")
     if tied:
-        ElementTree.SubElement(notations, "tied", type="start")
+        tie = ElementTree.SubElement(notations, "tied", type="start")
+        _on_side(tie, note.tie_sides[index] if index < len(note.tie_sides) else 0)
     if not first:
         return
     for kind in open_ties:
@@ -1365,9 +1378,15 @@ def _notations(element: ElementTree.Element, note: Sounding, tied: bool, first: 
     for _slur in range(note.slur_stops):
         ElementTree.SubElement(notations, "slur", type="stop")
     for _slur in range(note.slur_starts):
-        ElementTree.SubElement(notations, "slur", type="start")
+        _on_side(ElementTree.SubElement(notations, "slur", type="start"), note.slur_side)
     _tuplet_marks(notations, note)
     _marked(notations, marks, note)
+
+
+def _on_side(curve: ElementTree.Element, side: int) -> None:
+    """Say which side of its notes a slur or a tie is on: 1 over them, -1 under them, 0 nothing."""
+    if side:
+        curve.set("placement", "above" if side > 0 else "below")
 
 
 def _tuplet_marks(notations: ElementTree.Element, note: Sounding) -> None:

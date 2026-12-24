@@ -1059,6 +1059,10 @@ class Score:
     takes them away."""
     bar_number_look: BarNumberLook = BarNumberLook()
     r"""How those numbers are set (``\override Score.BarNumber.font-size = #0``)."""
+    key_room: float | None = None
+    r"""How far after the clef that opens a line its key signature begins, in staff spaces
+    (``\override Score.Clef.space-alist.key-signature = #'(minimum-space . 4)``); None for
+    LilyPond's own."""
     lyric_look: LyricLook = LyricLook()
     r"""How the lyrics are set (``\context { \Lyrics \override LyricText.font-size = #0 }``)."""
     bar_lines: bool = True

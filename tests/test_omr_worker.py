@@ -1,5 +1,6 @@
 """The worker that runs homr, with homr replaced by a stand-in: no model is run in the tests."""
 
+import copy
 import io
 import sys
 import types
@@ -855,7 +856,8 @@ def test_the_pages_layout_is_written_from_its_lines_ink_and_bar_lines():
     comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
     score = ElementTree.fromstring(
         "<score-partwise><defaults/><part-list/><part id='P1'>"
-        "<measure number='1'><note><!-- imgpos: 300, 520 --></note></measure>"
+        "<measure number='1'><attributes><key><fifths>1</fifths></key></attributes>"
+        "<note><!-- imgpos: 300, 520 --></note></measure>"
         "<measure number='2'><note><!-- imgpos: 900, 540 --></note></measure>"
         "<measure number='3'><print new-system='yes'/><note><!-- imgpos: 300, 1180 --></note>"
         "</measure></part></score-partwise>",
@@ -870,11 +872,13 @@ def test_the_pages_layout_is_written_from_its_lines_ink_and_bar_lines():
             [BarLine(499, 500, 501, 661, "|"), BarLine(1399, 500, 1401, 661, "|")],
             [BarLine(1399, 1100, 1401, 1261, "|.")],
         ],
+        altering=[(148.0, 500.0), (148.0, 1100.0)],
         size=(1600, 1600),
         dpi=254.0,
     )
     omr_worker._write_layout(score, found)
     assert score.findtext("defaults/scaling/millimeters") == "4.00"
+    assert score.find(".//key").get("default-x") == "48.0"
     measures = score.findall("part/measure")
     assert [m.get("width") for m in measures] == ["400.00", "900.00", "1300.00"]
     assert measures[0].findtext("print/system-layout/top-system-distance") == "400.00"
@@ -886,6 +890,13 @@ def test_the_pages_layout_is_written_from_its_lines_ink_and_bar_lines():
     assert score.findtext("defaults/scaling/millimeters") == "5.25"
     assert score.findtext("defaults/page-layout/page-width") == "1600.00"
     assert score.findtext("defaults/page-layout/page-height") == "2262.86"
+
+
+def test_a_page_of_plain_clefs_and_no_rest_has_nothing_to_write_of_its_staves():
+    found = omr_worker.PageFound(eights=[[False, False], [False]])
+    assert omr_worker._staff_changes(found) == []
+    found = omr_worker.PageFound(eights=[[False, True]], rests={(300, 520): 2})
+    assert [name for name, _change in omr_worker._staff_changes(found)] == ["clefs", "rests"]
 
 
 def test_the_footnotes_of_every_page_are_kept_when_the_pages_are_joined(tmp_path):
@@ -1248,6 +1259,42 @@ def test_no_page_number_is_looked_for_on_a_page_without_staves(monkeypatch):
     found = omr_worker.PageFound(lines=[[]], space=20.0)
     assert omr_worker._numbers_read("none.png", found, progress) == []
     assert not progress.getvalue()
+
+
+@pytest.mark.parametrize("white", [False, True])
+def test_the_note_of_a_metronome_mark_is_none_of_the_symbols_as_printed(tmp_path, white):
+    """Its head stands close over the staff, and was read as one more note of the first chord."""
+    vocabulary = pytest.importorskip("homr.transformer.vocabulary")
+    cv2 = pytest.importorskip("cv2")
+    page = numpy.full((300, 1000, 3), 255, numpy.uint8)
+    for line in range(100, 181, 20):
+        page[line : line + 2, 20:980] = 0
+    for x, y in ((200, 80), (200, 120), (500, 120)):  # the first is that of the mark
+        cv2.ellipse(page, (x, y), (13, 9), 0, 0, 360, (0, 0, 0), 4 if white else -1)
+    page[20:80, 211:213] = page[120:190, 188:190] = page[120:190, 488:490] = 0
+    page[60:63, 235:255] = page[70:73, 235:255] = 0  # the = after it
+    voice = [vocabulary.EncodedSymbol("clef_G2", "_", "_", "_", "_", "upper")]
+    voice[0].image_coordinates = (50.0, 140.0)
+    for rhythm, pitch, *seen in (
+        ("note_4", "B5", 200.0, 80.0),
+        ("chord", "_"),
+        ("note_4", "D5", 200.0, 120.0),
+        ("note_4", "D5", 500.0, 120.0),
+    ):
+        rhythm = "note_2" if white and rhythm != "chord" else rhythm
+        voice.append(vocabulary.EncodedSymbol(rhythm, pitch, "_", "_", "_", "upper"))
+        voice[-1].image_coordinates = tuple(seen) or None
+    picture = str(tmp_path / "page.png")
+    cv2.imwrite(picture, page)
+
+    def pitches(found):
+        given = [copy.deepcopy(voice)], picture, [[Staff(20, 100, 980, 180)]], 20.0, [], []
+        (out,) = omr_worker._as_printed(*given, page=found)
+        return [each.pitch for each in out if each.rhythm.startswith("note")]
+
+    assert pitches(omr_worker.PageFound()) == ["B5", "D5", "D5"]
+    mark = Line("\u2669 = 60", 185, 40, 320, 90, 0.9)
+    assert pitches(omr_worker.PageFound(tempos=([mark], []))) == ["D5", "D5"]
 
 
 def test_a_grace_note_passed_over_is_among_the_symbols_as_printed(tmp_path):

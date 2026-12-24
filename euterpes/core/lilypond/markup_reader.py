@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 from euterpes.core.duration import QUARTER, Duration
-from euterpes.core.lilypond import bar_number_look, lyric_look
+from euterpes.core.lilypond import bar_number_look, key_room, lyric_look
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.token_reader import ONCE, TokenReader, on_network
 from euterpes.core.lilypond.value_reader import LONG_DURATIONS
@@ -845,6 +845,7 @@ class MarkupReader(TokenReader):
                 reading.bar_numbers = False
             numbers = bar_number_look.with_settings(reading.bar_number_look, written)
             reading.bar_number_look = numbers
+            reading.key_room = key_room.with_settings(reading.key_room, written)
             if written.startswith("Lyrics."):
                 reading.lyric_look = lyric_look.with_settings(reading.lyric_look, written)
             if grob_hidden("BarLine", command, written):

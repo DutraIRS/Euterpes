@@ -9,6 +9,7 @@ import pytest
 from euterpes.core.engraving import metrics
 from euterpes.omr_geometry import (
     PageLayout,
+    after_clefs,
     as_sheet,
     believed,
     settled,
@@ -245,6 +246,16 @@ def test_a_resolution_is_believed_where_the_staves_are_of_a_printed_size(dpi, sp
 def test_a_picture_of_unknown_size_is_taken_as_a_sheet_of_a4(size, space, expected):
     dpi, height = as_sheet(*size, space)
     assert (dpi and round(dpi), round(height)) == expected
+
+
+def test_the_key_of_a_staff_begins_at_its_first_sign_after_the_clef():
+    """Each staff has its own; what is far off, or before the clef ends, is of no key."""
+    staves = [[Staff(100, 200, 900, 280)], [Staff(50, 400, 900, 440), Staff(50, 500, 900, 580)]]
+    layout = PageLayout(1000, 1400, 300.0, 20.0, staves)
+    signs = [(208.0, 230), (190.0, 240), (150.0, 240), (190.0, 330), (300.0, 400)]
+    signs += [(95.0, 410.0)]  # by the smaller staff's own spaces
+    signs += [(300.0, 540.0)]  # on the last staff only a note's own stands
+    assert after_clefs(signs, layout) == [4.5, 4.5]
 
 
 def test_a_scans_stems_are_left_to_the_engraver():

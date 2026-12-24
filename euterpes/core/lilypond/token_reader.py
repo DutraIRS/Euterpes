@@ -57,6 +57,8 @@ class ParsedFile:
     """Whether lines start with their bar numbers; see :attr:`Score.bar_numbers`."""
     bar_number_look: BarNumberLook = field(default_factory=BarNumberLook)
     """How they are set; see :attr:`Score.bar_number_look`."""
+    key_room: float | None = None
+    """How far after a clef a key signature begins; see :attr:`Score.key_room`."""
     lyric_look: LyricLook = field(default_factory=LyricLook)
     """How the lyrics are set; see :attr:`Score.lyric_look`."""
     bar_lines: bool = True

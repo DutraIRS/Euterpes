@@ -227,3 +227,26 @@ def test_a_slur_that_nothing_follows_is_left_out():
     """LilyPond would draw none, and none of those after it."""
     first = _notes(1, 1, "C5", "D5", "E5 (1", REST)
     assert _slurs(first, _notes(1, 1, "E5 (1", "F5 )1", "G5", "A5"))[0] == ["EF"]
+
+
+def _over(measure: str, side: str = "above") -> str:
+    """The slurs of a voice, each on a side of its notes."""
+    return measure.replace('type="start"', f'type="start" placement="{side}"')
+
+
+def test_a_slur_that_goes_to_another_voice_or_ends_before_keeps_its_side():
+    lower = _notes(2, 1, "G4", "A4 )1", "G4", "A4")
+    own = _over(_notes(1, 1, "C5 (1", "D5", "E5", "F5"))  # over the voice it goes to
+    assert "g8^( a) g" in _slurs(own + _back(4) + lower)[1]
+    own = _over(_notes(1, 1, "C5 (1", "D5", "E5 (1", "F5 )1"), "below")
+    lower = _on(1) + _notes(2, 1, "A4 )1", "G4", "A4")
+    assert "c'8_( d') e'_( f')" in _slurs(own + _back(4) + lower)[1]
+    own = _over(_notes(1, 1, "C5 (1", REST, REST, REST))
+    assert "g^( a b)" in _slurs(own + _back(4) + _on(1) + _notes(2, 1, "G4", "A4", "B4 )1"))[1]
+
+
+def test_a_slur_over_syllables_keeps_its_side():
+    sung = _over(_notes(1, 1, "C4 (1", "D4 )1", "E4", "F4")).replace(
+        "<notations>", "<lyric><text>la</text></lyric><notations>"
+    )
+    assert "^\\(" in _slurs(sung)[1]
