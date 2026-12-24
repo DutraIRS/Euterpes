@@ -27,6 +27,21 @@ def test_a_disc_with_a_letter_in_it_is_a_head_and_nothing_else():
     assert read.words == (said,)
 
 
+def test_a_ring_drawn_in_two_halves_is_as_large_as_its_ink():
+    """The points that bend a half circle stand a third of the radius outside it."""
+    lines = [
+        Stroke("ML", ((20, 40 + n * 1.75), (180, 40 + n * 1.75)), width=0.18) for n in range(5)
+    ]
+    middle, bend = 43.5, 4 / 3
+    halves = [(x, middle + y * bend) for y in (-1, 1) for x in (50, 52)]
+    points = [(50, middle), *halves[:2], (52, middle), *halves[:1:-1], (50, middle)]
+    letter = Word("C", Box(50.6, 43, 51.4, 44), 5.0, "Sans-Bold", True, False)
+    page = Page(0, 210, 297, (), (letter,), (*lines, Stroke("MCCCCCC", tuple(points), width=0.2)))
+    (head,) = with_lettered_heads(page, find_systems(page)).glyphs
+    assert head.name == "noteheads.s0"
+    assert [round(edge, 2) for edge in (head.box.top, head.box.bottom)] == [42.4, 44.6]
+
+
 def test_a_disc_that_is_larger_than_a_head_is_none():
     page, _disc, read = _lettered(5.0)
     assert read is page

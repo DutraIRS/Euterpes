@@ -156,6 +156,23 @@ def test_a_sign_is_midway_between_two_staves_when_it_is_far_from_both():
         assert _is_midway(mine, inks, Box(99, y - 0.5, 101, y + 0.5), 1) is midway
 
 
+def test_a_sign_on_the_number_of_a_finger_is_of_the_note_under_both():
+    """A trill over a 1 over the left hand's note, far from it but not midway, or even nearer
+    to the other hand's staff than to its own."""
+    lines = [_line(20, top + n * 1.75, 180, top + n * 1.75) for top in (40, 62) for n in range(5)]
+    strokes = (*lines, _line(20, 40, 20, 69, width=0.3))
+    strokes += tuple(_line(98.3, y, 101.6, y, 0.35) for y in (58.5, 60.25))
+    for y, low in ((57.0, 63.75), (53.5, 58.5)):
+        trill = Glyph("scripts.trill", Box(98.5, y - 2.5, 101.5, y), 100, y, 20.0, "Emmentaler-20")
+        box = Box(99.5, y + 1, 100.5, y + 2.8)
+        finger = Glyph("one", box, 99.5, y + 2.8, 11.0, "Emmentaler-11")
+        for signs, chord in (((trill, finger), 1), ((trill,), 0)):
+            page = Page(0, 210, 297, (_whole(98.8, 45.25), _whole(98.8, low), *signs), (), strokes)
+            systems = find_systems(page)
+            marks = read_marks(page, systems, 0, read_chords(page, systems, 0))
+            assert marks.scripts == ((chord, "trill"),), y
+
+
 def test_a_dashed_line_that_opens_a_system_continues_a_sign():
     _, marks = _made([_whole(50, 45.25)], [_line(20.5, 32, 45, 32, dashed=True)])
     assert len(marks.octaves) == 1

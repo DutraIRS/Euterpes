@@ -32,15 +32,17 @@ def with_lettered_heads(page: Page, systems: Sequence[System]) -> Page:
     drawn: set[int] = set()
     said: set[int] = set()
     for number, stroke in enumerate(page.strokes):
-        box = stroke.box
+        if stroke.shape != "curve":
+            continue
+        box = _ink(stroke)
         inside = next((n for n in letters if _is_amid(page.words[n].box, box)), None)
         place = nearest(systems, box.middle_x, box.middle_y) if inside is not None else None
-        if place is None or stroke.shape != "curve":
+        if place is None:
             continue
         space = systems[place[0]].staves[place[1]].space
         if not 0.6 * space <= box.height <= 1.5 * space:
             continue
-        name = _head(stroke, page.strokes, space)
+        name = "noteheads.s2" if stroke.filled else _hollow(box, page.strokes, space)
         heads.append(Glyph(name, box, box.left, box.middle_y, _SIZE * box.height, ""))
         drawn.add(number)
         said.update(n for n in letters if _is_amid(page.words[n].box, box))
@@ -54,6 +56,29 @@ def with_lettered_heads(page: Page, systems: Sequence[System]) -> Page:
     )
 
 
+def _ink(stroke: Stroke) -> Box:
+    """How far a curved outline reaches, outside which the points that bend it may lie."""
+    points, codes = stroke.points, stroke.codes
+    reached = [points[0]]
+    n = 1
+    while n < len(points):
+        if codes[n] == "C":
+            across, down = zip(reached[-1], *points[n : n + 3], strict=True)
+            reached += [(_along(across, t / 4), _along(down, t / 4)) for t in (1, 2, 3)]
+            n += 2
+        reached.append(points[n])
+        n += 1
+    return Box.around(reached).grown(stroke.width / 2)
+
+
+def _along(ends: Sequence[float], part: float) -> float:
+    """Where a Bézier curve is after a part of its way, in one direction."""
+    rest = 1 - part
+    first, second, third, last = ends
+    middle = second * rest + third * part
+    return first * rest**3 + 3 * rest * part * middle + last * part**3
+
+
 def _is_amid(letter: Box, box: Box) -> bool:
     """Whether a letter stands in the middle of something round that is little larger."""
     round_ = abs(box.width - box.height) < 0.1 * box.height
@@ -61,11 +86,8 @@ def _is_amid(letter: Box, box: Box) -> bool:
     return round_ and aside < 0.15 * box.height and letter.height > 0.4 * box.height
 
 
-def _head(stroke: Stroke, strokes: Iterable[Stroke], space: float) -> str:
-    """What the head is called whose outline is ``stroke``."""
-    if stroke.filled:
-        return "noteheads.s2"
-    box = stroke.box
+def _hollow(box: Box, strokes: Iterable[Stroke], space: float) -> str:
+    """What the head is called that is a ring."""
     stemmed = any(
         each.box.width < 0.3 * space
         and each.box.height > 2 * space

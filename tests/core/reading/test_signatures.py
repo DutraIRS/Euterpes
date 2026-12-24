@@ -1,5 +1,6 @@
 """Clefs, signatures and pitches read from a system."""
 
+from dataclasses import replace
 from pathlib import Path
 
 from euterpes.core.model import Clef
@@ -179,6 +180,25 @@ def test_a_small_flat_after_a_bar_line_is_a_grace_notes_and_no_key():
     assert [k.fifths for k in signs.keys] == [0]
 
 
+def test_signatures_after_another_staffs_grace_notes_are_as_if_before_them():
+    """LilyPond sets them there where only one staff of the line has the grace notes."""
+    sharps = ((104.0, 40.0), (106.0, 42.625))
+    loose = [_glyph("accidentals.sharp", x, y, width=1.8) for x, y in sharps]
+    metre = [_glyph("two", 110.0, 43.5), _glyph("four", 110.0, 47.0)]
+    glyphs = [_glyph("clefs.G", 22.0, 45.25), *loose, *metre]
+    lines = [*_staff_lines(40.0), *_staff_lines(60.0)]
+    bars = [_line(x, 40.0, x, 67.0, 0.33) for x in (20.0, 95.0)]
+    page = Page(0, 210, 297, tuple(glyphs), strokes=(*lines, *bars))
+    systems = find_systems(page)
+    under = replace(_note(100.0, 65.25), staff=1, small=True)
+    for grace in (under, replace(under, staff=0)):
+        found = Found((_note(60.0), grace, _note(120.0)), tuple(loose), ())
+        signs = read_signs(page, systems, 0, found)
+        late = [(99.9, 2)] if grace.staff == 1 else []
+        assert [(key.x, key.fifths) for key in signs.keys] == [(20.0, 0), *late]
+        assert [(time.x, time.numerator) for time in signs.times] == late
+
+
 def test_a_flat_over_the_staff_is_an_editors_and_no_key():
     """A signature has no ledger lines: over a note, or over a turn, a flat is a remark."""
     loose = [_glyph("accidentals.flat", 104.0, 36.0)]
@@ -241,6 +261,15 @@ def test_the_signs_of_a_small_staff_with_nothing_but_rests_are_as_large_as_it():
     page = Page(0, 210, 297, fours, strokes=strokes)
     signs = read_signs(page, find_systems(page), 0, Found((), (), ()))
     assert signs.times == (TimeSign(30.0, 4, 4, ""),)
+
+
+def test_the_metre_of_a_small_staff_over_the_others_is_as_small_as_it():
+    """A singer's staff over a piano's."""
+    metre = (_glyph("three", 30.0, 42.5, size=14.2), _glyph("four", 30.0, 45.0, size=14.2))
+    strokes = (*_staff_lines(40.0, gap=1.25), *_staff_lines(60.0), _line(20.0, 40.0, 20.0, 67.0))
+    page = Page(0, 210, 297, metre, strokes=(*strokes, _line(100.0, 40.0, 100.0, 67.0)))
+    signs = read_signs(page, find_systems(page), 0, Found((), (), ()))
+    assert signs.times == (TimeSign(30.0, 3, 4, ""),)
 
 
 def test_a_common_time_sign_is_four_four():

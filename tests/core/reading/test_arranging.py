@@ -87,6 +87,35 @@ def test_the_instrument_name_places_a_system():
     assert _places(full, oboe)[1] == Place(0, (1,))
 
 
+def test_what_other_lines_show_of_the_staves_places_a_system():
+    """The names and clefs of a line that comes later, and those that a smaller line had."""
+    named = _system("GGG", names=[(0, "Flute"), (1, "Oboe"), (2, "Bassoon")])
+    assert _places(_system("G", names=[(0, "Oboe")]), named)[0] == Place(0, (1,))
+    trio = _system("GCF")
+    assert _places(_system("CF"), trio)[0] == Place(0, (1, 2))
+    low, viola = (
+        _system(signs, names=list(enumerate(names)))
+        for signs, names in (("CF", ("Vla.", "Vc.")), ("G", ("Vla.",)))
+    )
+    assert _places(trio, low, viola)[2] == Place(0, (1,)), "it opens in the violin's clef"
+
+
+def test_the_clef_a_staff_changed_to_is_that_of_its_next_line():
+    page, system = _system("GG")
+    box = Box(100.0, 60.0, 103.0, 67.0)
+    change = Glyph("clefs.F_change", box, 100.0, 63.5, 20.0, "Emmentaler-20")
+    changed = replace(page, glyphs=(*page.glyphs, change)), system
+    assert _places(changed, _system("F"))[1] == Place(0, (1,))
+
+
+def test_a_system_that_fits_in_several_places_is_flagged_at_the_nearest():
+    full = _system("GGG", names=[(0, "Flute"), (1, "Oboe"), (2, "Clarinet")])
+    clarinet = _system("G", names=[(0, "Clarinet")])
+    assert _places(full, clarinet, _system("G"))[2] == Place(0, (2,), flagged=True)
+    four = _system("FCGG")  # the first staff is told, and not which of the last two
+    assert _places(four, _system("FG"))[1] == Place(0, (0, 2), flagged=True)
+
+
 def test_a_short_name_is_that_of_the_whole_one():
     names = ["Violino I", "Violino II", "Viola", "Violoncello"]
     full = _system("GGGG", names=list(enumerate(names)))
@@ -126,6 +155,13 @@ def test_a_name_is_before_the_first_line_and_the_short_one_before_the_next():
     ]
     (found,) = ensembles(lines, _places(*lines))
     assert found.names == ((0, "Flute", "Fl."), (1, "Oboe", "Ob."), (2, "Cello", "Vc."))
+
+
+def test_the_staves_joined_first_are_the_fewest():
+    """A piano's brace within the bracket of all is a group of its own in that of the others."""
+    line = _system("GGGF", braces=[(2, 3)], brackets=[(0, 3)])
+    (found,) = ensembles([line], _places(line))
+    assert found.groups == (("brace", 2, 3), ("bracket", 0, 3))
 
 
 def test_the_margins_of_a_books_left_and_right_pages_are_no_indents():
@@ -170,6 +206,12 @@ def test_a_time_signature_after_the_end_begins_another_score_without_an_indent()
     assert _scores_of(ended, _line(), after) == [0, 0, 0]  # nothing tells the second line's metre
     assert _scores_of(_line(20.0), after) == [0, 0]  # the music did not end
     assert _scores_of(ended, _line(120.0)) == [0, 0]  # a change within the line
+
+
+def test_a_number_alone_on_the_middle_of_a_staff_is_no_time_signature():
+    ended, (page, system) = _line(20.0, heavy=1), _line(20.0)
+    alone = replace(page, glyphs=page.glyphs[:1])
+    assert _scores_of(ended, (alone, system)) == [0, 0]
 
 
 def test_a_change_of_metre_that_the_line_before_told_begins_no_score():

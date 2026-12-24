@@ -15,7 +15,7 @@ from itertools import pairwise
 from euterpes.core.reading import names
 from euterpes.core.reading.level_lines import tablatures
 from euterpes.core.reading.page import Page, Word
-from euterpes.core.reading.staves import System, braced, bracketed
+from euterpes.core.reading.staves import System, braced, bracketed, find_staves
 from euterpes.core.reading.titles import headings, side_of
 
 _INDENT = 2.0  # spaces: how far a score's first line stands in from the others
@@ -129,9 +129,11 @@ def _names(page: Page, system: System) -> list[str]:
 
 
 def _said_before(page: Page, system: System, unit: Sequence[int]) -> str:
-    """What is written before some staves, at their height."""
+    """What is written before some staves, at their height, and after a score in their row."""
     top, bottom = _reach(page, system, unit)
     edge = min(system.staves[n].left for n in unit)
+    beside = [s for s in find_staves(page) if s.right < edge and s.top < bottom and top < s.bottom]
+    after = max((staff.right for staff in beside), default=0.0)
     signs = {-1: "♭", 1: "♯"}
     accidentals = [
         Word(sign, glyph.box, glyph.size, glyph.font)
@@ -141,7 +143,7 @@ def _said_before(page: Page, system: System, unit: Sequence[int]) -> str:
     near = [
         word
         for word in (*page.words, *accidentals)
-        if word.box.right <= edge and top <= word.box.middle_y <= bottom
+        if after <= word.box.left and word.box.right <= edge and top <= word.box.middle_y <= bottom
     ]
     return re.sub(r" (?=[♭♯])", "", _in_rows(near))
 

@@ -1,5 +1,6 @@
 """Staves, systems and bar lines found in a page of symbols."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -171,6 +172,22 @@ def test_a_bar_line_may_stand_between_the_staves_alone():
     systems = find_systems(Page(0, 210, 297, strokes=tuple(strokes)))
     assert [len(system.staves) for system in systems] == [3]
     assert [boundary.left for boundary in systems[0].boundaries] == [100]
+
+
+def test_the_thick_line_of_a_final_bar_drawn_as_a_box_is_a_line_on_a_small_staff_too():
+    """Its lines are nearly as thick as on a large one, and stand nearer to one another."""
+    lines = _staff_lines(40.0, gap=1.14)
+    box = Stroke("MLLLL", ((100, 40), (100.93, 40), (100.93, 44.6), (100, 44.6), (100, 40)))
+    systems = find_systems(Page(0, 210, 297, strokes=(*lines, replace(box, filled=True))))
+    assert [line.thick for line in systems[0].boundaries] == [True]
+
+
+def test_the_bar_lines_of_a_staff_may_go_on_through_its_tablature():
+    strings = [_line(20, 60 + n * 2.6, 180, 60 + n * 2.6) for n in range(6)]
+    bars = [_bar(x, 40.0, 73.0) for x in (100, 180)]
+    systems = find_systems(Page(0, 210, 297, strokes=(*_staff_lines(40.0), *strings, *bars)))
+    assert [len(system.staves) for system in systems] == [1]
+    assert [boundary.left for boundary in systems[0].boundaries] == [100, 180]
 
 
 def test_staff_lines_drawn_as_thin_filled_boxes_are_lines():

@@ -12,6 +12,7 @@ from euterpes.core.reading.phrases import phrases, with_raised_letters
 from euterpes.core.reading.staves import find_systems
 from euterpes.core.reading.titles import read_titles
 from euterpes.core.reading.words import (
+    _hyphen_between,
     _metronome_beat,
     _metronome_chord,
     read_words,
@@ -106,6 +107,14 @@ def test_upright_digits_left_of_a_line_are_a_bar_number():
     five = _word("5", 12, 38, 7.8)
     _, _, _, words = _made([_whole(50, 45.25)], [five])
     assert words.at_notes == ()
+
+
+def test_syllables_that_nearly_touch_are_of_one_word_though_no_hyphen_is_drawn():
+    """There was no room for it. The space between two words is wider."""
+    word = _word("glo", 40, 50, width=5.0)
+    em = 10.0 * 25.4 / 72
+    assert _hyphen_between(word, 45 + 0.16 * em, [], 1.75)
+    assert not _hyphen_between(word, 45 + 0.2 * em, [], 1.75)
 
 
 def test_two_words_under_a_staff_are_no_lyrics():

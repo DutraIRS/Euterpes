@@ -225,6 +225,19 @@ def test_a_row_of_remarks_that_falls_under_the_notes_is_no_lyrics_of_a_piece():
     assert lyric_fonts([(page, find_systems(page))]) == frozenset()
 
 
+def test_three_remarks_at_notes_of_a_long_line_are_no_lyrics():
+    """*poco*, *leggiero* and *dolce* under one line of quick notes, each right at one."""
+    words = [_at(text, x) for text, x in (("poco", 40), ("leggiero", 85), ("dolce", 130))]
+    for step, lines, sung in (
+        (5, (), False),
+        (15, (), True),
+        (5, (_line(44, 52.9, 60, 52.9),), True),
+    ):
+        page = _page([_whole(x) for x in range(40, 135, step)], words, strokes=lines)
+        fonts = lyric_fonts([(page, find_systems(page))])
+        assert fonts == ({("C059-Roman", 11.0)} if sung else set())
+
+
 def test_a_row_of_chord_names_under_the_notes_is_no_lyrics():
     page = _page([_whole(50), _whole(60), _whole(70)], [_at("Am", 50), _at("Dm", 60), _at("G", 70)])
     assert lyric_fonts([(page, find_systems(page))]) == frozenset()
@@ -264,6 +277,18 @@ def test_two_words_at_notes_under_a_staff_that_never_sings_are_a_remark():
     words = read_words(page, systems, 0, found, (), sung=fonts, unsung={1, 2})
     assert [s.text for s in words.syllables] == ["One", "two", "three"]
     assert [text for _, text in _said(words)] == ["dol:", "express:"]
+
+
+def test_a_voice_that_sings_one_word_is_told_by_the_hyphen_in_it():
+    """The bass of a motet that comes in at its end: ``A - ve``."""
+    glyphs = [_whole(x, y) for x in (50, 60, 70) for y in (45.25, 75.25)]
+    lyrics = [_at("One", 50), _at("two", 60), _at("three", 70)]
+    last = [_word("A", 59.15, 83, width=4), _word("ve", 69.15, 83, width=4)]
+    for drawn in ((), (_line(65, 82.2, 66, 82.2),)):
+        strokes = [_line(20, 40, 20, 97), *drawn]
+        page = _page(glyphs, [*lyrics, *last], tops=(40, 70, 90), strokes=strokes)
+        laid = [(page, find_systems(page))]
+        assert ((3, 1) in unsung_staves(laid, lyric_fonts(laid))) == (not drawn)
 
 
 def test_a_figure_at_the_start_of_any_line_is_a_bar_number():

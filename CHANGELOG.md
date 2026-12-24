@@ -100,6 +100,23 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDFs made with **LilyPond's Cairo output**, or printed to a new PDF from a viewer on Linux, are
+  read as the first ones are; before, they were not taken for music at all.
+- PDFs with **two pages on each sheet** are read page by page, and come out as pages of that size.
+- PDFs: short exercises set two in a row no longer take words of the title, or signs of the one
+  beside them, for their own.
+- PDFs: signatures that LilyPond sets after another staff's grace notes are read, and with them the
+  right pitches; a new key before grace notes keeps its last sharp or flat.
+- PDFs: a trill or another sign over the number of a finger belongs to the left hand's note under
+  both, and no longer to the right hand's.
+- PDFs: the one dot after two notes of the same pitch side by side may be one note's alone, a
+  second dot far over the staff is no longer lost, and eleven notes may stand for twelve.
+- PDFs: a voice that sings a single word keeps it, and three remarks under a line of quick notes no
+  longer become lyrics.
+- PDFs: a short note with a flag keeps the strokes of its tremolo, and the thick last bar line of
+  small staves is read where it is drawn as a box.
+- PDFs and MusicXML: a tremolo between two notes whose second one is missing no longer stops the
+  whole import, and `\appoggiatura` of several notes with a slur among them stays one command.
 - Imported scans keep **where dynamics, hairpins and the words at the notes stand and how the words
   look**: their size, bold or italic, as far from the staff as on the page. MusicXML files that
   say it are read so too.

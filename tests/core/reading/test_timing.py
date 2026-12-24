@@ -8,6 +8,7 @@ from euterpes.core.reading.figures import (
     UNNUMBERED,
     Figure,
     Group,
+    _dropped,
     figures_of,
     on_their_staves,
     over_bar_lines,
@@ -339,6 +340,29 @@ def test_a_tuplet_over_a_bar_line_goes_on_with_its_figure_unprinted():
     assert (made[0].opens, made[1].closes, made[2].opens, made[2].closes) == (True,) * 4
 
 
+def test_a_figure_that_says_the_time_of_how_many_is_taken_at_its_word():
+    """``3:4`` is three in the time of four, and never the number of a finger."""
+    assert Figure(3, 0, 0, 0).times[0] == 2
+    assert Figure(3, 0, 0, 0, time=4).times == (4,)
+    notes = [_note(x, 3, beam=0) for x in (10, 16, 30)]
+    made, _left = over_bar_lines(
+        notes, [Figure(3, 21.1, 30, 0, time=4)], [(0, 25), (25, 50)], SPACE
+    )
+    assert [chord.ratio for chord in made] == [(3, 4)] * 3
+    assert _dropped(3, 4) == _dropped(7, 0) > _dropped(3, 0)
+
+
+def test_a_long_tuplet_may_be_a_note_short_of_what_it_stands_for():
+    """Eleven sixteenths over half a bar of 12/8, whose six eighths the other hand plays."""
+    assert [Figure(n, 0, 0, 0).times for n in (10, 11, 15)] == [(8, 6, 12), (8, 6, 12), (8, 12, 16)]
+    assert Figure(17, 0, 0, 0).times == (16, 12)
+    run = [_note(10 + 5 * n, 4, beam=0) for n in range(11)]
+    under = [_note(10 + 9.2 * n, 3, staff=1, beam=1) for n in range(6)]
+    bar = _bar([*run, *under], Fraction(3, 4), [Figure(11, 36, 30, 0)])
+    assert bar is not None
+    assert bar.staves[0][0].entries[0][1].ratio == (11, 12)
+
+
 def test_a_figure_past_five_is_no_fingering():
     """A 3 at a beam may be a finger; a hand has no seventh, so that the bar must bear it out."""
 
@@ -359,6 +383,22 @@ def test_two_heads_side_by_side_on_two_lines_share_the_space_between_for_a_dot()
     bar = _bar([*upper, *lower], Fraction(1))
     assert bar is not None and bar.cost <= SURE
     assert _onsets(bar) == {0: 0, 1: Fraction(3, 4), 2: 0, 3: Fraction(1, 2)}
+
+
+def test_the_one_dot_after_two_heads_side_by_side_at_one_height_may_be_one_notes_alone():
+    """There is room for one: the voice above is dotted, and that below has two notes more."""
+    above = [_note(10, 3, dots=1, beam=0), _note(25, 4, beam=0), _note(30, 2)]
+    under = [
+        _note(12.4, 3, DOWN, dots=1, beam=1),
+        _note(20, 4, DOWN, beam=1, position=-3),
+        _note(25, 4, DOWN, beam=1, position=-4),
+        _note(30, 2, DOWN, position=-3),
+    ]
+    bar = _bar([*above, *under], Fraction(1, 2))
+    assert bar is not None
+    voices = [[chord.length for _, chord in lane.entries] for lane in bar.staves[0]]
+    eighth, short, quarter = Fraction(1, 8), Fraction(1, 16), Fraction(1, 4)
+    assert voices == [[3 * short, short, quarter], [eighth, short, short, quarter]]
 
 
 def test_a_dot_over_a_head_is_not_shared_with_the_head_beside_it_on_the_line_below():
@@ -459,6 +499,15 @@ def test_overlapping_notes_are_two_voices_the_upper_stems_first():
     ]
     up = Placed(2, _note(10, 1), Fraction(0))
     assert [[p.number for p in voice] for voice in deal([*down, up])] == [[2], [0, 1]]
+
+
+def test_a_tuplet_in_a_tuplet_and_the_notes_beside_it_are_one_voice():
+    notes = [replace(_note(10 + 3 * n, 4), ratio=(3, 2)) for n in range(3)]
+    inner = [Placed(n, note, Fraction(n, 24), group=1, around=0) for n, note in enumerate(notes)]
+    beside = Placed(3, _note(30, 3, DOWN), Fraction(1, 8), group=0)
+    other = Placed(4, _note(10, 3, DOWN), Fraction(0))
+    voices = deal([*inner, beside, other])
+    assert [0, 1, 2, 3] in [[p.number for p in voice] for voice in voices]
 
 
 def test_a_stretch_in_tuplets_is_cut_into_those_that_hold_whole_notes():

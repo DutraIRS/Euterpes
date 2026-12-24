@@ -28,15 +28,18 @@ from typing import Any
 import pypdfium2 as pdfium
 import pypdfium2.raw as raw
 from fontTools.cffLib import CFFFontSet
+from fontTools.pens.areaPen import AreaPen
 from fontTools.pens.boundsPen import BoundsPen, ControlBoundsPen
 
 from euterpes.adapters.pdf_letters import Letters, of_names, of_truetype
 from euterpes.adapters.pdf_open import each_page
 from euterpes.core.reading.dashes import with_dashed_lines
 from euterpes.core.reading.level_lines import with_whole_lines
+from euterpes.core.reading.nameless import Shape, lacks_names, names_by_shape
 from euterpes.core.reading.old_names import todays_names
 from euterpes.core.reading.other_fonts import joined_figures, settled, signs_of
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
+from euterpes.core.reading.rounded import with_sharp_corners
 
 MM = 25.4 / 72.0
 FIT = 0.6
@@ -194,6 +197,19 @@ def _own_encoding(
     )
 
 
+def _shapes(top: Any, unit: float) -> dict[str, Shape]:
+    """Each glyph's box and the area of its ink, for a size of 1."""
+    found: dict[str, Shape] = {}
+    for name in top.charset:
+        bounds, area = BoundsPen(None), AreaPen(None)
+        top.CharStrings[name].draw(bounds)
+        top.CharStrings[name].draw(area)
+        if bounds.bounds:
+            left, bottom, right, top_edge = (value * unit for value in bounds.bounds)
+            found[name] = (left, bottom, right, top_edge, abs(area.value) * unit * unit)
+    return found
+
+
 def _read_font(blob: bytes, font_name: str) -> _Read:
     none = Encoding({}, frozenset())
     if not blob:
@@ -205,6 +221,8 @@ def _read_font(blob: bytes, font_name: str) -> _Read:
         unit = getattr(top, "FontMatrix", [0.001])[0]
         boxes: _Boxes = {}
         old = todays_names([name for name in top.charset if name != ".notdef"])
+        if lacks_names(font_name, top.charset):
+            old = names_by_shape(font_name, _shapes(top, unit))
         ink: _Boxes = {}
         for name in top.charset:
             if name == ".notdef":
@@ -821,7 +839,7 @@ def _stroke(item: Any, view: _View) -> Stroke | None:
     raw.FPDFPageObj_GetStrokeWidth(item.raw, ctypes.byref(pen))
     width = pen.value * math.sqrt(abs(a * d - b * c)) * MM if stroked.value else 0.0
     dashed = bool(stroked.value) and raw.FPDFPageObj_GetDashCount(item.raw) > 0
-    return Stroke(codes, tuple(points), width, filled, dashed)
+    return with_sharp_corners(Stroke(codes, tuple(points), width, filled, dashed))
 
 
 def _white(item: Any, filled: bool) -> bool:

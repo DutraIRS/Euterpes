@@ -397,7 +397,11 @@ def _x(draft: _Draft) -> float:
 
 
 def _neighbours(work: _Work, drafts: list[_Draft], beam: _Beam) -> tuple[_Draft, _Draft] | None:
-    """The two notes a beam that touches no stem lies between, when it spans most of the way."""
+    """The two notes a beam that touches no stem lies between, when it spans most of the way.
+
+    No bar line stands between either and the beam: a thick line in a bar of its own is a rest
+    of many bars.
+    """
     middle = (beam.left_y + beam.right_y) / 2
     reach = 0.3 * work.space
     around = [
@@ -412,6 +416,9 @@ def _neighbours(work: _Work, drafts: list[_Draft], beam: _Beam) -> tuple[_Draft,
     if not before or not after:
         return None
     left, right = max(before, key=_x), min(after, key=_x)
+    lines = [line.left for line in work.system.boundaries]
+    if any(_x(left) < x < beam.left or beam.right < x < _x(right) for x in lines):
+        return None
     spans = beam.right - beam.left >= 0.4 * (_x(right) - _x(left))
     room = 1.1 * work.space  # what is left free beside each stem, however near the two are
     close = beam.left - _x(left) <= room and _x(right) - beam.right <= room
@@ -612,10 +619,11 @@ def _place_of_rest(systems: Sequence[System], rest: Glyph) -> _Place | None:
 
 
 def _belongs(sign: Glyph, head: Glyph) -> bool:
-    """Whether an accidental or a dot stands by a head, at its height."""
+    """Whether an accidental or a dot, or the second of two, stands by a head, at its height."""
     wide = head.box.width
     level = abs(sign.box.middle_y - head.y) < 0.6 * head.box.height
-    return level and head.box.left - 2 * wide < sign.box.left < head.box.right + wide
+    after = 2 * wide if names.is_dot(sign.name) else wide
+    return level and head.box.left - 2 * wide < sign.box.left < head.box.right + after
 
 
 @dataclass(frozen=True, slots=True)
@@ -779,13 +787,13 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
         if not value:
             value = 2  # nothing but harmonics, whose heads do not tell: a quarter note or shorter
         crossing = _not_between(work, stem, beams, crossing, mine)
-        crossing = set() if _flagged(work, stem) else crossing - _inner_beams(stem, beams_of)
+        crossing = crossing - _inner_beams(stem, beams_of)
         trembled = {
             number
             for number in crossing
             if lines.shared[number] == 1 and _centred(work, stem, beams[number])
         }
-        crossing = crossing - trembled
+        crossing = set() if _flagged(work, stem) else crossing - trembled
         if value == 2:
             value = 2 + _beam_count(work, stem, _levels(work, stem, beams, crossing))
         small = work.small(mine[0])
@@ -1652,13 +1660,16 @@ def _uncovered(left: float, right: float, signs: Sequence[Glyph]) -> float:
 def _column_left(work: _Work, heads: list[int], head: int, sign: Glyph) -> float:
     """The left edge of the column a head stands in, right of an accidental before it.
 
-    Two voices in one column may be set side by side; their accidentals stand before both.
+    Two voices in one column may be set side by side; their accidentals stand before both. The
+    grace notes before a note are in columns of their own, left of its accidental.
     """
+    size = work.glyph(head).size
     lefts = sorted(
         (
             work.glyph(gi).box.left
             for gi in heads
             if work.staff_of[gi] == work.staff_of[head]
+            and work.glyph(gi).size > 0.8 * size
             and sign.box.right - 0.3 * work.space <= work.glyph(gi).box.left
             and work.glyph(gi).box.left <= work.glyph(head).box.left
         ),

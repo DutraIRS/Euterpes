@@ -350,13 +350,14 @@ def _times(number: int) -> tuple[int, ...]:
     """In the time of how many the notes of a tuplet may be played, the usual first.
 
     Those of a large one are more than they stand for and fewer than twice as many, which are
-    2, 4, 8 and so on, or, in a beat of three parts, 3, 6, 12 and so on.
+    2, 4, 8 and so on, or, in a beat of three parts, 3, 6, 12 and so on. Seldom they are one or
+    a few too little: 11 in the time of 12, as 7 may be in that of 8.
     """
     if number in _TIMES:
         return _TIMES[number]
-    even = (2**power for power in range(3, 6))
-    of_three = (3 * 2**power for power in range(1, 5))
-    return tuple(time for time in (*even, *of_three) if time < number < 2 * time)
+    every = [*(2**power for power in range(3, 7)), *(3 * 2**power for power in range(1, 5))]
+    fewer = [time for time in every if 0.8 * time <= number < time]
+    return (*(time for time in every if time < number < 2 * time), *fewer)
 
 
 def _usual(number: int) -> tuple[int, int]:
@@ -433,13 +434,14 @@ def _dottings(chords: Sequence[Chord], space: float) -> Iterator[tuple[tuple[Cho
     """The chords as they stand, then with a note set back in its column or a dot given away.
 
     A dot by a head that two stems share may be the one's, the other's or both's: mostly the
-    longer note's, or both notes' when they are alike.
+    longer note's, or both notes' when they are alike. So may the one that two heads side by
+    side at one height have room for.
     """
     pairs = [
         (j, k)
         for k, chord in enumerate(chords)
         for j in range(k)
-        if chord.dots != chords[j].dots and _one_dot(chords[j], chord, space)
+        if (chord.dots or chords[j].dots) and _one_dot(chords[j], chord, space)
     ]
     yield tuple(chords), 0.0
     back = _set_back(chords, space)

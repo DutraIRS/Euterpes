@@ -418,14 +418,22 @@ def _signed_staff(mine: _Mine, inks: Along[_Ink], box: Box) -> int | None:
     nearer still: a note on ledger lines has its sign nearer to another staff than to its own.
     A staff with no note there takes the sign only when it is nearer by more than a space, and a
     note beside the sign, as each of two is that a fermata stands between, by as much as it is
-    off to the side.
+    off to the side. Signs and numbers of fingers one over the other are at one note: that of
+    the one of them that stands nearest to any.
     """
-    return _hugged_staff(mine, inks, box) if mine.owns(box) else None
+    if not mine.owns(box):
+        return None
+    ends = [_end_of_column(mine.page, box, way, mine.space) for way in (-1, 1)]
+    return _hugged_staff(mine, inks, box, *ends)
 
 
-def _hugged_staff(mine: _Mine, inks: Along[_Ink], box: Box) -> int:
-    """The staff of this system that a sign known to be of the system is of."""
-    hugged = _hugged(mine, inks, box)
+def _hugged_staff(mine: _Mine, inks: Along[_Ink], box: Box, *ends: Box) -> int:
+    """The staff of this system that a sign known to be of the system is of.
+
+    ``ends`` are the last signs of its column, which may stand nearer to the note.
+    """
+    found = [near for each in (box, *ends) if (near := _hugged(mine, inks, each)) is not None]
+    hugged = min(found, default=None)
     if hugged is None or hugged[1] != mine.index:
         return mine.staff_near(box.middle_y)
     return hugged[2]
@@ -438,14 +446,34 @@ _MIDWAY = 2.2
 def _is_midway(mine: _Mine, inks: Along[_Ink], box: Box, staff: int) -> bool:
     """Whether a sign over a staff is on the line of the dynamics, midway to the staff before.
 
-    It hugs no note, and so is of both hands as the dynamics there are.
+    It hugs no note, and so is of both hands as the dynamics there are. One that stands on the
+    number of a finger, or on another sign, is of the note these are at.
     """
     space, y = mine.space, box.middle_y
+    foot = _end_of_column(mine.page, box, 1, space).middle_y
     lower, upper = mine.system.staves[staff], mine.system.staves[staff - 1]
-    if min(lower.top - y, y - upper.bottom) <= _MIDWAY * space:
+    if min(lower.top - foot, y - upper.bottom) <= _MIDWAY * space:
         return False
     beside = inks.near(box.middle_x, 1.6 * space)
-    return all(max(ink.top - y, y - ink.bottom) > _MIDWAY * space for ink in beside)
+    return all(max(ink.top - foot, y - ink.bottom) > _MIDWAY * space for ink in beside)
+
+
+def _end_of_column(page: Page, box: Box, way: int, space: float) -> Box:
+    """The last of the signs and the numbers of fingers set one over the other with a sign.
+
+    ``way`` is 1 for those under it and -1 for those over it; a sign that has none is the last.
+    """
+    for glyph in page.glyphs:
+        other = glyph.box
+        gap = other.top - box.bottom if way > 0 else box.top - other.bottom
+        if (
+            (names.script(glyph.name) in MARKS or names.digit(glyph.name) is not None)
+            and abs(other.middle_x - box.middle_x) <= space
+            and -0.2 * space <= gap <= 0.8 * space
+            and way * (other.middle_y - box.middle_y) > 0
+        ):
+            return _end_of_column(page, other, way, space)
+    return box
 
 
 def _hugged(mine: _Mine, inks: Along[_Ink], box: Box) -> tuple[float, int, int] | None:

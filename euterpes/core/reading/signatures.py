@@ -256,12 +256,17 @@ def _starts_dashes(page: Page, mark: Box, space: float) -> bool:
 
 
 def _edges(
-    system: System, spans: list[tuple[float, float]], found: Found
+    system: System, spans: list[tuple[float, float]], found: Found, staff: int | None = None
 ) -> list[tuple[float, float, float]]:
-    """Each region with the x of its first chord; the first region reaches left of the staff."""
+    """Each region with the x of its first chord; the first region reaches left of the staff.
+
+    Grace notes on other staves than ``staff`` do not count, if it is told: LilyPond sets the
+    signatures after those on a staff that has no grace notes there.
+    """
+    chords = [c for c in found.chords if staff is None or not c.small or c.staff == staff]
     out = []
     for number, (left, right) in enumerate(spans):
-        first = min((c.x for c in found.chords if left <= c.x < right), default=right)
+        first = min((c.x for c in chords if left <= c.x < right), default=right)
         if number == 0:
             left = system.left - 12 * system.space
         out.append((left, right, first))
@@ -279,7 +284,8 @@ def _groups(
 
     A key signature belongs to its staff: a part that transposes, or one in another key, prints
     its own. It has no ledger lines: an accidental over the staff is an editor's, or a trill's.
-    ``None`` is a region where the staff prints no accidentals before its first note.
+    ``None`` is a region where the staff prints no accidentals before its first note. One that
+    stands after another staff's grace notes is told as if it stood at the first of them.
     """
     spans, clefs = where
     usual = _usual(found, system)
@@ -290,20 +296,21 @@ def _groups(
         # A key signature is set as large as the notes: a small flat is a grace note's own.
         if system.full_size(glyph.size, staff) > 0.8 * usual and page.glyphs[gi] is glyph
     ]
-    edges = _edges(system, spans, found)
     out: list[list[KeySign | None]] = []
     for staff in range(len(system.staves)):
         lines = system.staves[staff]
         mine = [g for g, where in loose if where == staff and abs(lines.position(g.y)) < 5.5]
         row: list[KeySign | None] = []
-        for left, _right, first in edges:
+        edges = zip(_edges(system, spans, found), _edges(system, spans, found, staff), strict=True)
+        for (left, _, start), (_, _, first) in edges:
             begin = max(left, lines.left)  # before it: "Clarinet in B♭"
             group = [glyph for glyph in mine if begin <= glyph.x < first]
             group += _between(page, found, own, (staff, left), group)
             group = _row(group, lines, (clefs, staff), system.space)
             fifths = sum(1 for g in group if names.accidental(g.name) == 1)
             fifths -= sum(1 for g in group if names.accidental(g.name) == -1)
-            row.append(KeySign(min(g.x for g in group), fifths, staff) if group else None)
+            place = min((start - 0.1, *(glyph.x for glyph in group)))
+            row.append(KeySign(place, fifths, staff) if group else None)
         out.append(row)
     return out
 
@@ -439,8 +446,13 @@ def _times(
         and system.full_size(glyph.size, 0) > 0.9 * usual
         and staff.top - 0.2 <= glyph.y <= staff.bottom + 0.2
     ]
+    symbols = [glyph for glyph in top if names.time_sign(glyph.name) is not None]
     times: list[TimeSign] = []
-    for left, _right, first in _edges(system, spans, found):
+    edges = zip(_edges(system, spans, found), _edges(system, spans, found, 0), strict=True)
+    for (left, _, first), (_, _, after_graces) in edges:
+        start = first
+        if not any(left <= glyph.x < first for glyph in (*digits, *symbols)):
+            first = after_graces
         stretch = sorted((g for g in digits if left <= g.x < first), key=lambda g: g.x)
         middle_line, near = staff.lines[2], 0.3 * space  # the two numbers meet at it
         upper = [g for g in stretch if abs(g.y - middle_line) < near]
@@ -451,14 +463,15 @@ def _times(
         ]
         if _numbers(upper) and _numbers(lower):
             added = any(names.is_plus(glyph.name) for glyph in stretch)
-            times.append(TimeSign(stretch[0].x, *_metre(upper, lower, added), ""))
+            place = min(stretch[0].x, start - 0.1)
+            times.append(TimeSign(place, *_metre(upper, lower, added), ""))
         middle = [g for g in stretch if abs(g.y - staff.lines[3]) < 0.3 * space]
         if middle == stretch and len(middle) == 1 and _number(middle) in _ONE_NUMBER:
             times.append(TimeSign(middle[0].x, *_ONE_NUMBER[_number(middle)]))
-        for glyph in top:
+        for glyph in symbols:
             symbol = names.time_sign(glyph.name)
             if symbol is not None and left <= glyph.x < first:
-                times.append(TimeSign(glyph.x, *symbol))
+                times.append(TimeSign(min(glyph.x, start - 0.1), *symbol))
     return sorted(times, key=lambda sign: sign.x)
 
 

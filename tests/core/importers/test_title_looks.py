@@ -9,7 +9,11 @@ import pytest
 
 from euterpes.core.engraving import LayoutOptions, Text, layout_score
 from euterpes.core.importers import partwise
-from euterpes.core.importers.musicxml import read_musicxml, read_musicxml_book
+from euterpes.core.importers.musicxml import (
+    _piece_and_number,
+    read_musicxml,
+    read_musicxml_book,
+)
 from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond.document import parse
 from euterpes.core.model import FieldLook
@@ -214,3 +218,16 @@ def test_a_name_printed_on_two_lines_keeps_them():
     names = _engraved(score)
     assert names['"1685"'][0] - names["Bach"][0] == pytest.approx(3.5)
     assert names["Bach"][0] == pytest.approx(13.0, abs=0.1)
+
+
+def test_a_text_of_several_lines_in_the_last_row_of_a_heading_is_no_name_of_the_piece():
+    def row(*lines):
+        texts = [(text, side) for text, side in zip(lines, ("left", "right"), strict=True)]
+        words = [ElementTree.Element("credit-words", justify=side) for _text, side in texts]
+        for element, (text, _side) in zip(words, texts, strict=True):
+            element.text = text
+            element.set("default-y", "100")
+        return {name: found.text for name, found in _piece_and_number(words).items()}
+
+    assert row("Allegro", "Op. 4") == {"piece": "Allegro", "opus": "Op. 4"}
+    assert row("Play it slowly\nat first.", "Op. 4") == {}

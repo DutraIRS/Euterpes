@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from itertools import pairwise, product
 from math import atan2, degrees, dist
 
-from euterpes.core.reading.page import Page, once_a_page
+from euterpes.core.reading.page import Page, Stroke, once_a_page
 
 _CURVE_CODES = ("MCCCLCCC", "MCCCCCC")
 
@@ -61,7 +61,7 @@ def arcs(page: Page) -> tuple[Arc, ...]:
     pieces = [
         _Piece(stroke.points[0], stroke.points[3], (stroke.points[1][1] + stroke.points[2][1]) / 2)
         for stroke in page.strokes
-        if stroke.shape == "curve" and stroke.filled and stroke.codes in _CURVE_CODES
+        if stroke.shape == "curve" and stroke.filled and _outline(stroke) in _CURVE_CODES
     ]
     found = []
     for run in _runs(pieces):
@@ -73,6 +73,11 @@ def arcs(page: Page) -> tuple[Arc, ...]:
             if right[0] - left[0] >= TINY / 3:
                 found.append(Arc(left, right, piece.bend < piece.middle[1]))
     return tuple(found)
+
+
+def _outline(stroke: Stroke) -> str:
+    """The codes of a shape, without a last side that only closes it."""
+    return stroke.codes[: len(stroke.corners)]
 
 
 def _runs(pieces: Sequence[_Piece]) -> list[list[_Piece]]:
@@ -116,7 +121,7 @@ def _goes_on(run: Sequence[_Piece], piece: _Piece) -> bool:
     middles = [each.middle for each in (*run[-3:], piece)]
     steps = [(x1 - x0, y1 - y0) for (x0, y0), (x1, y1) in pairwise(middles)]
     across, up = steps[-1]
-    if across * steps[0][0] <= 0 or abs(across) < 0.25 * abs(up):
+    if abs(across) < 0.25 * abs(up):
         return False
     turns = [_turn(*each) for each in pairwise(steps)]
     one_way = not turns or min(turns) >= -_STRAIGHT or max(turns) <= _STRAIGHT

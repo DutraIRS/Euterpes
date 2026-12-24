@@ -75,6 +75,28 @@ def test_the_fixture_has_five_curves():
     assert len(arcs(page)) == 5
 
 
+def _curves(*points):
+    """What some curves drawn one after another make, each from one point to the next but one."""
+    ends = [(points[n], points[n + 1]) for n in range(0, len(points), 2)]
+    strokes = tuple(_arc(*first, *last, 0.2) for first, last in ends)
+    return arcs(Page(0, 210, 297, strokes=strokes))
+
+
+def test_dashes_that_follow_one_another_make_a_curve_and_slurs_do_not():
+    dashes = [(50 + 2 * n + x, 30 - 0.4 * min(n, 6 - n)) for n in range(7) for x in (0, 1)]
+    (whole,) = _curves(*dashes)
+    assert (whole.left, whole.right, whole.up) == ((50, 30), (63, 30), True)
+    slurs = [(50 + 10 * n + x, 30) for n in range(4) for x in (0, 8)]
+    assert len(_curves(*slurs)) == 4
+
+
+def test_dashes_that_turn_sharply_are_not_of_one_curve():
+    """The way goes on level, then falls: the last dash is of something else."""
+    level = [(50 + 2 * n + x, 30) for n in range(4) for x in (0, 1)]
+    assert len(_curves(*level)) == 1
+    assert len(_curves(*level, (57.3, 32), (58.3, 32))) == 2
+
+
 def test_a_level_curve_between_two_like_heads_is_a_tie():
     _, _, found, joins = _fixture()
     assert len(joins.ties) == 3
@@ -282,9 +304,17 @@ def test_a_tie_with_one_end_stands_level_with_its_head():
         # A short slur over the stems of high notes is as level, and far over the heads.
         _, joins = _joined(heads, [_arc(left, 42.0, right, 42.0, 0.6)])
         assert not joins.ringing and not joins.resumed, left
-    small = Glyph("noteheads.s2", Box(76.4, 44.7, 77.7, 45.8), 76.4, 45.25, 12.0, "Emmentaler-20")
-    _, joins = _joined([*heads, small], [_arc(77.3, 44.4, 79.7, 44.4, 0.6)])
-    assert not joins.resumed  # the slur of a grace note
+    # Nor is one that leads to the next line, or comes from the one before.
+    for left, right in ((174.8, 178.8), (47.0, 49.5)):
+        _, joins = _joined([heads[0], _whole(172, 45.25)], [_arc(left, 44.4, right, 44.4, 0.6)])
+        assert not joins.ringing and not joins.resumed, left
+    # An accidental may keep it from the head it leads to.
+    _, joins = _joined([_whole(50, 45.25), _whole(58, 45.25)], [_arc(52.6, 44.4, 55.8, 44.4, 0.6)])
+    assert joins.ties == {(0, 0)} and not joins.ringing
+    for y in (45.25, 47.0):  # the slur of a grace note, to its own height or another
+        small = Glyph("noteheads.s2", Box(76.4, y - 0.6, 77.7, y + 0.6), 76.4, y, 12.0, "Emm")
+        _, joins = _joined([*heads, small], [_arc(77.3, 44.4, 79.7, 44.4, 0.6)])
+        assert not joins.resumed, y
 
 
 def test_the_tiny_tie_of_a_head_set_aside_in_its_chord_is_read():

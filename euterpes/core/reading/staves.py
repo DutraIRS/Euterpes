@@ -246,7 +246,7 @@ def thin_uprights(page: Page, space: float) -> tuple[Upright, ...]:
         box = (
             stroke.shape == "polygon"
             and len(corners) == 4
-            and wide <= 0.75 * space
+            and wide < 0.9 * space
             and tall >= 3 * wide
         )
         if line or box:

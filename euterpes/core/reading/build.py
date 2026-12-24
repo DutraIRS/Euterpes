@@ -57,6 +57,7 @@ from euterpes.core.reading.signatures import (
     regions,
 )
 from euterpes.core.reading.slurs import Slurs
+from euterpes.core.reading.spreads import one_by_one
 from euterpes.core.reading.staves import Boundary, System, find_staves, find_systems, nearest
 from euterpes.core.reading.timing import FLAGGED, SURE, Entries, rests_through, timed_bar
 from euterpes.core.reading.titles import (
@@ -84,7 +85,7 @@ class Unsolved:
     Attributes:
         bar: The bar's number in the piece, from 1.
         staff: Which staff, from 0.
-        page: Which page, from 0.
+        page: Which page, from 0, each half of a sheet with two pages being one.
     """
 
     bar: int
@@ -180,7 +181,7 @@ def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
     Raises:
         ValueError: If the pages hold no music that can be read: no staves, or no bars.
     """
-    pages, by = _enlarged(pages)
+    pages, by = _enlarged(one_by_one(pages))
     state = _read_pages(pages, _State())
     metre = _shown_metre(state)
     if metre is not None:

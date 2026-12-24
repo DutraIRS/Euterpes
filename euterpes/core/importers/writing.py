@@ -904,14 +904,12 @@ def _slurred_groups(events: Sequence[Event]) -> dict[int, tuple[str, str]]:
     r"""What stands before and after each grace note of a group slurred to the note after it.
 
     LilyPond ends the slur of a command with what the command is given: the whole group is one,
-    ``\appoggiatura { d'16 e' } f'2``. A group with a slur of its own has none of the command's.
+    ``\appoggiatura { d'16 e' } f'2``.
     """
     found: dict[int, tuple[str, str]] = {}
     for grace, run in groupby(events, key=lambda event: event.grace):
         group = list(run)
         if not grace or len(group) < 2 or not group[0].grace_slur:
-            continue
-        if any(event.slur_starts for event in group):
             continue
         found.update((event.id, ("", "")) for event in group)
         found[group[0].id] = _GRACE_COMMANDS[group[0].grace_slash, True] + " { ", ""

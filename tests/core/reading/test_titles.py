@@ -248,6 +248,39 @@ def test_a_mark_over_the_clef_of_a_later_line_is_no_heading_of_a_piece():
         assert [line.text for line in headings(page, find_systems(page), 1)] == found
 
 
+def _two_lines(*words):
+    """A page with two lines of music, 40 mm apart, and what is written over the second."""
+    strokes = tuple(
+        Stroke("ML", ((20, y), (190, y)), width=0.18)
+        for top in (TOP, TOP + 40)
+        for y in (top + n * 1.75 for n in range(5))
+    )
+    page = Page(0, 210, 297, (), words, strokes=strokes)
+    return page, find_systems(page)
+
+
+def test_what_is_sung_or_played_at_the_left_edge_is_no_heading():
+    word = _word("Gloria", 20, TOP + 34)
+    assert [line.text for line in headings(*_two_lines(word), 1)] == ["Gloria"]
+    assert headings(*_two_lines(word), 1, (word,)) == ()
+    names = [_word(text, x, TOP + 34) for text, x in (("Am", 20), ("G7", 60), ("Dm", 100))]
+    assert headings(*_two_lines(*names), 1) == ()
+
+
+def test_the_next_line_of_a_heading_need_not_reach_as_far_as_the_first():
+    first = _middle("A piece for those who begin", TOP + 28)
+    last = replace(
+        first, text="and for their masters", box=replace(first.box, right=first.box.right - 9)
+    )
+    last = replace(
+        last, box=replace(last.box, top=first.box.bottom + 2, bottom=first.box.bottom + 4.7)
+    )
+    for size, found in ((11.0, 2), (8.0, 1)):
+        page, systems = _two_lines(first, replace(last, size=size))
+        text = " ".join(line.text for line in headings(page, systems, 1))
+        assert ("masters" in text) == (found == 2)
+
+
 def test_one_line_under_the_last_music_is_a_text_at_the_margin_or_on_the_very_middle():
     """A single word may be there by chance, *Da Capo* is of the music, *Refrain* of the verse."""
 
@@ -265,6 +298,31 @@ def test_one_line_under_the_last_music_is_a_text_at_the_margin_or_on_the_very_mi
     ):
         assert under(line) == []
     assert under(_word("Refrain, all:", 20, foot), _word("The", 60, foot)) == []
+
+
+def test_a_line_or_two_as_wide_as_the_music_are_a_text_if_their_words_are_plain():
+    wide = _word("A remark that goes from edge to edge", 24, 34, width=165)
+    narrow = _word("A remark that does not", 24, 34, width=120)
+    for word, texts in ((wide, 1), (narrow, 0), (replace(wide, bold=True), 0)):
+        assert len(_read(TITLE, word).texts) == texts
+        under = replace(word, box=Box(word.box.left, TOP + 20, word.box.right, TOP + 23))
+        assert len(texts_under(*_page(under), ())) == texts
+
+
+def test_a_line_at_the_margin_over_the_verses_under_the_music_is_of_them():
+    verses = [_word(f"{n} line of a verse of the song", 60, TOP + 40 + 5 * n) for n in (1, 2, 3)]
+    page, systems = _page(_word("Refrain:", 20, TOP + 30), *verses)
+    said_under = [line.text for text in texts_under(page, systems, ()) for line in text]
+    assert said_under == ["Refrain:", *(word.text for word in verses)]
+
+
+def test_a_large_word_over_the_metre_of_a_later_page_is_a_tempo_and_no_title():
+    word = _word("Presto", 40, TOP - 12, 17.4, bold=True)
+    page, systems = _page(word, number=1)
+    assert read_titles(page, systems).fields == {"title": "Presto"}
+    for name in ("four", "timesig.C44"):
+        sign = Glyph(name, Box(40, TOP, 42, TOP + 7), 40, TOP + 3.5, 20.0, "Emmentaler-20")
+        assert read_titles(replace(page, glyphs=(sign,)), systems).fields == {}
 
 
 def test_a_row_at_the_left_clear_over_the_name_of_the_piece_is_a_text():

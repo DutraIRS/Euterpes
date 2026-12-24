@@ -13,7 +13,7 @@ from euterpes.core.lilypond import parse
 from euterpes.core.lilypond.document import book
 from euterpes.core.model import FieldLook
 from euterpes.core.reading.build import holds_music, read_score
-from euterpes.core.reading.page import from_json, scaled
+from euterpes.core.reading.page import Stroke, from_json, scaled
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "pdf"
 
@@ -435,6 +435,23 @@ def test_the_headings_of_short_pieces_may_begin_left_of_all_their_music():
     ]
 
 
+def test_exercises_two_in_a_row_are_each_read_with_what_is_theirs():
+    """The title reaches over the right one, and the left one's sharp is no name of the right."""
+    page = from_json((FIXTURES / "tworow.page.json").read_text(encoding="utf-8"))
+    read = read_musicxml_book(read_score([page])[0])
+    truth = book((FIXTURES / "tworow.ly").read_text(encoding="utf-8"))
+    assert [_notes(score) for score in read] == [_notes(score) for score in truth]
+    assert [dict(score.header).get("title") for score in read] == [
+        "Short and Easy Exercises for Young Beginners",
+        None,
+        None,
+        None,
+    ]
+    assert not any(event.texts for score in read for event in score.events())
+
+    assert [staff.instrument for score in read for staff in score.staves] == [""] * 4
+
+
 def test_a_heading_after_a_final_bar_line_begins_a_piece_though_no_metre_is_printed():
     """A page of theory: a scale, a line of intervals with their names under them, a cadence."""
     page = from_json((FIXTURES / "theory.page.json").read_text(encoding="utf-8"))
@@ -510,6 +527,40 @@ def test_what_is_said_over_a_rest_of_several_bars_is_kept():
     ]
     assert said == [(0, ["Viol. I"], ()), (1, ["Solo Oboe"], ()), (2, [], ("fermata",))]
     assert read.joined == truth.joined == ((1, 7), (9, 24), (34, 3))
+
+
+def _printed_anew(page):
+    """The page as Cairo prints it: thick lines as boxes, and each curve closed by a last side."""
+
+    def drawn(stroke):
+        (x0, y0), (x1, y1) = stroke.points[0], stroke.points[-1]
+        half = stroke.width / 2
+        if stroke.codes == "ML" and half > 0.13 and not stroke.dashed and 0 in (x1 - x0, y1 - y0):
+            across, down = (half, 0) if x0 == x1 else (0, half)
+            corners = (x0 - across, y0 - down), (x1 - across, y1 - down)
+            corners += (x1 + across, y1 + down), (x0 + across, y0 + down)
+            return Stroke("MLLLL", (*corners, corners[0]), filled=True)
+        if stroke.shape == "curve" and stroke.filled:
+            return replace(
+                stroke, codes=stroke.codes + "L", points=(*stroke.points, stroke.points[0])
+            )
+        return stroke
+
+    return replace(page, strokes=tuple(map(drawn, page.strokes)))
+
+
+@pytest.mark.parametrize("name", ["partwords", "dashslur", "joins"])
+def test_a_page_printed_anew_is_the_same_music(name):
+    page = from_json((FIXTURES / f"{name}.page.json").read_text(encoding="utf-8"))
+    anew = _printed_anew(page)
+    assert anew != page
+    first, second = (read_musicxml(read_score([each])[0]) for each in (page, anew))
+    assert _notes(first) == _notes(second)
+    curves = [
+        [(e.slur_starts, e.slur_ends, [n.tie for n in e.notes]) for e in score.events()]
+        for score in (first, second)
+    ]
+    assert curves[0] == curves[1]
 
 
 def test_drums_of_one_line_in_a_group_of_staves_are_read():

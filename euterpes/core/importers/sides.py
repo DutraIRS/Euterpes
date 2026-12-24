@@ -203,9 +203,10 @@ def _own_side(event: Event, after: Event | None, ups: Mapping[int, bool]) -> int
     The two notes of a tremolo go one way, and nothing can be said between them: where they
     would part, the first says the way of both.
     """
-    if event.stem and event.tremolo_pair == 1 and after and ups[after.id] != ups[event.id]:
+    up = ups[event.id]
+    if event.stem and event.tremolo_pair == 1 and after and ups.get(after.id, up) != up:
         return -event.stem
-    return 1 if ups[event.id] else -1
+    return 1 if up else -1
 
 
 def _raised(score: Score, analysis: Analysis) -> set[int]:

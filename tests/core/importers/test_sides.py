@@ -75,6 +75,16 @@ def test_the_stems_of_two_notes_under_one_tremolo_are_told_before_it():
     assert _turns(_printed("{ \\repeat tremolo 4 { c'16 e' } c''2 }", "uud")) == []
 
 
+def test_a_note_whose_tremolo_goes_on_to_no_note_is_written():
+    """A page read wrongly, or a file: the second of the two notes is not there."""
+    score = _printed("{ c'4 r c''2 }", "dd")
+    ((voice,),) = [staff.voices for staff in score.staves]
+    first, *others = voice.events
+    alone = Voice(voice.number, (replace(first, tremolo=16, tremolo_pair=1), *others))
+    score = replace(score, staves=(replace(score.staves[0], voices=(alone,)),))
+    assert "\\stemDown" in write_score(score)
+
+
 def test_a_stem_that_is_not_known_is_left_to_the_notes():
     assert _turns(_printed("{ c'4 d' c'' d'' }", "....")) == []
 

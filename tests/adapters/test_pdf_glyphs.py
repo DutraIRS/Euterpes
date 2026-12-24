@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 
 from euterpes.adapters.pdf_glyphs import MM, read_pages
+from euterpes.core.importers.musicxml import read_musicxml
+from euterpes.core.reading.build import read_score
 from euterpes.core.reading.page import from_json, to_json
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "pdf"
@@ -557,3 +559,28 @@ def test_a_nameless_font_whose_codes_begin_at_nought_tells_no_letters():
 
     assert _numbered([char("", 0), char("", 1), None])
     assert not _numbered([char("", 0), char("C059-Roman", 1), char("", ord("a"))])
+
+
+def test_a_page_of_the_cairo_output_is_read_as_that_of_the_postscript_one():
+    """Its font numbers the glyphs and leaves out their names; the pen's corners are arcs."""
+    numbered, named = (read_pages(FIXTURES / f"{name}.pdf")[0] for name in ("cairo", "marks"))
+
+    signs = [
+        sorted(
+            (glyph.name.removeprefix("fattened."), round(glyph.x), round(glyph.y), glyph)
+            for glyph in page.glyphs
+            if not glyph.name.startswith("brace")
+        )
+        for page in (numbered, named)
+    ]
+    for (name, *_, glyph), (other, *_, same) in zip(*signs, strict=True):
+        assert name == other
+        assert (glyph.x, glyph.y) == pytest.approx((same.x, same.y), abs=0.02)
+    assert sum(glyph.name.startswith("brace") for glyph in numbered.glyphs) == 1
+    assert {stroke.shape for stroke in numbered.strokes} == {"line", "polygon"}
+    assert read_score([numbered])[1] == ()
+    notes = [
+        [(e.onset, e.length, [n.pitch for n in e.notes]) for e in score.events()]
+        for score in (read_musicxml(read_score([page])[0]) for page in (numbered, named))
+    ]
+    assert notes[0] == notes[1]

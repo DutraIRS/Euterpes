@@ -103,5 +103,7 @@ def test_a_smaller_staff_joined_to_a_line_is_an_ossia_with_its_bar_lines():
 
 def test_a_short_line_of_the_music_that_begins_where_the_others_do_is_kept():
     for left, right in ((80, 130), (130, 180)):
-        page = _page([_glyph("noteheads.s2", 150, 28), *MUSIC], _staff(24.0, left, right))
-        assert without_prefaces(page) is page
+        for ends in ((), (130,)):
+            before = [*_staff(24.0, left, right), *_bar_lines(*ends)]
+            page = _page([_glyph("noteheads.s2", 150, 28), *MUSIC], before)
+            assert without_prefaces(page) is page

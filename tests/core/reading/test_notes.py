@@ -251,6 +251,14 @@ def test_a_natural_right_before_a_sharp_is_half_of_its_sign():
     assert not any(head.alter == 0 for chord in found.chords for head in chord.heads)
 
 
+def test_an_accidental_left_of_the_grace_notes_before_a_note_is_not_its_own():
+    """The last sharp of a new key, on the line of the first note after the grace notes."""
+    graces = [replace(_head(x, 43.5), size=14.0) for x in (57.8, 60.4)]
+    sharp = _sign("accidentals.sharp", 54.1, 56.0, 45.25)
+    found = _made([*graces, _head(63.0, 45.25), sharp])
+    assert found.loose == (sharp,)
+
+
 def test_an_accidental_far_before_a_note_is_loose():
     found = _made([_head(60.0, 45.25), _sign("accidentals.sharp", 54.1, 56.0, 45.25)])
     assert found.chords[0].heads[0].alter is None
@@ -358,6 +366,24 @@ def test_strokes_across_a_stem_are_a_tremble_not_a_beam():
         (2, 0, 0),
         (2, 0, 0),
     ]
+
+
+def test_the_strokes_across_a_stem_with_a_flag_are_a_tremble_too():
+    flag = Glyph("flags.u3", Box(52.3, 34.0, 54.0, 40.0), 52.3, 34.0, 20.0, "Emmentaler-20")
+    strokes = [
+        Stroke("MLLLL", tuple((x + 52.25, y) for x, y in corners), filled=True)
+        for top in (37.4, 38.7)
+        for corners in (
+            [(-0.7, top), (0.7, top - 0.3), (0.84, top + 0.3), (-0.56, top + 0.6), (-0.7, top)],
+        )
+    ]
+    found = _made([_head(50.0, 43.5), flag], [_stem(52.21, 34.0, 43.1), *strokes])
+    assert [(chord.value, chord.strokes) for chord in found.chords] == [(3, 2)]
+    passing = [_beam(44.0, 70.0, y) for y in (36.0, 37.4)]  # of another voice
+    heads = [_head(x, 45.25) for x in (41.8, 67.8)]
+    stems = [_stem(x + 2.21, 36.0, 44.9) for x in (41.8, 67.8)]
+    found = _made([_head(50.0, 43.5), flag, *heads], [_stem(52.21, 34.0, 43.1), *passing, *stems])
+    assert [(chord.value, chord.strokes) for chord in found.chords] == [(4, 0), (3, 0), (4, 0)]
 
 
 def test_a_head_takes_only_one_dot_of_a_column():
@@ -567,6 +593,18 @@ def test_a_flat_midway_between_two_staves_is_on_the_staff_of_its_note():
     )
     found = read_chords(page, find_systems(page), 0)
     assert [(chord.staff, chord.heads[0].alter) for chord in found.chords] == [(1, -1)]
+
+
+def test_both_dots_of_a_note_high_over_a_line_of_music_are_on_that_line():
+    """They stand nearer to the line of music over it."""
+    ledgers = [_line(49.4, y, 52.9, y) for y in (58.25, 56.5, 54.75, 53.0)]
+    dots = [
+        Glyph("dots.dot", Box(x, 51.7, x + 0.8, 52.5), x, 52.1, 20.0, "E") for x in (53.7, 55.0)
+    ]
+    strokes = (*_staff_lines(40.0), *_staff_lines(60.0), *ledgers, _stem(50.0, 53.3, 60.0))
+    page = Page(0, 210, 297, (_head(50.0, 53.0), *dots), strokes=strokes)
+    (chord,) = read_chords(page, find_systems(page), 1).chords
+    assert chord.dots == 2
 
 
 def test_a_head_far_off_the_staff_needs_a_ledger_line_of_its_own():

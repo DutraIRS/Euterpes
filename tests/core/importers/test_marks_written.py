@@ -100,3 +100,33 @@ def test_an_accidental_that_only_reminds_is_written_for_a_note_and_in_a_chord(pi
     first, second = _again(_score(replace(NOTE, pitches=pitches, reminders=told), NOTE))
     assert tuple(note.forced_accidental for note in first.notes) == told
     assert not second.notes[0].forced_accidental
+
+
+def test_words_said_while_the_line_of_others_goes_on_begin_no_line():
+    """A staff has one line of words at a time: what is said under it is said at a note."""
+
+    def said(words, line="start"):
+        return (
+            f"<direction><direction-type><words>{words}</words></direction-type><direction-type>"
+            f'<dashes type="{line}"/></direction-type></direction>'
+        )
+
+    note = "<note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration></note>"
+    end = '<direction><direction-type><dashes type="stop"/></direction-type></direction>'
+    music = said("rit.") + note + said("dim.") + note + end + note
+    score = read_musicxml(
+        (
+            '<score-partwise><part-list><score-part id="P1"/></part-list><part id="P1">'
+            f'<measure number="1"><attributes><divisions>1</divisions></attributes>{music}'
+            "</measure></part></score-partwise>"
+        ).encode()
+    )
+    notes = [event for event in score.events() if event.notes]
+    assert [event.text_span for event in notes] == [("start:rit.",), (), ("stop",)]
+    assert [[text.text for text in event.texts] for event in notes] == [[], ["dim."], []]
+
+
+def test_grace_notes_slurred_by_their_command_stay_one_group_with_a_slur_among_them_too():
+    for inside in ("d'16 e'16", "d'16( e'16)", "d'16 e'16("):
+        source = f"\\appoggiatura {{ {inside} }} f'2" + (")" if inside.endswith("(") else "")
+        assert source in write_score(parse(f"\\fixed c' {{ {source} }}").score)

@@ -58,6 +58,8 @@ _NOTE_LETTERS = {
 }
 """The notes a text is set with, as in ``♩ = 120``: 0 whole, 1 half, 2 quarter, 3 eighth, …"""
 _VERSE_NUMBER = re.compile(r"\d{1,2}[.)]?")
+_NOTES_A_WORD = 4
+"""How many notes a word of a song may stand for, on an average, where none has a line after it."""
 PLAYER = re.compile(r"(?:primo|secondo)\.?", re.IGNORECASE)
 """Which of two players at one piano a page is for, as it says over its music."""
 
@@ -281,7 +283,7 @@ def read_words(
     if sung is None:
         sung = _sung_fonts([(system_rows(page, systems, index), found)], systems[index].space)
     system = systems[index]
-    header = title_block(page, systems) if index == 0 else ()
+    header = title_block(page, systems)  # it reaches over a second score in the first one's row
     footer = footer_top(page, systems)
     player = _player(page, systems, found) if index == 0 else []
     jumps, elsewhere = _jumps(page, systems, index)
@@ -739,16 +741,42 @@ def _sung_words(row: _Row, found: Found, fonts: Collection[_Font], space: float)
 def lyric_fonts(laid: Iterable[tuple[Page, Sequence[System]]]) -> frozenset[_Font]:
     """The fonts the lyrics of a piece are set in, each with its size."""
     rows: list[tuple[list[_Row], Found | None]] = []
+    long: list[tuple[Page, Found, _Row]] = []
     space = 1.0
     for page, systems in laid:
         for index, system in enumerate(systems):
             space = system.space
             under = system_rows(page, systems, index)
             if any(len(row.words) >= 3 for row in under):
-                rows.append((under, read_chords(page, systems, index)))
+                found = read_chords(page, systems, index)
+                rows.append((under, found))
+                long += [(page, found, row) for row in under if len(row.words) >= 3]
             else:
                 rows.append((under, None))
-    return _sung_fonts(rows, space)
+    return frozenset(f for f in _sung_fonts(rows, space) if not _leaves_notes_bare(f, long, space))
+
+
+def _leaves_notes_bare(font: _Font, rows: Iterable[tuple[Page, Found, _Row]], space: float) -> bool:
+    """Whether the words of a font are at few of the notes they stand over, with none held.
+
+    A syllable sung on many notes has hyphens after it, or a line. Without any, a word for more
+    than some notes each is a remark, though chance has set three in a line right at their notes.
+    """
+    words = notes = 0
+    for page, found, row in rows:
+        own = _by_font(row).get(font)
+        if own is None:
+            continue
+        hyphens, lines = _lines_in(page, own, space)
+        if hyphens or any(_is_held(word, lines, space) for word in own.words):
+            return False
+        ends = Box.of(word.box for word in own.words)
+        words += len(own.words)
+        notes += sum(
+            chord.staff == row.staff and chord.rest is None and ends.left <= chord.x <= ends.right
+            for chord in found.chords
+        )
+    return notes > _NOTES_A_WORD * words
 
 
 def unsung_staves(
@@ -763,16 +791,21 @@ def unsung_staves(
     for page, systems in laid:
         for index, system in enumerate(systems):
             for row in system_rows(page, systems, index):
-                if _is_long(row) and any(font in fonts for font in _by_font(row)):
+                known = any(font in fonts for font in _by_font(row))
+                if known and _is_long(page, row, system.space):
                     sung.setdefault(len(system.staves), set()).add(row.staff)
     return frozenset(
         (count, staff) for count, those in sung.items() for staff in set(range(count)) - those
     )
 
 
-def _is_long(row: _Row) -> bool:
+def _is_long(page: Page, row: _Row, space: float) -> bool:
     """Whether a row has three words or more, or a hyphen, as only lyrics have between words."""
-    return len(row.words) >= 3 or any(word.text in _HYPHENS for word in row.words)
+    if len(row.words) >= 3 or any(word.text in _HYPHENS for word in row.words):
+        return True
+    begins = min(word.box.right for word in row.words)
+    ends = max(word.box.left for word in row.words)
+    return any(begins <= left < right <= ends for left, right in _lines_in(page, row, space)[0])
 
 
 def system_rows(page: Page, systems: Sequence[System], index: int) -> list[_Row]:
@@ -903,7 +936,7 @@ def _lyrics(
         [
             _Row(row.staff, kept)
             for row in _sung_rows(system, words, found)
-            if (row.staff not in unsung or _is_long(row))
+            if (row.staff not in unsung or _is_long(page, row, space))
             and (kept := _sung_words(row, found, fonts, space))
         ]
     )
@@ -984,13 +1017,13 @@ def _least_off(
     )
 
 
-def _verse(
-    page: Page, found: Found, row: _Row, verse: int, held: Collection[int], space: float
-) -> list[Syllable]:
-    sung, hyphen_words = _whole_syllables(row, found, held, space)
+def _lines_in(
+    page: Page, row: _Row, space: float
+) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+    """The hyphens drawn in a row of lyrics and the lines after its words, by their two ends."""
     low = min(w.box.top for w in row.words) - 0.3 * space
     high = max(w.box.bottom for w in row.words) + 0.3 * space
-    hyphens = [(w.box.left, w.box.right) for w in hyphen_words]
+    hyphens: list[tuple[float, float]] = []
     extenders: list[tuple[float, float]] = []
     line = statistics.median_low([w.box.bottom for w in row.words])
     for stroke in page.strokes:
@@ -1002,6 +1035,20 @@ def _verse(
             hyphens.append((left, right))
         else:
             extenders.append((left, right))
+    return hyphens, extenders
+
+
+def _is_held(word: Word, lines: Iterable[tuple[float, float]], space: float) -> bool:
+    """Whether a line begins right after a word, which is sung on through the notes over it."""
+    return any(0 <= left - word.box.right <= 1.5 * space for left, _right in lines)
+
+
+def _verse(
+    page: Page, found: Found, row: _Row, verse: int, held: Collection[int], space: float
+) -> list[Syllable]:
+    sung, hyphen_words = _whole_syllables(row, found, held, space)
+    hyphens, extenders = _lines_in(page, row, space)
+    hyphens += [(w.box.left, w.box.right) for w in hyphen_words]
     claimed: dict[int, tuple[float, Word]] = {}
     singers = _singers(found, row.staff, sung, held, space)
     for word in sung:
@@ -1017,7 +1064,7 @@ def _verse(
     for place, (word, chord) in enumerate(kept):
         following = kept[place + 1][0].box.left if place + 1 < len(kept) else None
         has_next = _hyphen_between(word, following, hyphens, space)
-        extender = any(0 <= left - word.box.right <= 1.5 * space for left, _r in extenders)
+        extender = _is_held(word, extenders, space)
         before = after
         after = has_next
         syllabic = (
