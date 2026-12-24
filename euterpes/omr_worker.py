@@ -130,7 +130,7 @@ from euterpes.omr_geometry import (
 from euterpes.omr_graces import with_graces_passed_over
 from euterpes.omr_heads import at_their_heads, centre, columns_of, line_of
 from euterpes.omr_joining import joined_pages
-from euterpes.omr_left_over import REACH, with_heads_left_over
+from euterpes.omr_left_over import REACH, is_music, with_heads_left_over
 from euterpes.omr_letter_places import figure_beside, read_along
 from euterpes.omr_letters import letters_clear, number_boxes
 from euterpes.omr_line_picture import about_its_ink, alone, of_whole_letters
@@ -246,7 +246,7 @@ from euterpes.omr_tuplets import (
     tuplet_figures,
     with_tuplets_as_printed,
 )
-from euterpes.omr_values import with_lengths_as_beamed
+from euterpes.omr_values import with_heads_as_printed, with_lengths_as_beamed
 from euterpes.omr_wedges import (
     Wedge,
     accents_among,
@@ -2314,8 +2314,9 @@ def _as_printed(
         for head in (*own_heads, *own_white):
             of_line[line_of(centre(head)[1], reach)].append(head)
         for at, those in of_line.items():
-            columns = columns_of(those, size)
-            before = signs_at(columns, found, clear, size)
+            of_notes = [head for head in those if is_music(head, staves, ink)]
+            columns, letters = columns_of(of_notes, size), [*{*those} - {*of_notes}]
+            before = signs_at(columns, found, clear, size, letters)
             signs.update((centre(head), sign) for head, sign in before.items())
             tops = [(staff.top, staff.bottom) for staff in lines[at]]
             above = signs_over(columns, found, tops, size)
@@ -2326,8 +2327,8 @@ def _as_printed(
             stem for stem in find_slashed(picture, size) if any(a < stem.top < b for a, b in near)
         ]
     between, is_printed = find_between(grey, lines, space), clefs_printed(ink, staves, space)
-    black = {centre(head): head for head in heads}
-    all_heads = black | {centre(head): head for head in white}
+    black, hollow = ({centre(head): head for head in each} for each in (heads, white))
+    all_heads = black | hollow
     mended, printed = [], (heads, white)
     for voice in staffs:
         voice = without_what_was_made_of_them(from_the_clef(voice), again)
@@ -2347,8 +2348,9 @@ def _as_printed(
     staffs = with_moments_as_printed(of_page, in_time, ink)
     for voice in staffs:
         voice = with_steps_as_printed(voice, staves, signs, over)
+        voice = with_heads_as_printed(voice, black, hollow, ink, space)
         voice = with_lengths_as_beamed(voice, _chords(voice), black, ink, space)
-        pairs = beamed_halves(_chords(voice), {centre(each): each for each in white}, ink, space)
+        pairs = beamed_halves(_chords(voice), hollow, ink, space)
         voice = with_bars_between(half_as_long(voice, pairs), reach, between, space)
         trembled += pairs
         voice = without_digits_as_trills(voice, digits, reach, ink, space)

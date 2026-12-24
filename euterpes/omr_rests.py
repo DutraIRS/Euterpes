@@ -20,7 +20,7 @@ from typing import Any
 from euterpes.omr_accidentals import Accidental
 from euterpes.omr_beams import Head
 from euterpes.omr_lines import Lines
-from euterpes.omr_made_up import of_rhythm
+from euterpes.omr_made_up import of_rhythm, without
 from euterpes.omr_picture import opened
 from euterpes.omr_put_in import Hand, Music, Place, add, between, ends_a_bar, sounds, staff_at
 from euterpes.omr_steps import NO_PITCH
@@ -241,6 +241,7 @@ def with_rests_as_printed(
         bars: Where the bar lines of each line of music are printed, from the left.
         space: The staff space.
     """
+    voices = [_without_signs_as_notes(voice, rests, heads) for voice in voices]
     music = Music(voices, staves, heads, bars, space)
     rests = _off_the_notes(rests, voices, heads)
     of_staff = [staff_at(_middle(rest.box), staves) for rest in rests]
@@ -273,13 +274,23 @@ def with_rests_as_printed(
     return music.voices()
 
 
+def _without_signs_as_notes(
+    voice: Sequence[Any], rests: Sequence[Rest], heads: Mapping[Place, Any]
+) -> list[Any]:
+    """The symbols of a part but the notes read at a head that is all of a rest's sign."""
+    signs = {rest.box for rest in rests}
+    gone = {
+        at
+        for at, each in enumerate(voice)
+        if _value(each) is None and heads.get(each.image_coordinates) in signs
+    }
+    return without(voice, gone)
+
+
 def _off_the_notes(
     rests: Sequence[Rest], voices: Sequence[Sequence[Any]], heads: Mapping[Place, Any]
 ) -> list[Rest]:
-    """The rests whose middle is on the head of no note that was read.
-
-    A head that is all of a sign, no less and no more, is that rest, whatever was read there.
-    """
+    """The rests whose middle is on the head of no note that was read."""
     own = [
         box
         for voice in voices
@@ -290,7 +301,7 @@ def _off_the_notes(
         rest
         for rest in rests
         if not any(
-            box != rest.box and box[0] < x < box[2] and box[1] < y < box[3]
+            box[0] < x < box[2] and box[1] < y < box[3]
             for x, y in [_middle(rest.box)]
             for box in own
         )

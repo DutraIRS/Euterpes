@@ -174,6 +174,19 @@ def test_of_two_voices_a_third_apart_each_head_is_where_it_stands():
     assert each_head(ink, SPACE) == []
 
 
+def test_a_whole_note_that_touches_the_half_note_under_it_is_one():
+    """Two voices a third apart: the whole note is the wider one."""
+    ink = numpy.zeros((160, 200), dtype=numpy.uint8)
+    cv2.ellipse(ink, (100, 60), (16, 9), 0, 0, 360, 1, 5)
+    cv2.ellipse(ink, (94, 80), (11, 8), -20, 0, 360, 1, 4)
+    ink[80:150, 82:84] = 1
+    black, white = heads_told_apart(ink > 0, 20)
+    found = [((left + right) / 2, (top + bottom) / 2) for left, top, right, bottom in white]
+    assert (black, len(found)) == ([], 2)
+    assert found[0] == pytest.approx((100, 60), abs=3)
+    assert found[1] == pytest.approx((94, 80), abs=3)
+
+
 def test_a_chord_whose_stem_goes_down_from_its_top_note_is_joined():
     """homr's first note of a chord is its lowest, and the stem starts at the highest."""
     ink = _page([]).astype(numpy.uint8)[::-1].copy()  # the stems down, on the left of the heads
@@ -376,6 +389,45 @@ def test_what_a_bar_line_close_after_a_filled_head_closes_off_makes_that_no_ring
     ink[60:160, 216:220] = 1
     black, white = heads_told_apart(ink > 0, 20)
     assert (len(black), white) == (1, [])
+
+
+@pytest.mark.parametrize("bar", [184, 224])
+def test_what_a_bar_line_further_from_a_head_closes_off_is_no_ring(bar):
+    """The head rounds two corners off, or four; its side at the bar line is straight."""
+    ink = numpy.zeros((240, 300), numpy.uint8)
+    for y in range(80, 161, 20):
+        ink[y : y + 2] = 1
+    cv2.ellipse(ink, (204, 111), (12, 10), -30, 0, 360, 1, -1)
+    ink[60:180, bar : bar + 4] = 1
+    black, white = heads_told_apart(ink > 0, 20)
+    assert (len(black), white) == (1, [])
+
+
+@pytest.mark.parametrize(("cut", "count"), [(4, 1), (0, 0)])
+def test_a_tall_hole_with_one_straight_side_is_no_hole_of_a_head(cut, count):
+    """A stem or a bar line is that side, a head or a flag the other; a whole note has none."""
+    ink = numpy.zeros((240, 300), numpy.uint8)
+    ink[80:104, 100:124] = 1
+    for row in range(16):
+        left, right = (max(corner - min(row, 15 - row), 0) for corner in (cut, 8 if not cut else 4))
+        ink[84 + row, 104 + left : 120 - right] = 0
+    black, white = heads_told_apart(ink > 0, 20)
+    assert (black, len(white)) == ([], count)
+
+
+def test_the_long_gaps_in_a_sharp_are_no_holes_of_a_head():
+    ink = numpy.zeros((240, 300), numpy.uint8)
+    ink[80:126, 100:120] = 1
+    ink[86:95, 108:112] = ink[103:120, 108:112] = 0
+    assert heads_told_apart(ink > 0, 18)[1] == []
+
+
+def test_what_a_slur_and_two_staff_lines_close_off_is_no_head():
+    """It is as low as what a staff line leaves of the hole in a white head, but as wide as two."""
+    ink = numpy.zeros((240, 300), numpy.uint8)
+    ink[80:96, 60:108] = 1
+    ink[83:86, 63:105] = ink[86:93, 87:105] = 0
+    assert heads_told_apart(ink > 0, 20) == ([], [])
 
 
 def test_what_two_bars_close_off_between_two_staff_lines_is_no_hole_of_a_head():

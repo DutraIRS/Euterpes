@@ -442,9 +442,12 @@ def _opening_keys(
 
     A change that comes with a new time signature, a tempo mark, or after a double or final
     bar line is a new section or the next piece on the page, as in a book of studies, and
-    stays where it is.
+    stays where it is. So does one in the middle of a line of music, where the lines are known:
+    only at the start of a line is the key printed that the music has already.
     """
     sections = _section_starts(score)
+    if score.breaks:
+        sections |= {*starts} - {*score.breaks}
     return tuple(_opening_key(staff, starts, sections) for staff in staves)
 
 

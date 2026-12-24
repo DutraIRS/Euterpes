@@ -9,8 +9,9 @@ both sides. A double sharp has none: it is a small square cross.
 
 from __future__ import annotations
 
+import itertools
 from bisect import bisect_left, bisect_right
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -38,10 +39,22 @@ OVER = 0.35
 LEVEL = 0.3
 """How far up or down from its head a sign stands at most, in staff spaces: another note's, a step
 off, is half a space away."""
+TOUCH = 0.15
+"""How far apart the heads are at most that two voices set side by side, in staff spaces."""
 CHORD = 4.0
 """How far up or down other heads of a chord and their signs are stepped over, in staff spaces."""
 RIM = 0.1
 """How far over and under a head the staff line it touches is left on it, in staff spaces."""
+STROKE = 0.6
+"""How tall some of the ink is at least that may be a sign, in staff spaces: its upright, or the
+bowl of a flat. A slur is thinner."""
+INKED = 0.88
+"""How much of a sign's ink is there at least where something runs into it."""
+MORE = 0.3
+"""How much of the paper in it is inked then at most."""
+HOLLOW = 0.35
+"""How much of what its strokes close in is inked at most: a black head with a stem has the shape of
+a flat, but no hole."""
 ROW = 6.0
 """How far left of a chord its signs begin at most, in staff spaces."""
 CENTRED = 0.3
@@ -87,6 +100,87 @@ def find_accidentals(clear: Any, space: float) -> list[Accidental]:
         kind = ("##" if _is_cross(shape) else None) if cross else _by_its_uprights(shape)
         at = BOWL if kind in ("b", "bb") else 0.5
         found.append(Accidental((x, y, x + width, y + height), kind, y + at * height, shape))
+    crossed = _crossed(labels, stats, found)
+    return [each for each in found if each.kind or not _is_under(each, crossed)] + crossed
+
+
+def _is_under(sign: Accidental, others: Sequence[Accidental]) -> bool:
+    """Whether a sign is in one place with another."""
+    return any(
+        sign.box[0] < x < sign.box[2] and sign.box[1] < y < sign.box[3]
+        for x, y in (((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for b in (each.box for each in others))
+    )
+
+
+def _crossed(labels: Any, stats: Any, signs: Sequence[Accidental]) -> list[Accidental]:
+    """The signs that a slur, a rest or another sign runs into, told by the page's others.
+
+    All the ink of one of their shapes is there, and hardly any more inside it.
+    """
+    import numpy
+
+    shapes: dict[str, tuple[Any, Any]] = {}
+    for kind in _CROSSED:
+        own = [(sign.shape, _closed_in(sign.shape)) for sign in signs if sign.kind == kind]
+        whole = sorted((each for each in own if each[1].any()), key=lambda each: each[0].size)
+        if whole:
+            shapes[kind] = whole[len(whole) // 2]
+    told = {sign.box for sign in signs if sign.kind}
+    found: list[Accidental] = []
+    for number, (x, y, width, height, _area) in enumerate(stats.tolist()):
+        if number == 0 or (x, y, x + width, y + height) in told:
+            continue
+        fit = {
+            kind: each
+            for kind, each in shapes.items()
+            if each[0].shape[0] <= height and each[0].shape[1] <= width
+        }
+        if fit:
+            ink = numpy.pad((labels[y : y + height, x : x + width] == number), 1)
+            found += _laid_over(ink, fit, (x - 1, y - 1))
+    return found
+
+
+def _closed_in(shape: Any) -> Any:
+    """The paper that the strokes of a sign close in."""
+    import cv2
+    import numpy
+
+    paper = numpy.pad(~shape, 1, constant_values=True).astype(numpy.uint8)
+    _count, labels = cv2.connectedComponents(paper)
+    return (labels > 0)[1:-1, 1:-1] & (labels != labels[0, 0])[1:-1, 1:-1]
+
+
+def _laid_over(
+    ink: Any, shapes: Mapping[str, tuple[Any, Any]], corner: tuple[int, int]
+) -> list[Accidental]:
+    """The signs in some ink that has its upper left corner at a place, the likeliest first.
+
+    Of each kind there is the shape and what its strokes close in.
+    """
+    import cv2
+    import numpy
+
+    def share(part: Any) -> Any:
+        """How much of a part of a sign is inked, wherever the sign is laid."""
+        form = part.astype(numpy.float32)
+        return cv2.matchTemplate(ink.astype(numpy.float32), form, cv2.TM_CCORR) / form.sum()
+
+    likely = []
+    for kind, (shape, hole) in shapes.items():
+        inked, more = share(shape), share(~shape)
+        fits = (inked >= INKED) & (more <= MORE) & (share(hole) <= HOLLOW)
+        for row, column in numpy.argwhere(fits).tolist():
+            likely.append((float(more[row, column] - inked[row, column]), row, column, kind))
+    found: list[Accidental] = []
+    for _against, row, column, kind in sorted(likely):
+        shape, _hole = shapes[kind]
+        height, width = shape.shape
+        x, y = corner[0] + column, corner[1] + row
+        at = BOWL if kind == "b" else 0.5
+        sign = Accidental((x, y, x + width, y + height), kind, y + at * height, shape)
+        if not _is_under(sign, found):
+            found.append(sign)
     return found
 
 
@@ -121,16 +215,19 @@ def _with_one(shape: Any, uprights: Any) -> str | None:
 
 
 def _with_two(shape: Any, uprights: Any) -> str | None:
-    (left, high, _end), (right, start, low) = uprights
-    if left <= 0.35 and right >= 0.65 and start - high >= 0.1 and low - _end >= 0.1:
+    """The left stroke of a natural stands higher than its right one, that of a sharp never does."""
+    (left, high, end), (right, start, low) = uprights
+    is_higher = start - high >= 0.1 and low - end >= 0.1
+    if left <= 0.35 and right >= 0.65 and is_higher:
         return "N"
     if left <= 0.2 and 0.35 <= right <= 0.65 and _is_bowl(shape[:, 3 * shape.shape[1] // 4 :]):
         return "bb"
     if 0.12 <= left <= 0.48 and 0.52 <= right <= 0.88 and right - left >= 0.25:
-        return "#"
+        return "N" if is_higher else "#"  # a natural with the end of a slur
     return None
 
 
+_CROSSED = "#", "N", "b"
 _KINDS = {1: _with_one, 2: _with_two}
 
 
@@ -189,26 +286,48 @@ def rubbed_out(ink: Any, signs: Sequence[Accidental]) -> Any:
 
 
 def signs_at(
-    columns: Sequence[Sequence[Head]], signs: Sequence[Accidental], clear: Any, space: float
+    columns: Sequence[Sequence[Head]],
+    signs: Sequence[Accidental],
+    clear: Any,
+    space: float,
+    letters: Sequence[Head] = (),
 ) -> dict[Head, str | None]:
     """What is printed before each head: a sign's kind, PLAIN for nothing, None for what is unclear.
 
     Args:
-        columns: The heads of the page, those over each other in one sequence.
+        columns: The heads of the page, those over each other in one sequence, from the left.
         signs: What is as large as an accidental on it.
         clear: The page's ink without its lines.
         space: The staff space.
+        letters: What looks like a head and is none, as a letter of a dynamic: it is no sign either.
     """
-    ends = sorted(signs, key=lambda sign: sign.box[2])
+    bare, rim = clear.copy(), round(RIM * space)
+    for left, top, end, bottom in itertools.chain(*columns, letters):
+        bare[max(top - rim, 0) : bottom + rim, left:end] = 0
+    seen = (sign for sign in signs if sign.kind or _is_on(sign, bare))
+    ends = sorted(seen, key=lambda sign: sign.box[2])
     right = [sign.box[2] for sign in ends]
     out: dict[Head, str | None] = {}
+    chord: list[Head] = []
     for heads in columns:
-        first = min(head[0] for head in heads) - ROW * space
+        chord = [*heads, *(chord if _touch(chord, heads, space) else ())]
+        first = min(head[0] for head in chord) - ROW * space
         last = max(head[0] for head in heads) + OVER * space
         near = ends[bisect_left(right, first) : bisect_right(right, last)]
         for head in heads:
-            out[head] = _before(head, heads, near, clear, space)
+            out[head] = _before(head, chord, near, (clear, bare), space)
     return out
+
+
+def _touch(chord: Sequence[Head], heads: Sequence[Head], space: float) -> bool:
+    """Whether heads stand right beside those before them, as those that two voices set aside do."""
+    return any(head[0] - each[2] <= TOUCH * space for each in chord for head in heads)
+
+
+def _is_on(sign: Accidental, clear: Any) -> bool:
+    """Whether most of a sign is still on a page."""
+    x, y, right, bottom = sign.box
+    return bool(clear[y:bottom, x:right][sign.shape].mean() > 0.5 * 255)
 
 
 def signs_over(
@@ -247,9 +366,16 @@ def signs_over(
 
 
 def _before(
-    head: Head, chord: Sequence[Head], signs: Sequence[Accidental], clear: Any, space: float
+    head: Head,
+    chord: Sequence[Head],
+    signs: Sequence[Accidental],
+    ink: tuple[Any, Any],
+    space: float,
 ) -> str | None:
-    """What is printed before a head, past the other heads of its chord and their signs."""
+    """What is printed before a head, past the other heads of its chord and their signs.
+
+    The ``ink`` is that of the page without its lines, and then without its heads too.
+    """
     y, edge = _height(head), float(head[0])
     level = [sign for sign in signs if abs(sign.y - y) <= LEVEL * space]
     beside = [
@@ -261,9 +387,9 @@ def _before(
         own = [sign for sign in level if _ends_at(sign.box, edge, space)]
         if own:
             return _of_two_flats(own[-1], level, space)
-        if _is_inked(clear, edge, y, [*chord, *(sign.box for sign in signs)], space):
+        if _is_inked(*ink, edge, y, [sign.box for sign in signs if sign.kind], space):
             return None
-        past = [each[0] for each in beside if each[0] < edge and _ends_at(each, edge, space)]
+        past = [each[0] for each in beside if each[0] < edge <= each[2] + NEAR * space]
         if not past:
             return PLAIN
         edge = min(past)
@@ -286,15 +412,37 @@ def _of_two_flats(sign: Accidental, level: Sequence[Accidental], space: float) -
     return sign.kind
 
 
-def _is_inked(clear: Any, edge: float, y: float, known: Sequence[Head], space: float) -> bool:
-    """Whether anything not known stands where a sign before a head would."""
+def _is_inked(
+    clear: Any, bare: Any, edge: float, y: float, known: Sequence[Head], space: float
+) -> bool:
+    """Whether anything not known that may be a sign stands where one before a head would.
+
+    A stem or a bar line is too tall for one, and the end of a slur too thin. The flag of the note
+    before ends over the middle of this one's head, or begins under it, where a sign's strokes
+    pass it. That a stem goes on under a head is seen only with the heads there; without them the
+    page is ``bare``.
+    """
     left, right = max(round(edge - NEAR * space), 0), round(edge - OVER * space / 2)
     top, bottom = max(round(y - LEVEL * space), 0), round(y + LEVEL * space)
-    window = clear[top:bottom, left:right].copy()
+    window = bare[top:bottom, left:right].copy()
     rim = round(RIM * space)
     for box in known:
         window[
             max(box[1] - rim - top, 0) : max(box[3] + rim - top, 0),
             max(box[0] - left, 0) : max(box[2] - left, 0),
         ] = 0
-    return bool(window.any())
+    return any(
+        STROKE * space <= after - first + 1 <= TALL[1] * space and first <= y <= after
+        for column in window.any(axis=0).nonzero()[0]
+        for first, after in [_through(clear[:, left + column], top, window[:, column])]
+    )
+
+
+def _through(column: Any, top: int, own: Any) -> tuple[int, int]:
+    """From where to where the ink goes on up and down a column from some of its own."""
+    first = last = top + int(own.argmax())
+    while first > 0 and column[first - 1]:
+        first -= 1
+    while last + 1 < len(column) and column[last + 1]:
+        last += 1
+    return first, last

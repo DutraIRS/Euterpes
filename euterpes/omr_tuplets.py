@@ -35,6 +35,7 @@ from euterpes.omr_columns import Loose, Voices, by_columns
 from euterpes.omr_heads import centre
 from euterpes.omr_made_up import of_rhythm
 from euterpes.omr_metre import is_metre
+from euterpes.omr_steps import step_of
 from euterpes.omr_timing import TimedBar, as_timed
 from euterpes.omr_words import MIN_SCORE, Line, Staff
 from euterpes.omr_words import Box as Bounds
@@ -50,6 +51,8 @@ NEAR = 6.0
 spaces."""
 BESIDE = (0.2, 2.6)
 """From how far to how far off the tips of their stems a figure is looked for, in staff spaces."""
+_MIDDLE = 34
+"""The step of the B on the middle line of a treble staff."""
 LEANS = {2: 0.13, 3: 0.1, 4: 0.1, 5: 0.07, 6: 0.07, 7: 0.22, 9: 0.06}
 """How far each digit leans at least that is italic: halfway between the upright and the italic
 ones of the usual book faces. A 7 leans when upright, and a 5 a little backward."""
@@ -336,9 +339,10 @@ def _share_a_stem(own: Sequence[Any], other: Sequence[Any], drawn: Drawn) -> boo
     """Whether the heads of two chords of a staff are all on one stem.
 
     A note that two voices share is on two, each voice's on the one that is known to be its, and
-    so are two side by side whose stems, one up and one down, are in line.
+    so are two side by side whose stems, one up and one down, are in line. A whole note is on
+    none, and a half note on none with a filled head.
     """
-    if own[0].position[:5] != other[0].position[:5]:
+    if own[0].position[:5] != other[0].position[:5] or _look(own) != _look(other):
         return False
     both = [
         [head for each in chord if (head := drawn.heads.get(each.image_coordinates))]
@@ -346,13 +350,18 @@ def _share_a_stem(own: Sequence[Any], other: Sequence[Any], drawn: Drawn) -> boo
     ]
     if not all(both) or {*both[0]} & {*both[1]}:
         return False
-    alone = [_stem(heads, drawn) for heads in both]
-    heads = (*both[0], *both[1])
-    stem = drawn.stem(heads, None)
     known = {getattr(each, "turned", None) for each in (*own, *other)} - {None}
-    if stem is not None and known - {stem.up}:
+    if len(known) > 1:
         return False
-    return are_one(heads, alone, stem, drawn.space)
+    up = next(iter(known), None)
+    alone = [_stem(heads, drawn, up) for heads in both]
+    heads = (*both[0], *both[1])
+    return are_one(heads, alone, drawn.stem(heads, up), drawn.space)
+
+
+def _look(chord: Sequence[Any]) -> int:
+    """0 for a whole note, 1 for a half note, and 2 for one with a filled head."""
+    return min(_value(chord[0].remove_tuplet().rhythm) or 0, 2)
 
 
 def _stem(heads: Sequence[Place], drawn: Drawn, up: bool | None = None) -> Stem | None:
@@ -389,14 +398,22 @@ def _chord(
     if own[0].rhythm.startswith("rest"):
         sign = _sign(f"rests.{value[0]}", places[0], None, drawn.space)
         return Chord(sign.box.left, staff, (), sign, *value, 0)
-    signs = [
-        _sign("noteheads.s2", place, head, drawn.space)
-        for place, head in zip(places, heads, strict=True)
+    found = [
+        Head(_sign("noteheads.s2", place, head, drawn.space), _height(each))
+        for each, place, head in zip(own, places, heads, strict=True)
     ]
-    signs.sort(key=lambda sign: -sign.y)
+    found.sort(key=lambda head: -head.glyph.y)
     turned = 0 if stem is None else 1 if stem.up else -1
-    left = min(sign.box.left for sign in signs)
-    return Chord(left, staff, tuple(Head(sign, 0) for sign in signs), None, *value, turned)
+    left = min(head.glyph.box.left for head in found)
+    return Chord(left, staff, tuple(found), None, *value, turned)
+
+
+def _height(note: Any) -> int:
+    """How many steps a note is over the middle line of a treble staff, or as many as in any clef.
+
+    A line has an even number in all of them, and a space an odd one.
+    """
+    return (step_of(note.pitch) or _MIDDLE) - _MIDDLE
 
 
 def _sign(name: str, where: tuple[float, float], head: Place | None, space: float) -> Glyph:

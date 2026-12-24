@@ -182,11 +182,12 @@ def with_steps_as_printed(
             (:func:`~euterpes.omr_accidentals.signs_at`).
         over: The accidentals set over heads, by the same: each is of that one note.
     """
-    out: list[Any] = []
     voice = _with_a_pitch_each(voice, heads)
+    order, out = _from_the_left(voice), list(voice)
     lines = iter(_staves_of_hands(voice, staves))
     own = next(lines)
-    for symbol, hand, down, reading in _on_their_staves(voice):
+    read = _on_their_staves([voice[at] for at in order])
+    for at, (symbol, hand, down, reading) in zip(order, read, strict=True):
         if symbol.rhythm == "newline":
             own = next(lines)
         if down is not None:
@@ -211,8 +212,21 @@ def with_steps_as_printed(
         if symbol.lift == NOT_TOLD:
             symbol = copy.copy(symbol)
             symbol.lift = "_"
-        out.append(symbol)
+        out[at] = symbol
     return out
+
+
+def _from_the_left(voice: Sequence[Any]) -> list[int]:
+    """The numbers of the symbols in the order they are read in.
+
+    Of what begins together the left one is first, for a sign holds for what is right of it.
+    """
+    moment, places = 0, []
+    for at, symbol in enumerate(voice):
+        moment += symbol.rhythm != "chord" and (at == 0 or voice[at - 1].rhythm != "chord")
+        place = symbol.image_coordinates
+        places.append((moment, float(place[0]) if place else -math.inf))
+    return sorted(range(len(voice)), key=places.__getitem__)
 
 
 def _with_a_pitch_each(voice: Sequence[Any], heads: Collection[Place]) -> list[Any]:

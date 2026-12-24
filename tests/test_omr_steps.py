@@ -159,6 +159,18 @@ def test_the_sign_printed_before_a_head_is_the_notes():
     assert _read(-2, ("B4", "b", 140, "#")) == ["B4#"]
 
 
+@pytest.mark.parametrize("sign", ["N", "#"])
+def test_a_sign_holds_for_what_is_right_of_it_at_its_moment(sign):
+    voice = [_Symbol("keySignature_-1"), _Symbol("clef_G2", (60, 140), "_", "upper")]
+    places = {(130, 140): PLAIN, (104, 140): sign}  # two voices, the right one read first
+    second = [_Symbol("note_8", place, "B4", "upper", "_") for place in places]
+    voice += [_Symbol("note_8", (60, 120), "D5", "upper", "_")]
+    voice += [second[0], _Symbol("chord"), second[1], _Symbol("note_8", (160, 120), "D5", "upper")]
+    out = with_steps_as_printed(voice, [UPPER, LOWER], places)
+    assert [each.image_coordinates for each in out] == [each.image_coordinates for each in voice]
+    assert [each.lift for each in out if each.pitch == "B4"] == [sign, sign]
+
+
 def test_with_no_sign_printed_the_key_and_the_bar_say_how_a_note_is_altered():
     assert _read(0, ("B4", "#", 140, PLAIN)) == ["B4"]
     assert _read(-1, ("B4", "_", 140, PLAIN)) == ["B4b"]

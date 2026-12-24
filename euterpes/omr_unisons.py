@@ -45,10 +45,11 @@ def with_a_head_each(
         for place, pair in _pairs(group, black).items():
             head = black[place]
             stems = [stem for up in (True, False) if (stem := stem_of(ink, [head], space, up))]
-            if len(stems) != 1:
+            is_long = any(map(is_white, pair))
+            if len(stems) > 1 or not (stems or is_long):
                 continue
-            other = _beside(head, stems[0], free, any(map(is_white, pair)), ink, space)
-            goes = max(pair, key=lambda note: _ill_at(note, head, stems[0], ink, space))
+            other = _beside(head, stems, free, is_long, ink, space)
+            goes = max(pair, key=lambda note: _ill_at(note, head, stems, ink, space))
             if other is not None:
                 goes.image_coordinates = centre(other)
             elif not is_white(goes):
@@ -69,11 +70,17 @@ def _pairs(group: Sequence[Any], black: Mapping[Place, Head]) -> dict[Place, lis
 
 
 def _beside(
-    head: Head, stem: Stem, free: Sequence[tuple[Head, int]], long: bool, ink: Any, space: float
+    head: Head,
+    stems: Sequence[Stem],
+    free: Sequence[tuple[Head, int]],
+    long: bool,
+    ink: Any,
+    space: float,
 ) -> Head | None:
     """The head that no note has beside another at its height, white for a ``long`` note.
 
-    Its stem does not go the way of the other's.
+    Its stem does not go the way of the other's, where that has one of its own: two that touch may
+    have their stems so near each other that they are seen as one, the white head's.
     """
     x, y = centre(head)
     near = [
@@ -82,17 +89,21 @@ def _beside(
         if is_long == long
         and BESIDE[0] * space <= abs(centre(other)[0] - x) <= BESIDE[1] * space
         and abs(centre(other)[1] - y) <= LEVEL * space
-        and stem_of(ink, [other], space, stem.up) is None
+        and all(stem_of(ink, [other], space, stem.up) is None for stem in stems)
     ]
     return min(near)[1] if near else None
 
 
-def _ill_at(note: Any, head: Head, stem: Stem, ink: Any, space: float) -> tuple[bool, bool, bool]:
-    """How ill a note goes with a filled head on one stem, to be compared with another one's.
+def _ill_at(
+    note: Any, head: Head, stems: Sequence[Stem], ink: Any, space: float
+) -> tuple[bool, bool, bool]:
+    """How ill a note goes with a filled head on one stem or none, compared with another one's.
 
     A white note has no such head. Of others the one as short as the stem has beams goes with it;
     where that tells nothing, the first voice's stem goes up and the second one's down.
     """
-    beams = beams_at(ink, stem, [head], space)
-    wrong = not is_white(note) and not beams.may_be(beams_read(note))
-    return is_white(note), wrong, note.position.endswith("2") == stem.up
+    if is_white(note) or not stems:
+        return is_white(note), False, False
+    beams = beams_at(ink, stems[0], [head], space)
+    wrong = not beams.may_be(beams_read(note))
+    return False, wrong, note.position.endswith("2") == stems[0].up

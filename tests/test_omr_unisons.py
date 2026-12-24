@@ -85,6 +85,15 @@ def test_a_white_note_is_at_the_white_head_beside_the_filled_one():
     assert page.read("note_2", "note_4") == [("upper", 126), ("upper2", 100)]
 
 
+def test_a_white_note_is_at_the_white_head_that_a_filled_one_without_a_stem_of_its_own_touches():
+    """The stems of the two are one line, so that the filled head's is seen as the other's."""
+    page = _Page()
+    page.head(100)
+    page.white(80, 1)
+    assert page.read("note_2", "note_8") == [("upper", 80), ("upper2", 100)]
+    assert page.read("note_4", "note_8") == [("upper", 100), ("upper2", 100)]
+
+
 def test_one_without_a_head_beside_was_read_twice():
     """It is the one as short as the stem has beams; of two alike the one whose stem goes so."""
     page = _Page()

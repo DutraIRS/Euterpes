@@ -51,11 +51,14 @@ WHITE = 0.75
 ROUND = 0.86
 """How much of the box about it, at most, the hole in a head fills: what stems and bar lines close
 off between two staff lines is square, and fills its corners."""
+STRAIGHT = 0.9
+"""How tall for its height one side of a hole is, at least, that a stem or a bar line closes off,
+though a head or a flag stands on the other: the hole in a head is round on both."""
 LOW = 0.68
 """How tall a hole is at most, in staff spaces, that is a head's whatever its corners: a small one
 has none to tell, and between two lines, however thick, a stem closes off a taller one."""
 NARROW = 2.1
-"""How tall for its width such a taller hole is at most: one between two bars is narrower."""
+"""How tall for its width a hole is at most: one between two bars or in a sharp is narrower."""
 HOLLOW = 0.1
 """How large the holes in the middle of a ring are together at least, in square staff spaces."""
 MIDDLE = 0.4, 0.35
@@ -127,12 +130,13 @@ def _solid(ink: Any, space: float) -> Any:
     return opened(_filled(ink, PALE * space**2), disc)
 
 
-def each_head(ink: Any, space: float) -> list[Head]:
+def each_head(ink: Any, space: float, widest: float = ONE_WIDE) -> list[Head]:
     """The filled heads of a page one by one, those of a chord that touch as well.
 
     Heads touch in a chord of thirds, each a staff space under the last: so what is as tall as two
     or three heads, and as wide as one, is two or three. Two notes a step apart have their heads
     side by side: what is as wide as two is a column of heads on the left and one on the right.
+    ``widest`` is how wide one is at most, in staff spaces, that is moved aside.
     """
     out: list[Head] = []
     solid = _solid(ink, space)
@@ -153,11 +157,11 @@ def each_head(ink: Any, space: float) -> list[Head]:
         elif wide <= ONE_WIDE:
             out += _stacked(head, space)
         else:
-            out += _moved_aside(solid, _stacked(head, space), space)
+            out += _moved_aside(solid, _stacked(head, space), space, widest)
     return out
 
 
-def _moved_aside(solid: Any, heads: Sequence[Head], space: float) -> list[Head]:
+def _moved_aside(solid: Any, heads: Sequence[Head], space: float, widest: float) -> list[Head]:
     """Heads over each other of which one is moved to the side, each as wide as its own middle.
 
     Two voices a third apart have theirs so. None where one is as wide as two.
@@ -167,7 +171,7 @@ def _moved_aside(solid: Any, heads: Sequence[Head], space: float) -> list[Head]:
         quarter = (bottom - top) // 4
         columns = solid[top + quarter : bottom - quarter, left:right].any(axis=0).nonzero()[0]
         own = (left + int(columns[0]), top, left + int(columns[-1]) + 1, bottom)
-        if not 0.8 * space <= own[2] - own[0] <= ONE_WIDE * space:
+        if not 0.8 * space <= own[2] - own[0] <= widest * space:
             return []
         out.append(own)
     return out
@@ -189,10 +193,13 @@ def heads_told_apart(ink: Any, space: float) -> tuple[list[Head], list[Head]]:
 
     Where ink has spread, half of a ring is as thick as a filled head, or its staff line is, which
     parts the hole in two. What has a hole in its middle is no filled head all the same. A ring
-    beside a filled head, a step from it, touches it: it is seen once that one is taken out.
+    beside a filled head, a step from it, touches it: it is seen once that one is taken out. A
+    piece of a gap wider than a whole note, as a slur and a staff line leave, is no head.
     """
     filled, rings = each_head(ink, space), white_heads(ink, space, [])
     _labels, stats, centres = _holes(ink)
+    gaps = stats[(stats[:, 2] > ABREAST[0] * space) & (stats[:, 4] <= WHITE * space**2)]
+    rings = [ring for ring in rings if not _is_in_one_of(ring, gaps)]
     small = (stats[:, 3] <= LOW * space) & (stats[:, 4] <= WHITE * space**2)
     holes, areas = centres[small], stats[small, 4]
     hollow = []
@@ -214,7 +221,7 @@ def _rings_beside(filled: Sequence[Head], ink: Any, holes: Any, space: float) ->
     Each closes its hole in, of the ``holes`` in the ink: a gap that a beam and a staff line leave
     goes on past the sides of what looks like a head there.
     """
-    alone, solid = _filled(ink, WHITE * space**2, LOW * space), _solid(ink, space)
+    alone, solid = _filled(ink, WHITE * space**2, space), _solid(ink, space)
     for left, top, right, bottom in filled:
         alone[top:bottom, left:right] &= 1 - solid[top:bottom, left:right]
     return [
@@ -224,6 +231,13 @@ def _rings_beside(filled: Sequence[Head], ink: Any, holes: Any, space: float) ->
         and ring[3] - ring[1] <= RING[1] * space
         and _closed_in(ring, holes) >= HOLLOW * space**2
     ]
+
+
+def _is_in_one_of(ring: Head, gaps: Any) -> bool:
+    """Whether the middle of a ring lies in the box about one of some gaps."""
+    left, top, wide, tall, _area = gaps.T
+    x, y = (ring[0] + ring[2]) / 2, (ring[1] + ring[3]) / 2
+    return bool(((left < x) & (x < left + wide) & (top < y) & (y < top + tall)).any())
 
 
 def _closed_in(ring: Head, holes: Any) -> float:
@@ -240,7 +254,8 @@ def white_heads(ink: Any, space: float, filled: list[Head]) -> list[Head]:
     What else holds a hole as small is among them, as a letter or the loop of a clef does.
     ``filled`` are the page's filled heads, which these are not.
     """
-    return _apart_from(each_head(_filled(ink, WHITE * space**2, LOW * space), space), filled, space)
+    solid = _filled(ink, WHITE * space**2, space)
+    return _apart_from(each_head(solid, space, ABREAST[0]), filled, space)  # a whole note's too
 
 
 def _apart_from(heads: Sequence[Head], others: Sequence[Head], space: float) -> list[Head]:
@@ -257,18 +272,23 @@ def _apart_from(heads: Sequence[Head], others: Sequence[Head], space: float) -> 
     ]
 
 
-def _filled(ink: Any, largest: float, low: float = math.inf) -> Any:
+def _filled(ink: Any, largest: float, space: float = math.inf) -> Any:
     """The ink with the holes in it no larger than ``largest`` pixels filled.
 
-    Those taller than ``low`` pixels are filled only where they are round.
+    Where the staff ``space`` is given, only those are that may be a head's: none much narrower
+    than tall, and those too tall to lie between two lines are round.
     """
     import numpy
 
     labels, stats, _centres = _holes(ink)
-    _x, _y, wide, tall, area = stats.T
-    is_round = (area <= ROUND * wide * tall) & (tall <= NARROW * wide)
-    small = (area <= largest) & ((tall <= low) | is_round)
+    across, down, wide, tall, area = stats.T
+    low = tall <= LOW * space
+    small = (area <= largest) & (low | (area <= ROUND * wide * tall))
+    small &= (area <= PALE * space**2) | (tall <= NARROW * wide)
     small[0] = False
+    for at in (small & ~low).nonzero()[0]:
+        rows, sides = slice(down[at], down[at] + tall[at]), [across[at], across[at] + wide[at] - 1]
+        small[at] = (labels[rows, sides] == at).mean(axis=0).max() < STRAIGHT
     return (ink.astype(bool) | small[labels]).astype(numpy.uint8)
 
 

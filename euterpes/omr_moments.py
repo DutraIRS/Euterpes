@@ -2,16 +2,18 @@
 
 The notes of one moment stand over each other, or side by side where they are a step or less apart
 and no beam goes from the one to the other. The recogniser now and then joins a note to the
-chord before it, or reads two that stand over each other one after the other: the heads tell which
-it is.
+chord before it, or reads two that stand over each other, or a step apart on one stem, one after
+the other: the heads and the stem tell which it is.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
+from itertools import product
 from typing import Any
 
-from euterpes.omr_beams import Stem, beamed, stem_of
+from euterpes.omr_beams import Stem, are_one, beamed, stem_of
 from euterpes.omr_put_in import Group, Music, Place, sounds
 
 SAME = 0.5
@@ -21,8 +23,52 @@ BESIDE = 1.6
 A_STEP = 0.75
 """How far up or down such notes are apart at most, in staff spaces."""
 
-Together = Callable[[Place, Place], bool]
-"""Whether what stands at two places begins together."""
+
+@dataclass
+class _Page:
+    """What a page shows of the moment that its notes and rests begin at."""
+
+    music: Music
+    ink: Any
+    known: Collection[Place]
+    """Where the heads are, and the rests that begin where they stand."""
+    stems: dict[tuple[Place, ...], Stem | None] = field(default_factory=dict)
+
+    def stem(self, *places: Place) -> Stem | None:
+        """The stem that all heads at some places are on."""
+        if places not in self.stems:
+            heads = [head for each in places if (head := self.music.heads.get(each))]
+            is_whole = len(heads) == len(places)
+            self.stems[places] = stem_of(self.ink, heads, self.music.space) if is_whole else None
+        return self.stems[places]
+
+    def is_over(self, one: Place, other: Place) -> bool:
+        """Whether they stand in one column."""
+        return abs(one[0] - other[0]) <= SAME * self.music.space
+
+    def is_beside(self, one: Place, other: Place) -> bool:
+        """Whether they are as near each other as two notes that make a second."""
+        across, down = abs(one[0] - other[0]), abs(one[1] - other[1])
+        return across <= BESIDE * self.music.space and down <= A_STEP * self.music.space
+
+    def is_with(self, one: Place, other: Place) -> bool:
+        """Whether two that were read as of one moment are."""
+        if self.is_over(one, other):
+            return True
+        if not self.is_beside(one, other):
+            return False
+        first, last = map(self.stem, sorted((one, other)))
+        return not (first and last and beamed(self.ink, first, last, self.music.space))
+
+    def is_one_with(self, one: Place, other: Place) -> bool:
+        """Whether two that were read one after the other are of one moment."""
+        if self.is_over(one, other):
+            return True
+        if not self.is_beside(one, other):
+            return False
+        heads = [head for each in (one, other) if (head := self.music.heads.get(each))]
+        alone = [self.stem(each) for each in (one, other)]
+        return are_one(heads, alone, self.stem(one, other), self.music.space)
 
 
 def with_moments_as_printed(music: Music, rests: Mapping[Place, bool], ink: Any) -> list[list[Any]]:
@@ -36,36 +82,12 @@ def with_moments_as_printed(music: Music, rests: Mapping[Place, bool], ink: Any)
         ink: The page's ink, true on false.
     """
     known = (music.heads.keys() - rests.keys()) | {at for at, is_there in rests.items() if is_there}
-    is_with = _is_with(music, ink)
+    page = _Page(music, ink, known)
     for lines in music.parts:
         for line in lines:
             runs = [*_runs(line)]
-            line[:] = [
-                each for run in runs for each in _regrouped(run, known, is_with, music.space)
-            ]
+            line[:] = [each for run in runs for each in _regrouped(run, page)]
     return music.voices()
-
-
-def _is_with(music: Music, ink: Any) -> Together:
-    """Whether two heads or rests are of one moment."""
-    stems: dict[Place, Stem | None] = {}
-
-    def stem(place: Place) -> Stem | None:
-        if place not in stems:
-            head = music.heads.get(place)
-            stems[place] = stem_of(ink, [head], music.space) if head else None
-        return stems[place]
-
-    def is_with(one: Place, other: Place) -> bool:
-        across, down = abs(one[0] - other[0]), abs(one[1] - other[1])
-        if across <= SAME * music.space:
-            return True
-        if across > BESIDE * music.space or down > A_STEP * music.space:
-            return False
-        first, last = map(stem, sorted((one, other)))
-        return not (first and last and beamed(ink, first, last, music.space))
-
-    return is_with
 
 
 def _runs(line: Sequence[Group]) -> Iterator[list[Group]]:
@@ -83,50 +105,46 @@ def _runs(line: Sequence[Group]) -> Iterator[list[Group]]:
         yield run
 
 
-def _regrouped(
-    run: Sequence[Group], known: Collection[Place], is_with: Together, space: float
-) -> list[Group]:
+def _regrouped(run: Sequence[Group], page: _Page) -> list[Group]:
     out: list[Group] = []
-    parted = [part for group in run for part in _parted(group, known, is_with)]
-    for group in parted:
-        x = _across(group, known)
+    for group in (part for each in run for part in _parted(each, page)):
+        x = _across(group, page)
         at = len(out)
-        while x is not None and at and (before := _across(out[at - 1], known)) and before > x:
+        while x is not None and at and (before := _across(out[at - 1], page)) and before > x:
             at -= 1
-        if x is not None and at and _is_over(group, out[at - 1], known, space):
+        if x is not None and at and _begin_together(group, out[at - 1], page):
             _join(out[at - 1], group)
-        elif x is not None and at < len(out) and _is_over(group, out[at], known, space):
+        elif x is not None and at < len(out) and _begin_together(group, out[at], page):
             _join(out[at], group)
         else:
             out.insert(at, group)
     return out
 
 
-def _across(group: Group, known: Collection[Place]) -> float | None:
+def _across(group: Group, page: _Page) -> float | None:
     """Where a group stands along the line; None where one of its heads was not found."""
-    if any(each.image_coordinates not in known for each in group):
+    if any(each.image_coordinates not in page.known for each in group):
         return None
     return sum(float(each.image_coordinates[0]) for each in group) / len(group)
 
 
-def _is_over(group: Group, other: Group, known: Collection[Place], space: float) -> bool:
-    """Whether two groups stand in one column."""
-    return _across(other, known) is not None and any(
-        abs(one.image_coordinates[0] - each.image_coordinates[0]) <= SAME * space
-        for one in group
-        for each in other
+def _begin_together(group: Group, other: Group, page: _Page) -> bool:
+    """Whether two groups are of one moment."""
+    return _across(other, page) is not None and any(
+        page.is_one_with(one.image_coordinates, each.image_coordinates)
+        for one, each in product(group, other)
     )
 
 
-def _parted(group: Group, known: Collection[Place], is_with: Together) -> list[Group]:
+def _parted(group: Group, page: _Page) -> list[Group]:
     """The notes of a group by the moments they begin at, from the left."""
     moments: list[Group] = []
     for each in group:
-        if each.image_coordinates not in known:
+        if each.image_coordinates not in page.known:
             continue
         own, others = [each], []
         for moment in moments:
-            if any(is_with(each.image_coordinates, one.image_coordinates) for one in moment):
+            if any(page.is_with(each.image_coordinates, one.image_coordinates) for one in moment):
                 own += moment
             else:
                 others.append(moment)

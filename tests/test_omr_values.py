@@ -8,7 +8,7 @@ import cv2
 import numpy
 import pytest
 
-from euterpes.omr_values import with_lengths_as_beamed
+from euterpes.omr_values import with_heads_as_printed, with_lengths_as_beamed
 
 SPACE = 16.0
 LOW = 142
@@ -69,6 +69,48 @@ def test_the_beams_of_one_side_are_a_notes_own_too():
     ink = _page(1)
     ink[LOW - 44 : LOW - 36, 145:169] = 1  # a stub at the second note alone
     assert _read(ink, "note_8", "note_8") == ["note_8", "note_16"]
+
+
+def _at_its_head(ink, rhythm: str, *, filled: bool = True) -> str:
+    """A note at the first of the page's heads, as that is printed."""
+    at = {(float(x), float(LOW)): _head(x, LOW) for x in (100, 160)}
+    symbol = _Symbol(rhythm, (100.0, float(LOW)))
+    (out,) = with_heads_as_printed([symbol], *((at, {}) if filled else ({}, at)), ink > 0, SPACE)
+    return out.rhythm
+
+
+@pytest.mark.parametrize("filled", [True, False])
+def test_a_note_is_dotted_only_where_something_like_a_dot_stands_on_its_right(filled):
+    ink = _page(1)
+    ink[LOW - 56 : LOW, 109:112] = 1  # its stem, right beside it
+    assert _at_its_head(ink, "note_8.", filled=filled) == "note_8"
+    assert _at_its_head(ink, "rest_8.", filled=filled) == "rest_8."
+    for x, y, rhythm in (
+        (124, LOW - 8, "note_8."),
+        (145, LOW, "note_8."),  # past a head set aside
+        (124, LOW - 20, "note_8"),  # another note's
+        (106, LOW - 12, "note_8"),
+    ):
+        dotted = _page(1)
+        cv2.circle(dotted, (x, y), 3, 1, -1)
+        assert _at_its_head(dotted, "note_8.", filled=filled) == rhythm
+
+
+def test_a_filled_head_is_no_whole_note():
+    ink = _page()
+    assert [_at_its_head(ink, f"note_{n}") for n in (0, 1, 2, 4, 16)] == [
+        "note_4",
+        "note_4",
+        "note_2",
+        "note_4",
+        "note_16",
+    ]
+    assert _at_its_head(ink, "note_1", filled=False) == "note_1"
+
+
+def test_a_note_at_no_head_stays_as_it_was_read():
+    (out,) = with_heads_as_printed([_Symbol("note_1.", (5.0, 5.0))], {}, {}, _page() > 0, SPACE)
+    assert out.rhythm == "note_1."
 
 
 def test_a_triplets_note_stays_in_it_and_a_dotted_one_dotted():
@@ -172,6 +214,13 @@ def test_each_of_two_voices_on_one_head_has_the_stem_that_goes_with_its_length()
         ("note_8", True),
         ("note_16", False),
     ]
+
+
+def test_of_two_voices_as_short_as_each_other_on_one_head_the_second_ones_stem_goes_down():
+    ink = numpy.maximum(_page(1), _page(1, up=False))
+    first, second = ("note_8", "upper"), ("note_8", "upper2")
+    assert _on_one_head(ink, first, second) == [("note_8", True), ("note_8", False)]
+    assert _on_one_head(ink, second, first) == [("note_8", False), ("note_8", True)]
 
 
 def test_two_notes_on_a_head_with_one_stem_stay_as_they_were_read():

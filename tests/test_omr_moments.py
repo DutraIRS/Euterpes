@@ -108,6 +108,15 @@ def test_two_steps_that_a_beam_joins_follow_each_other(beam: bool, read: str):
     assert _moments(together, ink=_ink(112, beam=beam)) == together  # on one stem
 
 
+def test_two_steps_on_one_stem_begin_together_though_read_one_after_the_other():
+    apart = "100:16", "125/130:16"
+    assert _moments(*apart, ink=_ink(112)) == "100:16&125/130:16"
+    assert _moments(*reversed(apart), ink=_ink(112)) == "125/130:16&100:16"
+    assert _moments(*apart, ink=_ink(112, 137)) == "100:16 125/130:16"
+    assert _moments(*apart) == "100:16 125/130:16"
+    assert _moments("100:16", "125/130:8", ink=_ink(112)) == "100:16&125/130:8'"
+
+
 def test_the_rest_of_a_whole_bar_begins_with_what_it_was_read_with():
     assert _moments("100:8&200/120:1r", "200:8", "300:8") == "100:8&200/120:1r 200:8 300:8"
     assert _moments("100:8", "200/120:2r", "200:4") == "100:8 200/120:2r&200:4'"

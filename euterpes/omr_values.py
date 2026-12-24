@@ -11,7 +11,7 @@ from __future__ import annotations
 import copy
 import re
 from collections import defaultdict
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from statistics import median
 from typing import Any
@@ -43,9 +43,17 @@ FLAG = 0.24
 """How thick a flag is there at least: a line of the staff is thinner."""
 FROM_THE_HEAD = 0.3
 """How far from its head a stem has flags, in staff spaces."""
+DOTTED = 0.2, 2.6
+"""From how far to how far right of its head the dots of a note stand, in staff spaces: past the
+heads that are set aside beside it."""
+DOT_ASIDE = 0.8
+"""How far over or under the middle of its head they go at most."""
+DOT = 0.28
+"""How tall a dot is at least, in staff spaces: a line of the staff is thinner."""
 MOST = 5
 """The most beams or flags a note has here: those of a 128th. More of anything are none."""
 _PLAIN = re.compile(r"note_(\d+)(\.*)")
+_WHOLE = re.compile(r"note_[01]\b")
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +66,55 @@ class Beams:
     def may_be(self, count: int) -> bool:
         """Whether there may be so many."""
         return count == self.count if self.all else count >= self.count
+
+
+def with_heads_as_printed(
+    voice: Sequence[Any],
+    filled: Mapping[tuple[float, float], Head],
+    hollow: Mapping[tuple[float, float], Head],
+    ink: Any,
+    space: float,
+) -> list[Any]:
+    """The symbols of a part, no filled head a whole note, and none dotted without a dot by it.
+
+    Args:
+        voice: The symbols, each note seen at its head.
+        filled: The filled heads of the page, by their middles.
+        hollow: The others, by the same.
+        ink: The page's ink, true on false.
+        space: The staff space.
+    """
+    out, heads = [], [*filled.values(), *hollow.values()]
+    for symbol in voice:
+        place = symbol.image_coordinates
+        head = filled.get(place) or hollow.get(place)
+        if head is not None and is_plain(symbol):
+            rhythm = symbol.rhythm
+            if place in filled:
+                rhythm = _WHOLE.sub("note_4", rhythm)
+            if rhythm.endswith(".") and not _may_be_dotted(ink, head, heads, space):
+                rhythm = rhythm.rstrip(".")
+            if rhythm != symbol.rhythm:
+                symbol = of_rhythm(symbol, rhythm)
+        out.append(symbol)
+    return out
+
+
+def _may_be_dotted(ink: Any, head: Head, others: Iterable[Head], space: float) -> bool:
+    """Whether anything as tall as a dot at least stands where those of a head do, no head."""
+    middle, (first, last) = (head[1] + head[3]) / 2, DOTTED
+    top, left = max(round(middle - DOT_ASIDE * space), 0), round(head[2] + first * space)
+    window = ink[
+        top : round(middle + DOT_ASIDE * space) + 1, left : round(head[2] + last * space)
+    ].copy()
+    for x, y, right, bottom in others:
+        if x < left + window.shape[1] and left < right:
+            window[max(y - top, 0) : max(bottom - top, 0), max(x - left, 0) : right - left] = False
+    return any(
+        after - begins + 1 >= DOT * space
+        for column in window.T
+        for begins, after in runs_of(column)
+    )
 
 
 def with_lengths_as_beamed(
@@ -118,8 +175,9 @@ def _each_with_its_stem(
     """The voices of a chord, and the way each one's stem goes where two share a head.
 
     Such a head has a stem up and another one down, and homr does not say whose is which: each
-    voice has the one with as many beams as it was read to be short. Where one is not seen, or
-    the head was read twice, there is nothing to tell them by, and they are left out.
+    voice has the one with as many beams as it was read to be short, and where both are alike the
+    second voice has that down. Where one is not seen, or the head was read twice, there is
+    nothing to tell them by, and they are left out.
     """
     where = [{each.image_coordinates for each in notes} for notes in voices]
     for at, notes in enumerate(voices):
@@ -127,15 +185,15 @@ def _each_with_its_stem(
         if other is None:
             yield notes, None
         elif at < other:
-            ways = []
+            ways, is_second = [], notes[0].position.endswith("2")
             for up in (True, False):
                 seen = beams_of(notes, up), beams_of(voices[other], not up)
                 read = beams_read(notes[0]), beams_read(voices[other][0])
                 if seen[0] and seen[1]:
                     wrong = (not seen[0].may_be(read[0])) + (not seen[1].may_be(read[1]))
-                    ways.append((wrong, not up))
+                    ways.append((wrong, up == is_second, not up))
             if ways:
-                _wrong, down = min(ways)
+                *_wrong, down = min(ways)
                 yield notes, not down
                 yield voices[other], down
 

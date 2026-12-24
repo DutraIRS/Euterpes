@@ -413,6 +413,18 @@ def test_a_rest_with_no_sign_is_left_out_where_the_others_of_its_value_have_one(
     assert _mended(voice) == "4@100 r4@160 4@220 r4@290 |"  # such rests are not told here
 
 
+def test_a_note_read_at_the_sign_of_a_rest_is_none():
+    """A block on the stem of a note above it is as black as a head."""
+    voice = _bar(("note_4", 100), ("note_4", 200), ("note_2", 300), end=350)
+    voice[1:1] = [_symbol("chord"), _symbol("note_1", 104, y=170)]
+    sign = _sign(0, 104, 170)
+    for box, said in ((sign.box, "4@100&r1w'@104 4@200 2@300 |"), ((90, 150, 118, 190), None)):
+        heads = {each.image_coordinates: None for each in voice if each.rhythm != "chord"}
+        heads[104, 170] = box
+        (out,) = with_rests_as_printed([voice], [sign], [STAFF, LOWER], heads, (BARS,), SPACE)
+        assert _said(out) == (said or "4@100&1@104 4@200 2@300 |")
+
+
 @pytest.mark.parametrize("none", ["_", "."])
 def test_a_note_that_was_read_without_a_pitch_is_the_rest_whose_sign_stands_there(none):
     voice = _bar(("note_4", 100), ("note_12", 200), ("note_4", 300))
@@ -509,9 +521,6 @@ def test_a_piece_of_a_notes_head_is_no_rest():
     for rests, said in ((pieces[:1], "1@200 |"), (pieces, "1@200&r1w'@200 |")):
         (out,) = with_rests_as_printed([voice], rests, [STAFF, LOWER], heads, (BARS,), SPACE)
         assert _said(out) == said
-    heads = {(200, 140): pieces[0].box}  # a rest taken for a head
-    (out,) = with_rests_as_printed([voice], pieces[:1], [STAFF, LOWER], heads, (BARS,), SPACE)
-    assert _said(out) == "1@200&r1w'@200 |"
 
 
 def test_a_sign_far_over_or_under_its_staff_is_put_nowhere():

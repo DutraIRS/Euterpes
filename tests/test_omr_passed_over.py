@@ -119,6 +119,26 @@ def test_a_head_with_a_stem_that_no_note_has_is_a_note():
     assert out[1].lift == ""  # not told before its place on the staff is
 
 
+def test_a_note_read_in_the_other_hand_is_that_ones_on_whose_staff_it_stands():
+    page = _Page()
+    below = [_symbol("note_4", page.note(x, 460), hand="lower") for x in (100, 500)]
+    voice = _between_two(page)
+    stray = _symbol("note_4", page.note(300, C5), hand="lower")
+    joined = [_symbol("chord"), below[0], stray, voice[1], _symbol("chord"), below[1]]
+    assert _said(page.read([voice[0], *joined])) == (
+        "4@100,140&4_@100,460 4@300,130 4@500,140&4_@500,460"
+    )
+
+
+def test_a_note_that_stands_on_the_staff_of_another_part_stays_in_its_own():
+    page = _Page()
+    voice = [*_between_two(page), _symbol("note_4", page.note(300, 460))]
+    below = [_symbol("note_4", page.note(x, 460), hand="lower") for x in (100, 500)]
+    heads = page.black, page.white
+    out, _other = with_notes_passed_over([voice, below], STAVES, heads, [()], page.ink > 0, SPACE)
+    assert _said(out) == "4@100,140 4@500,140 4@300,460"
+
+
 def test_two_voices_on_one_pitch_side_by_side_are_two_notes_and_no_three():
     """homr sees both at the first of the heads: the second is no note passed over."""
     page = _Page()
@@ -265,6 +285,53 @@ def test_a_head_with_a_stem_each_way_is_a_note_of_two_voices(read, other):
     )
 
 
+def test_a_piece_of_the_beam_at_the_end_of_a_second_stem_is_no_head_that_ends_it():
+    page = _Page()
+    voice = _between_two(page)
+    voice.insert(1, _symbol("note_8", (360, B4)))
+    voice.insert(1, _symbol("note_8", _of_two_voices(page)))
+    page.ink[198:210, 262:289] = 1
+    page.black.append((262, 198, 289, 210))
+    assert "8@300,140&4'@300,140" in _said(page.read(voice))
+
+
+def test_the_second_note_of_a_head_is_of_the_chord_on_its_stem():
+    """homr read the head for the voice under it alone."""
+    page = _Page()
+    voice = _between_two(page)
+    shared = _of_two_voices(page)
+    voice.insert(1, _symbol("note_8", (360, B4)))
+    chord = [_symbol("note_8", page.head(300, 110)), _symbol("chord")]
+    voice[1:1] = [*chord, _symbol("note_4", shared, hand="upper2")]
+    said = _said(page.read(voice)).split()
+    assert said[1] == "8@300,110&4'@300,140&8@300,140"
+
+
+@pytest.mark.parametrize("up", [True, False])
+def test_the_ink_of_a_chord_whose_heads_touch_is_no_second_stem(up):
+    page = _Page()
+    voice = _between_two(page)
+    page.note(300, 94, 117, B4, up=up)
+    side = 292 if up else 304
+    page.ink[94:B4, side : side + 5] = 1
+    chord = [_symbol("note_4", (300, y)) for y in (94, 117, B4)]
+    voice[1:1] = [chord[0], _symbol("chord"), chord[1], _symbol("chord"), chord[2]]
+    assert "'" not in _said(page.read(voice))
+
+
+def test_the_ink_of_two_voices_whose_heads_touch_is_no_second_stem_of_either():
+    page = _Page()
+    voice = _between_two(page)
+    upper, lower = page.note(300, 116), page.note(300, B4, up=False)
+    page.ink[105:152, 304:309] = 1
+    voice[1:1] = [
+        _symbol("note_4", upper),
+        _symbol("chord"),
+        _symbol("note_4", lower, hand="upper2"),
+    ]
+    assert _said(page.read(voice)) == "4@100,140 4@300,116&4'@300,140 4@500,140"
+
+
 def test_a_head_that_two_notes_were_read_at_gets_no_third():
     page = _Page()
     place = _of_two_voices(page)
@@ -283,10 +350,18 @@ def test_a_white_head_with_a_stem_each_way_is_as_long_as_it_was_read():
     assert _said(page.read(voice)) == "4@100,140 2@300,140"
 
 
+def test_a_note_that_was_read_with_a_dot_too_many_has_those_beside_it():
+    page = _Page()
+    voice = _between_two(page)
+    page.dot(123, B4 - 10)
+    voice[0].rhythm = "note_4.."
+    assert _said(page.read(voice)) == "4.@100,140 4@500,140"
+
+
 def test_a_dot_that_was_read_and_is_not_seen_stays():
     page = _Page()
     voice = [_symbol("note_4..", page.note(100, B4))]
-    page.dot(123, B4 - 10)
+    page.dot(140, B4 - 10)  # farther than a dot is from its head
     assert _said(page.read(voice)) == "4..@100,140"
 
 
@@ -347,6 +422,23 @@ def test_a_ring_on_the_stem_of_a_black_note_is_no_half_note(ring):
     page.voice.insert(1, _symbol("note_4", page.note(300, G4)))
     page.head(*ring, white=True)
     assert page.said() == "4@300,160"
+
+
+@pytest.mark.parametrize(
+    ("x", "pitch", "read"),
+    [
+        (325, "_", "16@300,160"),
+        (325, "C6", "16@300,160&2@325,104"),  # another voice's
+        (345, "_", "16@300,160&2@345,104"),
+    ],
+)
+def test_a_half_note_read_at_what_two_flags_close_off_was_made_up(x, pitch, read):
+    """It is at the stem, and homr could not tell its pitch."""
+    page = _HalfNotes()
+    short = _symbol("note_16", page.note(300, G4))
+    ring = page.head(x, 104, white=True)
+    page.voice[1:1] = [short, _symbol("chord"), _symbol("note_2", ring, pitch, hand="upper2")]
+    assert page.said().replace("'", "") == read
 
 
 @pytest.mark.parametrize(
@@ -431,14 +523,6 @@ def test_a_head_on_the_other_side_of_a_chords_stem_is_of_that_chord_too():
     page.head(324, A4)
     voice.insert(1, _symbol("note_8", (300, G4), "G4"))
     assert _said(page.read(voice)) == "4@100,140 8@300,160&8@324,150 4@500,140"
-
-
-def test_a_chord_that_the_other_hand_plays_on_this_staff_is_that_ones_still():
-    page = _Page()
-    voice = _between_two(page)
-    page.note(300, G4, C5)
-    voice.insert(1, _symbol("note_8", (300, G4), "G4", "lower"))
-    assert _said(page.read(voice)) == "4@100,140 8_@300,160&8_@300,130 4@500,140"
 
 
 def test_a_chord_nobody_read_is_put_in_whole():
@@ -558,7 +642,7 @@ def test_a_chord_takes_no_head_that_is_left_over():
     page.note(300, C5)
     lost = [_symbol("note_8", (275, C5), "C5"), _symbol("chord"), _symbol("note_8", (275, C5))]
     out = _said(page.read([voice[0], *lost, voice[1]]))
-    assert out == "4@100,140 8@275,130&8@275,130 4@300,130 4@500,140"
+    assert out == "4@100,140 4@300,130 4@500,140"  # the chord was made up
 
 
 def test_a_head_on_no_line_is_none_even_where_a_note_was_read_past_the_staves_end():
@@ -602,13 +686,42 @@ def test_where_most_notes_of_a_hand_have_no_head_none_of_them_was_made_up():
     assert len(page.read([voice[0], *low, voice[1]])) == 3
 
 
+def test_a_note_beside_the_head_of_another_was_made_up_where_no_ink_is_left_for_it():
+    page = _Page()
+    voice = _between_two(page)
+    voice += [_symbol("chord"), _symbol("note_4", page.note(500, B4 - 20), "D5")]
+    voice.insert(1, _symbol("note_8", (478, C5), "C5"))
+    page.ink[C5 - 60 : C5 + 60, 473:480] = 1  # a stem is none, nor is a speck
+    page.ink[C5 - 5 : C5 + 6, 460:471] = 1
+    assert _said(page.read(voice)) == "4@100,140 4@500,140&4@500,120"
+    page.ink[C5 - 11 : C5 + 11, 455:478] = 1  # a head that was not told, for it is of no such shape
+    assert _said(page.read(voice)) == "4@100,140 8@478,130 4@500,140&4@500,120"
+
+
+def test_a_note_beside_a_head_that_no_note_has_stays():
+    page = _Page()
+    voice = _between_two(page)
+    page.head(300, C5)  # without a stem: it is not put in
+    voice.insert(1, _symbol("note_8", (278, C5), "C5"))
+    assert _said(page.read(voice)) == "4@100,140 8@278,130 4@500,140"
+
+
+def test_a_note_beside_a_white_head_may_be_the_second_one_there():
+    page = _Page()
+    voice = _between_two(page)
+    ring = _symbol("note_2", page.note(300, C5, stem=0), "C5")
+    page.white, page.black = page.black[-1:], page.black[:-1]
+    voice[1:1] = [ring, _symbol("chord"), _symbol("note_4", (303, C5), "D5", "upper2")]
+    voice += [_symbol("note_4", page.note(x, B4), hand="upper2") for x in (700, 800)]
+    assert "4'@303,130" in _said(page.read(voice))
+
+
 @pytest.mark.parametrize(
     ("rhythm", "pitch", "place"),
     [
         ("note_2", "C5", (300, C5)),  # a white head may not have been found
         ("note_8G", "C5", (300, C5)),  # nor a small one
         ("note_8", "_", (300, C5)),  # nobody knows what it is, and it lasted so long
-        ("note_8", "C5", (475, C5)),  # near a head, of which it may be the second note
         ("rest_8", "_", (300, C5)),
     ],
 )

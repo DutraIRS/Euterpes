@@ -558,6 +558,33 @@ def test_a_beams_notes_are_a_tuplets_whatever_voices_homr_gave_them():
     assert page.read() == [[*PLAIN, "note_4", *["note_20"] * 5]]
 
 
+@pytest.mark.parametrize(("low", "length"), [("D3", "1/4"), ("B4", "3/8")])
+def test_a_dot_is_of_the_note_it_stands_by_and_of_no_other_voices_far_over_it(low, length):
+    """One a step off is set beside it, and the dot after both may be either's."""
+    page = _Page()
+    page.sign("timeSignature/8")
+    page.parts[0][-1].printed = Fraction(3, 4)
+    page.bar((3, "note_8"), (3, "note_8"))
+    own = page.parts[0]
+    for at in (len(own) - 8, len(own) - 2):
+        x, _y = own[at].image_coordinates
+        for rhythm, pitch, y in (("note_4", "C5", 120), ("note_4.", low, 220)):
+            symbol = vocabulary.EncodedSymbol(rhythm, pitch, position="upper2")
+            symbol.image_coordinates = (x, y)
+            page.heads[x, y] = (int(x) - 12, y - 9, int(x) + 12, y + 9)
+            own[at + 1 : at + 1] = [vocabulary.EncodedSymbol("chord"), symbol]
+        page.down.add(page.heads[x, 220])
+    page.apart = True
+    page.read()
+    lengths = {
+        str(chord.length)
+        for _on, voice in page.timed[-1].voices
+        for chord in voice
+        if chord.places[0][1] == 120
+    }
+    assert lengths == {length}
+
+
 def _whole_note_with(page: _Page, first: Any) -> None:
     """A second voice's whole note that begins with another, on the same staff."""
     x, y = first.image_coordinates
@@ -892,14 +919,17 @@ def test_a_bar_that_comes_out_full_is_told_with_when_each_note_begins():
     assert [ratio for _onset, ratio in upper] == [None] * 3 + [(3, 2)] * 3
 
 
-@pytest.mark.parametrize(("goes_down", "chords"), [(False, 4), (True, 5)])
-def test_heads_on_one_stem_are_one_chord_whatever_voice_homr_gave_them(goes_down, chords):
-    """Another whose stem goes down, in line with that one, is a note of another voice."""
+@pytest.mark.parametrize(
+    ("rhythm", "goes_down", "chords"),
+    [("note_4", False, 4), ("note_8", False, 4), ("note_4", True, 5), ("note_2", False, 5)],
+)
+def test_heads_on_one_stem_are_one_chord_whatever_voice_homr_gave_them(rhythm, goes_down, chords):
+    """One whose stem goes down, in line with that one, and a hollow one are another voice's."""
     page = _in_common_time()
     page.bar((4, "note_4"))
     first = page.parts[0][-8]
     x, y = first.image_coordinates
-    below = page._symbol("note_4", x, 0)
+    below = page._symbol(rhythm, x, 0)
     below.position = "upper2"
     below.image_coordinates = (x, y + 20)
     page.heads[x, y + 20] = (int(x) - 12, int(y) + 11, int(x) + 12, int(y) + 29)
@@ -909,17 +939,27 @@ def test_heads_on_one_stem_are_one_chord_whatever_voice_homr_gave_them(goes_down
     assert sum(len(voice) for _staff, voice in page.timed[-1].voices) == chords
 
 
-def test_a_note_known_to_have_a_stem_down_is_not_on_the_one_that_goes_up():
+@pytest.mark.parametrize(
+    ("over", "turned", "goes_down", "chords"),
+    [(None, False, False, 5), (None, True, True, 4), (True, False, None, 5)],
+)
+def test_a_note_known_to_have_a_stem_one_way_is_not_on_the_other_one(
+    over, turned, goes_down, chords
+):
+    """Of a head with two stems the one down is seen first."""
     page = _in_common_time()
     page.bar((4, "note_4"))
     first = page.parts[0][-8]
     x, y = first.image_coordinates
     below = page._symbol("note_4", x, 0)
-    below.position, below.image_coordinates, below.turned = "upper2", (x, y + 20), False
+    below.position, below.image_coordinates, below.turned = "upper2", (x, y + 20), turned
     page.heads[x, y + 20] = (int(x) - 12, int(y) + 11, int(x) + 12, int(y) + 29)
     page.together = {id(first): [first, below]}
+    first.turned = over
+    page.down = {page.heads[x, y]} if goes_down else set()
+    page.apart = goes_down is False
     page.read()
-    assert sum(len(voice) for _staff, voice in page.timed[-1].voices) == 5
+    assert sum(len(voice) for _staff, voice in page.timed[-1].voices) == chords
 
 
 def test_a_head_that_two_voices_share_is_a_note_of_each_with_its_own_stem():

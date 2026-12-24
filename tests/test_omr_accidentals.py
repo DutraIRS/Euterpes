@@ -112,6 +112,43 @@ def test_a_sign_stands_before_both_heads_of_a_second():
     assert _before(ink, low, high) == [PLAIN, "N"]
 
 
+def test_a_sign_stands_before_the_column_of_a_head_that_is_set_aside_in_it():
+    """Another voice's note further left is in its way, however far that one goes over it."""
+    ink = _page()
+    _draw(ink, "#", 100, 161)
+    upper, aside = _head(ink, 145, 111), _head(ink, 157, 161)
+    assert _before(ink, upper, aside) == [PLAIN, "#"]
+
+
+def test_a_natural_that_the_end_of_a_slur_makes_wider_is_no_sharp():
+    ink = _page()
+    _draw(ink, "N", 100, 131)
+    _stroke(ink, (91, 158), (119, 158))
+    (sign,) = find_accidentals(without_lines(ink, SPACE), SPACE)
+    assert sign.kind == "N" and sign.box[0] < 95
+
+
+@pytest.mark.parametrize(("x", "far", "sign"), [(157, 0, "#"), (160, 0, PLAIN), (157, 100, PLAIN)])
+def test_a_sign_stands_before_the_heads_that_another_voice_sets_aside(x, far, sign):
+    """Those of the one voice are right of all heads of the other, and still of one moment.
+
+    A note that only stands close to the one before does not touch it, nor does the other hand's.
+    """
+    ink = _page()
+    _draw(ink, "#", 90, 131)
+    aside = _head(ink, 130, 121 + far), _head(ink, 130, 141 + far)
+    own, after = _head(ink, x, 131), _head(ink, 210, 131)
+    assert len(columns_of([*aside, own], SPACE)) == 2
+    assert _before(ink, *aside, own, after) == [PLAIN, PLAIN, sign, PLAIN]
+
+
+def test_two_heads_far_over_each_other_have_each_their_own_signs():
+    """Of two staves, side by side as they are."""
+    ink = _page()
+    _draw(ink, "#", 90, 281)
+    assert _before(ink, _head(ink, 130, 121), _head(ink, 160, 281)) == [PLAIN, PLAIN]
+
+
 def test_two_flats_before_one_head_are_a_double_flat():
     ink = _page()
     _draw(ink, "b", 80, 131)
@@ -122,8 +159,102 @@ def test_two_flats_before_one_head_are_a_double_flat():
 
 def test_other_ink_before_a_head_leaves_it_open():
     ink = _page()
-    _stroke(ink, (90, 150), (140, 105), 5)  # the end of a slur, over where a sign would be
+    _stroke(ink, (128, 118), (128, 144), 5)  # half a sign
     assert _before(ink, _head(ink, 150, 131)) == [None]
+
+
+def test_a_worn_sign_of_the_size_of_one_leaves_its_head_open():
+    """It is off the height of the head a little, for only a part of it is there."""
+    ink = _page()
+    _stroke(ink, (118, 112), (118, 144), 5)
+    _stroke(ink, (118, 114), (128, 112), 5)
+    (sign,) = find_accidentals(without_lines(ink, SPACE), SPACE)
+    assert sign.kind is None and abs(sign.y - 121) > 5
+    assert _before(ink, _head(ink, 150, 121)) == [None]
+
+
+def test_a_slur_a_bar_line_or_another_head_before_a_head_is_no_sign():
+    ink = _page()
+    _stroke(ink, (90, 150), (140, 105), 5)
+    _stroke(ink, (228, 101), (228, 181), 4)
+    heads = _head(ink, 150, 131), _head(ink, 250, 131), _head(ink, 281, 131)
+    assert _before(ink, *heads) == [PLAIN] * 3
+
+
+@pytest.mark.parametrize("tail", [(95, 128), (135, 168)])
+def test_the_flag_of_the_note_before_is_no_sign(tail):
+    """It ends over the middle of the next head, or begins under it."""
+    ink = _page()
+    _stroke(ink, (126, tail[0]), (126, tail[1]), 4)
+    assert _before(ink, _head(ink, 150, 131)) == [PLAIN]
+
+
+def test_the_stem_between_two_heads_of_a_chord_is_no_sign():
+    ink = _page()
+    heads = _head(ink, 150, 111), _head(ink, 150, 161), _head(ink, 180, 137)
+    _stroke(ink, (162, 50), (162, 161))
+    assert _before(ink, *heads) == [PLAIN] * 3
+
+
+def _found(ink) -> list[Accidental]:
+    return find_accidentals(without_lines(ink, SPACE), SPACE)
+
+
+def _slur(ink, x: int, y: int) -> None:
+    """A slur's end that runs into the sign that begins at ``x``."""
+    cv2.ellipse(ink, (x - 57, y), (60, 40), 0, 0, 80, 255, 3)
+
+
+@pytest.mark.parametrize("kind", ["#", "N", "b"])
+def test_a_sign_that_a_slur_runs_into_is_told_by_the_pages_others(kind):
+    ink = _page()
+    _draw(ink, kind, 200, 131)
+    _slur(ink, 200, 131)
+    assert _before(ink, _head(ink, 245, 131)) != [kind]
+    _draw(ink, kind, 330, 121)
+    told = [sign for sign in _found(ink) if sign.kind]
+    crossed, other = sorted(told, key=lambda sign: sign.box)
+    assert (crossed.kind, other.kind) == (kind, kind)
+    assert abs(other.box[0] - crossed.box[0] - 130) <= 1 and abs(crossed.y - other.y - 10) <= 1
+    assert _before(ink, _head(ink, 245, 131), _head(ink, 375, 121)) == [kind, kind]
+
+
+def test_a_black_head_with_its_stem_is_no_flat():
+    ink = _page()
+    _draw(ink, "b", 330, 121)
+    _draw(ink, "b", 200, 131)
+    _slur(ink, 200, 131)
+    cv2.ellipse(ink, (207, 131), (8, 9), 0, 0, 360, 255, -1)
+    assert [sign.kind for sign in _found(ink)].count("b") == 1
+
+
+def test_a_worn_sign_does_not_tell_what_the_others_are():
+    ink = _page()
+    for x in (60, 270, 330, 390):
+        _draw(ink, "b", x, 121)
+        if x > 60:
+            ink[121:135, x + 6 : x + 9] = 0
+    _draw(ink, "b", 200, 131)
+    _slur(ink, 200, 131)
+    assert [sign.kind for sign in _found(ink) if 190 < sign.box[0] < 210] == ["b"]
+
+
+def test_a_sign_with_a_blot_at_it_is_what_it_is_without_the_blot():
+    ink = _page()
+    _draw(ink, "#", 330, 121)
+    _draw(ink, "#", 200, 131)
+    ink[126:136, 222:232] = 255
+    assert _before(ink, _head(ink, 250, 131)) == ["#"]
+
+
+@pytest.mark.parametrize(("top", "part", "inked"), [(130, (214, 226), 0), (101, (198, 207), 255)])
+def test_ink_that_is_not_all_of_a_sign_or_much_more_is_none(top, part, inked):
+    ink = _page()
+    _draw(ink, "#", 330, 121)
+    _draw(ink, "#", 200, 131)
+    _slur(ink, 200, 131)
+    ink[top:162, slice(*part)] = inked
+    assert [sign.kind for sign in _found(ink)].count("#") == 1
 
 
 def test_a_note_head_and_a_figure_are_no_double_sharps():
@@ -226,8 +357,12 @@ NOTE, SHARP, FLAT = chr(0xE0A4), chr(0xE262), chr(0xE260)
 """Signs of the music font."""
 
 
-def _altered(folder, sharp: tuple[int, int], **by) -> list[str]:
-    """How three notes on the middle line are altered, the middle one with a small sharp there."""
+def _altered(folder, sharp: tuple[int, int], *blots, read: str = "b", **by) -> list[str]:
+    """How three notes on the middle line are altered, the middle one with a small sharp there.
+
+    There are round ``blots`` too, each in a box. homr took the middle note for one altered as
+    ``read`` says.
+    """
     image, drawing = pytest.importorskip("PIL.Image"), pytest.importorskip("PIL.ImageDraw")
     fonts = pytest.importorskip("PIL.ImageFont")
     vocabulary = pytest.importorskip("homr.transformer.vocabulary")
@@ -242,10 +377,13 @@ def _altered(folder, sharp: tuple[int, int], **by) -> list[str]:
         draw.rectangle((x + 10, 130, x + 12, 188), fill=20)
     draw.text((270, 190), FLAT, font=large, fill=20, anchor="ms")
     draw.text(sharp, SHARP, font=small, fill=20, anchor="ms")
+    for blot in blots:
+        draw.ellipse(blot, fill=20)
     page.save(folder / "page.png")
     voice = [vocabulary.EncodedSymbol("clef_G2", position="upper")]
     for x in (300, 500, 700):
-        voice.append(vocabulary.EncodedSymbol("note_4", "B4", "b", position="upper"))
+        lift = read if x == 500 else "b"
+        voice.append(vocabulary.EncodedSymbol("note_4", "B4", lift, position="upper"))
         voice[-1].image_coordinates = (float(x), 190.0)
     staff = Staff(30.0, 150.0, 870.0, 230.0)
     (mended,) = omr_worker._as_printed(
@@ -256,6 +394,13 @@ def _altered(folder, sharp: tuple[int, int], **by) -> list[str]:
 
 def test_an_editors_sharp_over_a_note_is_for_that_note_alone(tmp_path):
     assert _altered(tmp_path, (500, 105)) == ["b", "#", "b"]
+
+
+def test_the_letters_of_a_dynamic_are_no_heads_of_the_chord_over_them(tmp_path):
+    """What stands left of them is not right before its note, as it is past heads that touch."""
+    sign, letters = (446, 172, 456, 208), [(x - 13, 256, x + 13, 275) for x in (472, 499)]
+    assert _altered(tmp_path, (500, 105), sign, *letters, read="_") == ["b", "#", "b"]
+    assert _altered(tmp_path, (820, 105), sign, *letters, read="_") == ["b", "b", "b"]
 
 
 def test_an_accidental_in_a_word_or_by_an_ornament_is_not_the_notes(tmp_path, monkeypatch):

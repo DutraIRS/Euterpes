@@ -373,6 +373,16 @@ def test_a_key_that_comes_with_a_new_section_is_not_the_key_from_the_first_bar(m
     assert next(tidied.events()).notes[0].pitch.name() == "F4"
 
 
+@pytest.mark.parametrize(("line", "first"), [(2, 0), (1, 1)])
+def test_a_key_in_the_middle_of_a_line_is_not_the_key_from_the_first_bar(line, first):
+    """At the start of a line it may be the one that was missed on the first line."""
+    scanned = parse(r"{ f'1 f'1 f'1 }").score
+    keys = (KeyChange(Fraction(0), C_MAJOR), KeyChange(scanned.bars[1].start, Key(1, "major")))
+    staff = replace(scanned.staves[0], keys=keys)
+    broken = replace(scanned, staves=(staff,), breaks=(scanned.bars[line].start,))
+    assert tidy(broken, []).staves[0].keys[0].key.fifths == first
+
+
 def _marks(score):
     return [event.articulations for event in score.events() if event.notes]
 

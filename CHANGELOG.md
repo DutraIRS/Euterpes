@@ -100,6 +100,18 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **an accidental that a slur, a rest or another sign runs into** is read. The end of a
+  slur, a stem, a flag, a letter of a dynamic or a bar line close before a note is no accidental
+  any more, and no accidental is lost behind the heads of another voice.
+- Scans: **a note has as many dots as stand beside it**, and never those of a voice further off. A
+  black head is no whole note, the sign of a rest is no note, and what flags, slurs, sharps and
+  bar lines close off between them is no half note.
+- Scans: **notes go to the hand and the voice on whose staff and stem they stand**, and those that
+  were made up beside the head of another note, or at a beam, are left out. An accidental holds for
+  the same note right beside it in another voice too. Two notes a step apart on one stem begin
+  together, and a whole note that touches the half note under it is read.
+- Imported scans: **a change of key in the middle of a line stays there**; it is no longer moved to
+  the first bar.
 - PDF export and the page view set **a changed clef, key or time and what a line begins with as
   LilyPond does** in files with a page of their own: a clef stands before the bar line it takes
   effect at, repeat signs at the beginning of a line keep their room, and ties and slurs that go

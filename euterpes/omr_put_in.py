@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from statistics import median
 from typing import Any
 
@@ -69,6 +69,12 @@ class Music:
             [each for line in lines for group in line for each in _joined(group)]
             for lines in self.parts
         ]
+
+    def groups(self) -> Iterator[tuple[tuple[int, int], Group]]:
+        """Every group of the page, each with its part and its line of music."""
+        for part, lines in enumerate(self.parts):
+            for at, line in enumerate(lines):
+                yield from (((part, at), group) for group in line)
 
     def hand_on(self, staff: int) -> Hand | None:
         """The hand that has most notes on a staff; None where nobody has any."""
@@ -188,12 +194,10 @@ class Music:
 
     def _on_staves(self) -> dict[int, Counter[Hand]]:
         notes: dict[int, Counter[Hand]] = {}
-        for part, lines in enumerate(self.parts):
-            for at, line in enumerate(lines):
-                for each in (each for group in line for each in group):
-                    if each.image_coordinates in self.heads:
-                        staff = staff_at(each.image_coordinates, self.staves)
-                        notes.setdefault(staff, Counter())[part, at, each.position[:5]] += 1
+        for hand, group in self.groups():
+            for each in (each for each in group if each.image_coordinates in self.heads):
+                staff = staff_at(each.image_coordinates, self.staves)
+                notes.setdefault(staff, Counter())[*hand, each.position[:5]] += 1
         return notes
 
 
