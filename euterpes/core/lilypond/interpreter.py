@@ -2058,8 +2058,8 @@ class _Interpreter:
     def _beam_held(self, marks: Marks, where: _Where) -> int:
         """1 where a beam that holds a syllable begins, -1 where it ends, 0 elsewhere."""
         voice = self._home_voice(where)
-        if where.grace:  # grace notes are beamed apart from the notes around them
-            return 0
+        if where.grace and marks.beam is not BeamMark.END:
+            return 0  # grace notes are beamed apart, but the end of any beam is the syllable's
         if marks.beam is BeamMark.START and voice.beam_off and not voice.beam_holds:
             voice.beam_holds = True
             return 1
@@ -2100,7 +2100,9 @@ class _Interpreter:
         if target is None:
             self._report(Severity.WARNING, N_("These lyrics have no music before them"), node.span)
         else:
-            self._lyric_requests.append((target, node, position))
+            for words in (node.tokens, *node.beside):
+                line = replace(node, tokens=words, beside=())
+                self._lyric_requests.append((target, line, position))
         return position
 
     def _named_voice(self, name: str) -> _Voice | None:
@@ -2125,6 +2127,8 @@ class _Interpreter:
             tokens = node.tokens
             if node.timed:
                 notes, tokens = _by_time(tokens, own, notes, position)
+            elif any(token.kind == "every" for token in tokens):
+                notes, tokens = _over_slurs(tokens, own, notes)
             syllables, places = _align(tokens, len(notes), verse)
             ids = tuple(e.id for e in notes)
             lines.append(LyricLine(node.body, ids, syllables, verse, places))
@@ -2735,7 +2739,42 @@ def _by_time(
             if last is not None:
                 given[last] = [token]
             length = token.length or length
-        at += token.length or length
+        at += (token.length or length) * token.scale
+    return _given_notes(given, sounding, notes)
+
+
+def _over_slurs(
+    tokens: Sequence[LyricToken], events: Sequence[Event], notes: Sequence[Event]
+) -> tuple[list[Event], tuple[LyricToken, ...]]:
+    r"""The notes a line is sung to that in places gives each note a word, slurred or not.
+
+    From ``\set ignoreMelismata = ##t`` to ``\unset ignoreMelismata``, each heard only after
+    the next syllable, as in LilyPond. The ``notes`` that would take a syllable by the usual
+    rule stay in the line, if with none.
+    """
+    sounding = [e for e in events if e.kind is EventKind.NOTE and not e.grace]
+    usual = {note.id for note in notes}
+    given: dict[int, list[LyricToken]] = {}
+    every = asked = False
+    ahead = iter(sounding)
+    last: list[LyricToken] = []
+    for token in tokens:
+        if token.kind in ("every", "usual"):
+            asked = token.kind == "every"
+        elif token.kind in ("hyphen", "extender"):
+            last.append(token)
+        else:
+            note = next((e for e in ahead if every or e.id in usual), None)
+            every, last = asked, [token]
+            if note is not None:
+                given[note.id] = last
+    return _given_notes(given, sounding, notes)
+
+
+def _given_notes(
+    given: dict[int, list[LyricToken]], sounding: Sequence[Event], notes: Sequence[Event]
+) -> tuple[list[Event], tuple[LyricToken, ...]]:
+    """The notes of a line, those given nothing but usually sung too, and the tokens of each."""
     wanted = {*given, *(note.id for note in notes)}
     sung = [event for event in sounding if event.id in wanted]
     empty = [LyricToken("none", "", Span(0, 0))]

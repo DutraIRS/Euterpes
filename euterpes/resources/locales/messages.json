@@ -911,7 +911,7 @@
  "Bar check failed: the bar is not full here": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:2372"
+   "euterpes/core/lilypond/interpreter.py:2376"
   ]
  },
  "Bar of beats": {
@@ -3675,7 +3675,7 @@
  "Lyrics need their syllables in braces": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/lyric_reader.py:186"
+   "euterpes/core/lilypond/lyric_reader.py:249"
   ]
  },
  "Maestoso: majestic": {
@@ -4480,7 +4480,7 @@
  "Octave check failed; corrected": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:2202",
+   "euterpes/core/lilypond/interpreter.py:2206",
    "euterpes/core/lilypond/interpreter.py:1007"
   ]
  },
@@ -7767,7 +7767,7 @@
  "There is no voice called {name} to sing these lyrics to": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:2118"
+   "euterpes/core/lilypond/interpreter.py:2120"
   ]
  },
  "There is nothing copied to paste": {
@@ -8141,7 +8141,7 @@
  "Transposing needs more than a double accidental; not transposed": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:2210"
+   "euterpes/core/lilypond/interpreter.py:2214"
   ]
  },
  "Tre corde: lift the soft pedal": {
@@ -9083,7 +9083,7 @@
  "{name}: bar lines given: {given}; bars on the line: {bars}": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:2364"
+   "euterpes/core/lilypond/interpreter.py:2368"
   ]
  },
  "{name}: {reason}": {

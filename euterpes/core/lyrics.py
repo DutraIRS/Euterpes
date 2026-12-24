@@ -3,7 +3,8 @@ r"""Lyrics: which notes are sung on a syllable of their own, and a line written 
 LilyPond's ``\lyricsto`` gives each note a syllable except rests, grace notes, a note tied over
 from the one before, and the notes after the first of a slur, of a ``\melisma`` or of a beam
 written by hand (``[`` ``]``) under ``\autoBeamOff``: those continue the syllable already going
-(a melisma). The reader aligns lyrics that way and the editor writes them so.
+(a melisma), which the end of a slur or a beam among grace notes ends too. The reader aligns
+lyrics that way and the editor writes them so.
 """
 
 from __future__ import annotations
@@ -26,6 +27,8 @@ def singable(events: Sequence[Event]) -> list[Event]:
     holding = 0
     for event in events:
         if event.grace:
+            depth = 0 if event.slur_ends else depth
+            holding = max(holding + min(event.melisma, 0), 0)
             continue
         before, holding = holding, max(holding + event.melisma, 0)
         if event.kind is not EventKind.NOTE:

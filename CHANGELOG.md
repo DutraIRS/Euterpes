@@ -100,6 +100,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Lyrics with more in them than words** are sung as LilyPond sings them: `\repeat unfold` and
+  `\repeat volta` with their endings, a second line beside a part of the first
+  (`<< { ... } \new Lyrics { ... } >>`), `\markup` as a syllable, `\set ignoreMelismata`, tuplets
+  and `\time`. Their commands were sung as if they were words, and moved all that came after them.
+- The end of a slur or a beam among grace notes ends what a syllable is held over, as it does in
+  LilyPond.
 - **The bars after a second ending are where LilyPond has them.** When the repeated part ends within
   a bar, each ending goes on from the same place in it, and a first ending that leaves its bar
   short ends it there; every bar line after such a repeat stood wrong before.

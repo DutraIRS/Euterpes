@@ -957,16 +957,20 @@ class LyricToken:
     Attributes:
         kind: ``word`` (a syllable), ``hyphen`` (``--``), ``extender`` (``__``), ``skip``
             (``_``, a note sung on the syllable before) or ``none`` (a note the line is silent
-            on, with nothing written for it).
+            on, with nothing written for it). After ``every`` each note takes a word of its
+            own, those of a slur too, and after ``usual`` no more
+            (``\set ignoreMelismata = ##t``).
         text: The syllable, for a word; empty otherwise.
         span: Where it is written.
         length: How long it lasts, when a length is written after it (``lo8``, ``\skip 2``).
+        scale: What a tuplet around it multiplies that by.
     """
 
     kind: str
     text: str
     span: Span
     length: Fraction | None = None
+    scale: Fraction = Fraction(1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -979,12 +983,15 @@ class LyricsNode(Node):
         body: Where its braces are written, the place an edit rewrites the line.
         timed: Whether its syllables keep the lengths written after them, and so stand at their
             own times: lyrics that are neither ``\addlyrics`` nor ``\lyricsto``.
+        beside: The syllables of the lines sung at the same time as a part of it, each from the
+            first note on: ``<< { first words } \new Lyrics { second words } >>``.
     """
 
     voice: str
     tokens: tuple[LyricToken, ...]
     body: Span
     timed: bool = False
+    beside: tuple[tuple[LyricToken, ...], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
