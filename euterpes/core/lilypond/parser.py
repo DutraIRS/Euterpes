@@ -996,7 +996,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._index = start  # read it again for its words: "Seikilos" under a picture
             self._undrawn |= {t.start for t in self._tokens[start:end] if t.text in MOVES}
             found = self._markup_words(usual.steps)
-            lines = self._column_lines(start, end)
+            lines = self._column_lines(start, end, usual.steps)
             self._index = end
             if found is not None:
                 header.looks[name] = look_of(name, found, lines)

@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import groupby
 
 from euterpes.core.engraving import metrics
-from euterpes.core.engraving.analysis import Placed
+from euterpes.core.engraving.analysis import Analysis, Placed, positions
 from euterpes.core.engraving.beam_quanting import (
     BeamedStem,
     beam_positions,
@@ -18,6 +18,7 @@ from euterpes.core.engraving.beam_quanting import (
 from euterpes.core.engraving.canvas import STEM_THICKNESS, Canvas
 from euterpes.core.engraving.notation import beam_count, flag_glyph, y_of
 from euterpes.core.engraving.primitives import Anchor, Glyph, Line, Polygon, Text, TextStyle
+from euterpes.core.engraving.tuplet_lines import TupletLines
 from euterpes.core.model import Event, EventKind, Staff
 
 SHORTEST_BEAMED_STEM = 2.6
@@ -82,6 +83,8 @@ class BeamDrawer:
         """Stems that tremolo strokes will cross: event, x and the head nearest the stem's end."""
         self._twins: list[tuple[Event, float, float]] = []
         """The same for the notes of two-note tremolos, whose strokes go between two stems."""
+        self._lines: TupletLines | None = None
+        """Draws the tuplets of a file that places its own lines, once there is one."""
         self._scaled_starts: dict[int, int | None] = {}
         r"""The first unmarked note of each ``\scaleDurations`` passage, by its tuplet's id."""
 
@@ -333,11 +336,13 @@ class BeamDrawer:
 
     def tuplets(self) -> None:
         """A bracket and numeral for each tuplet level, deepest innermost."""
+        near = self._canvas.manner.near
         groups: dict[tuple[int, int, int], list[Placed]] = defaultdict(list)
         for item in self._canvas.placed():
             for depth, tuplet in enumerate(item.event.tuplets):
                 if not item.event.grace:
-                    groups[(id(item.voice), depth, tuplet.id)].append(item)
+                    voice = near and item.event.slur_voice  # one voice, on whatever staff it is
+                    groups[(voice or id(item.voice), depth, tuplet.id)].append(item)
         # Sorted by staff, voice, depth and tuplet, never by id(): an address would make the
         # order, and so the display list, depend on what was allocated before.
         seen = {key: order for order, key in enumerate(groups)}
@@ -347,7 +352,10 @@ class BeamDrawer:
             first = members[0]
             return (first.staff.number, first.voice.number, seen[entry[0]], depth, tuplet_id)
 
-        for (_voice, depth, _id), members in sorted(groups.items(), key=stable):
+        ordered = sorted(groups.items(), key=stable)
+        if near:  # those inside others first, which these then keep off
+            ordered.sort(key=lambda entry: -entry[0][1])
+        for (_voice, depth, _id), members in ordered:
             self._tuplet(members, depth)
 
     def _tuplet(self, members: list[Placed], depth: int) -> None:
@@ -362,7 +370,8 @@ class BeamDrawer:
             return
         if not tuplet.number and not tuplet.bracket:
             return
-        bracket = tuplet.bracket and not self._single_unbroken_beam(members)
+        near = self._canvas.manner.near  # there it looks for a beam of its own itself
+        bracket = tuplet.bracket and (near or not self._single_unbroken_beam(members))
         self._mark_tuplet(members, depth, str(tuplet.numerator) if tuplet.number else "", bracket)
 
     def _first_scaled(self, tuplet_id: int, depth: int) -> int | None:
@@ -416,18 +425,24 @@ class BeamDrawer:
     ) -> None:
         """The numeral and, if asked, the bracket over a tuplet's notes; words after it."""
         notes = [item for item in members if item.event.kind is EventKind.NOTE]
-        stems_up = self._canvas.analysis.up[notes[0].event.id] if notes else True
+        stems = [self._canvas.analysis.up[item.event.id] for item in notes]
         tuplet = members[0].event.tuplets[depth]
         assert tuplet is not None
-        up = tuplet.side > 0 if tuplet.side else stems_up
+        up = (tuplet.side or tuplet_side(self._canvas.analysis, notes, members[0].number)) > 0
+        if self._canvas.manner.near and not words:
+            if self._lines is None:
+                self._lines = TupletLines(self._canvas, self._ends)
+            self._lines.draw(members, tuplet.side, up, digits, bracket)
+            return
         top = self._canvas.top(members[0].staff)
-        ends = [self._ends.get(item.event.id) for item in members]
-        known = [end for end in ends if end is not None] or [y_of(4 if up else -4, top)]
-        if up is not stems_up:  # across from the stems, it keeps clear of the heads
-            ids = {item.event.id for item in notes}
-            heads = [head.y for key, head in self._canvas.drawn.heads.items() if key[0] in ids]
-            if heads:
-                known = [min(heads) - 0.5 if up else max(heads) + 0.5]
+        across = {item.event.id for item, stem in zip(notes, stems, strict=True) if stem != up}
+        ends = [self._ends.get(item.event.id) for item in members if item.event.id not in across]
+        known = [end for end in ends if end is not None]
+        # Across from a note's stem, it keeps clear of the head.
+        heads = [head.y for key, head in self._canvas.drawn.heads.items() if key[0] in across]
+        if heads:
+            known.append(min(heads) - 0.5 if up else max(heads) + 0.5)
+        known = known or [y_of(4 if up else -4, top)]
         if bracket or not words:
             y = min(known) - 0.6 if up else max(known) + 0.6 + 1.5
         else:  # over the middle of its beam, which may slant, so the words beside it fit
@@ -473,6 +488,32 @@ class BeamDrawer:
                 self._canvas.add(Line(start, y, end, y, 0.12))
         self._canvas.add(Line(left, y, left, y + hook, 0.12))
         self._canvas.add(Line(right, y, right, y + hook, 0.12))
+
+
+def tuplet_side(analysis: Analysis, notes: Sequence[Placed], voice: int) -> int:
+    """Which side of its notes a tuplet's figure goes by itself, as LilyPond has it.
+
+    That of its voice where the staff has several; else that of most of its stems. Where as
+    many go up as down, that whose stems reach less far from the middle of the staff. Over a
+    tuplet of rests.
+
+    Args:
+        analysis: Which way the stems go.
+        notes: The tuplet's notes, without its rests.
+        voice: The number its voice has there, 0 alone on its staff.
+
+    Returns:
+        1 over them, -1 under.
+    """
+    if voice:
+        return 1 if voice % 2 else -1
+    up = [item for item in notes if analysis.up[item.event.id]]
+    down = [item for item in notes if not analysis.up[item.event.id]]
+    if len(up) != len(down) or not up:
+        return 1 if len(up) >= len(down) else -1
+    high = max(max(positions(item.event, item.staff)) for item in up)
+    low = min(min(positions(item.event, item.staff)) for item in down)
+    return 1 if high + low <= 0 else -1
 
 
 def _joined(group: list[Event], stems: list[_Stem], index: int, level: int) -> bool:

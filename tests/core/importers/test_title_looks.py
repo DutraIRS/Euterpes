@@ -208,6 +208,22 @@ def test_words_printed_once_are_of_one_field():
     assert dict(score.header_looks) == {"title": FieldLook(8.0)}
 
 
+def test_a_name_over_its_years_keeps_how_each_is_printed():
+    faces = (PLAIN * 2**0.5, True, False), (PLAIN / 2 ** (1 / 6), False, True)
+    composer = _line(3.0, 13.0, bold=True, lines=("Bach", "1685"), align="right", faces=faces)
+    xml = _xml(HEADER | {"composer": "Bach 1685"}, {"composer": composer})
+    score = read_musicxml(xml)
+    look = score.header_look("composer")
+    assert look.line_looks == (FieldLook(3.0, bold=True), FieldLook(-1.0, italic=True))
+    assert (look.lines, look.align) == (("Bach", "1685"), "right")
+    names = _engraved(score)
+    assert names["Bach"][1:] == (round(2.2 * 2**0.5, 2), True, False)
+    assert names["1685"][1:] == (round(2.2 / 2 ** (1 / 6), 2), False, True)
+    apart = xml.replace(b"\n1685", b"1685")  # no line begins there: another program's words
+    alone = read_musicxml(apart).header_look("composer")
+    assert (alone.lines, alone.line_looks) == ((), ())
+
+
 def test_a_name_printed_on_two_lines_keeps_them():
     composer = _line(0.0, 13.0, lines=("Bach", '"1685"'), align="center")
     score = _read(HEADER | {"composer": 'Bach "1685"'}, {"composer": composer})

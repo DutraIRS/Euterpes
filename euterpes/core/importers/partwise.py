@@ -12,6 +12,7 @@ import math
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
+from itertools import chain, repeat
 from xml.etree import ElementTree
 
 from euterpes.core.duration import Duration
@@ -130,6 +131,28 @@ NO_FIGURE = {"show-number": "none", "bracket": "no"}
 """The attributes of a MusicXML ``tuplet`` that shows neither its figure nor its bracket."""
 
 
+@dataclass(frozen=True, slots=True)
+class WordLook:
+    """How words at a note are printed, and where.
+
+    Attributes:
+        bold: Whether they are bold.
+        italic: Whether they are italic.
+        size: Their size in points; 0 where it is not known.
+        beside: How far right of the left of the note they begin, in staff spaces.
+        across: How far right of the middle of the note their own middle is.
+        under: How far under the staff's top line the line their letters stand on is; None if
+            not known.
+    """
+
+    bold: bool = False
+    italic: bool = False
+    size: float = 0.0
+    beside: float = 0.0
+    across: float = 0.0
+    under: float | None = None
+
+
 @dataclass
 class Sounding:
     """A note, a chord or a rest.
@@ -157,8 +180,7 @@ class Sounding:
         lyrics: The syllables sung on it: (verse from 1, text, syllabic, extender).
         hidden: It takes its time but is not printed: a rest, for a voice that enters later, or
             what a note has left when it goes on over a bar line.
-        word_styles: For each of ``words``, how it is set: ``italic``, ``bold``,
-            ``bold italic`` or empty.
+        word_looks: For each of ``words``, how it is printed and where.
         fingers: For each pitch, its finger and whether it is set below the notes; None for none.
         more_fingers: Fingerings beyond one for each pitch, each with whether it is set below: a
             digit, or a change of finger on one key (``3-5``).
@@ -201,7 +223,7 @@ class Sounding:
     staff: int = 1
     lyrics: tuple[tuple[int, str, str, bool], ...] = ()
     hidden: bool = False
-    word_styles: tuple[str, ...] = ()
+    word_looks: tuple[WordLook, ...] = ()
     fingers: tuple[tuple[int, bool] | None, ...] = ()
     more_fingers: tuple[tuple[str, bool], ...] = ()
     pedal: str = ""
@@ -427,6 +449,10 @@ class Heading:
     over: float = 0.0
 
 
+type Face = tuple[float, bool, bool]
+"""How words are set: their size, whether they are bold and whether they are italic."""
+
+
 @dataclass(frozen=True, slots=True)
 class TitleLine:
     """How a line of the titles is printed.
@@ -438,6 +464,8 @@ class TitleLine:
         italic: Whether it is italic.
         lines: The words line by line, where they stand on several; empty for one.
         align: How those lines stand on one another: ``left``, ``center`` or ``right``.
+        faces: The size of each of those lines, whether it is bold and whether italic, where
+            they are not all as the first.
     """
 
     size: float
@@ -446,6 +474,7 @@ class TitleLine:
     italic: bool = False
     lines: tuple[str, ...] = ()
     align: str = "left"
+    faces: tuple[Face, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -691,6 +720,23 @@ def _title_credit(
         words.set("justify", line.align)
     words.set("font-size", f"{line.size:g}")
     words.set("default-y", _tenths(sheet, sheet.height - line.base))
+    if line.faces:
+        write_lines(root.findall("credit")[-1], line.lines, line.faces)
+
+
+def write_lines(
+    credit: ElementTree.Element, lines: Sequence[str], faces: Sequence[Face], points: float = 1.0
+) -> None:
+    """Say each line of a credit in words of its own, as it is set.
+
+    The first is in the credit already. ``points`` is how many points sizes are told in.
+    """
+    credit[-1].text = lines[0]
+    for line, (size, bold, italic) in zip(lines[1:], faces[1:], strict=True):
+        words = ElementTree.SubElement(credit, "credit-words")
+        words.text = f"\n{line}"
+        words.set("font-size", f"{size * points:.2f}")
+        _style(words, bold, italic)
 
 
 def write_margins(root: ElementTree.Element, margins: Margins, sheet: Sheet | None) -> None:
@@ -1069,15 +1115,21 @@ def _line_of_words(measure: ElementTree.Element, note: Sounding, voice: str) -> 
 
 
 def _words(note: Sounding) -> Iterator[tuple[str, ElementTree.Element]]:
-    """The words at a note, each with its side of the staff."""
-    for number, (text, below) in enumerate(note.words):
+    """The words at a note, each with its side of the staff.
+
+    They begin at the left of the note; those at a whole bar of rest are centred on it.
+    """
+    looks = chain(note.word_looks, repeat(WordLook()))
+    for (text, below), look in zip(note.words, looks, strict=False):
         words = ElementTree.Element("words")
         words.text = text
-        style = note.word_styles[number] if number < len(note.word_styles) else ""
-        if "italic" in style:
-            words.set("font-style", "italic")
-        if "bold" in style:
-            words.set("font-weight", "bold")
+        _style(words, look.bold, look.italic)
+        if look.size:
+            words.set("font-size", f"{look.size:.2f}")
+        if look.under is not None:
+            words.set("default-y", f"{-10 * look.under:.1f}")
+            beside = look.across if note.whole_bar else look.beside
+            words.set("relative-x", f"{10 * beside:.1f}")
         yield "below" if below else "above", words
 
 

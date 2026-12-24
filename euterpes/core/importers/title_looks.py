@@ -46,28 +46,32 @@ type Printed = Mapping[str, tuple[FieldLook, float]]
 """How each field is set, its height left out, and how far under the top margin the line its
 letters stand on is, in staff spaces."""
 
+type _Credit = tuple[ElementTree.Element, ...]
+"""Words printed as one: those of a line, or of several lines that are set each in its way."""
+
 
 def with_title_looks(score: Score, root: ElementTree.Element, space: float) -> Score:
     """The score with its header fields set as the file's credits print them.
 
     ``space`` is a staff space in millimetres. A credit is of the field that has its words,
-    which a reader of the page may have read a letter otherwise.
+    which a reader of the page may have read a letter otherwise. One with several words, each
+    on a line of its own, says how each of a field's lines is set.
     """
     height = number_in(root.findtext("defaults/page-layout/page-height"))
     margin = number_in(root.findtext("defaults/page-layout/page-margins/top-margin"))
     if height is None or margin is None:
         return score
     printed: dict[str, tuple[FieldLook, float]] = {}
-    for name, words in _of_fields(score, root):
+    for name, (words, *more) in _of_fields(score, root):
         size, y = number_in(words.get("font-size")), number_in(words.get("default-y"))
         if not size or size < 0 or y is None:
             continue
-        look = FieldLook(
-            steps_of(size * POINT_MM / (WORDS * space)),
-            words.get("font-weight") == "bold",
-            words.get("font-style") == "italic",
-            lines=_lines_in(words.text or ""),
+        looks = tuple(_look(each, size, space) for each in (words, *more))
+        look = replace(
+            looks[0],
+            lines=_lines_in(_said(words, *more)),
             align=words.get("justify", "left"),
+            line_looks=looks if more else (),
         )
         base = (height - margin - y) / 10
         if words.get("valign") == "top":
@@ -76,32 +80,57 @@ def with_title_looks(score: Score, root: ElementTree.Element, space: float) -> S
     return _set_as(score, printed)
 
 
+def _look(words: ElementTree.Element, usual: float, space: float) -> FieldLook:
+    """How large, bold and slanted a credit's words are; ``usual`` points where none are told."""
+    size = number_in(words.get("font-size"))
+    return FieldLook(
+        steps_of((size if size and size > 0 else usual) * POINT_MM / (WORDS * space)),
+        words.get("font-weight") == "bold",
+        words.get("font-style") == "italic",
+    )
+
+
+def _said(*words: ElementTree.Element) -> str:
+    return "".join(each.text or "" for each in words)
+
+
 def _lines_in(words: str) -> tuple[str, ...]:
     """The lines a credit's words stand on; none for one."""
     lines = tuple(line.strip() for line in words.splitlines() if line.strip())
     return lines if len(lines) > 1 else ()
 
 
-def _of_fields(
-    score: Score, root: ElementTree.Element
-) -> Iterator[tuple[str, ElementTree.Element]]:
+def _of_fields(score: Score, root: ElementTree.Element) -> Iterator[tuple[str, _Credit]]:
     """The words of the first page that each field of the header has, or that are as good as its.
 
     Those most alike go together, each once: *Allegretto* is not the title *3. Allegretto* where
     that is there too.
     """
     pairs = []
-    for words in root.iterfind("credit[@page='1']/credit-words[@font-size][@default-y]"):
-        said = " ".join((words.text or "").split())
+    for words in _credits(root):
+        said = " ".join(_said(*words).split())
         for name, value in score.header:
             alike = SequenceMatcher(None, value, said).ratio() if value and said else 0.0
             if alike >= _ALIKE:
                 pairs.append((alike, name, words))
-    taken: list[str | ElementTree.Element] = []
+    taken: list[str | _Credit] = []
     for _alike, name, words in sorted(pairs, key=lambda pair: -pair[0]):
         if name not in taken and words not in taken:
             taken += [name, words]
             yield name, words
+
+
+def _credits(root: ElementTree.Element) -> Iterator[_Credit]:
+    """The words of the first page, those of a credit together where each begins a line."""
+    for credit in root.iterfind("credit[@page='1']"):
+        first, *more = credit.findall("credit-words") or [credit]
+        if more and all((words.text or "").startswith("\n") for words in more):
+            lines = [(first, *more)]
+        else:
+            lines = [(words,) for words in (first, *more)]
+        for words in lines:
+            if words[0].get("font-size") and words[0].get("default-y"):
+                yield words
 
 
 def _set_as(score: Score, printed: Printed) -> Score:

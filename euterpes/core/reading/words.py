@@ -11,6 +11,7 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from itertools import pairwise
 
+from euterpes.core.importers.partwise import WordLook
 from euterpes.core.jumps import is_jump
 from euterpes.core.reading import names
 from euterpes.core.reading.chord_names import is_part
@@ -33,6 +34,7 @@ from euterpes.core.reading.titles import (
     headings,
     named_chords,
     said,
+    stands_on,
     tempo_band,
     texts_under,
     title_block,
@@ -112,13 +114,17 @@ class Syllable:
     word: Word
 
 
+type AtNote = tuple[int, str, bool, WordLook]
+"""Words said at a chord: its number, what they say, whether under the staff, and their look."""
+
+
 @dataclass(frozen=True, slots=True)
 class SystemWords:
     """The words of one system.
 
     Attributes:
         tempos: Its tempo marks, from the left.
-        at_notes: Words at a chord: (chord, text, whether under the staff, style).
+        at_notes: Words at a chord: (chord, text, whether under the staff, look and place).
         syllables: Its lyrics.
         metronome_chords: The chords (by index) that are a metronome mark's note, not music.
         texts: The texts under the page's last system, each its lines.
@@ -127,7 +133,7 @@ class SystemWords:
     """
 
     tempos: tuple[TempoMark, ...]
-    at_notes: tuple[tuple[int, str, bool, str], ...]
+    at_notes: tuple[AtNote, ...]
     syllables: tuple[Syllable, ...]
     metronome_chords: frozenset[int]
     texts: tuple[tuple[Phrase, ...], ...] = ()
@@ -316,8 +322,8 @@ def read_words(
     lined = [*(text for _chord, text in lines.begun), *lines.again]
     texts = [text for text in texts if not any(text is each for each in lined)]
     at_notes = _at_notes(system, found, texts, dynamics, (outlines, index))
-    at_notes += [(chord, line.text, False, _style_of(line)) for line, chord in player]
-    at_notes += [(chord, word.text, True, _style_of(as_phrase([word]))) for chord, word in numbers]
+    at_notes += [_at_note(system, found, chord, line, False) for line, chord in player]
+    at_notes += [_at_note(system, found, chord, as_phrase([w]), True) for chord, w in numbers]
     return SystemWords(
         tuple(tempos),
         tuple(at_notes),
@@ -343,8 +349,20 @@ def _player(page: Page, systems: Sequence[System], found: Found) -> list[tuple[P
     return [(line, first) for line in lines if PLAYER.fullmatch(line.text)]
 
 
-def _style_of(phrase: Phrase) -> str:
-    return " ".join(name for name, on in (("bold", phrase.bold), ("italic", phrase.italic)) if on)
+def _at_note(system: System, found: Found, chord: int, words: Phrase, below: bool) -> AtNote:
+    """Words with the chord they are said at: how they are printed, and how far from it."""
+    note = found.chords[chord]
+    staff = system.staves[note.staff]
+    base = stands_on(words) if words.foot is None else words.foot
+    look = WordLook(
+        words.bold,
+        words.italic,
+        words.size,
+        beside=(words.box.left - note.x) / staff.space,
+        across=(words.box.middle_x - note.middle) / staff.space,
+        under=(base - staff.lines[0]) / staff.space,
+    )
+    return chord, words.text, below, look
 
 
 def _metronomes(
@@ -551,7 +569,7 @@ def _at_notes(
     texts: Sequence[Phrase],
     dynamics: Sequence[tuple[int, float, float, float]],
     where: tuple[Outlines, int],
-) -> list[tuple[int, str, bool, str]]:
+) -> list[AtNote]:
     """The texts that are said at a note, each with the note it begins at.
 
     ``where`` is the outlines of the page and the system's number there: a word may stand far
@@ -560,7 +578,7 @@ def _at_notes(
     """
     outlines, index = where
     space = system.space
-    result: list[tuple[int, str, bool, str]] = []
+    result: list[AtNote] = []
     for phrase in texts:
         heading = phrase.box.right > system.left and phrase.box.bottom < system.staves[0].top
         if phrase.box.left < system.left - space and not heading:
@@ -586,8 +604,8 @@ def _at_notes(
         if found.chords[chord].staff in beyond:
             staff = system.staves[found.chords[chord].staff]
         below = phrase.box.middle_y > staff.lines[2]
-        result.append((chord, phrase.text, below, _style_of(phrase)))
-    return sorted(result)
+        result.append(_at_note(system, found, chord, phrase, below))
+    return sorted(result, key=lambda each: each[:3])
 
 
 def _staves_by(system: System, phrase: Phrase) -> list[int]:

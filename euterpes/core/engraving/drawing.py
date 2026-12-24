@@ -88,6 +88,7 @@ from euterpes.core.engraving.primitives import (
 from euterpes.core.engraving.rest_places import rest_place
 from euterpes.core.engraving.skyline import Skyline
 from euterpes.core.engraving.spans import SpanDrawer
+from euterpes.core.engraving.sung_lines import SungLines
 from euterpes.core.engraving.voltas import draw_voltas
 from euterpes.core.model import (
     Bar,
@@ -107,15 +108,6 @@ GRACE_SCALE = 0.65
 GRACE_STEM = 2.5
 LYRIC_TOP = 2 + HOUSE.sung
 """How far below a staff's top line the first line of lyrics stands: under the dynamics."""
-LYRIC_GAP = 0.5
-"""The room lyrics keep from the staff and its ink, where they stand as near as LilyPond's."""
-LYRIC_UNDER = 1.55
-"""The room they keep over the top line of the next staff, which draws them nearer their own."""
-LYRIC_CAP, LYRIC_LOW = 0.72, 0.47
-"""How far tall letters and low ones (``a``, ``n``) reach over their line, per unit of size."""
-_LOW_LETTERS = frozenset("acegmnopqrsuvwxyz.,")
-LYRIC_MOST = 8.0
-"""The furthest such lyrics go down to clear what is over them, in staff spaces."""
 NUMBER_FOOT = 0.05
 """How far a bar number stands over what is under it, more than its padding."""
 CLEF_EDGE = 0.4
@@ -654,6 +646,10 @@ class SystemDrawer:
 
         Lyrics stand under the pedal signs, as in LilyPond, never among them.
         """
+        if self._canvas.manner.near:
+            for staff, after in zip_longest(self._shown, self._shown[1:]):
+                SungLines(self._canvas, staff).draw(after)
+            return
         pedal_foot = self._markings.pedal_foot
         for staff in self._shown:
             first = self._top(staff) + 2 + self._canvas.manner.sung
@@ -665,38 +661,9 @@ class SystemDrawer:
                 if item.staff is staff and not item.event.grace
                 for syllable in item.event.lyrics
             ]
-            if self._canvas.manner.near:
-                first = self._near_lyrics(staff, sung)
             for verse in sorted({syllable.verse for _x, syllable in sung}):
                 line = [(x, s) for x, s in sung if s.verse == verse]
                 self._lyric_line(line, first + verse * self._canvas.manner.verse)
-
-    def _near_lyrics(self, staff: Staff, sung: list[tuple[float, Syllable]]) -> float:
-        """The first line lyrics can stand on under a staff, clear of all that reaches below it.
-
-        As in LilyPond they keep to one distance from their staff, less where the next one is
-        near.
-        """
-        manner = self._canvas.manner
-        nearest = self._top(staff) + 2 + manner.sung
-        following = self._shown[self._shown.index(staff) + 1 :]
-        if following and sung:
-            last = max(syllable.verse for _x, syllable in sung) * manner.verse
-            nearest = min(nearest, self._top(following[0]) - LYRIC_UNDER - last)
-        spans = [
-            (x - half, x + half, syllable.verse * manner.verse, LYRIC_GAP + manner.lyrics * tall)
-            for x, syllable in sung
-            for half in [lyric_width(syllable.text, manner.lyrics) / 2]
-            for tall in [LYRIC_LOW if _LOW_LETTERS.issuperset(syllable.text) else LYRIC_CAP]
-        ]
-        for step in range(round(LYRIC_MOST * 10)):
-            y = nearest + step / 10
-            if not any(
-                self._canvas.ink_between(left, right, y + down - rise, y + down)
-                for left, right, down, rise in spans
-            ):
-                return y
-        return nearest
 
     def _lyric_line(self, line: list[tuple[float, Syllable]], y: float) -> None:
         size = self._canvas.manner.lyrics

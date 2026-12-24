@@ -18,12 +18,14 @@ from itertools import groupby
 from typing import NamedTuple
 
 from euterpes.core.engraving import metrics
+from euterpes.core.engraving.knees import beam_stems
 from euterpes.core.engraving.long_rests import more_room
 from euterpes.core.engraving.manner import HOUSE, Manner, manner_of
 from euterpes.core.engraving.notation import (
     CLEF_GLYPHS,
     Accidentals,
     Reminders,
+    beam_count,
     beam_groups,
     flag_glyph,
     has_stem,
@@ -34,6 +36,7 @@ from euterpes.core.engraving.notation import (
     stem_up,
     tied_over,
 )
+from euterpes.core.lyrics import Sung, sung
 from euterpes.core.model import (
     Bar,
     Barline,
@@ -170,6 +173,7 @@ class Analysis:
     """Every event, with its staff and voice."""
     _by_bar: tuple[int, dict[int, list[Placed]]] | None = field(default=None, repr=False)
     _verses: tuple[int, dict[int, int]] | None = field(default=None, repr=False)
+    _sung: tuple[int, dict[int, list[Sung]]] | None = field(default=None, repr=False)
     _timed: tuple[int, dict[int, tuple[list[Placed], list[Fraction]]]] | None = field(
         default=None, repr=False
     )
@@ -233,6 +237,25 @@ class Analysis:
                     found[number] = max(found.get(number, 0), syllable.verse + 1)
             self._verses = (len(self.placed), found)
         return self._verses[1]
+
+    def sung(self, staff: Staff) -> list[Sung]:
+        """The syllables under a staff, with the notes each is held over, by onset. Found once."""
+        if self._sung is None or self._sung[0] != len(self.placed):
+            self._sung = (
+                len(self.placed),
+                {
+                    each.number: sorted(
+                        (syllable for voice in each.voices for syllable in sung(voice.events)),
+                        key=lambda syllable: syllable.event.onset,
+                    )
+                    for each in self.score.staves
+                },
+            )
+        return self._sung[1].get(staff.number, [])
+
+    def sung_on(self, staff: Staff) -> set[int]:
+        """The ids of the notes whose syllable is held over the next ones too."""
+        return {each.event.id for each in self.sung(staff) if each.held}
 
     def events_in(self, bar: Bar) -> Iterator[Placed]:
         """The events that start in a bar, staff by staff."""
@@ -479,15 +502,16 @@ def _stems(analysis: Analysis, staff: Staff) -> None:
             if not apart
         ]  # the notes a beam to another staff took are not beamed again
         for group in (group for run in runs for group in beam_groups(run, analysis.score)):
-            every = [position for event in group for position in positions(event, staff)]
-            asked = {event.stem for event in group if event.kind is EventKind.NOTE}
-            up = (
-                asked.pop() > 0
-                if len(asked) == 1 and 0 not in asked
-                else stem_up(every, 0 if group[0].stem_free else voice.number_at(group[0]))
-            )
+            places = [positions(event, staff) for event in group]
+            sides = [0 if event.stem_free else voice.number_at(event) for event in group]
+            asked = [
+                event.stem or (0 if not side else 1 if side % 2 else -1)
+                for event, side in zip(group, sides, strict=True)
+            ]
+            usual = stem_up([place for each in places for place in each], sides[0])
+            beams = max(beam_count(event.duration) for event in group)
             analysis.beams.append((staff, group))
-            for event in group:
+            for event, up in zip(group, beam_stems(places, asked, usual, beams), strict=True):
                 analysis.up[event.id] = up
                 analysis.beamed.add(event.id)
         for event in voice.events:
@@ -702,6 +726,9 @@ def _needs(analysis: Analysis, item: Placed) -> _Needs:
         tail += metrics.box(flag).width
     if event.lyrics:  # a syllable needs its own width under the note, half on either side
         size = analysis.manner.lyrics
-        half = max(lyric_width(syllable.text, size) for syllable in event.lyrics) / 2 + 0.3
-        lead, tail = max(lead, half), max(tail, half)
+        wide = max(lyric_width(syllable.text, size) for syllable in event.lyrics)
+        before = wide / 2 + 0.3
+        if analysis.manner.near and event.id in analysis.sung_on(item.staff):
+            before = head / 2  # it begins at the left of its note
+        lead, tail = max(lead, before), max(tail, wide + 0.6 - before)
     return _Needs(head / 2, own, lead, tail)

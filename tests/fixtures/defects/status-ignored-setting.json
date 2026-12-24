@@ -225,10 +225,10 @@
   },
   {
     "id": "F284",
-    "status": "open",
+    "status": "fixed",
     "how": "\\stemUp g8[ \\stemDown b''] (leap of more than an octave)",
     "expected": "A kneed beam: first stem up, second stem down, beam between the heads.",
-    "seen": "Both stems up, one beam above both."
+    "seen": "The first stem is up and the second down, the beam between the heads."
   },
   {
     "id": "F290",

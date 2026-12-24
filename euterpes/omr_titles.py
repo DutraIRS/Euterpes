@@ -19,6 +19,7 @@ from xml.etree import ElementTree
 
 from euterpes.core.engraving.letters import rise_of
 from euterpes.core.engraving.manner import WORDS
+from euterpes.core.importers.partwise import Face, write_lines
 from euterpes.core.reading.titles import set_along
 from euterpes.omr_picture import grey_picture, ink_of
 from euterpes.omr_words import Header, Line, merged
@@ -38,6 +39,7 @@ _LEANS = range(0, 24, 2)
 """The leans looked at, in degrees."""
 _A_STEP = 0.35
 """How near a whole one of LilyPond's steps a size is taken to be of it: ink is that uneven."""
+_HALF_A_STEP = 0.5
 _LETTERS = 4
 """The fewest letters of a line that is measured though it says no field of the header."""
 _SAID = 0.8
@@ -63,6 +65,8 @@ class Printed:
         top: How far down the picture the highest of its letters begin.
         lines: The words line by line, where they stand on several; empty for one.
         align: How those lines stand on one another: ``left``, ``center`` or ``right``.
+        faces: The size of each of those lines, whether it is bold and whether italic, where
+            they are not all as the first.
     """
 
     size: float
@@ -72,6 +76,7 @@ class Printed:
     top: float
     lines: tuple[str, ...] = ()
     align: str = "left"
+    faces: tuple[Face, ...] = ()
 
 
 def titles_printed(
@@ -106,14 +111,33 @@ def titles_printed(
         if look is not None:
             size = stepped(look.size, layout.space)
             look = replace(look, size=size, top=look.base - rise_of(line.text, size))
-            said[name, words] = _on_lines(look, [line, *more]) if more else look
+            under = [printed(page, each) for each in more]
+            said[name, words] = _on_lines(look, under, [line, *more], layout) if more else look
     return said
 
 
-def _on_lines(first: Printed, lines: Sequence[Line]) -> Printed:
-    """How words that stand on several lines are printed, by how their first line is."""
-    texts = tuple(line.text.strip() for line in lines)
-    return replace(first, lines=texts, align=set_along([(each.left, each.right) for each in lines]))
+def _on_lines(
+    first: Printed, under: Sequence[Printed | None], lines: Sequence[Line], layout: PageLayout
+) -> Printed:
+    """How words that stand on several lines are printed: the first line, and those ``under`` it.
+
+    A line that cannot be measured is as the first is, and one is as large as it that is less
+    than half of LilyPond's steps larger or smaller.
+    """
+    faces = [(first.size, first.bold, first.italic)]
+    for each in under:
+        if each is None:
+            faces.append(faces[0])
+            continue
+        size = stepped(each.size, layout.space)
+        near = abs(6 * math.log2(size / first.size)) < _HALF_A_STEP
+        faces.append((first.size if near else size, each.bold, each.italic))
+    return replace(
+        first,
+        lines=tuple(line.text.strip() for line in lines),
+        align=set_along([(each.left, each.right) for each in lines]),
+        faces=tuple(faces) if len(set(faces)) > 1 else (),
+    )
 
 
 def write_titles(
@@ -142,6 +166,8 @@ def write_titles(
             said.set("font-weight", "bold")
         if title.italic:
             said.set("font-style", "italic")
+        if title.faces:
+            write_lines(credit, title.lines, title.faces, 72 / layout.dpi)
         score.insert(after, credit)
         after += 1
 

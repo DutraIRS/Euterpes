@@ -268,7 +268,7 @@ def copies(sounds: Iterable[Sounding], sign: int) -> list[Sounding]:
             group=sound.group % _GROUPS + sign * _GROUPS if sound.group >= 0 else -1,
             beam="",
             words=(),
-            word_styles=(),
+            word_looks=(),
             lyrics=(),
             clef=None,
         )

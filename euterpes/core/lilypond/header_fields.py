@@ -36,11 +36,23 @@ def look_of(name: str, words: MarkupText, lines: Sequence[MarkupText] = ()) -> F
 
     ``lines`` are those of a column its words stand in.
     """
-    bold = words.bold or (usual_look(name).bold and not words.plain)
-    look = FieldLook(words.size, bold, words.italic, -words.raised or 0.0)
+    lower = -words.raised or 0.0
     if len(lines) < 2:
-        return look
-    return replace(look, lines=tuple(line.text for line in lines), align=_ALIGNS[lines[0].align])
+        return replace(_set_as(name, words), lower=lower)
+    looks = tuple(_set_as(name, line) for line in lines)
+    return replace(
+        looks[0],
+        lower=lower,
+        lines=tuple(line.text for line in lines),
+        align=_ALIGNS[lines[0].align],
+        line_looks=looks if any(look != looks[0] for look in looks) else (),
+    )
+
+
+def _set_as(name: str, words: MarkupText) -> FieldLook:
+    """How large, bold and slanted some words of a field are."""
+    bold = words.bold or (usual_look(name).bold and not words.plain)
+    return FieldLook(words.size, bold, words.italic)
 
 
 def look_commands(name: str, look: FieldLook) -> str:
@@ -59,10 +71,14 @@ def look_commands(name: str, look: FieldLook) -> str:
 
 def field_words(name: str, value: str, look: FieldLook) -> str:
     """What a header writes for a field: a string, or a markup where it is not set as usual."""
-    commands = look_commands(name, look)
+    apart = look.line_looks
+    commands = look_commands(name, replace(usual_look(name), lower=look.lower) if apart else look)
     words = f'"{_escaped(value)}"'
     if look.lines:
-        lines = " ".join(f'"{_escaped(line)}"' for line in look.lines)
+        asked = [look_commands(name, own) for own in apart] or [""] * len(look.lines)
+        lines = " ".join(
+            f'{command}"{_escaped(line)}"' for command, line in zip(asked, look.lines, strict=True)
+        )
         words = f"{_COLUMNS[look.align]} {{ {lines} }}"
     return ("\\markup " if commands or look.lines else "") + commands + words
 

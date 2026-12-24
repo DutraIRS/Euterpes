@@ -148,17 +148,29 @@ def _in_column(words: Text, look: FieldLook, measure: Measure) -> list[Text]:
 
     They are as wide as the widest of them, and stand on one another by an edge or the middle.
     """
+    looks = look.line_looks or (look,) * len(look.lines)
+    lines = [
+        replace(
+            words,
+            text=text,
+            size=WORDS * magnified(own.steps),
+            style=text_style(own.bold, own.italic),
+        )
+        for text, own in zip(look.lines, looks, strict=True)
+    ]
     y, foot = words.y, -inf
-    wide = max(measure(line, words.size) for line in look.lines)
-    wide *= BOLD_WIDTH if look.bold else 1.0
+    wide = max(
+        measure(line.text, line.size) * (BOLD_WIDTH if own.bold else 1.0)
+        for line, own in zip(lines, looks, strict=True)
+    )
     left = words.x - wide * _SHARES[words.anchor]
     anchor = _ANCHORS[look.align]
     x = left + wide * _SHARES[anchor] if anchor is not words.anchor else words.x
     found: list[Text] = []
-    for line in look.lines:
-        y = max(y + ROW, foot + rise_of(line, words.size)) if found else y
-        found.append(replace(words, x=x, y=y, text=line, anchor=anchor))
-        foot = y + tail_of(line, words.size)
+    for line in lines:
+        y = max(y + ROW, foot + rise_of(line.text, line.size)) if found else y
+        found.append(replace(line, x=x, y=y, anchor=anchor))
+        foot = y + tail_of(line.text, line.size)
     return found
 
 

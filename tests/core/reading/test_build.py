@@ -38,6 +38,7 @@ from euterpes.core.reading.marks import Marks
 from euterpes.core.reading.notes import Chord, Head, read_chords
 from euterpes.core.reading.outlines import Outlines
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
+from euterpes.core.reading.phrases import Phrase
 from euterpes.core.reading.sheet import sheet_of
 from euterpes.core.reading.signatures import ClefSign, Signs, TimeSign
 from euterpes.core.reading.staves import Boundary, Staff, System, find_systems
@@ -151,6 +152,15 @@ def test_a_page_that_prints_its_metre_after_the_end_is_another_piece():
     assert (first.opens_page, second.opens_page) == (False, True)
     pages = write_book((first, second)).split("\\pageBreak")
     assert [text.count("\\score {") for text in pages] == [1, 1]
+
+
+@pytest.mark.parametrize(("size", "apart"), [(9.0, True), (14.0, False)])
+def test_lines_of_a_title_set_in_two_ways_are_told_apart(size, apart):
+    name = Phrase("Nobody", Box(150, 20, 180, 24), 14.0, False, False, 24.0)
+    years = Phrase("1685", Box(160, 30, 180, 34), size, False, False, 34.0)
+    line = build._as_set([name, years])
+    assert (line.size, line.lines) == (14.0, ("Nobody", "1685"))
+    assert line.faces == (((14.0, False, False), (size, False, False)) if apart else ())
 
 
 def _lines_of_music(*ends, words=()):

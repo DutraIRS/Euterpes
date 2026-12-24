@@ -655,6 +655,8 @@ class FieldLook:
             (``\raise #-1``: 1).
         lines: The words line by line, where they stand on several (``\column``); empty for one.
         align: How those lines stand on one another: ``left``, ``center`` or ``right``.
+        line_looks: How each of those lines is set, where they are not all set as the first,
+            such as a name in bold over its years; empty where they are.
     """
 
     steps: float = 0.0
@@ -663,6 +665,7 @@ class FieldLook:
     lower: float = 0.0
     lines: tuple[str, ...] = ()
     align: str = "left"
+    line_looks: tuple[FieldLook, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

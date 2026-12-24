@@ -1,6 +1,7 @@
 """Writing records as partwise MusicXML, and reading them back."""
 
 from fractions import Fraction
+from xml.etree import ElementTree
 
 import pytest
 
@@ -68,11 +69,35 @@ def test_an_italic_word_is_written_italic():
             Fraction(1),
             (Pitch(0, 0, 4),),
             words=(("dolce", False),),
-            word_styles=("italic",),
+            word_looks=(partwise.WordLook(italic=True),),
         )
     )
     event = next(event for event in score.events() if event.notes)
     assert event.texts[0].italic
+
+
+@pytest.mark.parametrize(("resting", "right"), [(False, "15.0"), (True, "-5.0")])
+def test_words_are_written_with_their_size_and_place(resting, right):
+    """From the left of a note, and by the middle of a whole bar of rest."""
+    look = partwise.WordLook(bold=True, size=9.5, beside=1.5, across=-0.5, under=7.25)
+    pitches = () if resting else (Pitch(0, 0, 4),)
+    note = partwise.Sounding(
+        Fraction(1),
+        pitches,
+        whole_bar=resting,
+        words=(("dolce", True), ("plain", False)),
+        word_looks=(look,),
+    )
+    bars = [partwise.Bar(voices={"1": [note]}, time=(4, 4, ""))]
+    root = ElementTree.fromstring(partwise.to_musicxml([partwise.Part(bars=bars)], {}))
+    told, plain = root.iter("words")
+    assert (told.text, plain.text, plain.attrib) == ("dolce", "plain", {})
+    assert dict(told.attrib) == {
+        "font-weight": "bold",
+        "font-size": "9.50",
+        "default-y": "-72.5",
+        "relative-x": right,
+    }
 
 
 def test_the_marks_over_a_bar_line_are_written_and_read_back():

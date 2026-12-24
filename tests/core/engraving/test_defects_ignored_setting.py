@@ -364,7 +364,6 @@ def test_f283_a_once_stem_up_holds_for_one_note_only():
     assert ups == [True, False, False, False]
 
 
-@pytest.mark.xfail(strict=True, reason="F284")
 def test_f284_a_stem_down_after_a_stem_up_makes_a_kneed_beam():
     ups = [stem.y2 < stem.y1 for stem in _stems(_laid(_text("F284")))]
     assert ups == [True, False]

@@ -100,6 +100,15 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDF export and the page view set **sung text as LilyPond does** in files with a page of their
+  own: a syllable held over several notes begins at the first of them, hyphens repeat over a wide
+  gap, and the line of a held syllable ends where its last note does.
+- They set **triplets and other tuplets as LilyPond does** there too: the figure and the bracket
+  slope with the notes, keep clear of them and of the staff, and stand on the side most stems are.
+- **A beam between notes far apart**, or whose stems were turned by hand both ways, is drawn
+  between them. The directions given to such notes were ignored.
+- PDFs: **the words at the notes keep their size, their look and their place**, and a title or a
+  composer of several lines keeps how each line is set, in scans too.
 - PDFs made with **LilyPond's Cairo output**, or printed to a new PDF from a viewer on Linux, are
   read as the first ones are; before, they were not taken for music at all.
 - PDFs with **two pages on each sheet** are read page by page, and come out as pages of that size.

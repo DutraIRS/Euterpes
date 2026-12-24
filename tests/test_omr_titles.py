@@ -162,23 +162,53 @@ def test_each_field_is_written_with_its_size_its_line_and_its_style():
 
 
 @pytest.mark.parametrize(("left", "align"), [(100, "left"), (400, "right"), (250, "center")])
-def test_a_field_on_two_lines_is_set_as_its_first_and_line_by_line(left, align):
+def test_a_field_on_two_lines_is_set_line_by_line(left, align):
     """A name and its years, each line read by itself, along one side or around one middle."""
     page, name = _page("Hall and Hilda Hall", size=60.0, stroke=0.15, base=200)
-    page, years = _page("(1770)", size=60.0, base=300, page=page)
+    page, years = _page("(1213)", size=60.0, base=300, page=page)
+    page[230:330] = numpy.roll(page[230:330], left - LEFT, axis=1)
     years = replace(years, left=left, right=left + 300)
     name = replace(name, left=100, right=700)
-    header = Header(composer="Hall and Hilda Hall (1770)")
+    header = Header(composer="Hall and Hilda Hall (1213)")
     score, said = _written(header, years, name, page=page)
     assert set(said) == {"composer"}
     assert (said["composer"]["justify"], said["composer"]["font-weight"]) == (align, "bold")
-    assert score.findtext("credit/credit-words") == "Hall and Hilda Hall\n(1770)"
+    first, second = score.findall("credit/credit-words")
+    assert (first.text, second.text) == ("Hall and Hilda Hall", "\n(1213)")
+    assert second.get("font-weight") is None, "the years are not bold as the name is"
+    assert second.get("font-size") == first.get("font-size")
     height = float(said["composer"]["default-y"])
     assert height == pytest.approx((900 - 200) * 10 / SPACE, abs=1)
-    page, beside = _page("(1770)", size=60.0, base=200, page=page)
+    page, beside = _page("(1213)", size=60.0, base=200, page=page)
     beside = replace(beside, left=1000, right=1200)
     _same, said = _written(header, name, beside, page=page)
     assert "justify" not in said["composer"], "one line, read in two"
+
+
+@pytest.mark.parametrize(("size", "alone"), [(60.0, 1), (57.5, 1), (44.0, 2)])
+def test_lines_set_alike_are_said_together(size, alone):
+    page, name = _page("Hall and Hilda Hall", size=60.0, base=200)
+    page, years = _page("(1213)", size=size, base=300, page=page)
+    header = Header(composer="Hall and Hilda Hall (1213)")
+    score, _said = _written(header, name, years, page=page)
+    words = score.findall("credit/credit-words")
+    assert len(words) == alone
+    assert "".join(each.text for each in words) == "Hall and Hilda Hall\n(1213)"
+    if alone == 2:
+        sizes = [float(each.get("font-size")) for each in words]
+        assert sizes[1] / sizes[0] == pytest.approx(44 / 60, abs=0.03)
+
+
+def test_a_line_whose_letters_cannot_be_told_is_set_as_the_one_over_it():
+    page, name = _page("Hall and Hilda Hall", size=60.0, base=200)
+    years = Line("(1213)", 100, 260, 400, 310)  # read, but nothing is seen there
+    page, land = _page("Hanau", size=44.0, base=400, page=page)
+    header = Header(composer="Hall and Hilda Hall (1213) Hanau")
+    score, _said = _written(header, name, years, land, page=page)
+    words = score.findall("credit/credit-words")
+    assert [each.text for each in words] == ["Hall and Hilda Hall", "\n(1213)", "\nHanau"]
+    sizes = [each.get("font-size") for each in words]
+    assert sizes[0] == sizes[1] != sizes[2]
 
 
 def test_a_line_that_says_a_field_is_not_joined_with_one_of_its_words_further_down():

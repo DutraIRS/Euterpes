@@ -3,9 +3,12 @@ r"""The titles of a file that places its own lines, as LilyPond's ``bookTitleMar
 The numbers are LilyPond 2.26's, read from its PDF in staff spaces under the top margin.
 """
 
+from math import log2
+
 import pytest
 
 from euterpes.core.engraving import LayoutOptions, Text, TextStyle, layout_score
+from euterpes.core.engraving.manner import WORDS
 from euterpes.core.engraving.primitives import BOLD_WIDTH
 from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond import parse
@@ -257,6 +260,68 @@ def test_bold_lines_are_wider_than_plain_ones():
         return next(item.x for item in items if isinstance(item, Text) and item.text == "by")
 
     assert middle(r"\bold") - middle("") == pytest.approx(25.0 * (BOLD_WIDTH - 1.0))
+
+
+APART = (
+    r'title = "Titlxgn" composer = \markup \raise #-1 \right-column '
+    r'{ \bold \fontsize #3 "Franz" \italic \fontsize #-1 "1797-1828" "Wien" } '
+    r'subtitle = \markup \fontsize #2 \column { "Two" \normal-weight "of them" }'
+)
+
+
+def test_each_line_of_a_name_is_set_in_its_own_way():
+    titles = _titles(APART)
+    looks = {
+        words: (item.style, round(6 * log2(item.size / WORDS), 1))
+        for words, item in titles.items()
+        if words != "Titlxgn"
+    }
+    assert looks == {
+        "Franz": (TextStyle.BOLD, 3.0),
+        "1797-1828": (TextStyle.ITALIC, -1.0),
+        "Wien": (TextStyle.REGULAR, 0.0),
+        "Two": (TextStyle.BOLD, 3.0),  # a subtitle is bold, and a step larger, by itself
+        "of them": (TextStyle.REGULAR, 3.0),
+    }
+    assert titles["1797-1828"].y - titles["Franz"].y == pytest.approx(3.5)
+
+
+def test_lines_each_set_in_its_own_way_are_written_back():
+    score = _score(APART)
+    text = write_score(score)
+    again = parse(text).score
+    assert (again.header, again.header_looks) == (score.header, score.header_looks)
+    assert score.header_look("composer").lower == 1.0
+    assert r'\right-column { \bold \fontsize #3 "Franz"' in text
+
+
+@pytest.mark.parametrize(
+    ("field", "column", "bold"),
+    [
+        ("poet", r'\bold \column { "Words" \normal-text "by me" }', (True, False)),
+        ("title", r'\normal-weight \column { "Words" \bold "by me" }', (False, True)),
+    ],
+)
+def test_a_line_may_be_told_otherwise_than_its_column(field, column, bold):
+    look = _score(rf"{field} = \markup {column}").header_look(field)
+    assert tuple(own.bold for own in look.line_looks) == bold
+
+
+def test_lines_set_alike_say_so_once():
+    look = _score(r'poet = \markup \bold \column { "Words" "by me" }').header_look("poet")
+    assert (look.bold, look.line_looks) == (True, ())
+
+
+def test_the_widest_line_is_told_by_its_own_letters():
+    """Where the lines are centred, a large name is wider than longer words under it."""
+
+    def left(words):
+        options = LayoutOptions(width=WIDTH, text_width=lambda words, size: size * len(words))
+        items = layout_score(_score(f"poet = {words}"), options).header
+        return next(item.x for item in items if isinstance(item, Text))
+
+    column = left(r'\markup \center-column { \fontsize #6 "Franz" "von Wien" }')
+    assert column - left('"Franz"') == pytest.approx(5 * 2 * WORDS / 2, abs=0.01)
 
 
 def test_the_lines_of_a_name_are_written_back():

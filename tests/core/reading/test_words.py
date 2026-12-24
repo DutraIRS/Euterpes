@@ -3,15 +3,18 @@
 from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from euterpes.core.engraving.letters import tail_of
 from euterpes.core.reading.notes import Chord, Found, Head, read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
-from euterpes.core.reading.phrases import phrases, with_raised_letters
+from euterpes.core.reading.phrases import Phrase, phrases, with_raised_letters
 from euterpes.core.reading.staves import find_systems
 from euterpes.core.reading.titles import read_titles
 from euterpes.core.reading.words import (
+    _at_note,
     _hyphen_between,
     _metronome_beat,
     _metronome_chord,
@@ -83,7 +86,34 @@ def test_the_metronome_marks_note_is_no_music():
 
 def test_italic_words_go_to_their_notes():
     _, _, _, words = _song()
-    assert words.at_notes == ((2, "dolce", False, "italic"), (8, "cresc.", True, "italic"))
+    said = [(at, text, below) for at, text, below, _look in words.at_notes]
+    assert said == [(2, "dolce", False), (8, "cresc.", True)]
+    looks = [look for *_, look in words.at_notes]
+    assert [(look.italic, look.bold) for look in looks] == [(True, False)] * 2
+    assert [look.size for look in looks] == pytest.approx([10.96, 10.96], abs=0.01)
+
+
+def test_words_at_notes_are_told_with_their_place():
+    """As LilyPond set them: from the left of their note, half a space off the staff."""
+    _, _, _, words = _song()
+    over, under = (look for *_, look in words.at_notes)
+    assert (over.beside, over.under) == pytest.approx((0.0, -0.55), abs=0.05)
+    assert under.beside == pytest.approx(0.0, abs=0.05)
+    assert under.under > 4.5
+
+
+@pytest.mark.parametrize(("foot", "under"), [(98.0, 8.0), (None, 7.0)])
+def test_words_are_placed_by_the_staff_and_the_middle_of_their_note(foot, under):
+    """Without a letter that stands on the line, by how far the tails of theirs hang."""
+    system = SimpleNamespace(
+        staves=[SimpleNamespace(lines=(top,), space=2.0) for top in (40.0, 82.0)]
+    )
+    found = SimpleNamespace(chords=[SimpleNamespace(x=50.0, middle=51.0, staff=1)])
+    size = 2.0 / tail_of("gg", 25.4 / 72)  # their tails hang two millimetres
+    words = Phrase("gg", Box(54, 90, 60, 98), size, False, True, foot)
+    chord, text, below, look = _at_note(system, found, 0, words, True)
+    assert (chord, text, below, look.italic) == (0, "gg", True, True)
+    assert (look.beside, look.across, look.under) == pytest.approx((2.0, 3.0, under), abs=0.01)
 
 
 def test_lyrics_are_syllables_with_their_hyphens_and_extender():
@@ -236,7 +266,7 @@ def test_the_running_head_beside_a_page_number_is_no_words_at_notes():
     assert [text for _n, text, _below, _style in words.at_notes] == ["dolce"]
 
 
-@pytest.mark.parametrize(("number", "said"), [(1, [(50, "Primo", False, "bold")]), (0, [])])
+@pytest.mark.parametrize(("number", "said"), [(1, [(50, "Primo", False, True)]), (0, [])])
 def test_whose_page_it_is_of_two_players_is_said_at_the_first_note_after_page_one(number, said):
     page, _, _, _ = _made([_whole(90, 45.25), _whole(50, 45.25)], [])
     head = (_word("4", 12, 12), _word("Marches", 80, 12), _word("Primo", 97, 22, bold=True))
@@ -244,7 +274,8 @@ def test_whose_page_it_is_of_two_players_is_said_at_the_first_note_after_page_on
     systems = find_systems(page)
     found = read_chords(page, systems, 0)
     words = read_words(page, systems, 0, found, ())
-    assert [(round(found.chords[at].x), *rest) for at, *rest in words.at_notes] == said
+    read = [(round(found.chords[at].x), *rest, look.bold) for at, *rest, look in words.at_notes]
+    assert read == said
 
 
 def test_a_row_set_as_a_sentence_under_quick_notes_is_a_direction_not_lyrics():

@@ -224,7 +224,9 @@ def _as_set(lines: Sequence[Phrase]) -> partwise.TitleLine:
         return partwise.TitleLine(line.size, base, line.bold, line.italic)
     align = set_along([(each.box.left, each.box.right) for each in lines])
     texts = tuple(each.text for each in lines)
-    return partwise.TitleLine(line.size, base, line.bold, line.italic, texts, align)
+    faces = tuple((each.size, each.bold, each.italic) for each in lines)
+    apart = faces if len(set(faces)) > 1 else ()
+    return partwise.TitleLine(line.size, base, line.bold, line.italic, texts, align, apart)
 
 
 def _shown_metre(state: _State) -> tuple[int, int, str] | None:
@@ -557,7 +559,7 @@ def _with_what_is_said(
     return replace(
         rest,
         words=(*rest.words, *(each for sound in sounds for each in sound.words)),
-        word_styles=(*rest.word_styles, *(each for sound in sounds for each in sound.word_styles)),
+        word_looks=(*rest.word_looks, *(each for sound in sounds for each in sound.word_looks)),
         marks=tuple(sorted({*rest.marks, *(each for sound in sounds for each in sound.marks)})),
     )
 
@@ -1358,11 +1360,9 @@ def _sounding(
         fingers=given if any(given) else (),
         more_fingers=tuple((text, below) for n, text, below in marks.more_fingers if n == number),
         words=tuple(
-            (text, below) for n, text, below, _style in extras.words.at_notes if n == number
+            (text, below) for n, text, below, _look in extras.words.at_notes if n == number
         ),
-        word_styles=tuple(
-            style for n, _text, _below, style in extras.words.at_notes if n == number
-        ),
+        word_looks=tuple(look for n, _text, _below, look in extras.words.at_notes if n == number),
         lyrics=extras.lyrics.get(number, ()),
         octave=extras.shifts.get(number, 0),
         strokes=chord.strokes,

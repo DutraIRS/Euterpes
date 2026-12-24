@@ -634,11 +634,12 @@ class MarkupReader(TokenReader):
         finally:
             self._index = start
 
-    def _column_lines(self, first: int, end: int) -> list[MarkupText]:
+    def _column_lines(self, first: int, end: int, size: float = 0.0) -> list[MarkupText]:
         r"""The lines of a ``\column { "a" \italic "b" }`` markup, one per item; else none.
 
         The column may stand in braces of its own, as long as nothing else stands in them, and
-        what is asked of it is asked of each line: ``\bold \column { ... }``.
+        what is asked of it is asked of each line: ``\bold \column { ... }``. ``size`` is what
+        its place sets it at.
         """
         self._index = first
         asked: set[str] = set()
@@ -649,7 +650,7 @@ class MarkupReader(TokenReader):
             if name == "fill-line" and self._accept(TokenKind.OPEN_BRACE):
                 continue  # \fill-line { \center-column { ... } }: a column centred on the page
             asked.add(name)
-            self._markup_arguments(name)
+            size = font_size(name, "".join(self._command_arguments(name)), size)
             if name in COLUMNS:
                 align = COLUMN_ALIGNS.get(name, "")
                 break
@@ -663,7 +664,7 @@ class MarkupReader(TokenReader):
                     self._take()
                     continue
                 self._index = item
-                found = self._markup_words()
+                found = self._markup_words(size)
                 self._index = after
                 if found is not None:
                     lines.append(
@@ -671,7 +672,8 @@ class MarkupReader(TokenReader):
                             found,
                             align=align,
                             italic=found.italic or "italic" in asked,
-                            bold=found.bold or "bold" in asked,
+                            bold=found.bold or ("bold" in asked and not found.plain),
+                            plain=found.plain or bool(asked & PLAIN_WEIGHT),
                         )
                     )
         rest = self._tokens[self._index : end]
