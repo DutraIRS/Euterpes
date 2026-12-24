@@ -145,6 +145,7 @@
     <string name="view_bar">Takt aus Schlägen</string>
     <string name="view_ball">Schwingende Kugel</string>
     <string name="view_circle">Kreis</string>
+    <string name="view_polygon">Vieleck</string>
 
     <string name="count_in">Vorzähler vor Beginn der Partitur:</string>
     <string name="off">Aus</string>

@@ -238,7 +238,7 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   ogni compito per il tocco, evidenzia il controllo da usare e osserva quando il compito è fatto. La scheda
   di un telefono si riduce al suo compito appena vai oltre.
 - **Viste del movimento**, come sul desktop: oltre al pendolo, una barra dei movimenti, una sfera
-  oscillante e un cerchio (Metronomo, *Vista*); un tocco su di esse avvia e ferma il metronomo.
+  oscillante, un cerchio e un poligono (Metronomo, *Vista*); un tocco su di esse avvia e ferma il metronomo.
 - **L'icona** è adattiva, ricavata dal disegno del desktop (`tools/lyre.svg`) da
   `tools/make_icon.py`: il launcher la ritaglia nella sua forma, e le icone a tema colorano la lira.
 - **Telefoni** (prima in verticale; un'unica app, che prende la disposizione da telefono su uno schermo più stretto di

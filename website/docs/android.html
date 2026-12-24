@@ -247,7 +247,11 @@ solves each are the core's (<code>euterpes/core/quest.py</code>), shared with th
 each task for touch, outlines the control to use and watches for the task to be done. A phone's
 card folds to its task as soon as you reach past it.</li>
 <li><strong>Views of the beat</strong>, as on the desktop: besides the pendulum, a bar of beats, a swinging
-ball and a circle (Metronome, <em>View</em>); a tap on them starts and stops the metronome.</li>
+ball, a circle and a polygon (Metronome, <em>View</em>); a tap on them starts and stops the metronome.</li>
+<li><strong>The metronome behind the score</strong>, as on the desktop: <em>Show it behind the score</em> on the
+Metronome page, with its size. It shows pale behind the notes, in the view chosen there, while
+the metronome ticks. The paper, the metronome and the notes are three layers, so a frame of its
+swing draws neither of the others again.</li>
 <li><strong>The icon</strong> is adaptive, made from the desktop's drawing (<code>tools/lyre.svg</code>) by
 <code>tools/make_icon.py</code>: the launcher masks it to its own shape, and themed icons tint the lyre.</li>
 <li><strong>Phones</strong> (portrait first; one app, which takes the phone's layout on a screen narrower than
@@ -334,7 +338,7 @@ started with <code>adb shell am start -n io.github.dutrairs.euterpes/.SelfCheckA
 report is in <code>adb logcat -s EuterpesCheck</code> and in <code>files/selfcheck.txt</code>.
 <ul>
 <li><code>cv2_cases.json</code>, made with <code>python android/make_cv2_cases.py cv2_cases.json</code>: the OpenCV
-calls homr makes, run again with the app's <code>cv2</code> (<code>app/src/main/python/cv2</code>) and compared
+calls homr and Euterpes' own page readers make, run again with the app's <code>cv2</code> (<code>app/src/main/python/cv2</code>) and compared
 with the desktop's OpenCV.</li>
 <li><code>scan.png</code> with the six models in <code>files/models/</code>: the page read as the app reads a
 photograph; the result is written to <code>files/scan-read.json</code>, and the report gives the app's

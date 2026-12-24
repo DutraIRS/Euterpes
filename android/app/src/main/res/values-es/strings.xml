@@ -145,6 +145,7 @@
     <string name="view_bar">Barra de tiempos</string>
     <string name="view_ball">Bola oscilante</string>
     <string name="view_circle">Círculo</string>
+    <string name="view_polygon">Polígono</string>
 
     <string name="count_in">Cuenta previa antes de que empiece la partitura:</string>
     <string name="off">Desactivado</string>

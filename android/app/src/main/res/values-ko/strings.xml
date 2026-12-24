@@ -162,6 +162,7 @@
     <string name="view_bar">박자 막대</string>
     <string name="view_ball">흔들리는 공</string>
     <string name="view_circle">원</string>
+    <string name="view_polygon">다각형</string>
 
     <string name="count_in">악보 시작 전 박자 세기:</string>
     <string name="off">끔</string>

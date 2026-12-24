@@ -145,6 +145,7 @@
     <string name="view_bar">Такт из долей</string>
     <string name="view_ball">Качающийся шарик</string>
     <string name="view_circle">Круг</string>
+    <string name="view_polygon">Многоугольник</string>
 
     <string name="count_in">Отсчёт перед началом партитуры:</string>
     <string name="off">Выкл</string>

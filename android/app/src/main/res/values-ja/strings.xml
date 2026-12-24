@@ -162,6 +162,7 @@
     <string name="view_bar">1 小節分の拍</string>
     <string name="view_ball">揺れる玉</string>
     <string name="view_circle">円</string>
+    <string name="view_polygon">多角形</string>
 
     <string name="count_in">スコア開始前のカウントイン:</string>
     <string name="off">オフ</string>

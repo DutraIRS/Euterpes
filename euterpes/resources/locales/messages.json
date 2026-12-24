@@ -899,7 +899,7 @@
  "bar": {
   "plural": "bars",
   "where": [
-   "euterpes/ui/metronome_page.py:208"
+   "euterpes/ui/metronome_page.py:209"
   ]
  },
  "Bar actions": {
@@ -1030,7 +1030,7 @@
  "Beats per bar": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:158"
+   "euterpes/ui/metronome_page.py:159"
   ]
  },
  "Begin at": {
@@ -1694,7 +1694,7 @@
  "Count-in before the score starts:": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:186"
+   "euterpes/ui/metronome_page.py:187"
   ]
  },
  "Count-in… get ready.": {
@@ -2506,8 +2506,8 @@
  "Faster": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:142",
-   "euterpes/ui/metronome_page.py:144"
+   "euterpes/ui/metronome_page.py:143",
+   "euterpes/ui/metronome_page.py:145"
   ]
  },
  "Faster by": {
@@ -3018,7 +3018,7 @@
  "How the beat is shown": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:166"
+   "euterpes/ui/metronome_page.py:167"
   ]
  },
  "how the notes are spelled (G sharp or A flat)": {
@@ -3806,7 +3806,7 @@
  "Metronome": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:118",
+   "euterpes/ui/metronome_page.py:119",
    "euterpes/ui/nav_rail.py:17",
    "euterpes/ui/recording_dialog.py:78",
    "euterpes/ui/transport_bar.py:163"
@@ -4486,7 +4486,7 @@
  "Off": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:190",
+   "euterpes/ui/metronome_page.py:191",
    "euterpes/ui/option_pages.py:498",
    "euterpes/ui/transport_bar.py:390"
   ]
@@ -5173,6 +5173,12 @@
    "euterpes/ui/library_seed.py:36"
   ]
  },
+ "Polygon": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/beat_views.py:26"
+  ]
+ },
  "Portato": {
   "plural": null,
   "where": [
@@ -5254,7 +5260,7 @@
  "Press Play and the metronome clicks this many bars first, then the music starts": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:193"
+   "euterpes/ui/metronome_page.py:194"
   ]
  },
  "Press Play to hear the melody, as often as you like; write it on the staff below.": {
@@ -6161,8 +6167,8 @@
  "Slower": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:141",
-   "euterpes/ui/metronome_page.py:143"
+   "euterpes/ui/metronome_page.py:142",
+   "euterpes/ui/metronome_page.py:144"
   ]
  },
  "Smaller": {
@@ -6385,8 +6391,8 @@
    "euterpes/mobile_games.py:79",
    "euterpes/ui/exercises.py:371",
    "euterpes/ui/exercises.py:510",
-   "euterpes/ui/metronome_page.py:108",
-   "euterpes/ui/metronome_page.py:311",
+   "euterpes/ui/metronome_page.py:109",
+   "euterpes/ui/metronome_page.py:312",
    "euterpes/ui/recording_dialog.py:91"
   ]
  },
@@ -6464,7 +6470,7 @@
    "euterpes/mobile_games.py:80",
    "euterpes/mobile_games.py:97",
    "euterpes/ui/exercises.py:494",
-   "euterpes/ui/metronome_page.py:311",
+   "euterpes/ui/metronome_page.py:312",
    "euterpes/ui/practice_panel.py:460"
   ]
  },
@@ -6604,7 +6610,7 @@
    "euterpes/mobile_games.py:78",
    "euterpes/ui/calibration_dialog.py:73",
    "euterpes/ui/exercises.py:620",
-   "euterpes/ui/metronome_page.py:171"
+   "euterpes/ui/metronome_page.py:172"
   ]
  },
  "Tap a bar with a Bar tool first, or select a note in it": {
@@ -6647,7 +6653,7 @@
  "Tap at the tempo you want": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:172"
+   "euterpes/ui/metronome_page.py:173"
   ]
  },
  "Tap inside a bar to select it": {
@@ -6681,7 +6687,7 @@
    "euterpes/mobile_games.py:73",
    "euterpes/ui/exercises.py:365",
    "euterpes/ui/exercises.py:400",
-   "euterpes/ui/metronome_page.py:148",
+   "euterpes/ui/metronome_page.py:149",
    "euterpes/ui/practice_panel.py:197",
    "euterpes/ui/tempo_dialog.py:37",
    "euterpes/ui/transport_bar.py:117",
@@ -8477,7 +8483,7 @@
  "View": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:163",
+   "euterpes/ui/metronome_page.py:164",
    "euterpes/ui/palette.py:303",
    "euterpes/ui/window_ribbon.py:157"
   ]
@@ -8582,7 +8588,7 @@
  "While the score plays, the metronome clicks at the score's tempo.": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:200"
+   "euterpes/ui/metronome_page.py:201"
   ]
  },
  "Whole note (1)": {
@@ -9137,7 +9143,7 @@
  "{tempo} a minute": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:260"
+   "euterpes/ui/metronome_page.py:261"
   ]
  },
  "{time}  {note}  {verdict}, bar {bar}": {

@@ -250,7 +250,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   each task for touch, outlines the control to use and watches for the task to be done. A phone's
   card folds to its task as soon as you reach past it.
 - **Views of the beat**, as on the desktop: besides the pendulum, a bar of beats, a swinging
-  ball and a circle (Metronome, *View*); a tap on them starts and stops the metronome.
+  ball, a circle and a polygon (Metronome, *View*); a tap on them starts and stops the metronome.
 - **The metronome behind the score**, as on the desktop: *Show it behind the score* on the
   Metronome page, with its size. It shows pale behind the notes, in the view chosen there, while
   the metronome ticks. The paper, the metronome and the notes are three layers, so a frame of its

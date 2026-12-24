@@ -8,6 +8,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A fifth **view of the beat**, the **polygon**: a figure with a side for each beat of the bar. A
+  ball rolls along one side a beat and runs into the next on the click, which lights up; when the
+  bar ends it is back in the corner it began in. Two beats go between two walls, one beat goes
+  round a circle. On the Metronome page and behind the score, on the desktop and on Android.
 - The **metronome behind the score**: large and pale behind the notes, ticking in the look chosen on
   the Metronome page. Its size is set in the arrow of the bottom bar's button, seen as it is chosen.
 - Scans: **tuplets are read off the page**: a figure over a beam or in a bracket says which they

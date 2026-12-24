@@ -145,6 +145,7 @@
     <string name="view_bar">一小节的拍子</string>
     <string name="view_ball">摆球</string>
     <string name="view_circle">圆形</string>
+    <string name="view_polygon">多边形</string>
 
     <string name="count_in">乐谱开始前的预备拍：</string>
     <string name="off">关闭</string>

@@ -163,6 +163,7 @@
     <string name="view_bar">Bar of beats</string>
     <string name="view_ball">Swinging ball</string>
     <string name="view_circle">Circle</string>
+    <string name="view_polygon">Polygon</string>
 
     <string name="count_in">Count-in before the score starts:</string>
     <string name="off">Off</string>

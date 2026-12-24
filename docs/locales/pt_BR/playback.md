@@ -65,8 +65,10 @@ mais alto, mais lento, como o peso de um metrônomo mecânico); soltar inicia o 
 andamento, oscilando a partir do lado em que você soltou.
 Clique na haste em movimento para parar. O andamento vai de 30 a 250 por minuto. **Exibir** mostra o
 pulso de outro modo: uma **barra de tempos** (uma marca por tempo, preenchida durante o compasso),
-uma **bola oscilante** (chega a uma ponta em cada clique) ou um **círculo** (um setor cresce até
-completar o círculo no compasso, com uma marca por tempo). O primeiro tempo se acende na cor de
+uma **bola oscilante** (chega a uma ponta em cada clique), um **círculo** (um setor cresce até
+completar o círculo no compasso, com uma marca por tempo) ou um **polígono** (uma figura com um
+lado para cada tempo: uma bola percorre um lado a cada tempo e bate no seguinte no clique, que se
+acende; terminado o compasso, ela está de volta onde começou). O primeiro tempo se acende na cor de
 destaque. A página lembra a exibição.
 
 **Contagem antes de a partitura começar** (na página, ou em *Contagem antes de tocar* pela

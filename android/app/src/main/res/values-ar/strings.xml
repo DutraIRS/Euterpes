@@ -145,6 +145,7 @@
     <string name="view_bar">شريط النبضات</string>
     <string name="view_ball">الكرة المتأرجحة</string>
     <string name="view_circle">الدائرة</string>
+    <string name="view_polygon">المضلع</string>
 
     <string name="count_in">عدّ تمهيدي قبل بدء المدونة:</string>
     <string name="off">إيقاف</string>

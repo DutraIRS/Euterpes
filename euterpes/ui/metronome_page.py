@@ -32,7 +32,7 @@ from euterpes import settings
 from euterpes.core.metronome import LONGEST_COUNT_IN, TapTempo
 from euterpes.i18n import _, n_
 from euterpes.services.player import Player
-from euterpes.ui.beat_views import VIEWS, BallView, BarView, BeatView, CircleView
+from euterpes.ui.beat_views import VIEWS, BallView, BarView, BeatView, CircleView, PolygonView
 from euterpes.ui.pendulum import FASTEST, SLOWEST, PendulumView
 
 MARKINGS = (
@@ -98,6 +98,7 @@ class MetronomePage(QWidget):
             "bar": BarView(),
             "ball": BallView(),
             "circle": CircleView(),
+            "polygon": PolygonView(),
         }
         self._shown = QStackedWidget()
         self._view = QComboBox()

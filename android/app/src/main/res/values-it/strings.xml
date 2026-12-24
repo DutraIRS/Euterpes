@@ -145,6 +145,7 @@
     <string name="view_bar">Barra dei battiti</string>
     <string name="view_ball">Sfera oscillante</string>
     <string name="view_circle">Cerchio</string>
+    <string name="view_polygon">Poligono</string>
 
     <string name="count_in">Conteggio prima dell\'avvio della partitura:</string>
     <string name="off">Spento</string>

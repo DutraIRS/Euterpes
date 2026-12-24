@@ -253,8 +253,8 @@ novembro de 2026:
   cada um pertencem ao núcleo (`euterpes/core/quest.py`), compartilhado com o desktop; o aplicativo
   adapta cada tarefa ao toque, destaca o controle a usar e observa quando ela é concluída. No
   telefone, o cartão é recolhido até a tarefa assim que você passa por ele.
-- **Exibições do pulso**, como no desktop: além do pêndulo, uma barra de tempos, bola oscilante e
-  círculo (Metrônomo, *Visualização*); um toque nelas inicia e para o metrônomo.
+- **Exibições do pulso**, como no desktop: além do pêndulo, uma barra de tempos, bola oscilante,
+  círculo e polígono (Metrônomo, *Visualização*); um toque nelas inicia e para o metrônomo.
 - **O ícone** é adaptável, feito a partir do desenho do desktop (`tools/lyre.svg`) por
   `tools/make_icon.py`: o iniciador aplica sua máscara, e ícones temáticos tingem a lira.
 - **Telefones** (retrato primeiro; um único aplicativo assume o layout de telefone em tela com

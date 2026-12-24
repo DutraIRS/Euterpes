@@ -145,6 +145,7 @@
     <string name="view_bar">Barre de temps</string>
     <string name="view_ball">Balle oscillante</string>
     <string name="view_circle">Cercle</string>
+    <string name="view_polygon">Polygone</string>
 
     <string name="count_in">Décompte avant le début de la partition :</string>
     <string name="off">Désactivé</string>

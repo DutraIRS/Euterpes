@@ -25,6 +25,7 @@ private fun aspectOf(view: BeatView) = when (view) {
     BeatView.BAR -> 2.4f
     BeatView.BALL -> 4f
     BeatView.CIRCLE -> 1f
+    BeatView.POLYGON -> 1f
 }
 
 /** Where the metronome is drawn in a view of this size: in its middle, [percent] of what fits. */

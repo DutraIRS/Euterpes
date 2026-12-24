@@ -17,7 +17,7 @@ from PySide6.QtGui import QPainter, QPixmap, QRegion
 
 from euterpes.core.metronome import Swing
 from euterpes.ui import theme
-from euterpes.ui.beat_views import BallView, BarView, BeatView, CircleView
+from euterpes.ui.beat_views import BallView, BarView, BeatView, CircleView, PolygonView
 from euterpes.ui.pendulum import PendulumView
 
 SMALLEST, LARGEST = 20, 100
@@ -26,7 +26,7 @@ SMALLEST, LARGEST = 20, 100
 FAINT = 0.24
 """How strongly the ghost is drawn, from 0 to 1: seen in the corner of the eye, read past."""
 
-ASPECTS = {"pendulum": 0.8, "bar": 2.4, "ball": 4.0, "circle": 1.0}
+ASPECTS = {"pendulum": 0.8, "bar": 2.4, "ball": 4.0, "circle": 1.0, "polygon": 1.0}
 """How wide each way to show the beat is for its height."""
 
 Music = Callable[[QPainter, QRectF], None]
@@ -48,6 +48,7 @@ class MetronomeGhost:
             "bar": BarView(look=_look),
             "ball": BallView(look=_look),
             "circle": CircleView(look=_look),
+            "polygon": PolygonView(look=_look),
         }
         self._kind = "pendulum"
         self._percent = 60

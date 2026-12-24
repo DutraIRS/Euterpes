@@ -173,7 +173,7 @@ def test_by_default_play_starts_with_the_piece_metronome_on_or_off(window):
         synth.calls.clear()
 
 
-def test_the_beat_can_be_shown_four_ways_and_the_choice_is_remembered(window, qt):
+def test_the_beat_can_be_shown_five_ways_and_the_choice_is_remembered(window, qt):
     from euterpes.ui.beat_views import VIEWS
 
     shown, _clock, _synth = window
@@ -188,7 +188,7 @@ def test_the_beat_can_be_shown_four_ways_and_the_choice_is_remembered(window, qt
     page.choose_view("pendulum")
 
 
-@pytest.mark.parametrize("key", ["bar", "ball", "circle"])
+@pytest.mark.parametrize("key", ["bar", "ball", "circle", "polygon"])
 def test_each_view_keeps_step_with_the_clicks(window, qt, key):
     shown, clock, _synth = window
     page = shown._metronome
