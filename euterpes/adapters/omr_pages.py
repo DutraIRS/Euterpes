@@ -1,4 +1,7 @@
-"""The pages of a file as pictures, a file each, for homr, which reads one picture as one page."""
+"""The pages of a PDF as pictures, a file each, for homr, which reads one picture as one page.
+
+The pages of a TIFF file are taken apart by the worker: :mod:`euterpes.picture_pages`.
+"""
 
 from __future__ import annotations
 
@@ -14,9 +17,6 @@ if TYPE_CHECKING:
 
 PAGE_DPI = 300.0
 """The resolution a page is drawn at: as fine as a scan worth reading."""
-
-PNG_PIXELS = {"1", "L", "LA", "I;16", "P", "RGB", "RGBA"}
-"""The kinds of pixels a PNG file holds as they are: made 8 bits, a page of 16 bits turns white."""
 
 
 def draw_pages(pdf: Path, out_dir: Path, dpi: float = PAGE_DPI) -> dict[int, Path]:
@@ -36,26 +36,6 @@ def draw_pages(pdf: Path, out_dir: Path, dpi: float = PAGE_DPI) -> dict[int, Pat
         return path
 
     return dict(enumerate(each_page(pdf, draw)))
-
-
-def split_pages(book: Path, out_dir: Path) -> dict[int, Path]:
-    """The pages of a picture file that may hold several, as a TIFF does, numbered from 0.
-
-    Each is a PNG file in ``out_dir`` that says the resolution the page has.
-
-    Raises:
-        OSError, ValueError: If it is no picture, or a page of it is broken.
-    """
-    from PIL import Image, ImageSequence
-
-    out_dir.mkdir(parents=True, exist_ok=True)
-    pages = {}
-    with Image.open(book) as opened:
-        for number, page in enumerate(ImageSequence.Iterator(opened)):
-            pages[number] = out_dir / f"page{number}.png"
-            kept = page if page.mode in PNG_PIXELS else page.convert("RGB")
-            kept.save(pages[number], dpi=page.info.get("dpi") or ())
-    return pages
 
 
 def png(grey: bytes, width: int, height: int, dpi: float | None = None) -> bytes:

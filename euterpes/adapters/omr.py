@@ -29,7 +29,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import BinaryIO
 
-from euterpes.adapters.omr_pages import draw_pages, split_pages
+from euterpes.adapters.omr_pages import draw_pages
 from euterpes.adapters.omr_parallel import merged, threads_each, unfinished, worker_count
 from euterpes.core.ports import RecognitionError, Watch
 from euterpes.core.text import N_
@@ -38,6 +38,7 @@ from euterpes.omr_worker import (
     INK_SWITCH,
     JOIN_SWITCH,
     NOTHING_READ,
+    PAGES_SWITCH,
     PART_SWITCH,
     WORD_MODELS,
     found_no_music,
@@ -94,15 +95,17 @@ class HomrEngine:
         sweep_stale(keep=out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         kind = page.suffix.lower()
-        if kind in (".pdf", ".tif", ".tiff"):
-            drawn = draw_pages if kind == ".pdf" else split_pages
+        if kind == ".pdf":
             try:
-                pictures = [path for _, path in sorted(drawn(page, out_dir / "pages").items())]
+                drawn = draw_pages(page, out_dir / "pages")
             except (ImportError, OSError, RuntimeError, ValueError) as error:
                 log.warning("the pages of %s could not be drawn: %s", page.name, error)
                 raise RecognitionError(
                     N_("{name} could not be drawn as a picture"), name=page.name
                 ) from error
+            pictures = [path for _, path in sorted(drawn.items())]
+        elif kind in (".tif", ".tiff"):
+            pictures = _parted(page, out_dir, watch)
         else:
             pictures = [out_dir / f"page{page.suffix.lower()}"]
             shutil.copyfile(page, pictures[0])  # homr writes beside the picture: not beside yours
@@ -166,6 +169,27 @@ def worker_command() -> list[str]:
         name = "euterpes-cli.exe" if sys.platform == "win32" else "euterpes-cli"
         return [str(folder / name), WORKER_SWITCH]
     return [sys.executable, "-m", "euterpes.omr_worker"]
+
+
+def _parted(book: Path, out_dir: Path, watch: Watch) -> list[Path]:
+    """The pages of a TIFF file as pictures in the ``pages`` of ``out_dir``, in their order.
+
+    A worker takes the file apart, as a worker reads every other picture: this program opens none.
+
+    Raises:
+        RuntimeError: If the worker cannot be started, takes too long, was asked to stop, or
+            finds no picture in the file.
+    """
+    folder, progress = out_dir / "pages", out_dir / "parting.txt"
+    code, _said = _run(
+        [*worker_command(), PAGES_SWITCH, str(book), str(folder)], progress, watch, 1
+    )
+    pictures = sorted(folder.glob("page*.png"), key=lambda picture: int(picture.stem[4:]))
+    if code != 0 or not pictures:
+        log.warning("the pages of %s could not be taken apart", book.name)
+        _log_tail(progress.with_name("homr.log"), code)
+        raise RecognitionError(N_("{name} could not be drawn as a picture"), name=book.name)
+    return pictures
 
 
 def _environment() -> dict[str, str]:

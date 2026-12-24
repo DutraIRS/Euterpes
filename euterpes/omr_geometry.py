@@ -13,6 +13,7 @@ LilyPond writer writes them as ``\paper``, ``set-global-staff-size``,
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
@@ -25,6 +26,7 @@ from euterpes.core.duration import Duration
 from euterpes.core.engraving.title_block import UNDER_HEAD
 from euterpes.core.importers.placing import half_width
 from euterpes.core.musicxml_names import NOTE_TYPES
+from euterpes.core.picture_dpi import resolutions
 from euterpes.omr_picture import grey_picture, ink_of, runs_of
 from euterpes.omr_words import Staff
 
@@ -133,18 +135,18 @@ def as_sheet(width: float, height: float, space: float) -> tuple[float | None, f
 
 
 def picture_dpi(picture: str | Path) -> float | None:
-    """The resolution a picture file says it has, in dots per inch; None when it says none."""
-    try:
-        from PIL import Image
+    """The resolution a picture file says it has, in dots per inch; None when it says none.
 
-        with Image.open(picture) as opened:
-            dpi = opened.info.get("dpi")
-    except Exception:  # a picture the library cannot open is still read without its size
+    Read from the file's header, with no library that decodes pictures: see
+    :mod:`euterpes.core.picture_dpi`.
+    """
+    try:
+        with open(picture, "rb") as file:
+            said = resolutions(file)
+    except OSError:  # a picture that cannot be opened here is still read without its size
         return None
-    if not dpi:
-        return None
-    horizontal = float(dpi[0]) if isinstance(dpi, tuple | list) else float(dpi)
-    return horizontal if horizontal > 0 else None
+    across = said[0] if said else None
+    return across if across is not None and 0 < across < math.inf else None
 
 
 def staff_space(page: Any, staves: Iterable[Staff]) -> float | None:

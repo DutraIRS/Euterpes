@@ -104,6 +104,16 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **No file of yours is opened by Pillow any more.** A picture's resolution is read from its
+  header by Euterpes itself (PNG, JPEG, BMP and TIFF), and the pages of a TIFF file are taken
+  apart by OpenCV, in the reader's own process and a page at a time, where the program opened
+  the file with Pillow. Pillow comes with homr in a version whose known faults are mended only in
+  one that homr 0.7.1 does not accept. The security check passes them over on the ground that
+  Pillow opens none of your files: that had stopped being true on 2026-12-15, is true again, and
+  is now kept by a test. The check also passes over a fault found since, in a part of Pillow that
+  nothing here calls. A TIFF file that is cut off is read up to its last whole page; one packed
+  with LZMA or WebP, which OpenCV does not unpack, is no longer read. On Android a picture is
+  still opened by Pillow 11.0.0, the newest that Chaquopy has.
 - Dependencies: **Rational Web 0.7.0a1** builds the website, which is rebuilt with it (six pages
   were behind their documentation); RapidOCR 3.10.1, whose three models are the very files of
   3.10.0; hypothesis 6.177.1, ruff 0.17.8, mypy 2.5.0, markdown-it-py 4.4.0 and piper-tts 1.9.2; the

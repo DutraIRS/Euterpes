@@ -32,6 +32,7 @@ a = Analysis(
         "soundfile",  # Ogg Vorbis export; its hook brings libsndfile along
         "miniaudio",
         "euterpes.omr_worker",
+        "euterpes.picture_pages",  # the worker asks for it only for a TIFF file
         *collect_submodules("homr"),
         *collect_submodules(
             "rapidocr", filter=lambda name: not name.startswith(OTHER_ENGINE_MODULES)

@@ -2812,6 +2812,9 @@ PART_SWITCH = "--part"
 JOIN_SWITCH = "--join"
 """As the first argument, what has the worker join the pages the others read."""
 
+PAGES_SWITCH = "--pages"
+"""As the first argument, what has the worker take a file of several pages apart, and no more."""
+
 
 def take_pages(count: int, claims: Path) -> Iterator[int]:
     """The numbers of the pages this reader takes, each one that no other reader has taken.
@@ -2859,6 +2862,10 @@ def main(argv: list[str] | None = None) -> int:
         _switch, models, progress, claims, *pictures = arguments
         with open(progress, "a", encoding="utf-8") as told:
             return read_part(Path(models), told, Path(claims), pictures)
+    if arguments[:1] == [PAGES_SWITCH] and len(arguments) == 3:
+        from euterpes.picture_pages import part  # the desktop's worker only: see there
+
+        return 0 if part(Path(arguments[1]), Path(arguments[2])) else NOTHING_READ
     if arguments[:1] == [JOIN_SWITCH] and len(arguments) >= 4:
         _switch, _models, output, *pictures = arguments
         return 0 if join_pages(pictures, Path(output)) else NOTHING_READ

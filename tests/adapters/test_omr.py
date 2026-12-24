@@ -124,16 +124,31 @@ def test_each_page_of_a_pdf_is_drawn_and_read(monkeypatch, tmp_path, shipped):
     assert calls[0][0][-2:] == [str(pages / "page0.png"), str(pages / "page1.png")]
 
 
+class FakeParting(FakeProcess):
+    """A run of the worker that takes a file of several pages apart, as the worker does."""
+
+    def start(self, command, options):
+        from euterpes.omr_worker import main
+
+        assert command[:4] == [sys.executable, "-m", "euterpes.omr_worker", omr.PAGES_SWITCH]
+        self.code = main(command[3:])
+        return self
+
+
 def test_each_page_of_a_tiff_file_is_read_and_a_broken_one_is_said(monkeypatch, tmp_path, shipped):
     from PIL import Image
 
     book = tmp_path / "book.TIF"
     Image.new("L", (5, 6)).save(book, save_all=True, append_images=[Image.new("L", (7, 8))])
-    calls = run_as(monkeypatch, FakeProcess())
+    calls = run_as(monkeypatch, FakeParting(), FakeProcess())
     HomrEngine(shipped).recognise(book, tmp_path / "out")
     pages = tmp_path / "out" / "pages"
-    assert calls[0][0][-2:] == [str(pages / "page0.png"), str(pages / "page1.png")]
+    assert calls[0][0][-2:] == [str(book), str(pages)], (
+        "the worker takes it apart: no other opens it"
+    )
+    assert calls[1][0][-2:] == [str(pages / "page0.png"), str(pages / "page1.png")]
     book.write_bytes(b"words")
+    run_as(monkeypatch, FakeParting())
     with pytest.raises(RuntimeError, match=r"book\.TIF could not be drawn"):
         HomrEngine(shipped).recognise(book, tmp_path / "out")
 

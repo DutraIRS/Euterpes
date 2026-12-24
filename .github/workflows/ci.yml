@@ -44,10 +44,15 @@ jobs:
           python-version: "3.14"
       - run: sudo apt-get update && sudo apt-get install -y libasound2-dev  # python-rtmidi builds from source
       - run: pip install pip-audit
-      # Skipped: the advisories of Pillow 12.3.0 known on 2026-12-08, all fixed only in 13.0.0.
-      # homr 0.7.1, the newest, requires Pillow<13. Euterpes does not import Pillow, and neither
-      # homr nor RapidOCR is given a file for Pillow to open. Any other advisory still fails.
-      # Remove this list once homr accepts Pillow 13.
+      # Skipped: the advisories of Pillow 12.3.0 known on 2026-12-24. All are mended only in
+      # 13.0.0, but for CVE-2026-137940 (in ImageMath, which nothing here calls): in none yet.
+      # homr 0.7.1 requires Pillow<13. No file of the user's reaches Pillow: OpenCV decodes a
+      # picture and takes a TIFF file's pages apart, pypdfium2 draws a PDF, and
+      # euterpes/core/picture_dpi.py reads a picture's resolution from its header
+      # (tests/test_architecture.py keeps it so). What Pillow does here: it resizes arrays for
+      # homr, draws the digits of a metre, and opens the lines of handwriting the program has
+      # drawn itself. Any other advisory still fails.
+      # Remove this list once the reader is on homr 1, which accepts Pillow 13.
       - name: pip-audit
         run: |
           skip=""
@@ -61,7 +66,8 @@ jobs:
             PYSEC-2026-4326 PYSEC-2026-4327 PYSEC-2026-4328 PYSEC-2026-4329 PYSEC-2026-4330 \
             PYSEC-2026-4331 PYSEC-2026-4332 PYSEC-2026-4333 PYSEC-2026-4334 PYSEC-2026-4335 \
             PYSEC-2026-4336 PYSEC-2026-4337 PYSEC-2026-4338 PYSEC-2026-4339 PYSEC-2026-4340 \
-            PYSEC-2026-4341 PYSEC-2026-4342 PYSEC-2026-4343 PYSEC-2026-4363
+            PYSEC-2026-4341 PYSEC-2026-4342 PYSEC-2026-4343 PYSEC-2026-4363 \
+            CVE-2026-137940
           do
             skip="$skip --ignore-vuln $id"
           done
