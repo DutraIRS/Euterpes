@@ -298,7 +298,7 @@ def test_one_beam_drawn_in_pieces_counts_once_on_a_stem():
 
     from euterpes.core.reading import notes as module
 
-    work = SimpleNamespace(space=1.75)
+    work = SimpleNamespace(space=1.75, least=1.75)
     stem = SimpleNamespace(x=10.0)
     beams = [
         module._Beam(5.0, 10.0, 20.0, 20.1),
@@ -318,9 +318,26 @@ def test_a_beam_drawn_in_pieces_laid_end_to_end_is_one_beam():
 
     pieces = (piece(32.2, 37.0), piece(37.0, 42.2), piece(42.2, 52.3))
     apart = (piece(62.2, 72.0), piece(74.0, 82.0))
-    found = _beams(Page(0, 210, 297, (), strokes=(*pieces, *apart)), 1.75)
+    found = _beams(Page(0, 210, 297, (), strokes=(*pieces, *apart)), 1.75, 0.5)
     ends = sorted((round(beam.left, 1), round(beam.right, 1)) for beam in found)
     assert ends == [(32.2, 52.3), (62.2, 72.0), (74.0, 82.0)]
+
+
+def test_a_stroke_set_along_a_slanting_beam_is_found_and_a_steep_one_is_not():
+    """The slash of a grace note's stem is steep."""
+    from euterpes.core.reading.notes import _beams
+
+    def stroke(x, y, along, down):
+        length = (along**2 + down**2) ** 0.5
+        square = (-0.7 * down / length, 0.7 * along / length)
+        ends = ((x, y), (x + along, y + down))
+        far = [(a + square[0], b + square[1]) for a, b in reversed(ends)]
+        return Stroke("MLLLL", (*ends, *far, ends[0]), filled=True)
+
+    page = Page(0, 210, 297, (), strokes=(stroke(40, 30, 1.6, 0.2), stroke(60, 30, 1, 1.5)))
+    (found,) = _beams(page, 1.75, 0.5)
+    assert round(found.right - found.left, 1) == 1.6
+    assert round(found.right_y - found.left_y, 1) == 0.2
 
 
 def test_strokes_across_a_stem_are_a_tremble_not_a_beam():

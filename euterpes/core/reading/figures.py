@@ -8,7 +8,8 @@ with how much it asks to be taken on trust; the grid (:mod:`grid`) tells which o
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
+import re
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from itertools import pairwise, product
@@ -47,6 +48,8 @@ _TIMES = {
     9: (8, 6),
 }
 """In the time of how many a tuplet's notes may be played, the usual first."""
+_MOST = 64
+"""The largest number of a tuplet, as of a run of small notes."""
 
 _OTHER_TIME = 0.2
 _NO_FIGURE = 0.6
@@ -75,6 +78,8 @@ class Figure:
         bracket: Where the bracket it stands in begins and ends, across; None without one.
         points: Which way the hooks at the bracket's ends turn, to its notes: 1 down the page,
             -1 up, 0 without hooks.
+        time: In the time of how many it says its notes are played, as in ``3:2``; 0 when it
+            does not say.
     """
 
     number: int
@@ -83,6 +88,12 @@ class Figure:
     staff: int
     bracket: tuple[float, float] | None = None
     points: int = 0
+    time: int = 0
+
+    @property
+    def times(self) -> tuple[int, ...]:
+        """In the time of how many its notes may be played, the usual first."""
+        return (self.time,) if self.time else _times(self.number)
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,10 +138,28 @@ def figures_of(page: Page, words: dict[int, list[Word]], space: float) -> list[F
             left, right = _bracket(page, word, space)
             across = (left[0], right[0]) if left is not None and right is not None else None
             points = _hooks(page, (left, right), space) if left and right else 0
+            number, time = said_by(word.text) or (0, 0)
             made.append(
-                Figure(int(word.text), word.box.middle_x, word.box.middle_y, staff, across, points)
+                Figure(number, word.box.middle_x, word.box.middle_y, staff, across, points, time)
             )
     return made
+
+
+_SAID = re.compile(r"(\d+)(?::(\d+))?")
+
+
+def said_by(text: str) -> tuple[int, int] | None:
+    """What a tuplet's figure says: of how many notes, and in the time of how many.
+
+    0 for that when it is not said (``3``, and not ``3:2``). None for no such figure.
+    """
+    found = _SAID.fullmatch(text)
+    if found is None:
+        return None
+    number, time = int(found[1]), int(found[2] or 0)
+    if not _is_tuplet(number) or (found[2] and not 1 < time != number):
+        return None
+    return number, time
 
 
 def _hooks(page: Page, ends: Sequence[tuple[float, float]], space: float) -> int:
@@ -174,7 +203,8 @@ def on_their_staves(
     """The figures, each with the staff of the notes its bracket spans or its beam joins.
 
     A figure under a staff's beam may stand nearer to the staff below, whose notes it cannot be
-    for: they do not add up to it. A bracket's hooks turn to its notes.
+    for: they do not add up to it, or only as notes shorter than all of them. A bracket's hooks
+    turn to its notes.
     """
     found = []
     every = [k for k, chord in enumerate(chords) if not chord.small]
@@ -191,7 +221,12 @@ def on_their_staves(
             if figure.bracket is not None
             else ((chords[each[0]].staff, each) for each in _beamed(chords, every, figure, space))
         )
-        staff = next((s for s, each in ways if _makes(chords, each, figure.number)), figure.staff)
+        fits = [
+            (_splits(chords, each, figure.number), staff)
+            for staff, each in ways
+            if _makes(chords, each, figure.number)
+        ]
+        _split, staff = min(fits, key=lambda fit: fit[0], default=(False, figure.staff))
         found.append(replace(figure, staff=staff))
     return found
 
@@ -240,7 +275,7 @@ def over_bar_lines(
         ):
             left.append(figure)
             continue
-        ratio = RATIOS[figure.number]
+        ratio = figure.number, figure.times[0]
         for number, (start, end) in enumerate(spans):
             part = [k for k in mine if start <= made[k].x < end]
             shown = number == 0 or made[mine[0]].x >= start
@@ -276,21 +311,21 @@ def readings(
 ) -> list[Reading]:
     """The ways to read a bar's chords, all staves together, the likeliest first."""
     found: list[Reading] = []
-    kinds = sorted({figure.number for figure in figures})
+    kinds = {(figure.number, figure.time): figure.times for figure in figures}
     begun = _begun(chords)
     for dotted, moved in _dottings(list(chords), space):
         claimed = _claimed(dotted, figures, space)
-        ways = [[*range(len(_times(kind))), None] for kind in kinds]
+        ways = [[*range(len(kinds[kind])), None] for kind in sorted(kinds)]
         for choice in product(*ways):
-            chosen = dict(zip(kinds, choice, strict=True))
+            chosen = dict(zip(sorted(kinds), choice, strict=True))
             groups = begun + [
-                Group(members, (figures[f].number, _times(figures[f].number)[way]))
+                Group(members, (figures[f].number, figures[f].times[way]))
                 for f, members in claimed.items()
-                if (way := chosen[figures[f].number]) is not None
+                if (way := chosen[figures[f].number, figures[f].time]) is not None
             ]
             doubt = moved + sum(
-                (_FINGERING if kind <= _FINGERS else _NO_TUPLET) if w is None else w * _OTHER_TIME
-                for kind, w in chosen.items()
+                _dropped(*kind) if way is None else way * _OTHER_TIME
+                for kind, way in chosen.items()
             )
             others = (*_unfigured(dotted, groups, sizes, measure, space), *_joined(dotted, groups))
             for more, extra in others:
@@ -301,15 +336,42 @@ def readings(
     return found
 
 
+def _dropped(number: int, time: int) -> float:
+    """What it asks to take a figure for no tuplet's: a finger's, when it may be one."""
+    return _NO_TUPLET if time or number > _FINGERS else _FINGERING
+
+
+def _is_tuplet(number: int) -> bool:
+    """Whether a tuplet may have so many notes."""
+    return number in RATIOS or max(RATIOS) < number <= _MOST
+
+
 def _times(number: int) -> tuple[int, ...]:
-    return _TIMES.get(number, (RATIOS[number][1],))
+    """In the time of how many the notes of a tuplet may be played, the usual first.
+
+    Those of a large one are more than they stand for and fewer than twice as many, which are
+    2, 4, 8 and so on, or, in a beat of three parts, 3, 6, 12 and so on.
+    """
+    if number in _TIMES:
+        return _TIMES[number]
+    even = (2**power for power in range(3, 6))
+    of_three = (3 * 2**power for power in range(1, 5))
+    return tuple(time for time in (*even, *of_three) if time < number < 2 * time)
+
+
+def _usual(number: int) -> tuple[int, int]:
+    return number, _times(number)[0]
 
 
 def _given(chords: Sequence[Chord], groups: Iterable[Group]) -> tuple[Chord, ...]:
+    """The chords with the ratios of their tuplets, the smaller of two that hold one its own."""
     made = list(chords)
-    for group in groups:
+    given: set[int] = set()
+    for group in sorted(groups, key=lambda group: -len(group.members)):
         for k in group.members:
-            made[k] = replace(made[k], ratio=group.ratio)
+            around = made[k].ratio if k in given else None
+            made[k] = replace(made[k], ratio=group.ratio, around=around)
+        given.update(group.members)
     return tuple(made)
 
 
@@ -422,7 +484,29 @@ def _claimed(
         if best is not None:
             found[f] = tuple(best[1])
             taken.update(best[1])
-    return found
+    return {**found, **_around(chords, figures, found, space)}
+
+
+def _around(
+    chords: Sequence[Chord],
+    figures: Sequence[Figure],
+    found: Mapping[int, tuple[int, ...]],
+    space: float,
+) -> dict[int, tuple[int, ...]]:
+    """The chords of the tuplets that hold others, whose notes count as their own figures say."""
+    inner = [Group(members, _usual(figures[f].number)) for f, members in found.items()]
+    counted = _given(chords, inner)
+    free = [k for k, chord in enumerate(chords) if chord.ratio is None and not chord.pair]
+    holding: dict[int, tuple[int, ...]] = {}
+    for f, figure in enumerate(figures):
+        if f in found:
+            continue
+        for members in _candidates(chords, free, figure, space):
+            holds = any(set(group.members) <= set(members) for group in inner)
+            if holds and _makes(counted, members, figure.number):
+                holding[f] = tuple(members)
+                break
+    return holding
 
 
 def _oddness(chords: Sequence[Chord], members: Sequence[int], figure: Figure, space: float) -> int:
@@ -431,8 +515,7 @@ def _oddness(chords: Sequence[Chord], members: Sequence[int], figure: Figure, sp
     The equal parts are as long as the shortest of the notes at least, and the bracket goes from
     the first note to the last.
     """
-    lengths = [chords[k].written for k in members]
-    split = sum(lengths, Fraction(0)) / figure.number < min(lengths)
+    split = _splits(chords, members, figure.number)
     if figure.bracket is None:
         return int(split)
     left, right = figure.bracket
@@ -441,11 +524,17 @@ def _oddness(chords: Sequence[Chord], members: Sequence[int], figure: Figure, sp
     return int(split) + int(short)
 
 
+def _splits(chords: Sequence[Chord], members: Sequence[int], number: int) -> bool:
+    """Whether ``number`` equal parts of what chords add up to are shorter than each of them."""
+    lengths = [chords[k].length for k in members]
+    return sum(lengths, Fraction(0)) / number < min(lengths)
+
+
 def _makes(chords: Sequence[Chord], members: Sequence[int], number: int) -> bool:
     """Whether chords add up to ``number`` equal parts, each a note value, plain or dotted."""
     if any(_one_column(chords[one], chords[two]) for one, two in pairwise(members)):
         return False  # they are not of one voice
-    total = sum((chords[k].written for k in members), Fraction(0))
+    total = sum((chords[k].length for k in members), Fraction(0))
     part = total / number
     if not members or part.denominator & (part.denominator - 1):
         return False
@@ -557,10 +646,18 @@ def _one_column(one: Chord, other: Chord) -> bool:
     return abs(one.x - other.x) < 0.5 * (_right(one) - one.x)
 
 
+_NEARER = 5.0
+"""How much nearer, in staff spaces, a beam with a rest is than another its figure may be for."""
+
+
 def _beamed(
     chords: Sequence[Chord], free: Iterable[int], figure: Figure, space: float
 ) -> Iterator[list[int]]:
-    """The beam a figure stands at the middle of, on whichever staves its notes are."""
+    """The beam a figure stands at the middle of, on whichever staves its notes are.
+
+    A figure with no bracket is of a beam's notes alone, before it is of one's and a rest, unless
+    this is much nearer.
+    """
     groups: dict[int, list[int]] = {}
     for k in free:
         if chords[k].group >= 0:
@@ -571,12 +668,23 @@ def _beamed(
         away = abs(middle - figure.x)
         if away > 1.5 * space or len(members) < 2:
             continue
-        nearest = min(abs(_height(chords[k]) - figure.y) for k in members)
-        ranked.append((nearest + away, sorted(members, key=lambda k: chords[k].x)))
-    for _rank, members in sorted(ranked):
-        yield members
+        away += _apart([chords[k] for k in members], figure)
+        ranked.append((away, sorted(members, key=lambda k: chords[k].x)))
         for rest in _rests_beside(chords, free, members, space):
-            yield sorted([*members, rest], key=lambda k: chords[k].x)
+            with_rest = sorted([*members, rest], key=lambda k: chords[k].x)
+            ranked.append((away + _NEARER * space, with_rest))
+    yield from (members for _rank, members in sorted(ranked))
+
+
+def _apart(notes: Sequence[Chord], figure: Figure) -> float:
+    """How far up or down the page a figure is from the notes of a beam, or from the beam."""
+    apart = min(abs(_height(note) - figure.y) for note in notes)
+    tips = sorted((note.x, note.tip) for note in notes if note.tip is not None)
+    if not tips or tips[0][0] == tips[-1][0]:
+        return apart
+    (left, start), (right, end) = tips[0], tips[-1]
+    beam = start + (end - start) * (figure.x - left) / (right - left)
+    return min(apart, abs(beam - figure.y))
 
 
 def _rests_beside(

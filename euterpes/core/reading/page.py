@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property, wraps
 from typing import Any, Concatenate
 
@@ -220,6 +220,28 @@ class Page:
         default_factory=dict, init=False, repr=False, compare=False
     )
     """What :func:`once_a_page` keeps."""
+
+
+def scaled(page: Page, by: float) -> Page:
+    """A page with everything on it as many times larger, the paper and the letters too."""
+
+    def larger(box: Box) -> Box:
+        return Box(box.left * by, box.top * by, box.right * by, box.bottom * by)
+
+    return replace(
+        page,
+        width=page.width * by,
+        height=page.height * by,
+        glyphs=tuple(
+            replace(g, box=larger(g.box), x=g.x * by, y=g.y * by, size=g.size * by)
+            for g in page.glyphs
+        ),
+        words=tuple(replace(w, box=larger(w.box), size=w.size * by) for w in page.words),
+        strokes=tuple(
+            replace(s, points=tuple((x * by, y * by) for x, y in s.points), width=s.width * by)
+            for s in page.strokes
+        ),
+    )
 
 
 def once_a_page[**P, R](

@@ -8,12 +8,12 @@ and its height on it.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from functools import lru_cache
 from itertools import pairwise
-from math import inf
+from math import dist, inf
 
 from euterpes.core.reading import names
 from euterpes.core.reading.along import Along
@@ -76,10 +76,15 @@ class Chord:
         ratio: The tuplet it sits in, as (notes, in the time of); None when it is in none.
         opens: Whether it is the first of its tuplet.
         closes: Whether it is the last of its tuplet.
+        around: The tuplet that its tuplet is a part of, as ``ratio``; None when of none.
+        opens_around: Whether it is the first of that one.
+        closes_around: Whether it is the last of that one.
         strokes: How many strokes slant across its stem: a note trembled on its own; for the
             notes of a two-note tremolo, how many beams join them.
         pair: 1 for the first and 2 for the second of two notes joined by tremolo beams, which
             sound for half of what each shows; 0 for neither.
+        tip: How far down the page its stem's far end is, where its flag or its beam is; None
+            without a stem.
     """
 
     x: float
@@ -95,8 +100,12 @@ class Chord:
     ratio: tuple[int, int] | None = None
     opens: bool = False
     closes: bool = False
+    around: tuple[int, int] | None = None
+    opens_around: bool = False
+    closes_around: bool = False
     strokes: int = 0
     pair: int = 0
+    tip: float | None = None
 
     @property
     def sign(self) -> Glyph:
@@ -125,9 +134,10 @@ class Chord:
     def length(self) -> Fraction:
         """How long it lasts: as written, halved in a two-note tremolo, shortened by its tuplet."""
         found = self.written / 2 if self.pair else self.written
-        if self.ratio is None:
-            return found
-        return found * Fraction(self.ratio[1], self.ratio[0])
+        for ratio in (self.ratio, self.around):
+            if ratio is not None:
+                found *= Fraction(ratio[1], ratio[0])
+        return found
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,6 +194,11 @@ class _Work:
     staff_of: dict[int, int]  # a glyph's index on the page -> its staff, for this system's glyphs
     usual: float
 
+    @property
+    def least(self) -> float:
+        """The space of the smallest staff: the beams of a small one stand close together."""
+        return self.system.least_space
+
     def staff(self, glyph_index: int) -> Staff:
         return self.system.staves[self.staff_of[glyph_index]]
 
@@ -191,11 +206,13 @@ class _Work:
         return self.page.glyphs[glyph_index]
 
     def small(self, glyph_index: int) -> bool:
-        return self.glyph(glyph_index).size <= 0.8 * self.usual
+        size = self.system.full_size(self.glyph(glyph_index).size, self.staff_of[glyph_index])
+        return size <= 0.8 * self.usual
 
 
-_LEDGER = 3.6
-"""Spaces: the widest ledger line, that under two heads side by side and a little past both."""
+_LEDGER = 6.0
+"""Spaces: the widest ledger line, that under two double whole notes side by side and a little
+past both."""
 
 
 @once_a_page
@@ -271,7 +288,7 @@ def read_chords(page: Page, systems: Sequence[System], index: int) -> Found:
         if names.head(page.glyphs[gi].name) is not None
         and _on_the_staff(page, system.staves[staff], page.glyphs[gi])
     ]
-    sizes = Counter(round(page.glyphs[gi].size, 1) for gi in heads)
+    sizes = Counter(round(system.full_size(page.glyphs[gi].size, staff_of[gi]), 1) for gi in heads)
     usual = _usual_size(sizes, system.space)
     work = _Work(page, system, system.space, staff_of, usual)
     chords: list[_Draft] = []
@@ -283,7 +300,9 @@ def read_chords(page: Page, systems: Sequence[System], index: int) -> Found:
     _pairs(stemmed, groups)
     stemmed += _held(work, stemmed, groups)
     chords.extend(stemmed)
-    chords.extend(_stemless(work, [gi for gi in heads if gi not in taken]))
+    whole = _stemless(work, [gi for gi in heads if gi not in taken])
+    _stemless_tremolos(work, [draft for draft in whole if draft.value < 1])
+    chords.extend(whole)
     chords.extend(_rests(work))
     repeat = _dots(work, chords)
     loose = _accidentals(work, chords, heads)
@@ -367,7 +386,9 @@ def _neighbours(work: _Work, drafts: list[_Draft], beam: _Beam) -> tuple[_Draft,
         return None
     left, right = max(before, key=_x), min(after, key=_x)
     spans = beam.right - beam.left >= 0.4 * (_x(right) - _x(left))
-    return (left, right) if spans else None
+    room = 1.1 * work.space  # what is left free beside each stem, however near the two are
+    close = beam.left - _x(left) <= room and _x(right) - beam.right <= room
+    return (left, right) if spans or close else None
 
 
 def _twin_beams(
@@ -388,10 +409,74 @@ def _twin_beams(
         if any(draft.pair for draft in pair):
             continue
         heights.sort()
-        gaps = sum(1 for low, high in pairwise(heights) if high - low > 0.45 * work.space)
+        gaps = sum(1 for low, high in pairwise(heights) if high - low > 0.45 * work.least)
         for place, draft in enumerate(pair, start=1):
             draft.pair = place
             draft.strokes = 1 + gaps
+
+
+def _stemless_tremolos(work: _Work, drafts: Sequence[_Draft]) -> None:
+    """Mark the whole notes that are trembled: strokes over one, or beams between two.
+
+    A whole note has no stem for them to cross or to end at. The strokes of one stand over or
+    under its middle; the beams of two lie between them, from close after the one to close
+    before the other.
+    """
+    lines = _lines(work.page, work.system)
+    free = [beam for n, beam in enumerate(lines.beams) if not lines.shared[n]]
+    strokes: dict[int, list[float]] = {}
+    beams: dict[tuple[int, int], list[float]] = {}
+    for beam in free:
+        middle, height = (beam.left + beam.right) / 2, (beam.left_y + beam.right_y) / 2
+        near = [
+            (min(abs(work.glyph(gi).y - height) for gi in draft.heads), n)
+            for n, draft in enumerate(drafts)
+            if abs(_middle(work, draft) - middle) <= 0.5 * work.space
+        ]
+        if near and min(near)[0] <= _STROKES * work.space:
+            strokes.setdefault(min(near)[1], []).append(height)
+        elif (pair := _whole_neighbours(work, drafts, beam)) is not None:
+            beams.setdefault(pair, []).append(height)
+    for n, heights in strokes.items():
+        drafts[n].strokes = _rows(work, heights)
+    for pair, heights in beams.items():
+        if not any(drafts[n].pair or drafts[n].strokes for n in pair):
+            for place, n in enumerate(pair, start=1):
+                drafts[n].pair, drafts[n].strokes = place, _rows(work, heights)
+
+
+_STROKES = 6.0
+"""Spaces: how far from a whole note the strokes of its tremolo are at most, the last of them."""
+
+
+def _middle(work: _Work, draft: _Draft) -> float:
+    """Where the middle of a chord with no stem stands, across."""
+    box = work.glyph(draft.heads[0]).box
+    return box.middle_x
+
+
+def _rows(work: _Work, heights: Sequence[float]) -> int:
+    """How many beams or strokes stand one above another, by their heights."""
+    return 1 + sum(1 for a, b in pairwise(sorted(heights)) if b - a > 0.45 * work.least)
+
+
+def _whole_neighbours(work: _Work, drafts: Sequence[_Draft], beam: _Beam) -> tuple[int, int] | None:
+    """The two whole notes whose tremolo a beam that touches no stem is, by their places."""
+    height = (beam.left_y + beam.right_y) / 2
+    ends: list[int] = []
+    for edge, side in ((beam.left, 1), (beam.right, -1)):
+        near = []
+        for n, draft in enumerate(drafts):
+            boxes = [work.glyph(gi).box for gi in draft.heads]
+            facing = max(b.right for b in boxes) if side > 0 else min(b.left for b in boxes)
+            gap = side * (edge - facing)
+            off = min(abs(work.glyph(gi).y - height) for gi in draft.heads)
+            if -0.1 * work.space <= gap <= 1.5 * work.space and off <= 4 * work.space:
+                near.append((off, n))
+        if not near:
+            return None
+        ends.append(min(near)[1])
+    return (ends[0], ends[1]) if ends[0] != ends[1] else None
 
 
 def _held(work: _Work, drafts: list[_Draft], groups: dict[int, int]) -> list[_Draft]:
@@ -518,16 +603,24 @@ class _Lines:
 
 
 @once_a_page
-def _lines(page: Page, space: float) -> _Lines:
-    """The beams and the stems of a page.
+def _lines(page: Page, system: System) -> _Lines:
+    """The beams and the stems of a page, as one of its systems sees them.
 
     A steep beam may pass close by the head of a note in its middle: a stem that meets a beam is
-    one even when it is shorter than a stem is by itself.
+    one even when it is shorter than a stem is by itself. A bar line that a head stands close
+    before is the stem of none.
     """
-    beams = tuple(_beams(page, space))
+    space = system.space
+    bars = [(line.left - 0.05, line.right + 0.05) for line in system.boundaries]
+    top, bottom = system.staves[0].top - 0.2, system.staves[-1].bottom + 0.2
+    beams = tuple(_beams(page, space, 0.3 * system.least_space))
     crossing: dict[Upright, set[int]] = {}
     for stem in sorted(thin_uprights(page, space), key=lambda stem: (stem.x, stem.top)):
         if stem.width >= 0.3 * space or stem.bottom - stem.top <= 0.4 * space:
+            continue
+        if any(left <= stem.x <= right for left, right in bars) and (
+            top <= stem.top and stem.bottom <= bottom
+        ):
             continue
         crossed = _crossing(stem, beams, space)
         if crossed or stem.bottom - stem.top > 1.2 * space:
@@ -536,25 +629,48 @@ def _lines(page: Page, space: float) -> _Lines:
     return _Lines(beams, crossing, shared)
 
 
-def _beams(page: Page, space: float) -> list[_Beam]:
+_SHORTEST_BEAM = 0.2
+"""Spaces: a shape no wider is a stem or a bar line. The beams between two notes trembled
+together, set close to one another, are hardly wider."""
+
+
+def _beams(page: Page, space: float, least: float) -> list[_Beam]:
     found: list[_Beam] = []
     for stroke in page.strokes:
         corners = stroke.corners
         if stroke.shape != "polygon" or not stroke.filled or len(corners) != 4:
             continue
         xs = [point[0] for point in corners]
-        if max(xs) - min(xs) <= 0.5 * space:
+        if max(xs) - min(xs) <= _SHORTEST_BEAM * space:
             continue
         upright = sum(1 for n in range(4) if abs(corners[n][0] - corners[(n + 1) % 4][0]) <= 0.02)
         if upright < 2:
+            found += _slanted(corners, space, least)
             continue
         left, right = min(xs), max(xs)
         left_ys = [y for x, y in corners if x - left <= 0.05]
         right_ys = [y for x, y in corners if right - x <= 0.05]
-        if max(left_ys) - min(left_ys) < 0.3 * space:
+        thick = max(left_ys) - min(left_ys)
+        if thick < least:
             continue  # as thin as a ledger line, which some engravers draw as a filled shape
+        if max(xs) - min(xs) <= 0.5 * space and thick > 0.8 * space:
+            continue  # an upright line
         found.append(_Beam(left, right, sum(left_ys) / len(left_ys), sum(right_ys) / len(right_ys)))
     return _whole_beams(found, space)
+
+
+def _slanted(corners: Sequence[tuple[float, float]], space: float, least: float) -> Iterator[_Beam]:
+    """A stroke across a stem set along the slant of its beam, with ends that are not upright."""
+    sides = [(dist(corners[n], corners[(n + 1) % 4]), n) for n in range(4)]
+    (thick, one), (_, other), (long, _), _ = sorted(sides)
+    if (one - other) % 2 == 0 and thick >= least and 1.5 * thick <= long <= 2 * space:
+        middles = [
+            tuple((a + b) / 2 for a, b in zip(corners[n], corners[(n + 1) % 4], strict=True))
+            for n in (one, other)
+        ]
+        (left, left_y), (right, right_y) = sorted(middles)
+        if abs(right_y - left_y) < right - left:
+            yield _Beam(left, right, left_y, right_y)
 
 
 def _whole_beams(pieces: Sequence[_Beam], space: float) -> list[_Beam]:
@@ -572,7 +688,7 @@ def _whole_beams(pieces: Sequence[_Beam], space: float) -> list[_Beam]:
 
 
 def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
-    lines = _lines(work.page, work.space)
+    lines = _lines(work.page, work.system)
     beams = lines.beams
     drafts: list[_Draft] = []
     beams_of = {stem: lines.crossing[stem] for stem in _within_reach(work, heads, lines)}
@@ -632,7 +748,9 @@ def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:
             left = min(work.glyph(gi).box.left for gi in hollow)
             drafts.append(_Draft(hollow, None, 1, -direction, {}, {}, left=left))
             split.append((drafts[-1], len(drafts)))
-        value = max(names.head(work.glyph(gi).name) or 0 for gi in mine)
+        value = max(_stemmed_value(work, gi) for gi in mine)
+        if not value:
+            value = 2  # nothing but harmonics, whose heads do not tell: a quarter note or shorter
         crossing = _not_between(work, stem, beams, crossing, mine)
         crossing = set() if _flagged(work, stem) else crossing - _inner_beams(stem, beams_of)
         trembled = {
@@ -712,9 +830,19 @@ def _anothers(
     return not hollow and any(gi in found and beams_of[other] for other, found in borne.items())
 
 
+def _stemmed_value(work: _Work, gi: int) -> int:
+    """The value a head on a stem shows by its shape: 1 a half note, 2 a quarter or shorter.
+
+    0 is a whole note's, which has no stem, or a harmonic's, whose head shows no value.
+    """
+    return max(names.head(work.glyph(gi).name) or 0, 0)
+
+
 def _with_stems(work: _Work, heads: list[int]) -> list[int]:
     """The heads without the whole notes: those of another voice, which a long stem may touch."""
-    others = [gi for gi in heads if (names.head(work.glyph(gi).name) or 0) > 0]
+    others = [
+        gi for gi in heads if _stemmed_value(work, gi) or names.is_harmonic(work.glyph(gi).name)
+    ]
     return others or heads
 
 
@@ -723,10 +851,12 @@ def _one_fill(work: _Work, heads: list[int]) -> tuple[list[int], list[int]]:
 
     No chord has filled heads and hollow ones: where both touch one line, two voices stand
     back to back, one with its stem up and the other with its stem down at the same place.
+    A harmonic goes with either.
     """
     hollow = [gi for gi in heads if names.head(work.glyph(gi).name) == 1]
     filled = [gi for gi in heads if gi not in hollow]
-    return (filled, hollow) if filled and hollow else (heads, [])
+    told = any(not names.is_harmonic(work.glyph(gi).name) for gi in filled)
+    return (filled, hollow) if told and hollow else (heads, [])
 
 
 def _one_size(work: _Work, stem: Upright, heads: list[int]) -> list[int]:
@@ -899,7 +1029,7 @@ def _broken(
     A beam ends on its outer stems. One cut by the end of a line runs on past its last stem to
     the end of the staff, and on the next line it stands out before its first.
     """
-    beams = _lines(work.page, work.space).beams
+    beams = _lines(work.page, work.system).beams
     first: set[int] = set()
     last: set[int] = set()
     for number in set(groups.values()):
@@ -950,10 +1080,11 @@ def _on_its_side(work: _Work, gi: int, stem: Upright, borne: list[int]) -> bool:
 
 
 def _on_stem(work: _Work, gi: int, stem: Upright) -> bool:
+    """Whether a stem stands at a head's edge, no further off than the head is high."""
     across = _beside(work, gi, stem) < 0.25 * work.space
-    y = work.glyph(gi).y
-    down = stem.top - 0.7 * work.space <= y <= stem.bottom + 0.7 * work.space
-    return across and down
+    head = work.glyph(gi)
+    reach = max(0.7 * work.space, head.box.height / 2)  # a slash is two spaces high
+    return across and stem.top - reach <= head.y <= stem.bottom + reach
 
 
 def _crossing(stem: Upright, beams: Sequence[_Beam], space: float) -> set[int]:
@@ -1050,7 +1181,7 @@ def _levels(work: _Work, stem: Upright, beams: Sequence[_Beam], crossing: set[in
     levels = 0
     last: float | None = None
     for height in heights:
-        if last is None or height - last > 0.45 * work.space:
+        if last is None or height - last > 0.45 * work.least:
             levels += 1
         last = height
     return levels
@@ -1349,6 +1480,7 @@ def _accidentals(work: _Work, drafts: list[_Draft], heads: list[int]) -> list[Gl
         glyph = work.glyph(gi)
         if _led_by(glyph, [work.glyph(other) for other in own], work.space):
             loose.append(glyph)
+            given.append(glyph)
             continue
         candidates = [
             head
@@ -1370,7 +1502,8 @@ def _accidentals(work: _Work, drafts: list[_Draft], heads: list[int]) -> list[Gl
         chord_x = _column_left(work, heads, head, glyph)
         free = _uncovered(glyph.box.right, chord_x, given)
         value = names.accidental(glyph.name)
-        if free <= 1.3 * work.space and head not in draft.alter and value is not None:
+        reach = 0.8 if _is_after_clef(work, gi) else 1.3
+        if free <= reach * work.space and head not in draft.alter and value is not None:
             draft.alter[head] = value
             given.append(glyph)
             taken.append((glyph, draft, head))
@@ -1413,6 +1546,21 @@ def _set_over(work: _Work, sign: Glyph, drafts: Sequence[_Draft]) -> bool:
             draft.over[top] = value
             return True
     return False
+
+
+def _is_after_clef(work: _Work, sign: int) -> bool:
+    """Whether an accidental stands where a key signature does, right after a clef.
+
+    One of a single sharp or flat is told from the accidental of a first note on its line by the
+    room after it alone.
+    """
+    box = work.glyph(sign).box
+    return any(
+        names.clef(work.glyph(gi).name) is not None
+        and work.staff_of[gi] == work.staff_of[sign]
+        and 0 <= box.left - work.glyph(gi).box.right <= 2 * work.space
+        for gi in work.staff_of
+    )
 
 
 def _led_by(glyph: Glyph, others: Sequence[Glyph], space: float) -> bool:
@@ -1565,6 +1713,7 @@ def _chord(work: _Work, draft: _Draft, group: int = -1) -> Chord:
         key=lambda head: head.position,
     )
     dots = max((draft.dots.get(gi, 0) for gi in draft.heads), default=0)
+    stands = draft.upright
     return Chord(
         min(work.glyph(gi).box.left for gi in draft.heads),
         work.staff_of[draft.heads[0]],
@@ -1578,4 +1727,5 @@ def _chord(work: _Work, draft: _Draft, group: int = -1) -> Chord:
         draft.slashed,
         strokes=draft.strokes,
         pair=draft.pair,
+        tip=(stands.top if draft.stem > 0 else stands.bottom) if stands and draft.stem else None,
     )

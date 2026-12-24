@@ -41,7 +41,8 @@ def overrun(
         if after is None:
             return None
         blank = [Gap(measure)] if not entries and not before else []
-        lanes.append(Lane(list(entries), [*([] for _ in entries), blank]))
+        whole = len(entries) == 1 and is_whole_rest(entries[0][1])
+        lanes.append(Lane(list(entries), [*([] for _ in entries), blank], whole))
         left_over.append(after)
     return Overrun(tuple(lanes), tuple(left_over))
 

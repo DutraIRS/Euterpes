@@ -28,8 +28,12 @@ _ASIDE = 0.5
 """How far aside of a mark, in staff spaces, the ink it keeps clear of may be."""
 _WORDS_APART = 1.5
 """How far apart, in staff spaces, two words or signs of one line of text are at most."""
+_TOUCHING = 0.12
+"""How far apart, in staff spaces, two signs of notes are at most that are set as one."""
 _ALIGNED = 0.06
 """How unlike, in staff spaces, the heights of two words set in one line, as sung words are."""
+_SNUG = 1.0
+"""How far a curve or a finger is at most, in staff spaces, that is right at its notes."""
 _FAR_NEARER = 2.0
 """How many times nearer to the other line a mark is that stands on its unusual side."""
 _HOOK = 1.5
@@ -38,6 +42,8 @@ _EDGE = 3.0
 """How far, in staff spaces, the middle of a heading is at most from the start of its line."""
 _AT_NOTE = 0.25
 """How far, in staff spaces, the middle of a syllable is at most from that of its note."""
+_CENTRED = 0.1
+"""The same of a finger or an articulation, which are set on the very middle of their note."""
 _VERSE = 3
 """How many words a line of verse has at least."""
 _SET = 0.8
@@ -56,6 +62,10 @@ class _Mark:
     keys: list[_Key]
     text: bool = False
     curve: bool = False
+    at_note: bool = False
+    """Whether it is a sign of one note, as a finger is: such a one beside it is of another."""
+    figure: bool = False
+    """Whether it is a tuplet's number, which stands on a beam or a bracket, on no other one."""
     font: tuple[str, float] | None = None
     """The font of a word and its size."""
     words: list[Box] = field(default_factory=list)
@@ -66,6 +76,12 @@ class _Mark:
     """The line it is of as a rule."""
     far: list[float] = field(default_factory=lambda: [float("inf")] * 2)
     """How far it is from the ink of the line over it and of the one under it."""
+
+    def settle(self, snug: float) -> None:
+        """Take the side of a curve or a finger that is as near to it as those are set."""
+        own = self.curve or self.at_note
+        if own and self.side is None and self.usual is not None and self.far[self.usual] <= snug:
+            self.side = self.usual
 
 
 class Outlines:
@@ -87,9 +103,12 @@ class Outlines:
             if top < bottom:
                 here = [mark for mark in marks if _between(mark, top, bottom)]
                 lines = _joined(here, space)
+                near = heads[above][-1], heads[below][0]
                 for line in lines:
                     if line.side is None:
-                        line.side = _sung(line.words, (heads[above][-1], heads[below][0]), space)
+                        line.side = _sung(line.words, near, space)
+                    if line.at_note:
+                        line.usual = _centred(line.boxes, near, space)
                 self._share((above, below), (inks[above], inks[below]), lines)
 
     def owner(self, box: Box) -> int | None:
@@ -109,21 +128,26 @@ class Outlines:
     ) -> None:
         """Give the marks between two systems to one of them each, the nearest first."""
         staves = self._systems[pair[0]].staves[-1], self._systems[pair[1]].staves[0]
-        aside = _ASIDE * staves[0].space
+        aside, snug = _ASIDE * staves[0].space, _SNUG * staves[0].space
         left = list(marks)
         for mark in left:
             if mark.side is None and mark.text:
                 mark.side = _at_the_edge(mark.boxes, *staves)
             for side, staff in enumerate(staves):
                 lines = Box(staff.left, staff.top, staff.right, staff.bottom)
-                mark.far[side] = _apart(mark.boxes, [lines, *inks[side]], aside)
+                ends = [mark.boxes[0], mark.boxes[-1]] if mark.curve else mark.boxes
+                mark.far[side] = _apart(ends, [lines, *inks[side]], aside)
+            mark.settle(snug)
         while left:
-            mark = min(left, key=lambda each: (each.side is None, min(each.far)))
+            mark = min(left, key=lambda each: (each.side is None, not each.curve, min(each.far)))
             left.remove(mark)
             side = _nearer(mark) if mark.side is None else mark.side
             self._owners.update(dict.fromkeys(mark.keys, pair[side]))
             for other in left:
-                other.far[side] = min(other.far[side], _apart(other.boxes, mark.boxes, aside))
+                if mark.figure and other.figure:
+                    continue
+                beside = -aside if mark.at_note and other.at_note else aside
+                other.far[side] = min(other.far[side], _apart(other.boxes, mark.boxes, beside))
 
 
 def _at_the_edge(boxes: Sequence[Box], above: Staff, below: Staff) -> int | None:
@@ -199,6 +223,17 @@ def _sung(words: Sequence[Box], heads: Sequence[Sequence[Box]], space: float) ->
     return side if sung else None
 
 
+def _centred(boxes: Sequence[Box], heads: Sequence[Sequence[Box]], space: float) -> int | None:
+    """The staff a sign of a note is centred on a head of, when it is so on one of the two."""
+    middle = Box.of(boxes).middle_x
+    sides = [
+        side
+        for side, those in enumerate(heads)
+        if any(abs(head.middle_x - middle) <= _CENTRED * space for head in those)
+    ]
+    return sides[0] if len(sides) == 1 else None
+
+
 def _notes(
     page: Page, systems: Sequence[System], heads: Sequence[Sequence[Sequence[Box]]]
 ) -> list[list[Box]]:
@@ -210,7 +245,7 @@ def _notes(
         (Box(line.x, line.top, line.x, line.bottom) for line in lines), lambda stem: (stem.left,)
     )
     beams = [
-        stroke.box
+        _slab(stroke)
         for stroke in page.strokes
         if stroke.shape == "polygon" and stroke.filled and stroke.box.width > 0.5 * space
     ]
@@ -225,7 +260,9 @@ def _notes(
             if stem.top <= head.bottom and stem.bottom >= head.top
         }
         inks += own
-        inks += [beam for beam in beams if any(_meets(stem, beam, near) for stem in own)]
+        for beam, pieces in beams:
+            if any(_meets(stem, beam, near) for stem in own):
+                inks += pieces
         found.append(inks)
     return found
 
@@ -240,19 +277,45 @@ def _marks(page: Page, space: float) -> Iterator[_Mark]:
     for word in page.words:
         font = (word.font, round(word.size, 1)) if word.text[:1].isalpha() else None
         usual = 1 if word.bold and not word.italic and len(word.text) > 1 else None
-        yield _Mark([word.box], [_key(word.box)], text=True, font=font, usual=usual)
+        mark = _Mark([word.box], [_key(word.box)], text=True, font=font, usual=usual)
+        mark.at_note = word.text.isdigit() and not word.italic
+        mark.figure = word.text.isdigit() and word.italic
+        yield mark
     for glyph in page.glyphs:
         if names.head(glyph.name) is None and names.rest(glyph.name) is None:
             side = 0 if names.pedal(glyph.name) is not None else None
             usual = 0 if names.dynamic_letter(glyph.name) is not None else None
-            yield _Mark([glyph.box], [_key(glyph.box)], text=True, side=side, usual=usual)
+            mark = _Mark([glyph.box], [_key(glyph.box)], text=True, side=side, usual=usual)
+            script = names.script(glyph.name) is not None
+            mark.at_note = script or names.digit(glyph.name) is not None
+            yield mark
     for stroke in page.strokes:
         if stroke.box.height > 6 * space and stroke.shape != "curve":
             continue
         if stroke.shape == "curve":
-            yield _Mark(_along(stroke), [_key(stroke.box)], curve=True)
+            pieces = _along(stroke)
+            ends = pieces[0].middle_y + pieces[-1].middle_y
+            up = 2 * pieces[len(pieces) // 2].middle_y < ends
+            yield _Mark(pieces, [_key(stroke.box)], curve=True, usual=1 if up else 0)
         elif stroke.shape != "polygon":
             yield _Mark([stroke.box], [_key(stroke.box)])
+
+
+def _slab(stroke: Stroke) -> tuple[Box, list[Box]]:
+    """The bounds of a beam and those of its pieces: a steep one is far from most of the first."""
+    box = stroke.box
+    ends = [
+        [y for x, y in stroke.points if (x < box.middle_x) == left] or [box.top, box.bottom]
+        for left in (True, False)
+    ]
+    (top, bottom), (last_top, last_bottom) = ((min(ys), max(ys)) for ys in ends)
+    pieces = []
+    for start, stop in pairwise(k / _PIECES for k in range(_PIECES + 1)):
+        tops = [top + (last_top - top) * t for t in (start, stop)]
+        bottoms = [bottom + (last_bottom - bottom) * t for t in (start, stop)]
+        left, right = (box.left + box.width * t for t in (start, stop))
+        pieces.append(Box(left, min(tops), right, max(bottoms)))
+    return box, pieces
 
 
 def _along(stroke: Stroke) -> list[Box]:
@@ -279,6 +342,8 @@ def _joined(marks: list[_Mark], space: float) -> list[_Mark]:
     for found in joined.sets():
         first = marks[found[0]]
         whole = _Mark([], [], first.text, first.curve)
+        whole.at_note = all(marks[number].at_note for number in found)
+        whole.figure = first.figure
         for mark in (marks[number] for number in found):
             whole.boxes += mark.boxes
             whole.keys += mark.keys
@@ -314,8 +379,10 @@ def _together(one: _Mark, two: _Mark, space: float) -> bool:
         return False
     if one.text:
         shared = min(a.bottom, b.bottom) - max(a.top, b.top)
-        near = across <= _WORDS_APART * space and 2 * shared >= min(a.height, b.height)
         apart = min(abs(a.bottom - b.bottom), abs(a.top - b.top))
+        if one.at_note and two.at_note:
+            return across <= _TOUCHING * space and apart <= _ALIGNED * space
+        near = across <= _WORDS_APART * space and 2 * shared >= min(a.height, b.height)
         return near or (one.font is not None and one.font == two.font and apart <= _ALIGNED * space)
     down = max(b.top - a.bottom, a.top - b.bottom)
     return across <= 0.1 * space and down <= 0.1 * space

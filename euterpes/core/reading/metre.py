@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from fractions import Fraction
 
 from euterpes.core.reading.figures import Figure
+from euterpes.core.reading.grid import CUT_BAR, SHORT_BAR
 from euterpes.core.reading.lanes import Lane
 from euterpes.core.reading.notes import Chord
 from euterpes.core.reading.timing import FLAGGED, Bar, Entries, timed_bar
@@ -69,10 +70,11 @@ def cuts(
     """
     whole = sum((chord.length for staff in staves for _, chord in staff), Fraction(0))
     best: tuple[float, list[float]] = (math.inf, [])
+    early = CUT_BAR if partial else SHORT_BAR
     for count in range(2, min(MOST_BARS, int(whole / measure) + 1) + 1):
         most = min(best[0], FLAGGED * count)
         length = count * measure
-        line = timed_bar(staves, figures, sizes, length, space, short=partial, most=most)
+        line = timed_bar(staves, figures, sizes, length, space, early=early, most=most)
         if line is None:
             continue
         if not partial and not _continuous(line):

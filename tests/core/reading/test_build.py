@@ -13,7 +13,7 @@ import pytest
 from euterpes.core.engraving.analysis import BARLINE_WIDTHS, turned
 from euterpes.core.engraving.notation import has_stem
 from euterpes.core.exporters import write_musicxml
-from euterpes.core.importers import read_musicxml, write_score
+from euterpes.core.importers import read_musicxml, write_book, write_score
 from euterpes.core.importers.musicxml import read_musicxml_book
 from euterpes.core.importers.partwise import Bar, Sounding
 from euterpes.core.lilypond import parse
@@ -35,6 +35,7 @@ from euterpes.core.reading.marks import Marks
 from euterpes.core.reading.notes import Chord, Head, read_chords
 from euterpes.core.reading.outlines import Outlines
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
+from euterpes.core.reading.sheet import sheet_of
 from euterpes.core.reading.signatures import ClefSign, Signs, TimeSign
 from euterpes.core.reading.staves import Staff, System, find_systems
 from euterpes.core.reading.timing import FLAGGED
@@ -132,10 +133,72 @@ def test_systems_of_different_staves_are_two_scores_one_after_another():
 
 
 def test_two_pages_follow_one_another():
-    data, _unsolved = read_score([_page("glyphs"), _page("glyphs")])
+    page = _page("glyphs")
+    signs = tuple(glyph for glyph in page.glyphs if glyph.name not in ("two", "four"))
+    data, _unsolved = read_score([page, replace(page, number=1, glyphs=signs)])
     score = read_musicxml(data)
     assert len(score.bars) == 8
     assert len(score.staves[0].keys) == 1
+
+
+def test_a_page_that_prints_its_metre_after_the_end_is_another_piece():
+    page = _page("glyphs")
+    first, second = read_musicxml_book(read_score([page, replace(page, number=1)])[0])
+    assert _bars(first) == _bars(second) == _bars(_truth("glyphs"))
+    assert (first.opens_page, second.opens_page) == (False, True)
+    pages = write_book((first, second)).split("\\pageBreak")
+    assert [text.count("\\score {") for text in pages] == [1, 1]
+
+
+def _lines_of_music(*ends, words=()):
+    """A page of lines of music, each from one place across the sheet to another."""
+    staves = [
+        Staff(tuple(60.0 + 30 * number + 1.75 * line for line in range(5)), left, right)
+        for number, (left, right) in enumerate(ends)
+    ]
+    systems = [System((staff,), ()) for staff in staves]
+    return Page(0, 210, 297, (), words), systems
+
+
+def test_a_line_alone_or_lines_that_end_with_their_music_tell_no_margin():
+    """The other side does, where a line begins or a name is set."""
+    title = Word("Song", Box(95, 10, 115, 16), 18.0, "Bold", bold=True)
+    maker = Word("Nobody", Box(175, 20, 195, 24), 10.0, "Roman")
+
+    def sides(laid):
+        return sheet_of(laid).margins[2:]
+
+    assert sides([_lines_of_music((25, 195), (15, 195), (15, 120))]) == (15, 15)
+    assert sides([_lines_of_music((25, 190), (15, 190))]) == (15, 20)
+    assert sides([_lines_of_music((15, 120), (15, 90))]) == (15, 15)
+    assert sides([_lines_of_music((30, 120), words=(title, maker))]) == (15, 15)
+    assert sides([_lines_of_music((30, 120))]) == (30, 30)
+
+
+def test_the_raised_letters_of_a_number_are_said_with_it():
+    page = _page("glyphs")
+    system = find_systems(page)[0]
+    left, foot = system.left + 40, system.staves[0].bottom + 9
+
+    def word(text, start, rise=0.0, size=11.0):
+        box = Box(left + start, foot - rise - 0.23 * size, left + start + 2, foot - rise)
+        return Word(text, box, size, "C059-Italic", italic=True)
+
+    words = (word("the", -3), word("3", 0), word("rd", 2.1, 1.4, 7.0), word("time", 5))
+    said = ElementTree.fromstring(read_score([replace(page, words=words)])[0]).iter("words")
+    assert "the 3rd time" in [text.text for text in said]
+
+
+def test_the_title_over_a_later_piece_is_not_the_files():
+    page = _page("glyphs")
+    middle, top = page.width / 2, find_systems(page)[0].staves[0].top
+    title = Word("Song", Box(middle - 9, top - 14, middle + 9, top - 8), 18.0, "Bold", bold=True)
+    named = replace(page, number=1, words=(title,))
+    first, second = read_musicxml_book(read_score([replace(page, words=()), named])[0])
+    assert first.header == () and second.header == ()
+    assert [(p.text, p.bold, p.centred) for p in second.paragraphs] == [("Song", True, True)]
+    whole = read_musicxml(read_score([replace(named, number=0)])[0])
+    assert dict(whole.header) == {"title": "Song"} and whole.paragraphs == ()
 
 
 def test_a_page_holds_music_when_it_has_note_heads():
@@ -414,7 +477,12 @@ def test_a_tuplet_number_half_way_to_another_system_is_for_the_beam_it_stands_at
     number = Word("3", Box(25, 57, 27, 60), 8.0, "Serif", False, True)  # nearer the upper staff
     alone = Page(0, 210, 297, words=(number,))
     assert build._tuplet_words(alone, systems, 0, 20.0, Outlines(alone, systems)) == {0: [number]}
-    page = replace(alone, strokes=(beam,))
+    stems = tuple(Stroke("ML", ((x, 62), (x, 74)), width=0.2) for x in (20, 26, 32))
+    heads = tuple(
+        Glyph("noteheads.s2", Box(x - 2.4, 73, x, 75), x - 2.4, 74, 20.0, "Emmentaler-20")
+        for x in (20, 26, 32)
+    )
+    page = replace(alone, strokes=(beam, *stems), glyphs=heads)
     assert build._tuplet_words(page, systems, 0, 20.0, Outlines(page, systems)) == {}
     assert build._tuplet_words(page, systems, 1, 20.0, Outlines(page, systems)) == {0: [number]}
 
@@ -437,7 +505,7 @@ def test_a_bracket_number_near_another_system_is_for_the_notes_its_hooks_turn_to
 
 def test_the_rest_of_a_bar_longer_than_a_whole_note_fills_it_and_no_more():
     rest = replace(_chord(40, rest=True), value=0)
-    lane = Lane([(0, rest)], [[], [Gap(Fraction(1, 4))]])
+    lane = Lane([(0, rest)], [[], [Gap(Fraction(1, 4))]], whole=True)
     bar = Bar()
     joins, marks = Joins(frozenset(), ()), Marks((), (), (), (), (), (), ())
     extras = build._Extras(joins, {}, marks, {}, SystemWords((), (), (), frozenset()), {})

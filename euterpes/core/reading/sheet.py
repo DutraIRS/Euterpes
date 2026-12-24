@@ -19,6 +19,8 @@ _MARGIN = 15.0
 _LEAST = 5.0
 _CENTRED = 0.5
 """How near the middle between the margins a centred line's own is."""
+_SAME_END = 0.5
+"""How near each other the ends of two lines of music are that fill the width."""
 
 
 def sheet_of(laid: Sequence[tuple[Page, list[System]]]) -> Sheet | None:
@@ -57,22 +59,29 @@ def _edges(laid: Sequence[tuple[Page, list[System]]]) -> tuple[float, float]:
 
     The staves reach them, unless every line of music is indented or ends early. The lines of
     text that stand centred on the page then have their middle elsewhere than the staves: where
-    it is that of the outermost words of the page, those reach the margins.
+    it is that of the outermost words of the page, those reach the margins. One line of music
+    alone may stand in from the left, and lines that end where their music does tell no right
+    margin: that side is then as the other is.
     """
     every = [system for _, found in laid for system in found]
-    left, right = min(each.left for each in every), max(each.right for each in every)
     lines = [line for page, systems in laid for line in _outside(page, systems)]
-    if not lines:
-        return left, right
-    outer = min(left, *(line.box.left for line in lines))
-    end = max(right, *(line.box.right for line in lines))
+    left, right = min(each.left for each in every), max(each.right for each in every)
+    outer = min([left, *(line.box.left for line in lines)])
+    end = max([right, *(line.box.right for line in lines)])
 
     def centred(middle: float) -> bool:
         return any(abs(line.box.middle_x - middle) <= _CENTRED for line in lines)
 
-    if centred((left + right) / 2) or not centred((outer + end) / 2):
+    if centred((left + right) / 2):
         return left, right
-    return outer, end
+    if centred((outer + end) / 2):
+        return outer, end
+    width = laid[0][0].width
+    if len(every) == 1:
+        left = min(left, width - end)
+    if sum(abs(right - system.right) <= _SAME_END for system in every) < 2:
+        right = max(end, width - left)
+    return left, right
 
 
 def _outside(page: Page, systems: Sequence[System]) -> list[Phrase]:

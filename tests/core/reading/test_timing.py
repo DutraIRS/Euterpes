@@ -13,7 +13,7 @@ from euterpes.core.reading.figures import (
     over_bar_lines,
     readings,
 )
-from euterpes.core.reading.grid import CUT_BAR, STOPS, agree, timed
+from euterpes.core.reading.grid import CUT_BAR, STOPS, _Clock, agree, timed
 from euterpes.core.reading.lanes import Placed, deal, in_tuplets, pieces, written
 from euterpes.core.reading.notes import Chord, Head
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
@@ -64,6 +64,14 @@ def _onsets(bar):
 
 
 # --- the grid -----------------------------------------------------------------------------
+
+
+def test_a_voice_enters_so_as_to_end_with_another_with_all_it_has_up_to_a_whole_note():
+    """In music without bar lines all that follows is no voice of the first note's."""
+    chords = [_note(10 + 5 * n, 2) for n in range(12)]
+    runs = _Clock(chords, [1] * 12, limit=12, whole=4, space=SPACE).runs
+    assert 12 not in runs[0]
+    assert [run[-1] for run in runs[-4:]] == [4, 3, 2, 1]
 
 
 def test_notes_in_one_column_begin_together_over_all_the_staves():
@@ -140,7 +148,7 @@ def test_a_second_under_a_stem_that_goes_down_stands_where_its_right_head_is():
 def test_steps_equal_in_time_are_not_of_very_different_widths():
     """A pickup of three even quarters would not have its last two notes squeezed together."""
     bar = [_note(10, 1, DOWN), _note(10, 2), _note(21, 1, DOWN), _note(24.6, 2)]
-    timed_so = timed_bar([list(enumerate(bar))], [], UNNUMBERED, Fraction(1), SPACE, short=True)
+    timed_so = timed_bar([list(enumerate(bar))], [], UNNUMBERED, Fraction(1), SPACE, early=CUT_BAR)
     assert timed_so is not None
     assert _onsets(timed_so) == {0: 0, 1: 0, 2: Fraction(1, 2), 3: Fraction(3, 4)}
 
@@ -236,6 +244,54 @@ def test_a_figure_under_a_beam_is_for_the_staff_of_the_beam():
     upper = [_note(x, 3, DOWN, beam=0) for x in (10, 16, 22)]
     figure = Figure(3, 17.1, 53, 1)
     assert on_their_staves([*upper, _note(10, 1, staff=1)], [figure], 2, SPACE)[0].staff == 0
+
+
+def test_a_figure_hugging_a_beam_is_for_its_notes_however_far_their_heads_are():
+    """The heads of the staff above stand nearer to the figure than those of the beam it is on."""
+    upper = [replace(_note(x, 3, UP, beam=0), tip=32.0) for x in (10, 16, 22)]
+    lower = [replace(_note(x, 3, UP, beam=1, staff=1), tip=48.0 + x / 10) for x in (10, 16, 22)]
+    for y, staff in ((47.8, 1), (30.5, 0)):
+        figure = Figure(3, 17.1, y, 0)
+        assert on_their_staves([*upper, *lower], [figure], 2, SPACE)[0].staff == staff
+
+
+def test_a_figure_is_for_a_beam_before_it_is_for_one_and_a_rest():
+    """Fingers over the lower beam lift its figure right under the upper beam's three notes."""
+    upper = [_note(x, 3, UP, beam=0) for x in (10, 18, 26)] + [_rest(34, 3)]
+    lower = [_note(x, 3, UP, beam=1, staff=1) for x in (10, 15.5, 21, 26.5)]
+    figure = Figure(4, 19.4, 48, 0)
+    assert on_their_staves([*upper, *lower], [figure], 2, SPACE)[0].staff == 1
+    assert on_their_staves([*upper, lower[0]], [figure], 2, SPACE)[0].staff == 0
+
+
+def test_a_figure_much_nearer_to_a_beam_with_a_rest_is_for_them():
+    """Two sextuplets, one over the other: the lower one begins with a rest."""
+    upper = [_note(x, 3, UP, beam=0) for x in range(10, 40, 5)]
+    lower = [_rest(10, 3, staff=1), *(_note(x, 3, UP, beam=1, staff=1) for x in range(15, 40, 5))]
+    beam = [replace(note, tip=56.0) if note.group == 1 else note for note in lower]
+    figure = Figure(6, 26, 55, 1)
+    assert on_their_staves([*upper, *beam], [figure], 2, SPACE)[0].staff == 1
+
+
+def test_a_large_tuplet_is_in_the_time_of_an_even_or_a_threefold_count():
+    """A run of 22 in the time of 16, and in a metre of threes one of 11 in the time of 6."""
+    for count, value, whole in ((22, 5, Fraction(1, 2)), (11, 4, Fraction(3, 8))):
+        run = [_note(5 * x, value, beam=0) for x in range(count)]
+        last = _note(5 * count + 8, 1 if value == 5 else 2, dots=int(value == 4))
+        bar = _bar([*run, last], 2 * whole, [Figure(count, 2.5 * count - 1, 30, 0)])
+        assert bar is not None
+        lengths = {n: chord.length for lane in bar.staves[0] for n, chord in lane.entries}
+        assert {lengths[n] for n in range(count)} == {whole / count}
+
+
+def test_a_finger_and_a_figure_of_three_on_the_same_notes_are_no_tuplet_in_a_tuplet():
+    notes = [_note(x, 3, beam=0) for x in (10, 15, 20)]
+    figures = [Figure(3, 16, 30, 0), Figure(3, 16.2, 28, 0)]
+    bar = _bar([*notes, _note(26, 2), _note(36, 1)], figures=figures)
+    assert bar is not None
+    chords = [chord for lane in bar.staves[0] for _, chord in lane.entries]
+    assert [chord.ratio for chord in chords] == [(3, 2)] * 3 + [None] * 2
+    assert all(chord.around is None for chord in chords)
 
 
 def test_a_bracket_is_for_the_notes_its_hooks_turn_to():
@@ -592,7 +648,7 @@ def test_a_bar_cut_by_a_repeat_ends_with_its_notes():
     """A quarter's rest and two quarters over a dotted half, in a bar of four quarters."""
     lower = [_rest(10, 2), _note(10, 1, dots=1, position=-9), _note(20, 2), _note(30, 2)]
     notes = [[(0, _note(10, 1, dots=1))], [(n + 1, chord) for n, chord in enumerate(lower)]]
-    bar = timed_bar(notes, [], UNNUMBERED, Fraction(1), SPACE, short=True)
+    bar = timed_bar(notes, [], UNNUMBERED, Fraction(1), SPACE, early=CUT_BAR)
     assert bar is not None and bar.length == Fraction(3, 4)
     assert _onsets(bar)[4] == Fraction(1, 2)
 

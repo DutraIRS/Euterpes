@@ -1,5 +1,6 @@
 """Marks read from a system's signs and strokes."""
 
+from itertools import pairwise
 from pathlib import Path
 
 from euterpes.core.reading.marks import read_marks
@@ -76,6 +77,16 @@ def test_small_digits_are_fingers_given_from_the_outside_in():
 def test_pedal_signs_go_to_the_lower_staff():
     _, marks, _, lower = _fixture()
     assert marks.pedals == ((lower[0], "start"), (lower[1], "stop"))
+
+
+def test_a_line_under_the_staff_with_a_stroke_up_at_each_end_is_the_pedal():
+    """The halves of a tuplet's bracket have one stroke each, and the figure between them."""
+    heads = [_whole(50, 45.25), _whole(70, 45.25), _whole(90, 45.25)]
+    ends = [_line(x, 53, x, 55) for x in (50, 90)]
+    whole, halves = [_line(50, 55, 90, 55)], [_line(50, 55, 68, 55), _line(72, 55, 90, 55)]
+    figure = Word("3", Box(69, 54, 71, 56), 9.0, "CenturySchL-Ital", False, True)
+    assert _made(heads, [*whole, *ends])[1].pedals == ((0, "start"), (2, "stop"))
+    assert _made(heads, [*halves, *ends], words=[figure])[1].pedals == ()
 
 
 def test_an_octave_word_with_its_dashed_line_is_an_octave_sign():
@@ -157,6 +168,24 @@ def test_a_stack_of_wavy_signs_before_a_chord_is_one_arpeggio_of_that_chord():
     arrow = _sign("scripts.arpeggio.arrow.M1", 47, 48, width=1.4)
     _, marks = _made([*heads, *stack, arrow])
     assert marks.scripts == ((0, "arpeggio"),)
+
+
+def test_a_zigzag_before_a_chord_is_its_arpeggio():
+    """Some programs draw the line, from one short stroke to the next, and set no sign."""
+    heads = [_whole(50, 45.25), _whole(50, 43.5), _whole(50, 41.75), _whole(80, 45.25)]
+    points = [(47.5 + 0.6 * (n % 2), 41 + n) for n in range(6)]
+    zigzag = [_line(*a, *b) for a, b in pairwise(points)]
+    assert _made(heads, zigzag)[1].scripts == ((0, "arpeggio"),)
+    assert _made(heads, zigzag[:3])[1].scripts == ()
+
+
+def test_a_dynamic_set_aside_from_every_note_is_that_of_the_last_before_it_in_its_bar():
+    line = _line(100, 40, 100, 47, 0.3)
+    heads = [_whole(30, 45.25), _whole(50, 45.25), _whole(130, 45.25)]
+    _, marks = _made([*heads, _sign("f", 66, 53)], [line])
+    assert marks.dynamics == ((1, "f"),)
+    _, marks = _made([*heads, _sign("f", 110, 53)], [line])
+    assert marks.dynamics == ()  # no note of its bar is before it
 
 
 def test_an_octave_sign_between_two_lines_is_for_the_notes_its_hook_turns_to():

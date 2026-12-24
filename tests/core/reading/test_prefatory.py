@@ -62,3 +62,46 @@ def test_notes_before_a_change_of_clef_are_notes():
     """On a line that opens with no clef, the first one is a change among its notes."""
     page = _page([_glyph("noteheads.s2", 90, 45), _glyph("clefs.F_change", 130, 45)])
     assert without_prefaces(page) is page
+
+
+def _small(top, left, right):
+    return [_line(left, top + n * 1.2, right, top + n * 1.2) for n in range(5)]
+
+
+def _bar_lines(*places):
+    return [_line(x, TOPS[0], x, TOPS[1] + 4 * SPACE, 0.3) for x in places]
+
+
+def test_a_short_staff_over_some_bars_of_a_line_is_an_ossia_and_no_music():
+    aside = _glyph("noteheads.s2", 120, 28)
+    over = [*_staff(24.0, 110, 150), *_bar_lines(110, 150)]
+    page = without_prefaces(_page([aside, *MUSIC], over))
+    assert _names(page) == ["clefs.G", "noteheads.s2"]
+    assert [len(system.staves) for system in find_systems(page)] == [2]
+
+
+def test_a_first_line_of_the_music_that_is_set_in_and_ends_short_is_kept():
+    """It lies within the line after it as an ossia does, with its bar lines elsewhere."""
+    for lines in ((), (100, 140), (110, 140)):
+        first = [*_staff(24.0, 110, 150), *_bar_lines(*lines)]
+        page = _page([_glyph("noteheads.s2", 120, 28), *MUSIC], first)
+        assert without_prefaces(page) is page
+
+
+def test_a_smaller_staff_joined_to_a_line_is_an_ossia_with_its_bar_lines():
+    ossia, ends = _small(27.0, 80, 120), 27.0 + 4 * 1.2
+    lines = [_line(120, 27.0, 120, ends, 0.3), _line(120, ends, 120, TOPS[0], 0.3)]
+    main = _line(120, TOPS[0], 120, TOPS[0] + 4 * SPACE, 0.3)
+    slur = _line(90, ends + 1, 118, ends + 1)
+    aside = _glyph("noteheads.s2", 100, 30)
+    page = without_prefaces(_page([aside, *MUSIC], [*ossia, *lines, main, slur]))
+    assert _names(page) == ["clefs.G", "noteheads.s2"]
+    (system,) = find_systems(page)
+    assert [staff.top for staff in system.staves] == list(TOPS)
+    assert [line.left for line in system.boundaries] == [120]
+
+
+def test_a_short_line_of_the_music_that_begins_where_the_others_do_is_kept():
+    for left, right in ((80, 130), (130, 180)):
+        page = _page([_glyph("noteheads.s2", 150, 28), *MUSIC], _staff(24.0, left, right))
+        assert without_prefaces(page) is page

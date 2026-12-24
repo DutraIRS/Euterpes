@@ -23,6 +23,10 @@ _TOGETHER = 0.3
 """Spaces: chords this near stand in one column, whatever their stems."""
 _DISPLACED = 2.1
 """Spaces: how far a chord may be moved aside in its column, by a second or another voice."""
+_TWICE_DISPLACED = 3.4
+"""Spaces: how far, when it stands beside one already moved aside."""
+_ASIDE_TWICE = 0.2
+"""What it costs that a chord is so moved."""
 _MOST_STEPS = 4000
 """How many partial readings of a bar are looked at before it is given up."""
 
@@ -37,7 +41,8 @@ _SHARED_REST = 0.2
 _UNLED = 0.3
 """What it costs besides that no note ends where it begins."""
 _FOLLOWING = 1
-"""How many notes or beams after its first a voice may enter with, none leading to it."""
+"""How many notes or beams after its first a voice may enter with, none leading to it; or it
+enters with all it has to the end of the bar, a whole note at most: a line may have no bar line."""
 _OTHER_STAFF = 0.5
 _OTHER_STEM = 0.25
 _OVERLAID = 0.3
@@ -47,6 +52,8 @@ SHORT_BAR = 2.0
 """What it costs that a bar ends before its metre says."""
 CUT_BAR = 1.25
 """The same for a bar that may well do so: the first one, or one that a repeat sign cuts."""
+GUESSED_BAR = 0.25
+"""The same where no time signature is printed, and how long the bars are is a guess."""
 _BACKWARD = 0.5
 _TOUCHING = 0.3
 """What it costs that a chord touching the one before it begins later."""
@@ -98,6 +105,8 @@ class _Clock:
     chords: Sequence[Chord]
     lengths: Sequence[int]
     limit: int
+    whole: int
+    """How long a whole note is."""
     space: float
     early: float = SHORT_BAR
     before: dict[int, int] = field(default_factory=dict)
@@ -138,6 +147,8 @@ class _Clock:
         if width <= _DISPLACED * self.space:
             aside = any(self.chords[c].staff == chord.staff for c in state.column)
             found += self._begun(state, k, state.now, 0.0 if aside else 0.5)
+        elif width <= _TWICE_DISPLACED * self.space and self._beside_one_aside(state, chord):
+            found += self._begun(state, k, state.now, _ASIDE_TWICE)
         ends = {self.end(state, c) for c in state.running}
         led_to = self._led_to(state, k) - ends
         latest = self.limit - self.lengths[k]
@@ -149,6 +160,17 @@ class _Clock:
                     cost, moved = self._moved(state, time, width)
                     found += self._begun(moved, k, time, done + cost + unled)
         return found
+
+    def _beside_one_aside(self, state: _State, chord: Chord) -> bool:
+        """Whether a chord touches another of its staff that is in the column.
+
+        Three or four voices of a staff may need three columns of heads.
+        """
+        return any(
+            mate.staff == chord.staff
+            and chord.x - mate.x - mate.sign.box.width < _APART * self.space
+            for mate in (self.chords[c] for c in state.column)
+        )
 
     def _touching(self, state: _State, k: int) -> float:
         """What it costs that a chord follows the column before it, when it touches one of it.
@@ -182,21 +204,22 @@ class _Clock:
         }
 
     def _runs(self, k: int) -> list[int]:
-        """How long a chord lasts with the rest of its beam, and with the next few of its line."""
+        """How long a chord lasts with the rest of its beam, the next few of its line, or all.
+
+        A few are always said, and all when there are no more or they last a whole note at most.
+        """
         first = self.chords[k]
         long = self.lengths[k]
-        found = []
+        found: list[int] = []
         for j in range(k + 1, len(self.chords)):
             chord = self.chords[j]
             if chord.staff != first.staff or chord.stem != first.stem:
                 continue
             if chord.group < 0 or chord.group != self.chords[k].group:
-                found.append(long)
+                found += [long] if len(found) <= _FOLLOWING else []
                 k = j
-            if len(found) > _FOLLOWING:
-                return found
             long += self.lengths[j]
-        return [*found, long]
+        return [*found, long] if long <= self.whole or not found else found
 
     def _begun(self, state: _State, k: int, time: int, cost: float) -> list[tuple[float, _State]]:
         """The state with chord ``k`` begun at ``time``; none when it cannot begin then."""
@@ -362,6 +385,7 @@ def timed(
         [chords[k] for k in order],
         [int(length * parts) for length in lengths],
         int(limit * parts),
+        parts,
         space,
         early,
     )

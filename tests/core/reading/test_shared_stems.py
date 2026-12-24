@@ -230,3 +230,18 @@ def test_of_a_half_note_and_a_beams_first_on_one_spot_each_has_its_own_head():
     stems = [_stem(52.2, 36, 45.1), _stem(62.2, 36, 43.3), _stem(50.1, 45.4, 52)]
     (found,) = _read(heads, [*stems, _beam(52.1, 62.3, 36)])
     assert sorted((chord.value, chord.stem) for chord in found.chords) == [(1, -1), (3, 1), (3, 1)]
+
+
+def test_a_thick_bar_line_drawn_as_a_box_is_no_beam():
+    """The last note before the end of the music is a quarter note."""
+    box = ((52.2, 40.0), (53.0, 40.0), (53.0, 47.0), (52.2, 47.0))
+    thick = Stroke("MLLLL", (*box, box[0]), filled=True)
+    strokes = [_stem(52.2, 40.0, 46.0), thick]
+    assert _values(_read([_head(50.0, 46.1)], strokes)[0].chords) == [2]
+
+
+def test_a_bar_line_close_after_a_head_is_not_its_stem():
+    """The upper head of a second stands past its stem, and the bar line right after it."""
+    heads = [_head(50.0, 46.1), _head(52.2, 45.25)]
+    strokes = [_stem(52.2, 40.0, 46.0), _line(54.6, 40.0, 54.6, 47.0, 0.3)]
+    assert [len(chord.heads) for chord in _read(heads, strokes)[0].chords] == [2]

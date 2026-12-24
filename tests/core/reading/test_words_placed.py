@@ -106,6 +106,17 @@ def test_a_jump_between_two_lines_is_of_the_one_with_the_double_bar_line():
     assert _said(_read(glyphs, words, index=1, **page)) == []
 
 
+def test_a_jump_between_the_staves_of_a_line_is_of_that_line():
+    """Though the next line has a double bar line right under it."""
+    joins = [_line(20, top, 20, top + 22, width=0.3) for top in (40, 90)]
+    double = [_line(149.2, 90, 149.2, 112, width=0.3), _line(150, 90, 150, 112, width=0.9)]
+    fine = _word("Fine", 144, 52, italic=True, width=6)
+    glyphs = [_whole(140), _whole(140, 60.25), _whole(140, 95.25), _whole(140, 110.25)]
+    page = {"tops": (40, 55, 90, 105), "strokes": [*joins, *double]}
+    assert _said(_read(glyphs, [fine], **page)) == [(0, "Fine")]
+    assert _said(_read(glyphs, [fine], index=1, **page)) == []
+
+
 def test_words_after_a_dynamic_are_said_at_the_dynamics_note():
     page = _page([_whole(50), _whole(60)], [_word("dolce", 56, 53, italic=True)])
     systems = find_systems(page)
@@ -286,3 +297,14 @@ def test_words_between_two_staves_are_sung_by_the_one_whose_notes_they_are_at():
         (1, "three"),
         (1, "four"),
     ]
+
+
+def test_words_that_go_on_in_another_font_are_one_text_of_the_first_note():
+    """A pedal's stop, then *senza rep.* in italics, which runs on under the next note."""
+    slanted = {"italic": True, "font": "C059-Italic", "width": 12}
+    stops = [_word("Bourdon", 30, 55, width=14), _word("senza", 45.5, 55, **slanted)]
+    assert _said(_read([_whole(30), _whole(46)], stops)) == [(0, "Bourdon senza")]
+    apart = [_word("dolce", 30, 55, width=9), _word("rit.", 46, 55, **slanted)]
+    assert _said(_read([_whole(30), _whole(46)], apart)) == [(0, "dolce"), (1, "rit.")]
+    lower = [stops[0], _word("retenir", 45.5, 55.4, **slanted)]  # its letters stand lower
+    assert _said(_read([_whole(30), _whole(46)], lower)) == [(0, "Bourdon"), (1, "retenir")]

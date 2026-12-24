@@ -8,7 +8,7 @@ import pytest
 
 from euterpes.core.reading.notes import Chord, Found, Head, read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
-from euterpes.core.reading.phrases import phrases
+from euterpes.core.reading.phrases import phrases, with_raised_letters
 from euterpes.core.reading.staves import find_systems
 from euterpes.core.reading.titles import read_titles
 from euterpes.core.reading.words import (
@@ -143,6 +143,43 @@ def test_a_metronome_mark_alone_is_a_tempo_without_words():
     assert not found.chords[0].small
 
 
+@pytest.mark.parametrize(
+    ("words", "beat", "number"),
+    [
+        (["\u2669", "=", "120"], Fraction(1, 4), 120),
+        (["\u266a.", "=", "96"], Fraction(3, 16), 96),
+        (["(\U0001d15e", "=", "c.", "60)"], Fraction(1, 2), 60),
+        (["\u266a=88"], Fraction(1, 8), 88),
+    ],
+)
+def test_a_metronome_mark_in_bold_with_its_note_as_a_letter_is_no_word_of_the_tempo(
+    words, beat, number
+):
+    """MuseScore sets a tempo and its mark in one bold text."""
+    x, made = 45.0, [_word("Allegro", 25, 33, bold=True, font="Edwin-Bold", width=15.0)]
+    for text in words:
+        made.append(_word(text, x, 33, bold=True, font="Edwin-Bold", width=1.5 * len(text)))
+        x = made[-1].box.right + 1
+    _, _, _, read = _made([_whole(30, 45.25), _whole(60, 45.25)], made)
+    (tempo,) = read.tempos
+    assert (tempo.words, tempo.beat, tempo.per_minute) == ("Allegro", beat, number)
+    assert not read.at_notes
+
+
+def test_the_dot_of_a_metronome_marks_note_may_be_a_sign():
+    letter, equals = _word("\u2669", 40, 33, width=1.5), _word("=", 44, 33, width=1.5)
+    dot = Glyph("dots.dot", Box(41.8, 31.8, 42.4, 32.4), 41.8, 32.1, 20.0, "Leland")
+    page = Page(0, 210, 297, (dot,), (letter, equals))
+    assert _metronome_beat(page, equals, 1.75, letter) == Fraction(3, 8)
+    assert _metronome_beat(replace(page, glyphs=()), equals, 1.75, letter) == Fraction(1, 4)
+
+
+def test_bold_italics_over_the_staff_are_said_at_a_note_and_no_tempo():
+    fine = _word("Fine", 60, 33, bold=True, italic=True, font="C059-BdIta")
+    _, _, _, words = _made([_whole(60, 45.25)], [fine])
+    assert not words.tempos and [text for _, text, *_ in words.at_notes] == ["Fine"]
+
+
 def test_two_tempos_over_one_line_have_each_its_own_metronome_mark():
     marks = []
     for left, name, number in ((40, "Andante", "60"), (100, "Allegro", "120")):
@@ -208,18 +245,35 @@ def test_a_row_set_as_a_sentence_under_quick_notes_is_a_direction_not_lyrics():
     _, _, _, words = _made(heads, sentence)
     assert words.syllables == ()
     assert [text for _n, text, _below, _style in words.at_notes] == ["molto agitato subito"]
-    at_notes = (("La", 50.0), ("belle", 59.2), ("rose", 70.0))
+    at_notes = (("La", 50.0), ("belle", 59.2), ("rose", 71.2))
     sung = [_word(text, left, 58.0, width=8.0) for text, left in at_notes]
     assert len(_made(heads, sung)[3].syllables) == 3
 
 
+def test_remarks_side_by_side_that_begin_at_notes_are_no_lyrics():
+    heads = [_whole(40 + 20 * n, 43.5) for n in range(5)]
+    middle = heads[3].box.middle_x
+    said = [
+        _word(text, left, 58.0, italic=True, width=8.0)
+        for text, left in (("dolce", 40.0), ("cantabile", 60.0), ("legato", middle - 4))
+    ]
+    _, _, _, words = _made(heads, said)
+    assert words.syllables == ()
+    assert [text for _n, text, _below, _style in words.at_notes] == ["dolce", "cantabile", "legato"]
+    said[1] = _word("cantabile", heads[1].box.middle_x - 4, 58.0, italic=True, width=8.0)
+    assert len(_made(heads, said)[3].syllables) == 3
+
+
 def test_the_lines_of_a_text_under_the_last_music_are_no_words_at_notes():
     notes = [_whole(40, 43.5), _whole(80, 43.5)]
-    text = [_word(line, 40, 56 + 5 * n) for n, line in enumerate(("Translation", "He", "Upon"))]
+    text = [_word(line, 40, 56 + 5 * n) for n, line in enumerate(("Translation", "He", "When"))]
     _, _, _, words = _made(notes, text)
     assert not words.at_notes
     _, _, _, words = _made(notes, text[:1])
     assert [said[1] for said in words.at_notes] == ["Translation"]
+    heading = _word("In English", 20.2, 52)
+    _, _, _, words = _made(notes, [heading, *text])
+    assert not words.at_notes and words.texts[0][0].text == "In English"
 
 
 def test_a_line_too_high_for_a_tempo_is_the_name_of_the_piece():
@@ -242,3 +296,19 @@ def test_a_grace_note_under_a_metronome_mark_is_not_its_note():
     chords = [Chord(g.x, 0, (Head(g, 0),), None, 2, 0, 1, small=True) for g in (head, grace)]
     assert _metronome_chord(Found(tuple(chords), (), ()), equals, 1.75) == 0
     assert _metronome_chord(Found(tuple(chords[1:]), (), ()), equals, 1.75) is None
+
+
+def test_small_raised_letters_are_of_the_number_they_stand_after():
+    """Those after a letter are the name of a chord, and those on the line another word."""
+
+    def word(text, left, bottom, size=11.0):
+        return Word(text, Box(left, bottom - 0.7 * size * 0.353, left + 2, bottom), size, "C059")
+
+    def read(base, bottom):
+        page = Page(0, 210, 297, (), (word(base, 20, 50), word("rd", 22.1, bottom, 7.0)))
+        return [w.text for w in with_raised_letters(page).words]
+
+    assert read("3", 48.5) == ["3rd"]
+    assert read("N", 48.5) == ["Nrd"]
+    assert read("A", 48.5) == ["A", "rd"]
+    assert read("3", 50) == ["3", "rd"]

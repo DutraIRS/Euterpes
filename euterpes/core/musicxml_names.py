@@ -27,6 +27,14 @@ GRACE_SLURS = "euterpes-grace-slurs"
 """The miscellaneous field that says a page reader writes a grace note's slur as a slur from the
 grace note to the note after it, to be read back as ``\\appoggiatura`` or ``\\acciaccatura``."""
 
+STAFF_NAMES = ("euterpes-staff-name", "euterpes-short-staff-name")
+"""How the ``other-direction`` begins that names a staff at the start of its first line, and of
+its other lines: a page is read as one part of many staves, and MusicXML names parts alone."""
+
+OPEN_TIES = {"laissez-vibrer": "let-ring", "repeat-tie": "stop"}
+"""The ``type`` of the ``tied`` of a tie with one end: one left to ring, and one that comes from
+no note, as at a second ending, which has no ``tie`` beside it."""
+
 CREATORS = {"composer": "composer", "poet": "lyricist", "arranger": "arranger"}
 """The header fields kept as MusicXML creators, by the creator type they become."""
 
@@ -63,6 +71,9 @@ TECHNICAL = {
 
 TEXT_CREDIT = "text"
 """The type of a credit that is a text between the titles and the music, no title or name."""
+
+TEXT_UNDER_CREDIT = "text-under"
+"""The type of a credit that is a text under the last music of its page."""
 
 MARGIN_CREDITS = "euterpes-"
 """What the types of the credits in the pages' margins begin with: ``euterpes-foot-first``."""

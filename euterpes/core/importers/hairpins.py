@@ -30,6 +30,7 @@ class Marks:
     pedal: tuple[str, ...] = ()
     hairpin_text: bool = False
     trill_span: tuple[str, ...] = ()
+    text_span: tuple[str, ...] = ()
     dynamic_above: bool = False
     hairpin_above: bool = False
     articulations: tuple[str, ...] = ()

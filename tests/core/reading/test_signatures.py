@@ -342,3 +342,15 @@ def test_a_metre_printed_twice_in_one_place_is_one():
 def test_of_two_metres_side_by_side_the_first_counts():
     first = [("three", 30, "over"), ("four", 30, "under")]
     assert _metre(*first, ("six", 34, "over"), ("eight", 34, "under")) == [(30.0, 3, 4)]
+
+
+def test_a_lone_flat_with_room_after_it_is_the_keys_though_the_first_note_is_on_its_line():
+    """The accidental of a note stands close to it: a third of a space, half a space at most."""
+    for x, fifths, alter in ((31.2, -1, None), (29.8, 0, -1)):
+        clef, flat = _glyph("clefs.G", 21, 45.25, width=4.5), _glyph("accidentals.flat", 27, 43.5)
+        glyphs = (clef, flat, _glyph("noteheads.s2", x, 43.5))
+        page = Page(0, 210, 297, glyphs, strokes=tuple(_staff_lines(40.0)))
+        systems = find_systems(page)
+        found = read_chords(page, systems, 0)
+        assert [key.fifths for key in read_signs(page, systems, 0, found).keys if key] == [fifths]
+        assert found.chords[0].heads[0].alter == alter

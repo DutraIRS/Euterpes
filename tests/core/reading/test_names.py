@@ -2,6 +2,7 @@
 
 import pytest
 
+from euterpes.core.importers.partwise import MARKS
 from euterpes.core.reading import names
 
 
@@ -39,6 +40,36 @@ def test_head(name, value):
 )
 def test_rest(name, value):
     assert names.rest(name) == value
+
+
+@pytest.mark.parametrize(
+    ("sign", "mark"),
+    [
+        ("snappizzicato", "snappizzicato"),
+        ("thumb", "thumb"),
+        ("halfopen", "halfopen"),
+        ("halfopenvertical", "halfopen"),
+        ("uveryshortfermata", "veryshortfermata"),
+        ("dhenzelongfermata", "henzelongfermata"),
+        ("slashturn", "slashturn"),
+        ("haydnturn", "haydnturn"),
+        ("lineprall", "lineprall"),
+        ("usignumcongruentiae", "signumcongruentiae"),
+        ("varcoda", "coda"),
+        ("tickmark", "breathe"),
+        ("raltcomma", "breathe"),
+        ("uaccentus", "accentus"),
+        ("circulus", None),
+    ],
+)
+def test_a_rarer_sign_over_a_note_has_its_name(sign, mark):
+    assert names.script(f"scripts.{sign}") == mark
+
+
+def test_every_sign_with_a_name_has_its_place_in_the_file():
+    """A mark that MusicXML's writer does not know would be dropped without a word."""
+    font = ("scripts." + name for name in (*names._SCRIPTS, *names._FORMS))
+    assert {names.script(name) for name in font} <= set(MARKS)
 
 
 def test_flag():

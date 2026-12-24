@@ -13,7 +13,7 @@ from fractions import Fraction
 
 from euterpes.core.reading.between import shared_out
 from euterpes.core.reading.figures import Figure, Reading, readings
-from euterpes.core.reading.grid import CUT_BAR, SHORT_BAR, Timed, timed
+from euterpes.core.reading.grid import SHORT_BAR, Timed, timed
 from euterpes.core.reading.lanes import Lane, Placed, deal, in_tuplets, written
 from euterpes.core.reading.notes import Chord
 
@@ -50,6 +50,19 @@ class Bar:
 def is_whole_rest(chord: Chord) -> bool:
     """Whether the chord is a whole rest, which stands for a bar of any length."""
     return chord.rest is not None and chord.value == 0
+
+
+def rests_through(staff: Entries) -> frozenset[int]:
+    """The numbers of the rests of a staff that stand for a bar: a whole rest, or one alone.
+
+    In a bar of four half notes the rest of the bar is a double whole one.
+    """
+    return frozenset(
+        number
+        for number, chord in staff
+        if is_whole_rest(chord)
+        or (len(staff) == 1 and chord.rest is not None and chord.value < 0 and chord.dots == 0)
+    )
 
 
 def _best(
@@ -105,36 +118,71 @@ def timed_bar(
     measure: Fraction,
     space: float,
     *,
-    short: bool = False,
+    early: float = SHORT_BAR,
     most: float = math.inf,
+    as_shown: bool = False,
 ) -> Bar | None:
     """The bar's voices by the columns its notes stand in; None when no reading fits.
 
-    ``short`` says that the bar may well be shorter than ``measure``, as one cut by a repeat.
+    ``early`` is what it costs that the bar ends before ``measure``, as one cut by a repeat may.
     A reading that asks ``most`` or more on trust is of no use, and is not looked for.
     ``sizes`` are the tuplets numbered so far in the piece. A rest of the whole bar takes no
-    part in the columns, for it stands in the bar's middle.
+    part in the columns, for it stands in the bar's middle. With ``as_shown`` a whole rest with
+    notes on its staff, in a bar that is longer, may last a whole note and no more.
     """
-    entries = [each for staff in staves for each in staff if not is_whole_rest(each[1])]
-    if not entries:
-        return None
-    ways = readings([chord for _, chord in entries], figures, sizes, space, measure)
-    best = _best(ways, measure, space, CUT_BAR if short else SHORT_BAR, most)
+    through = frozenset(n for staff in staves for n in rests_through(staff))
+    figured = figures, sizes, measure, space
+    bar = _timed_bar(staves, through, figured, early, most)
+    if not as_shown or measure <= 1 or not through:
+        return bar
+    alone = through & {staff[0][0] for staff in staves if len(staff) == 1}
+    among = sorted(through - alone)
+    kept = [alone, *(alone | {number} for number in among if len(among) > 1)]
+    ways = [_timed_bar(staves, rests, figured, early, most) for rests in kept]
+    return min((way for way in (*ways, bar) if way is not None), key=lambda b: b.cost, default=None)
+
+
+def _read(
+    chords: Sequence[Chord],
+    figured: tuple[Sequence[Figure], frozenset[int], Fraction, float],
+    early: float,
+    most: float,
+) -> tuple[float, Reading, Timed] | None:
+    """What the chords of a bar are read as, with their times and what it asks to be believed."""
+    figures, sizes, measure, space = figured
+    ways = readings(chords, figures, sizes, space, measure)
+    best = _best(ways, measure, space, early, most)
     if most > _FREE_BAR and (best is None or best[0] > _FREE_BAR):
         longer = _longer(ways[0], measure, space)
         if longer is not None and (best is None or longer[0] < best[0]):
             best = longer
     if most > SURE and (best is None or best[0] > SURE):
-        shared = shared_out([chord for _, chord in entries], ways, measure, space)
+        shared = shared_out(chords, ways, measure, space)
         if shared is not None and (best is None or shared[0] < best[0]):
             best = shared
+    return best
+
+
+def _timed_bar(
+    staves: Sequence[Entries],
+    through: frozenset[int],
+    figured: tuple[Sequence[Figure], frozenset[int], Fraction, float],
+    early: float,
+    most: float,
+) -> Bar | None:
+    """The bar's voices when the rests ``through`` it take no part in its columns."""
+    entries = [each for staff in staves for each in staff if each[0] not in through]
+    best = _read([chord for _, chord in entries], figured, early, most) if entries else None
     if best is None or best[0] >= most:
         return None
     cost, reading, found = best
     groups = in_tuplets(reading.groups, reading.chords, found.onsets)
-    group_of = {k: g for g, group in enumerate(groups) for k in group.members}
+    group_of: dict[int, list[int]] = {}
+    for g in sorted(range(len(groups)), key=lambda g: len(groups[g].members)):
+        for k in groups[g].members:
+            group_of.setdefault(k, []).append(g)
     placed = [
-        Placed(number, chord, onset, group_of.get(k, -1))
+        Placed(number, chord, onset, *group_of.get(k, [])[:2])
         for k, ((number, _), chord, onset) in enumerate(
             zip(entries, reading.chords, found.onsets, strict=True)
         )
@@ -143,5 +191,8 @@ def timed_bar(
     homes = _homes(reading.chords)
     for index, staff in enumerate(staves):
         voices.append(deal([p for p in placed if homes.get(p.chord.group, p.chord.staff) == index]))
-        voices[-1] += [[Placed(n, c, Fraction(0))] for n, c in staff if is_whole_rest(c)]
-    return Bar(written(voices, groups, found.end), found.end, cost)
+        voices[-1] += [[Placed(n, c, Fraction(0))] for n, c in staff if n in through]
+    lanes = written(voices, groups, found.end)
+    for lane in (lane for staff in lanes for lane in staff):
+        lane.whole = any(number in through for number, _ in lane.entries)
+    return Bar(lanes, found.end, cost)

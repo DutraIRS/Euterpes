@@ -16,9 +16,12 @@ import ctypes
 import hashlib
 import io
 import math
+import re
+import statistics
 from collections import Counter
 from collections.abc import Mapping
-from itertools import groupby
+from dataclasses import replace
+from itertools import groupby, pairwise
 from pathlib import Path
 from typing import Any
 
@@ -29,8 +32,9 @@ from fontTools.pens.boundsPen import BoundsPen, ControlBoundsPen
 
 from euterpes.adapters.pdf_letters import Letters, of_names, of_truetype
 from euterpes.adapters.pdf_open import each_page
+from euterpes.core.reading.dashes import with_dashed_lines
 from euterpes.core.reading.old_names import todays_names
-from euterpes.core.reading.other_fonts import settled, signs_of
+from euterpes.core.reading.other_fonts import joined_figures, settled, signs_of
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
 
 MM = 25.4 / 72.0
@@ -81,7 +85,7 @@ _Boxes = dict[str, tuple[float, float, float, float]]
 
 _HAIR = 0.1
 """How far a second printing is set from the first at most, in heights of what is printed."""
-_TEXT_FACES = ("ital", "roma", "bold", "obli")
+_TEXT_FACES = ("ital", "roma", "bold", "obli", "bdita")
 """Parts of a text face's name. A text font that holds only digits (a subset of one page's
 bar numbers) has the glyph names of LilyPond's font of digits; its name tells them apart."""
 
@@ -240,8 +244,7 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
     frames = {_address(each.raw): _frame(each) for each in objects if each.container}
     textpage = page.get_textpage()
     glyphs: list[Glyph] = []
-    others: list[Glyph] = []  # the signs of other programs' fonts
-    figures: list[Word] = []
+    others: list[Glyph | Word | Stroke] = []  # the signs of other programs' fonts
     letters: list[_Letter | None] = []
     count = raw.FPDFText_CountChars(textpage.raw)
     chars = [_character(textpage, index, view, frames) for index in range(count)]
@@ -257,9 +260,8 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
             if glyph is not None:
                 glyphs.append(glyph)
             letters.append(None)
-        elif (signs := _signs_of(char)) is not None:
-            others += [sign for sign in signs if isinstance(sign, Glyph)]
-            figures += [sign for sign in signs if isinstance(sign, Word)]
+        elif (known := _signs_of(char)) is not None:
+            others += known
             letters.append(None)
         else:
             if char.letter == "\x02":  # what PDFium calls a hyphen at the end of a line
@@ -268,14 +270,17 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
             blank = char.letter.isspace() or "\0" < char.letter < " "
             letters.append(None if blank else char)
     pictures = sum(1 for each in objects if each.type == raw.FPDF_PAGEOBJ_IMAGE)
+    signs = (*glyphs, *settled(sign for sign in others if isinstance(sign, Glyph)))
+    figures = joined_figures(sign for sign in others if isinstance(sign, Word))
     strokes = _merged(_strokes(objects, view))
+    strokes += [sign for sign in others if isinstance(sign, Stroke)]
     return Page(
         number,
         width_pt * MM,
         height_pt * MM,
-        (*glyphs, *settled(others)),
+        signs,
         (*_words(letters), *figures),
-        tuple(strokes),
+        tuple(with_dashed_lines(strokes, signs)),
         pictures,
     )
 
@@ -472,7 +477,7 @@ def _moved(char: _Letter, right: float, up: float, view: _View) -> _Letter:
     return made
 
 
-def _signs_of(char: _Letter) -> list[Glyph | Word] | None:
+def _signs_of(char: _Letter) -> list[Glyph | Word | Stroke] | None:
     """What a character of another program's music font shows; None for a letter of a text."""
     return signs_of(char.letter, char.font, char.box, (char.origin_x, char.origin_y), char.size)
 
@@ -662,27 +667,56 @@ def _continues(before: _Letter, char: _Letter) -> bool:
     return -1.0 * size_mm <= apart <= most * size_mm
 
 
-def _close(run: list[_Letter], words: list[Word]) -> None:
-    if not run:
-        return
-    font = Counter(char.font for char in run).most_common(1)[0][0]
+_BOLD = re.compile(r"bold|[-,](?:bd|black|heavy|demi)|-\d-[6-9]00$")
+_SLANTED = re.compile(r"ital|obli|[-,](?:bdita|it$)|-[12]-\d+$")
+"""What tells a bold face and a slanted one in a font's name, in small letters: ``C059-BdIta`` and
+``Edwin-BdIta`` are both. Qt, which draws the PDFs of several programs, writes the family, 0, 1 or 2
+for upright, italic or oblique, and the weight: ``Georgia-1-700``."""
+
+
+def _face(font: str) -> tuple[bool, bool]:
+    """Whether a font is bold, and whether it is slanted, by its name."""
     lower = font.lower()
+    return _BOLD.search(lower) is not None, _SLANTED.search(lower) is not None
+
+
+_TIGHT = 0.12
+"""How far apart, in times their size, most letters of a word stand that is not spaced out."""
+_PARTED = 0.17
+"""How far apart, in times their size, a word and the next stand at the least."""
+
+
+def _parted(run: list[_Letter]) -> list[list[_Letter]]:
+    """The words of a run of letters: one, or several set so near that no blank is among them.
+
+    The syllables of a song stand as near as their notes ask. A figure or a stop may stand far
+    from the letter before it, a letter may not, unless all of the word is spaced out.
+    """
+    gaps = [(char.box.left - before.box.right) / (char.size * MM) for before, char in pairwise(run)]
+    if not gaps or statistics.median_low(gaps) > _TIGHT:
+        return [run]
+    words = [run[:1]]
+    for gap, char in zip(gaps, run[1:], strict=True):
+        if gap > _PARTED and char.letter.isalpha():
+            words.append([])
+        words[-1].append(char)
+    return words
+
+
+def _close(letters: list[_Letter], words: list[Word]) -> None:
+    for run in _parted(letters) if letters else ():
+        words.append(_word(run))
+
+
+def _word(run: list[_Letter]) -> Word:
+    font = Counter(char.font for char in run).most_common(1)[0][0]
     box = Box(
         min(char.box.left for char in run),
         min(char.box.top for char in run),
         max(char.box.right for char in run),
         max(char.box.bottom for char in run),
     )
-    words.append(
-        Word(
-            "".join(char.letter for char in run),
-            box,
-            run[0].size,
-            font,
-            "bold" in lower,
-            "ital" in lower or "obli" in lower,
-        )
-    )
+    return Word("".join(char.letter for char in run), box, run[0].size, font, *_face(font))
 
 
 _CODES = {
@@ -693,14 +727,29 @@ _CODES = {
 
 
 def _strokes(objects: list[Any], view: _View) -> list[Stroke]:
+    """The paths that are seen: what is painted white on a disc makes a ring of it."""
     found: list[Stroke] = []
     for item in objects:
         if item.type != raw.FPDF_PAGEOBJ_PATH:
             continue
         stroke = _stroke(item, view)
-        if stroke is not None:
+        if stroke is None:
+            continue
+        if not _white(item, stroke.filled):
             found.append(stroke)
+        elif found and _is_a_disc_in(stroke, found[-1]):
+            pen = (found[-1].box.width - stroke.box.width) / 2
+            found[-1] = replace(found[-1], filled=False, width=pen)
     return found
+
+
+def _is_a_disc_in(inner: Stroke, outer: Stroke) -> bool:
+    """Whether a round patch lies within another, about as large."""
+    if not (inner.filled and outer.filled and inner.shape == outer.shape == "curve"):
+        return False
+    a, b = inner.box, outer.box
+    within = b.left < a.left and a.right < b.right and b.top < a.top and a.bottom < b.bottom
+    return within and a.width > 0.6 * b.width
 
 
 def _stroke(item: Any, view: _View) -> Stroke | None:
@@ -727,8 +776,6 @@ def _stroke(item: Any, view: _View) -> Stroke | None:
     filled = fill_mode.value != 0
     if not filled and not stroked.value:
         return None
-    if _white(item, filled, bool(stroked.value)):
-        return None
     first = points[0]
     if all(abs(x - first[0]) <= 0.02 and abs(y - first[1]) <= 0.02 for x, y in points):
         return None
@@ -739,28 +786,12 @@ def _stroke(item: Any, view: _View) -> Stroke | None:
     return Stroke(codes, tuple(points), width, filled, dashed)
 
 
-def _white(item: Any, filled: bool, stroked: bool) -> bool:
+def _white(item: Any, filled: bool) -> bool:
     """Whether the path only paints white: LilyPond blanks what lies under some words so."""
     red, green, blue, alpha = (ctypes.c_uint() for _ in range(4))
-    if filled:
-        raw.FPDFPageObj_GetFillColor(
-            item.raw,
-            ctypes.byref(red),
-            ctypes.byref(green),
-            ctypes.byref(blue),
-            ctypes.byref(alpha),
-        )
-        return min(red.value, green.value, blue.value) >= 250
-    if stroked:
-        raw.FPDFPageObj_GetStrokeColor(
-            item.raw,
-            ctypes.byref(red),
-            ctypes.byref(green),
-            ctypes.byref(blue),
-            ctypes.byref(alpha),
-        )
-        return min(red.value, green.value, blue.value) >= 250
-    return False
+    colour = raw.FPDFPageObj_GetFillColor if filled else raw.FPDFPageObj_GetStrokeColor
+    colour(item.raw, *(ctypes.byref(part) for part in (red, green, blue, alpha)))
+    return min(red.value, green.value, blue.value) >= 250
 
 
 def _merged(strokes: list[Stroke]) -> list[Stroke]:

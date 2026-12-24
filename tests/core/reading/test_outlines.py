@@ -56,6 +56,12 @@ def test_a_mark_over_another_goes_with_it():
     assert _owners([_word("volta", 52, 58)], (), [bracket, _line(50, 61.5, 50, 63)]) == [1]
 
 
+def test_the_number_of_a_tuplet_stands_on_no_other_number():
+    """One between two lines is nearer to the number of the next line's tuplet than to its own."""
+    assert _owners([_word("4", 50, 56), _word("4", 51, 64)]) == [0, 1]
+    assert _owners([_word("p", 50, 56), _word("4", 51, 64)]) == [1, 1]
+
+
 def test_the_words_of_one_text_are_of_one_line():
     glyphs, ledgers = _low_note(50)
     words = [_word("poco", 46, 60), _word("a", 56, 60), _word("poco", 60, 60)]
@@ -130,3 +136,74 @@ def test_a_line_of_verse_is_of_the_music_whose_notes_its_syllables_stand_at():
     words = [_word("la", x + 1.15 - 2.0, 52) for x in (50, 90, 130)]
     assert _owners(words, [*upper, *lower]) == [1, 1, 1]
     assert _owners(words[:2], [*upper, *lower]) == [0, 0]  # two words are no line of verse
+
+
+def _finger(middle, top, digit="four"):
+    box = Box(middle - 0.8, top, middle + 0.8, top + 2.0)
+    return Glyph(digit, box, middle - 0.8, top + 2.0, 12.0, "Emmentaler-20")
+
+
+def _slur(x1, x2, y, middle):
+    """A curve from one place to another at one height, as far up or down as ``middle``."""
+    bend = y + (middle - y) * 4 / 3
+    there, back = ((x1, y), (x1 + 2, bend), (x2 - 2, bend), (x2, y)), (x2, y)
+    points = (*there, back, (x2 - 2, bend + 0.2), (x1 + 2, bend + 0.2), (x1, y))
+    return Stroke("MCCCLCCC", points, filled=True)
+
+
+def _owner(page, box):
+    return Outlines(page, find_systems(page)).owner(box)
+
+
+def test_a_finger_is_of_the_note_it_is_set_on_the_middle_of():
+    """Though a note of the other line is nearer, which it stands aside of."""
+    finger = _finger(51.15, 56.0)
+    page = _page((), [_head(50, 54.0), _head(51, 59.2), finger])
+    assert _owner(page, finger.box) == 0
+
+
+def test_a_finger_over_a_slur_is_of_the_slurs_notes():
+    """The slur's middle and the finger over it all but touch a low note of the line before."""
+    slur, finger = _slur(41, 61, 66.0, 61.0), _finger(52.5, 58.6)
+    glyphs = [_head(40, 69.5), _head(50, 69.5), _head(60, 69.5), _head(49.8, 57.2), finger]
+    page = _page((), glyphs, [slur])
+    assert _owner(page, slur.box) == _owner(page, finger.box) == 1
+
+
+def test_a_finger_far_over_its_note_is_near_it_by_the_slur_between():
+    slur, finger = _slur(41, 61, 67.0, 63.0), _finger(51.15, 60.0)
+    glyphs = [_head(40, 69.5), _head(50, 69.5), _head(60, 69.5), _head(51.8, 58.8), finger]
+    assert _owner(_page((), glyphs, [slur]), finger.box) == 1
+
+
+def test_a_curve_bends_away_from_its_notes():
+    glyphs = [_head(40, 54.0), _head(60, 54.0), _head(41, 59.6), _head(61, 59.6)]
+    for y, middle, side in ((56.5, 55.5, 1), (57.0, 58.0, 0)):
+        slur = _slur(41, 61, y, middle)
+        assert _owner(_page((), glyphs, [slur]), slur.box) == side
+
+
+def test_a_finger_is_far_from_the_low_end_of_a_steep_beam():
+    """The beam's bounds reach as high under the finger as at its other end."""
+    beam = Stroke("MLLLL", ((50, 58), (70, 66), (70, 67), (50, 59), (50, 58)), filled=True)
+    stems = [_line(x, y, x, 75, 0.2) for x, y in ((50.1, 58.5), (69.9, 66.5))]
+    finger = _finger(66, 59.0)
+    glyphs = [_head(50, 75), _head(69.8, 75), _head(64, 56.8), finger]
+    assert _owner(_page((), glyphs, [beam, *stems]), finger.box) == 0
+
+
+def test_two_fingers_side_by_side_are_not_one_over_the_other():
+    """Each is of its own line: one right under its note, one 3 mm over its own."""
+    for beside in (_finger(48.6, 56.0), None):
+        digits = Word("0", Box(47.8, 56.0, 49.4, 58.0), 9.0, "C059-Bold", True, False)
+        finger = _finger(50.4, 56.6)
+        glyphs = [_head(47.45, 54.0), _head(49.25, 62.6), finger, *([beside] if beside else [])]
+        page = _page(() if beside else (digits,), glyphs)
+        assert _owner(page, finger.box) == 1
+        assert _owner(page, beside.box if beside else digits.box) == 0
+
+
+def test_the_number_of_a_tuplet_is_no_finger():
+    """Set by chance on the middle of a note of the other line, but nearer to its own."""
+    number = _word("3", 50.15, 57.5)
+    assert _owners([number], [_head(50, 54.0), _head(52, 59.9)]) == [1]

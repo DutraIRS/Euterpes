@@ -1,10 +1,12 @@
 """The head of a page: who made the music, in rows and sides, and the texts under the titles."""
 
+from dataclasses import replace
+
 import pytest
 
-from euterpes.core.reading.page import Box, Page, Stroke, Word
+from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
 from euterpes.core.reading.staves import find_systems
-from euterpes.core.reading.titles import read_titles, said
+from euterpes.core.reading.titles import headings, read_titles, said, title_block
 
 TOP = 80.0
 
@@ -148,6 +150,36 @@ def test_words_with_a_metronome_mark_are_of_the_music():
     assert _read(TITLE, *words, _middle("legato", 40)).fields == {"title": "Song"}
 
 
+def test_a_remark_in_the_middle_of_a_later_page_is_no_title_for_being_larger_than_the_figures():
+    figures = [_word(str(n), 40 + 20 * n, 74, 7.8, italic=True) for n in range(1, 6)]
+    for remark in (_middle("Moderato", 73, bold=True), _middle("pizz.", 73, italic=True)):
+        assert _read(remark, *figures, number=1).fields == {}
+        assert _read(remark, _word("dolce", 30, 73), *figures, number=1).fields == {}
+        assert _read(remark, *figures).fields == {"title": remark.text}
+    assert _read(_middle("Second", 60, 15.0), *figures, number=1).fields == {"title": "Second"}
+
+
+def test_a_row_of_chord_names_over_the_music_is_no_title():
+    chords = [_word(name, 40 + 60 * n, 60, 14.0) for n, name in enumerate(("C", "Am", "G/B"))]
+    words = [_word("la", 30, 70), _word("li", 60, 70)]
+    assert _read(TITLE, *chords, *words).fields == {"title": "Song"}
+    assert _read(*chords, *words, number=1).fields == {}
+
+
+def test_a_bold_heading_high_over_a_later_page_is_a_title_though_hardly_larger_than_the_words():
+    figures = [_word(str(n), 40 + 20 * n, 74, 7.8, italic=True) for n in range(1, 6)]
+    others = [
+        _word("cresc.", 60, 74, 11.0, italic=True),
+        _word("Secondo", 150, 77, 12.0, bold=True),
+    ]
+    for left, bottom, name in ((22, 60, "Fugue"), (98, 60, "Secondo")):
+        heading = _word(name, left, bottom, 12.0, bold=True)
+        found = _read(heading, *others[: 1 + (name == "Secondo")], *figures, number=1)
+        assert found.fields == {"title": name}
+        low = replace(heading, box=Box(left, 70, heading.box.right, 74))
+        assert _read(low, others[0], *figures, number=1).fields == {}
+
+
 def test_a_word_goes_on_in_another_font_without_a_space_where_none_is():
     site = [_middle("www.", 30, middle=100), _word("Site", 103.6, 30, bold=True)]
     assert _read(TITLE, *site).fields["subtitle"] == "www.Site"
@@ -162,3 +194,29 @@ def test_a_long_bar_number_reaches_over_the_clef():
     number = _word("118", 20, TOP - 2, 12.0, italic=True)
     assert number.box.right > 20 + 3 * 1.75
     assert said(*_page(number)) == ()
+
+
+def test_a_mark_over_the_clef_is_no_heading_however_far_left_it_begins():
+    """The name of a variation is centred on the clef; a heading begins at the margin."""
+    clef = Glyph("clefs.G", Box(21, TOP - 2, 25, TOP + 9), 21, TOP + 5, 20.0, "Emmentaler-20")
+
+    def flush(text, middle):
+        page, systems = _page(TITLE, _middle(text, TOP - 6, middle=middle))
+        return [line.text for line in title_block(replace(page, glyphs=(clef,)), systems)]
+
+    assert flush("Variation 1", 23) == ["Song"]
+    assert flush("Variation 1", 26) == ["Song", "Variation 1"]
+
+
+def test_a_mark_over_the_clef_of_a_later_line_is_no_heading_of_a_piece():
+    lines = [
+        ((20, TOP + 40 * k + n * 1.75), (190, TOP + 40 * k + n * 1.75))
+        for k in (0, 1)
+        for n in range(5)
+    ]
+    strokes = tuple(Stroke("ML", line, width=0.18) for line in lines)
+    clef = Glyph("clefs.G", Box(21, TOP + 38, 25, TOP + 49), 21, TOP + 45, 20.0, "Emmentaler-20")
+    for middle, found in ((23, []), (26, ["Variation 1"])):
+        words = (_middle("Variation 1", TOP + 34, middle=middle),)
+        page = Page(0, 210, 297, (clef,), words, strokes=strokes)
+        assert [line.text for line in headings(page, find_systems(page), 1)] == found

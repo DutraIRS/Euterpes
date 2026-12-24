@@ -35,25 +35,37 @@ class Gap:
 
 @dataclass(slots=True)
 class Lane:
-    """One voice of a staff in a bar: its chords by number, and the gaps before each and after."""
+    """One voice of a staff in a bar: its chords by number, and the gaps before each and after.
+
+    One that is ``whole`` holds only a rest that stands for the bar, however long that is.
+    """
 
     entries: list[tuple[int, Chord]] = field(default_factory=list)
     gaps: list[list[Gap]] = field(default_factory=list)
+    whole: bool = False
 
 
 @dataclass(frozen=True, slots=True)
 class Placed:
-    """A chord with its number in the system, the time it begins and the tuplet it is in."""
+    """A chord with its number in the system, the time it begins and the tuplet it is in.
+
+    ``around`` is the tuplet that its tuplet is a part of. Both are -1 where there is none.
+    """
 
     number: int
     chord: Chord
     onset: Fraction
     group: int = -1
+    around: int = -1
 
     @property
     def end(self) -> Fraction:
         """When the chord ends in its bar."""
         return self.onset + self.chord.length
+
+    def within(self, group: int) -> bool:
+        """Whether it is in a tuplet, or in one that is a part of it."""
+        return group in (self.group, self.around)
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,7 +173,11 @@ def _chunks(placed: Sequence[Placed]) -> list[list[Placed]]:
         return k
 
     for k, each in enumerate(placed):
-        for key in (("beam", each.chord.group), ("tuplet", each.group)):
+        for key in (
+            ("beam", each.chord.group),
+            ("tuplet", each.group),
+            ("tuplet", each.around),
+        ):
             if key[1] < 0:
                 continue
             if key in owner:
@@ -237,14 +253,14 @@ def written(
     """The voices of each staff of a bar, with their gaps, each tuplet's figure shown once."""
     stretches: dict[int, _Stretch] = {}
     for number, group in enumerate(groups):
-        mine = [p for staff in staves for voice in staff for p in voice if p.group == number]
+        mine = [p for staff in staves for voice in staff for p in voice if p.within(number)]
         if mine:
             stretches[number] = _Stretch(
                 group, min(p.onset for p in mine), max(p.end for p in mine)
             )
     first = {
         number: min(
-            (p for staff in staves for voice in staff for p in voice if p.group == number),
+            (p for staff in staves for voice in staff for p in voice if p.within(number)),
             key=lambda p: p.onset,
         ).number
         for number in stretches
@@ -268,13 +284,12 @@ def _lane(
             lane.gaps.append([*waiting, *_plain(each.onset - now)])
             now, waiting = each.end, []
             continue
-        opens = k == 0 or voice[k - 1].group != each.group
-        closes = k + 1 == len(voice) or voice[k + 1].group != each.group
-        if opens:
-            ratio = _shown(inside.group, first[each.group] in {p.number for p in voice})
-            if inside.start > now:
-                waiting += _plain(inside.start - now)
-                now = inside.start
+        opens = k == 0 or not voice[k - 1].within(each.group)
+        closes = k + 1 == len(voice) or not voice[k + 1].within(each.group)
+        ratio = _shown(inside.group, first[each.group] in {p.number for p in voice})
+        if opens and inside.start > now:
+            waiting += _plain(inside.start - now)
+            now = inside.start
         wait = _within(each.onset - now, ratio)
         if opens and wait:
             wait[0] = replace(wait[0], opens=True)
@@ -287,6 +302,14 @@ def _lane(
         chord = replace(
             each.chord, ratio=ratio, opens=opens and not wait, closes=closes and not rest
         )
+        if each.around >= 0:
+            outer = stretches[each.around].group
+            chord = replace(
+                chord,
+                around=_shown(outer, first[each.around] in {p.number for p in voice}),
+                opens_around=k == 0 or not voice[k - 1].within(each.around),
+                closes_around=k + 1 == len(voice) or not voice[k + 1].within(each.around),
+            )
         lane.entries.append((each.number, chord))
         lane.gaps.append([*waiting, *wait])
         waiting = rest

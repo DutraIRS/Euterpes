@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from euterpes.core.reading.page import Box, Page, Word, once_a_page
 
 POINT_MM = 25.4 / 72
 """A point, the unit of a font's size, in mm."""
+
+_HANGING = frozenset("gjpqyçşţJQ,;()[]/_&fßβγζηµμξρφχψруфцщдД")
+"""What hangs under the line that a word stands on, in some font or other."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,6 +24,7 @@ class Phrase:
         size: Their size in points.
         bold: Whether they are bold.
         italic: Whether they are italic.
+        foot: The line their letters stand on; None if each has a letter that hangs under it.
     """
 
     text: str
@@ -28,6 +32,7 @@ class Phrase:
     size: float
     bold: bool
     italic: bool
+    foot: float | None = None
 
 
 def continues(before: Word, word: Word, apart: float = 0.9) -> bool:
@@ -42,10 +47,40 @@ def continues(before: Word, word: Word, apart: float = 0.9) -> bool:
     return -0.2 * size_mm <= gap <= apart * size_mm
 
 
+def with_raised_letters(page: Page) -> Page:
+    """The page with the small raised letters of ``3rd``, ``Nos`` or ``Mme`` in their words."""
+    words = list(page.words)
+    raised = [w for w in words if w.text.islower() and w.text.isalpha() and len(w.text) <= 3]
+    for small in raised:
+        base = next((word for word in words if _is_raised_after(word, small)), None)
+        if base is not None:
+            box = Box.of((base.box, small.box))
+            words[words.index(base)] = replace(base, text=base.text + small.text, box=box)
+            words.remove(small)
+    return page if len(words) == len(page.words) else replace(page, words=tuple(words))
+
+
+def _is_raised_after(word: Word, small: Word) -> bool:
+    """Whether some small letters stand right after a word, off the line it stands on.
+
+    The word is a number, or an ``N`` or an ``M``: other letters with small ones after them are
+    the name of a chord.
+    """
+    if small.size > 0.85 * word.size or not (word.text[-1:].isdigit() or word.text in ("N", "M")):
+        return False
+    size_mm = word.size * POINT_MM
+    gap = small.box.left - word.box.right
+    rise = word.box.bottom - small.box.bottom
+    return -0.05 * size_mm <= gap <= 0.12 * size_mm and 0.2 * size_mm <= rise <= 0.6 * size_mm
+
+
 def as_phrase(words: Sequence[Word]) -> Phrase:
     """Words of one font as one piece of text, a space between them."""
     box, first = Box.of(w.box for w in words), words[0]
-    return Phrase(" ".join(w.text for w in words), box, first.size, first.bold, first.italic)
+    text = " ".join(w.text for w in words)
+    feet = [w.box.bottom for w in words if w.text[-1:].isalnum() and _HANGING.isdisjoint(w.text)]
+    foot = max(feet, default=None)
+    return Phrase(text, box, first.size, first.bold, first.italic, foot)
 
 
 def phrases(words: Sequence[Word], apart: float = 0.9) -> list[Phrase]:

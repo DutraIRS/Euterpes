@@ -62,15 +62,11 @@ class Slurs:
     chords: int = 0
     found: list[_Line] = field(default_factory=list)
 
-    def add_line(self, joins: Joins, chords: int, *, beside: bool = False) -> None:
-        """Take in the slurs of a line of so many chords, numbered from 0 in it.
-
-        ``beside`` says that these are other staves of the line taken in last.
-        """
+    def add_line(self, joins: Joins, chords: int) -> None:
+        """Take in the slurs of a line of so many chords, numbered from 0 in it."""
         first = self.chords + 1
-        if not (beside and self.found):
-            self.found.append(_Line())
-        line = self.found[-1]
+        line = _Line()
+        self.found.append(line)
         line.slurs += [
             (None if start is None else first + start, None if stop is None else first + stop)
             for start, stop in joins.slurs

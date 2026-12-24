@@ -10,7 +10,7 @@ are written too, so what an importer reads is all kept.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from itertools import groupby, pairwise
@@ -25,9 +25,10 @@ from euterpes.core.importers.notate import silences
 from euterpes.core.importers.sides import AsPrinted, as_printed, numbers_of, side_commands
 from euterpes.core.importers.slurs import with_ended_slurs, with_sung_slurs
 from euterpes.core.lilypond import bar_number_look, lyric_look
+from euterpes.core.lilypond.document import SCORE_TITLES
 from euterpes.core.lilypond.extensions import BARS, PLACES, block_text
 from euterpes.core.lilypond.header_fields import field_words
-from euterpes.core.lilypond.mark_reader import DYNAMICS
+from euterpes.core.lilypond.mark_reader import DYNAMICS, OPEN_TIES
 from euterpes.core.lilypond.words import (
     CLEF_WORDS,
     PEDAL_FORMS_OF,
@@ -48,6 +49,7 @@ from euterpes.core.model import (
     Paragraph,
     Score,
     Staff,
+    StaffGroup,
     Syllable,
     SystemPlace,
     TempoMark,
@@ -78,6 +80,7 @@ _ARTICULATIONS = {
     "marcato": "-^",
     "staccatissimo": "-!",
     "portato": "-_",
+    **{name: f"\\{command}" for command, name in OPEN_TIES.items()},
 }
 
 
@@ -99,7 +102,8 @@ def write_book(scores: Sequence[Score]) -> str:
     r"""Several scores as one LilyPond file, printed one after another as a book is.
 
     The file's settings, the staff size, the sheet and the header, are the first score's;
-    each score's paragraphs stand before and after its ``\score``.
+    each score's paragraphs stand before and after its ``\score``. LilyPond prints the piece and
+    the catalogue number of the file's header over every score of it, so each has its own.
     """
     first = scores[0]
     lines = ['\\version "2.26.0"', ""]
@@ -113,22 +117,28 @@ def write_book(scores: Sequence[Score]) -> str:
     paper = _paper_lines(first)
     if paper:
         lines += ["\\paper {", *paper, "}", ""]
+    own = SCORE_TITLES if len(scores) > 1 else ()
     fields = [(name, value) for name, value in first.header if value and ":" not in name]
-    if fields:
-        lines.append("\\header {")
-        lines.extend(
-            f"  {name} = {field_words(name, value, first.header_look(name))}"
-            for name, value in fields
-        )
-        lines += ["}", ""]
+    lines += _header(first, [field for field in fields if field[0] not in own])
     for score in scores:
-        lines += _score_lines(score, first)
+        if score.opens_page and score is not first:
+            lines += ["\\pageBreak", ""]
+        lines += _score_lines(score, first, own)
     return "\n".join(lines)
 
 
-def _score_lines(score: Score, first: Score) -> list[str]:
+def _header(score: Score, fields: Sequence[tuple[str, str]]) -> list[str]:
+    if not fields:
+        return []
+    looks = {name: score.header_look(name) for name, _ in fields}
+    lines = [f"  {name} = {field_words(name, value, looks[name])}" for name, value in fields]
+    return ["\\header {", *lines, "}", ""]
+
+
+def _score_lines(score: Score, first: Score, own: Collection[str] = ()) -> list[str]:
     r"""A score's ``\score`` block, with its paragraphs before and after it.
 
+    ``own`` are the fields of its header that stand in the block.
     A score indented other than the file's first is given its indents in its ``\layout``,
     where LilyPond takes a score's own.
     """
@@ -145,6 +155,8 @@ def _score_lines(score: Score, first: Score) -> list[str]:
     for block in _staff_blocks(score, moves):
         lines.extend("    " + line for line in block)
     lines.append("  >>")
+    fields = [(name, value) for name, value in score.header if name in own and value]
+    lines += [f"  {line}" for line in _header(score, fields) if line]
     hidden = [
         setting
         for shown, setting in (
@@ -286,8 +298,10 @@ def _paragraph_text(paragraph: Paragraph) -> str:
             for command, on in (("\\bold", paragraph.bold), ("\\italic", paragraph.italic))
             if on
         )
-        column = " ".join(f'"{_escape(row)}"' for row in rows)
-        return f"\\markup {style}\\column {{ {column} }}"
+        column = f"{style}\\column {{ {' '.join(f'"{_escape(row)}"' for row in rows)} }}"
+        if paragraph.indent:
+            return f"\\markup \\line {{ \\hspace #{paragraph.indent:g} {column} }}"
+        return f"\\markup {column}"
     text = rows[0] if rows else ""
     if paragraph.justified:
         return "\\markup \\justify { " + " ".join(f'"{_escape(w)}"' for w in text.split()) + " }"
@@ -296,8 +310,14 @@ def _paragraph_text(paragraph: Paragraph) -> str:
         styled = f"\\bold {styled}"
     if paragraph.italic:
         styled = f"\\italic {styled}"
+    if paragraph.size:
+        styled = f"\\fontsize #{paragraph.size:g} {styled}"
     if paragraph.centred:
         return f"\\markup \\fill-line {{ {styled} }}"
+    if paragraph.side == "right":
+        return f"\\markup \\fill-line {{ \\null {styled} }}"
+    if paragraph.indent:
+        return f"\\markup \\line {{ \\hspace #{paragraph.indent:g} {styled} }}"
     return f"\\markup {{ {styled} }}"
 
 
@@ -322,23 +342,53 @@ class _Moves:
 
 def _staff_blocks(score: Score, moves: _Moves) -> Iterator[list[str]]:
     """The text of every staff, groups wrapped in a piano staff or a staff group."""
-    grouped = {staff: group for group in score.groups for staff in group.staves}
+    groups = sorted(score.groups, key=lambda group: -len(group.staves))
+    yield from _blocks_of(score, [staff.number for staff in score.staves], groups, moves)
+
+
+def _blocks_of(
+    score: Score, staves: Sequence[int], groups: Sequence[StaffGroup], moves: _Moves
+) -> Iterator[list[str]]:
+    """The text of some staves, with the groups among them, the wider ones first."""
     done: set[int] = set()
-    for staff in score.staves:
-        if staff.number in done:
+    for number in staves:
+        if number in done:
             continue
-        group = grouped.get(staff.number)
+        group = next((each for each in groups if number in each.staves), None)
         if group is None:
-            done.add(staff.number)
-            yield _staff_text(score, staff, moves)
+            yield _staff_text(score, score.staves[number], moves)
             continue
-        kind = "PianoStaff" if group.kind is GroupKind.BRACE else "StaffGroup"
-        block = [f"\\new {kind} <<"]
-        for number in group.staves:
-            done.add(number)
-            block.extend("  " + line for line in _staff_text(score, score.staves[number], moves))
+        done.update(group.staves)
+        inner = [each for each in groups if each is not group and {*each.staves} < {*group.staves}]
+        named = score.staves[group.staves[0]]
+        braced = group.kind is GroupKind.BRACE
+        two = any(score.staves[n].instrument for n in group.staves if n != named.number)
+        settings = _names_of(named) if braced and not two else []
+        if settings:
+            unnamed = replace(named, instrument="", short_instrument="")
+            rest = score.staves[named.number + 1 :]
+            score = replace(score, staves=(*score.staves[: named.number], unnamed, *rest))
+        sung = any(event.lyrics for n in group.staves for event in _events_of(score.staves[n]))
+        kind = "PianoStaff" if braced else "ChoirStaff" if sung else "StaffGroup"
+        block = [f"\\new {kind}{_with(settings)} <<"]
+        for lines in _blocks_of(score, group.staves, inner, moves):
+            block.extend("  " + line for line in lines)
         block.append(">>")
         yield block
+
+
+def _events_of(staff: Staff) -> Iterator[Event]:
+    return (event for voice in staff.voices for event in voice.events)
+
+
+def _names_of(staff: Staff) -> list[str]:
+    """What a staff is called before its first line and before the others, as settings."""
+    names = ("instrumentName", staff.instrument), ("shortInstrumentName", staff.short_instrument)
+    return [f'{name} = "{_escape(said)}"' for name, said in names if said]
+
+
+def _with(settings: Sequence[str]) -> str:
+    return f" \\with {{ {' '.join(settings)} }}" if settings else ""
 
 
 def _staff_name(score: Score, staff: int, guests: Mapping[int, int]) -> str:
@@ -352,13 +402,10 @@ def _staff_text(score: Score, staff: Staff, moves: _Moves) -> list[str]:
     voices = [voice for voice in staff.voices if voice.events] or [Voice(0, ())]
     name = _staff_name(score, staff.number, moves.guests)
     name = f' = "{_escape(name)}"' if name else ""
-    settings = []
-    if staff.instrument:
-        settings.append(f'instrumentName = "{_escape(staff.instrument)}"')
+    settings = _names_of(staff)
     if staff.program is not None:
         settings.append(f'midiInstrument = "{NAMES[staff.program]}"')
-    if settings:
-        name += f" \\with {{ {' '.join(settings)} }}"
+    name += _with(settings)
     first = staff.number == 0
     kind = "RhythmicStaff" if staff.rhythm else "Staff"
     if len(voices) == 1:
@@ -507,6 +554,7 @@ class _VoiceWriter:
         self._singing: frozenset[int] = frozenset()
         """The first notes of the beams by hand that have a syllable under each note."""
         self._flagged = _flagged_alone(voice.events)
+        self._graces = _slurred_groups(voice.events)
         rested = directives and not _spacers_only(voice) and not score.blank_gaps
         self._gap = "r" if rested else "s"
         """What fills a gap: rests in the first voice, skips in the others and among spacers,
@@ -668,6 +716,34 @@ class _VoiceWriter:
         self._advance(position)
 
     def _write_event(self, event: Event, check: bool = True) -> None:
+        self._write_before(event)
+        if event.kind is EventKind.NOTE:
+            text = _chord_text(event.notes)
+        elif event.kind is EventKind.MEASURE_REST:
+            text = "R"
+            limit = event.place("MultiMeasureRest.expand-limit")
+            if event.bars > 1 and limit != self._limit:
+                self._limit = limit
+                asked = f"= #{limit[0]:g}" if limit else ""
+                command = "override" if limit else "revert"
+                self._line.append(f"\\{command} MultiMeasureRest.expand-limit {asked}".rstrip())
+        else:
+            text = "s" if event.kind is EventKind.SKIP else "r"
+        if event.grace:
+            alone = _GRACE_COMMANDS[event.grace_slash, event.grace_slur] + " ", ""
+            before, after = self._graces.get(event.id, alone)
+            written = f"{text}{write_duration(event.duration)}{self._tail(event)}"
+            self._line.append(before + written + after)
+            self._previous = event.duration  # a grace note's duration is inherited too
+            return
+        marks = [(mark, over) for mark in event.texts if (over := mark.over_bar) is not None]
+        self._line.extend(_mark_command(m, over) for m, over in marks if over.moment < event.end)
+        self._pair_word(event, text)
+        self._line.extend(_mark_command(m, over) for m, over in marks if over.moment >= event.end)
+        self._advance(event.end, check)
+
+    def _write_before(self, event: Event) -> None:
+        """What is set before a note is written: its staff, its stem, its beam, its octave."""
         self._stand_on(self.moves.guests.get(event.id, self.staff.number))
         if event.id in self.moves.turned.stems:
             self._line.append(self.moves.turned.stems[event.id])
@@ -685,30 +761,9 @@ class _VoiceWriter:
         if event.ottava != self._ottava.get(self._stands, 0):
             self._line.append(f"\\ottava #{event.ottava}")
             self._ottava[self._stands] = event.ottava
-        if event.kind is EventKind.NOTE:
-            text = _chord_text(event.notes)
-        elif event.kind is EventKind.MEASURE_REST:
-            text = "R"
-            limit = event.place("MultiMeasureRest.expand-limit")
-            if event.bars > 1 and limit != self._limit:
-                self._limit = limit
-                asked = f"= #{limit[0]:g}" if limit else ""
-                command = "override" if limit else "revert"
-                self._line.append(f"\\{command} MultiMeasureRest.expand-limit {asked}".rstrip())
-        else:
-            text = "s" if event.kind is EventKind.SKIP else "r"
-        if event.grace:
-            command = _GRACE_COMMANDS[event.grace_slash, event.grace_slur]
-            self._line.append(
-                f"{command} {text}{write_duration(event.duration)}{self._tail(event)}"
-            )
-            self._previous = event.duration  # a grace note's duration is inherited too
-            return
-        marks = [(mark, over) for mark in event.texts if (over := mark.over_bar) is not None]
-        self._line.extend(_mark_command(m, over) for m, over in marks if over.moment < event.end)
-        self._pair_word(event, text)
-        self._line.extend(_mark_command(m, over) for m, over in marks if over.moment >= event.end)
-        self._advance(event.end, check)
+        for words in (span.partition(":")[2] for span in event.text_span if span != "stop"):
+            text = f'\\markup \\italic "{_escape(words)} "'
+            self._line.append(f"\\override TextSpanner.bound-details.left.text = {text}")
 
     def _pair_word(self, event: Event, text: str) -> None:
         r"""A note and its tail; one of two notes joined by tremolo beams, inside a repeat.
@@ -841,6 +896,25 @@ _GRACE_COMMANDS = {
     (True, True): "\\acciaccatura",
 }
 """The command for a grace note, by whether it is slashed and whether it is slurred."""
+
+
+def _slurred_groups(events: Sequence[Event]) -> dict[int, tuple[str, str]]:
+    r"""What stands before and after each grace note of a group slurred to the note after it.
+
+    LilyPond ends the slur of a command with what the command is given: the whole group is one,
+    ``\appoggiatura { d'16 e' } f'2``. A group with a slur of its own has none of the command's.
+    """
+    found: dict[int, tuple[str, str]] = {}
+    for grace, run in groupby(events, key=lambda event: event.grace):
+        group = list(run)
+        if not grace or len(group) < 2 or not group[0].grace_slur:
+            continue
+        if any(event.slur_starts for event in group):
+            continue
+        found.update((event.id, ("", "")) for event in group)
+        found[group[0].id] = _GRACE_COMMANDS[group[0].grace_slash, True] + " { ", ""
+        found[group[-1].id] = "", " }"
+    return found
 
 
 def _bar_signs(score: Score, shown: dict[Fraction, Barline]) -> list[tuple[Fraction, int, str]]:
@@ -1042,6 +1116,8 @@ def _after(event: Event, slurs: str) -> str:
         text += PEDAL_FORMS_OF[state]
     for span in event.trill_span:
         text += r"\startTrillSpan" if span == "start" else r"\stopTrillSpan"
+    for span in event.text_span:
+        text += r"\stopTextSpan" if span == "stop" else r"\startTextSpan"
     return text + "".join(_text_mark(mark) for mark in event.texts if mark.over_bar is None)
 
 

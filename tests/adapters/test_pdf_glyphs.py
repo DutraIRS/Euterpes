@@ -381,8 +381,13 @@ def test_a_cropped_page_is_measured_from_the_corner_that_is_shown(tmp_path):
 
 
 def _two_lines(path, first, second):
-    """A PDF of two lines of text, written out by hand."""
-    drawn = f"BT /F1 12 Tf 72 700 Td ({first}) Tj 0 -14 Td ({second}) Tj ET".encode("ascii")
+    """A PDF of two lines of text."""
+    return _drawn(path, f"BT /F1 12 Tf 72 700 Td ({first}) Tj 0 -14 Td ({second}) Tj ET")
+
+
+def _drawn(path, commands):
+    """A PDF of one page, written out by hand."""
+    drawn = commands.encode("ascii")
     parts = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -399,6 +404,25 @@ def _two_lines(path, first, second):
     end = b"xref\n0 6\n0000000000 65535 f \n%strailer\n<< /Size 6 /Root 1 0 R >>\n" % table
     path.write_bytes(body + end + b"startxref\n%d\n%%%%EOF\n" % len(body))
     return path
+
+
+def _disc(x, y, r, grey):
+    """What fills a round patch in one grey: 0 is black and 1 white."""
+    k = 0.5523 * r
+    return (
+        f"{grey} g {x + r} {y} m {x + r} {y + k} {x + k} {y + r} {x} {y + r} c "
+        f"{x - k} {y + r} {x - r} {y + k} {x - r} {y} c {x - r} {y - k} {x - k} {y - r} "
+        f"{x} {y - r} c {x + k} {y - r} {x + r} {y - k} {x + r} {y} c f\n"
+    )
+
+
+def test_a_white_disc_on_a_black_one_makes_a_ring_of_it(tmp_path):
+    discs = [(100, 700, 3, 0), (100, 700, 2.4, 1), (120, 700, 3, 0), (150, 700, 2.4, 1)]
+    page = read_pages(_drawn(tmp_path / "discs.pdf", "".join(_disc(*each) for each in discs)))[0]
+    assert [stroke.filled for stroke in page.strokes] == [False, True]
+    small = [(100, 700, 3, 0), (100, 700, 1, 1)]
+    page = read_pages(_drawn(tmp_path / "small.pdf", "".join(_disc(*each) for each in small)))[0]
+    assert [stroke.filled for stroke in page.strokes] == [True]
 
 
 def test_a_hyphen_at_the_end_of_a_line_is_a_hyphen(tmp_path):
@@ -428,6 +452,44 @@ def _texts(*characters):
     from euterpes.adapters.pdf_glyphs import _words
 
     return [(word.text, word.font) for word in _words(list(characters))]
+
+
+@pytest.mark.parametrize(
+    ("font", "bold", "italic"),
+    [
+        ("C059-Roman", False, False),
+        ("C059-BdIta", True, True),
+        ("TeXGyreSchola-BoldItalic", True, True),
+        ("MinionPro-It", False, True),
+        ("Georgia-0-700", True, False),
+        ("Georgia-1-400", False, True),
+        ("Bodoni-Book", False, False),
+    ],
+)
+def test_the_name_of_a_font_tells_a_bold_and_a_slanted_face(font, bold, italic):
+    from euterpes.adapters.pdf_glyphs import _face
+
+    assert _face(font) == (bold, italic)
+
+
+def _spaced(text, *gaps):
+    """The letters of a text, each 5 points wide and so far from the one before it."""
+    found, left = [], 5.0
+    for letter, gap in zip(text, (0.0, *gaps), strict=True):
+        found.append(_character(letter, left + gap, left + gap + 5))
+        left += gap + 5
+    return found
+
+
+def test_syllables_set_near_one_another_are_words_though_no_blank_parts_them():
+    size = _character("a", 0, 5).size
+    near, wide = 0.05 * size, 0.25 * size
+    said = _spaced("low,the", near, near, near, wide, near, near)
+    assert [text for text, _font in _texts(*said)] == ["low,", "the"]
+    year = _spaced("No.11", near, near, wide, wide)
+    assert [text for text, _font in _texts(*year)] == ["No.11"]
+    title = _spaced("AIR", wide, wide)  # spaced out, all of it
+    assert [text for text, _font in _texts(*title)] == ["AIR"]
 
 
 def test_a_letter_borrowed_from_another_font_is_part_of_its_word():

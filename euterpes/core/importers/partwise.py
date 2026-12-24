@@ -9,8 +9,8 @@ for marks no note takes, and the score model itself.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from xml.etree import ElementTree
 
@@ -24,8 +24,11 @@ from euterpes.core.musicxml_names import (
     GRACE_SLURS,
     MARGIN_CREDITS,
     NOTE_TYPES,
+    OPEN_TIES,
     PAGE_NUMBER,
+    STAFF_NAMES,
     TEXT_CREDIT,
+    TEXT_UNDER_CREDIT,
 )
 from euterpes.core.pitch import Key, Pitch
 
@@ -50,6 +53,7 @@ MARKS = {
     "marcato": "articulations/strong-accent",
     "portato": "articulations/detached-legato",
     "breathe": "articulations/breath-mark",
+    "caesura": "articulations/caesura",
     "trill": "ornaments/trill-mark",
     "mordent": "ornaments/mordent",
     "prall": "ornaments/inverted-mordent",
@@ -59,6 +63,7 @@ MARKS = {
     "downbow": "technical/down-bow",
     "flageolet": "technical/harmonic",
     "open": "technical/open-string",
+    "snappizzicato": "technical/snap-pizzicato",
     "fermata": "fermata",
     "arpeggio": "arpeggiate",
     **{
@@ -75,7 +80,18 @@ MARKS = {
             "shortfermata",
             "longfermata",
             "verylongfermata",
+            "veryshortfermata",
+            "henzeshortfermata",
+            "henzelongfermata",
             "stopped",
+            "halfopen",
+            "thumb",
+            "lineprall",
+            "slashturn",
+            "haydnturn",
+            "signumcongruentiae",
+            "accentus",
+            "ictus",
             "segno",
             "coda",
             "espressivo",
@@ -124,7 +140,8 @@ class Sounding:
         reminders: For each pitch, whether an accidental is printed that the key and the bar
             already say; empty for none.
         tuplet: The tuplet it sits in, as (notes, in the time of), or None.
-        marks: Names of :data:`MARKS`.
+        around: The tuplet that ``tuplet`` is a part of, or None.
+        marks: Names of :data:`MARKS`, and the ties with one end, of ``OPEN_TIES``.
         dynamic_above: Whether its dynamic stands over the staff.
         words: Words at the note, each with whether they stand below the staff.
         hairpin: ``crescendo``, ``diminuendo`` or ``stop``, beginning at the note; a hairpin set
@@ -143,6 +160,10 @@ class Sounding:
             digit, or a change of finger on one key (``3-5``).
         pedal: ``start``, ``stop`` or ``change``: the sustain pedal at the note; or
             ``sostenuto down`` or ``sostenuto up``.
+        trill_line: ``start`` or ``stop``, or both: the line after a ``tr`` that begins at the
+            note, sign and all, or ends before it.
+        line_words: Words over the staff that a dashed line carries on from the note: ``rit. - -``.
+        line_ends: Whether such a line, begun at an earlier note, ends at this one.
         octave: The octave sign from this note on: 1 for 8va, 2 for 15ma, -1 and -2 for those
             below, 0 where one ends; None where nothing changes. The pitches are the ones that
             sound.
@@ -156,6 +177,9 @@ class Sounding:
     tuplet: tuple[int, int] | None = None
     tuplet_start: bool = False
     tuplet_stop: bool = False
+    around: tuple[int, int] | None = None
+    around_start: bool = False
+    around_stop: bool = False
     slur_starts: int = 0
     slur_stops: int = 0
     marks: tuple[str, ...] = ()
@@ -176,6 +200,9 @@ class Sounding:
     fingers: tuple[tuple[int, bool] | None, ...] = ()
     more_fingers: tuple[tuple[str, bool], ...] = ()
     pedal: str = ""
+    trill_line: str = ""
+    line_words: str = ""
+    line_ends: bool = False
     octave: int | None = None
     strokes: int = 0
     tremolo_pair: int = 0
@@ -202,6 +229,13 @@ class Sounding:
     """How far the middle of its heads, or of the rest, is from where the ``width`` of its bar is
     measured from, in millimetres; None where nothing says it."""
 
+    @property
+    def in_time_of(self) -> tuple[int, int] | None:
+        """So many notes in the time of so many: its tuplet's, times that of the one around it."""
+        if self.tuplet is None or self.around is None:
+            return self.tuplet
+        return self.tuplet[0] * self.around[0], self.tuplet[1] * self.around[1]
+
 
 @dataclass
 class Tempo:
@@ -216,19 +250,22 @@ class Tempo:
 
 @dataclass
 class Sheet:
-    """The sheet a file was set on. Millimetres.
+    """The sheet a file was set on. Millimetres, of a sheet ``enlarged`` as many times.
 
     Attributes:
         width: The page's width.
         height: The page's height.
         space: The distance between two lines of a staff.
         margins: The margins: top, bottom, left, right.
+        enlarged: How many times larger everything is given than it is on the paper, the texts'
+            letters too: a miniature score is read as if through a glass.
     """
 
     width: float
     height: float
     space: float
     margins: tuple[float, float, float, float]
+    enlarged: float = 1.0
 
 
 @dataclass
@@ -246,6 +283,25 @@ class LinePlace:
     top: float | None = None
     gap: float | None = None
     staff_gaps: tuple[float, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class BarMark:
+    """A mark over the bar line that a bar begins at.
+
+    Attributes:
+        text: The letter or the figure of a rehearsal mark; empty for a sign.
+        sign: ``segno`` or ``coda``; empty for a rehearsal mark.
+        frame: What is drawn around the letter: ``square``, ``circle`` or ``none``.
+        bold: Whether the letter is bold.
+        italic: Whether it is in italics.
+    """
+
+    text: str = ""
+    sign: str = ""
+    frame: str = "none"
+    bold: bool = False
+    italic: bool = False
 
 
 @dataclass
@@ -269,7 +325,11 @@ class Bar:
         width: From the bar line before it (for a line's first bar: from the staves' left end)
             to its own bar line, in millimetres.
         piece: Whether another score of a file that holds several begins with this bar.
+        headings: The lines of that score's heading, from the top.
         staves: The staves of the score this bar begins, when it begins one (0 for none).
+        groups: How the staves of that score are joined at the left, as (``brace`` or
+            ``bracket``, the first staff, the last), from 1; None where nothing tells.
+        names: Those of its staves with a name: (staff, the name, the short name).
     """
 
     voices: dict[str, list[Sounding]] = field(default_factory=dict)
@@ -277,6 +337,8 @@ class Bar:
     staff_keys: dict[int, Key] = field(default_factory=dict)
     """A key that begins here on one staff only (a part in another key), by staff from 1."""
     time: tuple[int, int, str] | None = None
+    time_hidden: bool = False
+    """Whether its time signature is not printed."""
     clefs: dict[int, Clef] = field(default_factory=dict)
     transposes: dict[int, int] = field(default_factory=dict)
     """For a staff, semitones from a written note to the note that sounds from here on."""
@@ -296,7 +358,12 @@ class Bar:
     place: LinePlace | None = None
     width: float | None = None
     piece: bool = False
+    headings: tuple[Heading, ...] = ()
     staves: int = 0
+    groups: tuple[tuple[str, int, int], ...] | None = None
+    names: tuple[tuple[int, str, str], ...] = ()
+    marks: tuple[BarMark, ...] = ()
+    """What stands over the bar line it begins at."""
     rested: tuple[int, bool] | None = None
     """How many bars of rest from this one on print as one, and whether with the old signs of a
     few bars instead of a thick bar; None where they do not."""
@@ -313,12 +380,44 @@ class Part:
 
 @dataclass(frozen=True, slots=True)
 class Text:
-    """A text printed over the music, its lines one under the other as they are on the page."""
+    """A text printed over the music, its lines one under the other as they are on the page.
+
+    Attributes:
+        lines: Its lines.
+        bold: Whether it is bold.
+        italic: Whether it is italic.
+        centred: Whether its lines are set around one middle.
+        page: The page it stands on under the music, from 1; 0 for one over the music.
+        left: How far from the left margin it begins, in millimetres, under the music.
+    """
 
     lines: tuple[str, ...]
     bold: bool = False
     italic: bool = False
     centred: bool = False
+    page: int = 0
+    left: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class Heading:
+    """A line of the heading of a piece after the first: what it is called, who made it.
+
+    Attributes:
+        text: The words.
+        size: Their size in points.
+        bold: Whether they are bold.
+        italic: Whether they are italic.
+        side: Where the line stands: ``left``, ``center`` or ``right``.
+        over: How far over the music its letters stand, in millimetres.
+    """
+
+    text: str
+    size: float
+    bold: bool = False
+    italic: bool = False
+    side: str = "left"
+    over: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -431,7 +530,7 @@ class Dress:
     """What a score's pages say around the music.
 
     Attributes:
-        texts: The texts printed over it.
+        texts: The texts printed over it, and under it.
         margins: What stands in the pages' margins.
         titles: How the fields of the header are printed, by name.
         numbers: How its lines are numbered; None when that is not known.
@@ -455,7 +554,8 @@ def to_musicxml(
 
     With a ``sheet`` the layout is written too: the page, the lines and pages the bars begin,
     where each line stands and how wide each bar is. The texts between the titles and the music
-    are credits of the type ``TEXT_CREDIT``, the lines of the margins of ``MARGIN_CREDITS``.
+    are credits of the type ``TEXT_CREDIT``, those under it of ``TEXT_UNDER_CREDIT``, the lines
+    of the margins of ``MARGIN_CREDITS``.
     """
     root = ElementTree.Element("score-partwise", version="4.0")
     notes = (n for part in parts for bar in part.bars for v in bar.voices.values() for n in v)
@@ -464,10 +564,7 @@ def to_musicxml(
     if sheet is not None:
         for name, line in dress.titles.items():
             _title_credit(root, name, header[name], line, sheet)
-    for text in dress.texts:
-        words = _credit(root, TEXT_CREDIT, "\n".join(text.lines), text)
-        if text.centred:
-            words.set("justify", "center")
+    _texts(root, dress.texts, sheet)
     if dress.margins is not None:
         _margins(root, dress.margins, sheet)
     part_list = ElementTree.SubElement(root, "part-list")
@@ -481,8 +578,31 @@ def to_musicxml(
         write_bar_numbers(first, dress.numbers)
     if dress.lyrics is not None:
         write_lyric_lines(root, dress.lyrics)
+    _as_small_as_printed(root, sheet)
     written: bytes = ElementTree.tostring(root, encoding="utf-8")
     return written
+
+
+def _texts(root: ElementTree.Element, texts: Iterable[Text], sheet: Sheet | None) -> None:
+    """The texts printed over the music and under it, each a credit."""
+    for text in texts:
+        kind = TEXT_UNDER_CREDIT if text.page else TEXT_CREDIT
+        words = _credit(root, kind, "\n".join(text.lines), text, max(text.page, 1))
+        if text.centred:
+            words.set("justify", "center")
+        elif text.page and sheet is not None:
+            words.set("default-x", _tenths(sheet, sheet.margins[2] + text.left))
+
+
+def _as_small_as_printed(root: ElementTree.Element, sheet: Sheet | None) -> None:
+    """Give the letters of a sheet that was read enlarged the size they have on the paper.
+
+    Lengths are in tenths of a staff space, which the scaling of the file makes as small.
+    """
+    if sheet is None or sheet.enlarged == 1:
+        return
+    for words in root.iterfind(".//*[@font-size]"):
+        words.set("font-size", f"{float(words.get('font-size', 0)) / sheet.enlarged:.2f}")
 
 
 def _tenths(sheet: Sheet, millimetres: float) -> str:
@@ -493,7 +613,7 @@ def _defaults(root: ElementTree.Element, sheet: Sheet) -> None:
     """The scaling, the page and its margins, in tenths of a staff space."""
     defaults = ElementTree.SubElement(root, "defaults")
     scaling = ElementTree.SubElement(defaults, "scaling")
-    ElementTree.SubElement(scaling, "millimeters").text = f"{4 * sheet.space:.4f}"
+    ElementTree.SubElement(scaling, "millimeters").text = f"{4 * sheet.space / sheet.enlarged:.4f}"
     ElementTree.SubElement(scaling, "tenths").text = "40"
     layout = ElementTree.SubElement(defaults, "page-layout")
     ElementTree.SubElement(layout, "page-height").text = _tenths(sheet, sheet.height)
@@ -505,10 +625,14 @@ def _defaults(root: ElementTree.Element, sheet: Sheet) -> None:
 
 
 def _credit(
-    root: ElementTree.Element, kind: str, text: str, style: Text | MarginLine | TitleLine
+    root: ElementTree.Element,
+    kind: str,
+    text: str,
+    style: Text | MarginLine | TitleLine,
+    page: int = 1,
 ) -> ElementTree.Element:
-    """Add words of a type to the first page, in their style."""
-    credit = ElementTree.SubElement(root, "credit", page="1")
+    """Add words of a type to a page, the first unless another is given, in their style."""
+    credit = ElementTree.SubElement(root, "credit", page=str(page))
     ElementTree.SubElement(credit, "credit-type").text = kind
     words = ElementTree.SubElement(credit, "credit-words")
     words.text = text
@@ -655,14 +779,45 @@ def _write_part(element: ElementTree.Element, part: Part, sheet: Sheet | None = 
             _print(measure, bar, sheet, first=number == 1)
         _left_barline(measure, bar)
         if bar.piece:
-            mark = ElementTree.SubElement(measure, "direction")
-            kind = ElementTree.SubElement(mark, "direction-type")
-            ElementTree.SubElement(kind, "other-direction").text = PIECE
+            _piece(measure, bar.headings, sheet)
         _attributes(measure, bar, part, divisions if number == 1 else None)
+        _ensemble(measure, bar)
+        _bar_marks(measure, bar)
         if bar.tempo is not None:
             _tempo(measure, bar.tempo)
         _voices(measure, bar, divisions, sheet)
         _right_barline(measure, bar)
+
+
+def _piece(measure: ElementTree.Element, headings: Iterable[Heading], sheet: Sheet | None) -> None:
+    """Mark a measure as one that another piece begins at, under its heading."""
+    mark = ElementTree.SubElement(measure, "direction")
+    kind = ElementTree.SubElement(mark, "direction-type")
+    ElementTree.SubElement(kind, "other-direction").text = PIECE
+    for heading in headings:
+        kind = ElementTree.SubElement(mark, "direction-type")
+        words = ElementTree.SubElement(kind, "words", justify=heading.side)
+        words.set("font-size", f"{heading.size:.1f}")
+        words.set("font-weight", "bold" if heading.bold else "normal")
+        words.set("font-style", "italic" if heading.italic else "normal")
+        if sheet is not None:
+            words.set("default-y", _tenths(sheet, heading.over))
+        words.text = heading.text
+
+
+def _bar_marks(measure: ElementTree.Element, bar: Bar) -> None:
+    for mark in bar.marks:
+        direction = ElementTree.SubElement(measure, "direction", placement="above")
+        kind = ElementTree.SubElement(direction, "direction-type")
+        if mark.sign:
+            ElementTree.SubElement(kind, mark.sign)
+            continue
+        words = ElementTree.SubElement(kind, "rehearsal", enclosure=mark.frame)
+        words.text = mark.text
+        if mark.italic:
+            words.set("font-style", "italic")
+        if mark.bold:
+            words.set("font-weight", "bold")
 
 
 def _voices(measure: ElementTree.Element, bar: Bar, divisions: int, sheet: Sheet | None) -> None:
@@ -706,6 +861,28 @@ def _right_barline(measure: ElementTree.Element, bar: Bar) -> None:
         ElementTree.SubElement(barline, "repeat", direction="backward")
 
 
+def _ensemble(measure: ElementTree.Element, bar: Bar) -> None:
+    """The braces and brackets of a score's staves, and their names.
+
+    MusicXML has one brace or bracket for a part and none for a part inside another's: a score
+    of one part and many staves has a ``part-symbol`` for each.
+    """
+    if bar.groups is not None:
+        for kind, first, last in bar.groups or (("none", 1, max(bar.staves, 1)),):
+            attributes = ElementTree.SubElement(measure, "attributes")
+            symbol = ElementTree.SubElement(attributes, "part-symbol")
+            symbol.set("top-staff", str(first))
+            symbol.set("bottom-staff", str(last))
+            symbol.text = kind
+    for staff, *names in bar.names:
+        for kind, name in zip(STAFF_NAMES, names, strict=True):
+            if name:
+                direction = ElementTree.SubElement(measure, "direction")
+                shown = ElementTree.SubElement(direction, "direction-type")
+                ElementTree.SubElement(shown, "other-direction").text = f"{kind} {name}"
+                ElementTree.SubElement(direction, "staff").text = str(staff)
+
+
 def _write_keys(attributes: ElementTree.Element, bar: Bar) -> None:
     """The bar's key for every staff, then the keys of single staves."""
     keys: list[tuple[int | None, Key]] = [] if bar.key is None else [(None, bar.key)]
@@ -740,6 +917,8 @@ def _attributes(measure: ElementTree.Element, bar: Bar, part: Part, divisions: i
         time = ElementTree.SubElement(attributes, "time")
         if symbol:
             time.set("symbol", symbol)
+        if bar.time_hidden:
+            time.set("print-object", "no")
         ElementTree.SubElement(time, "beats").text = str(beats)
         ElementTree.SubElement(time, "beat-type").text = str(beat_type)
     staves = bar.staves or (part.staves if divisions is not None else 0)
@@ -858,6 +1037,32 @@ def _directions(measure: ElementTree.Element, note: Sounding, voice: str) -> Non
         marks.append(("below", _pedal(note.pedal)))
     if note.octave is not None:
         marks.append(("above", _octave_shift(note.octave)))
+    for end in note.trill_line.split():
+        marks.append(("above", ElementTree.Element("wavy-line", type=end)))
+    if note.line_ends:
+        marks.append(("above", ElementTree.Element("dashes", type="stop")))
+    if note.line_words:
+        _line_of_words(measure, note, voice)
+    for placement, mark in [*marks, *_words(note)]:
+        direction = ElementTree.SubElement(measure, "direction", placement=placement)
+        ElementTree.SubElement(direction, "direction-type").append(mark)
+        ElementTree.SubElement(direction, "voice").text = voice
+        ElementTree.SubElement(direction, "staff").text = str(note.staff)
+
+
+def _line_of_words(measure: ElementTree.Element, note: Sounding, voice: str) -> None:
+    """The words at a note that a dashed line carries on from there."""
+    direction = ElementTree.SubElement(measure, "direction", placement="above")
+    kind = ElementTree.SubElement(direction, "direction-type")
+    ElementTree.SubElement(kind, "words").text = note.line_words
+    kind = ElementTree.SubElement(direction, "direction-type")
+    ElementTree.SubElement(kind, "dashes", type="start")
+    ElementTree.SubElement(direction, "voice").text = voice
+    ElementTree.SubElement(direction, "staff").text = str(note.staff)
+
+
+def _words(note: Sounding) -> Iterator[tuple[str, ElementTree.Element]]:
+    """The words at a note, each with its side of the staff."""
     for number, (text, below) in enumerate(note.words):
         words = ElementTree.Element("words")
         words.text = text
@@ -866,12 +1071,7 @@ def _directions(measure: ElementTree.Element, note: Sounding, voice: str) -> Non
             words.set("font-style", "italic")
         if "bold" in style:
             words.set("font-weight", "bold")
-        marks.append(("below" if below else "above", words))
-    for placement, mark in marks:
-        direction = ElementTree.SubElement(measure, "direction", placement=placement)
-        ElementTree.SubElement(direction, "direction-type").append(mark)
-        ElementTree.SubElement(direction, "voice").text = voice
-        ElementTree.SubElement(direction, "staff").text = str(note.staff)
+        yield "below" if below else "above", words
 
 
 def _octave_shift(octave: int) -> ElementTree.Element:
@@ -908,7 +1108,18 @@ def _value(note: Sounding) -> Duration | None:
     """The note value a note is drawn as; None for a rest of a whole bar."""
     if note.shown is not None or note.whole_bar:
         return note.shown
-    return Duration.from_length(note.length * (Fraction(*note.tuplet) if note.tuplet else 1))
+    ratio = note.in_time_of
+    return Duration.from_length(note.length * (Fraction(*ratio) if ratio else 1))
+
+
+def _with_its_strokes(note: Sounding, shown: Duration | None) -> Sounding:
+    """A note of a tremolo with the strokes its value leaves to say.
+
+    Two quarter notes are written here as the eighths they last: their type has a beam more.
+    """
+    if not note.tremolo_pair or shown is None or shown.log2 <= 2:
+        return note
+    return replace(note, strokes=max(1, note.strokes - (shown.log2 - 2)))
 
 
 def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: int) -> None:
@@ -916,6 +1127,7 @@ def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: i
         _clef(ElementTree.SubElement(measure, "attributes"), note.clef, note.staff)
     _directions(measure, note, voice)
     shown = _value(note)
+    note = _with_its_strokes(note, shown)
     for index, pitch in enumerate(note.pitches or (None,)):
         element = _head(measure, note, pitch, chord=index > 0)
         if not note.grace:
@@ -927,7 +1139,7 @@ def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: i
         if tied or (note.over and pitch is not None):
             ElementTree.SubElement(element, "tie", type="start")
         ElementTree.SubElement(element, "voice").text = voice
-        _look(element, shown, note.tuplet)
+        _look(element, shown, note.in_time_of)
         if pitch is not None and index < len(note.reminders) and note.reminders[index]:
             sign = ElementTree.SubElement(element, "accidental", cautionary="yes")
             sign.text = ACCIDENTALS[pitch.alter]
@@ -1004,28 +1216,55 @@ def _notations(element: ElementTree.Element, note: Sounding, tied: bool, first: 
             or note.slur_stops
             or note.tuplet_start
             or note.tuplet_stop
+            or note.around_start
+            or note.around_stop
             or note.strokes
         )
     )
     marks = [MARKS[mark] for mark in note.marks if mark in MARKS] if first else []
-    if not (wanted or marks):
+    open_ties = [OPEN_TIES[mark] for mark in note.marks if mark in OPEN_TIES] if first else []
+    if not (wanted or marks or open_ties):
         return
     notations = ElementTree.SubElement(element, "notations")
     if tied:
         ElementTree.SubElement(notations, "tied", type="start")
     if not first:
         return
+    for kind in open_ties:
+        ElementTree.SubElement(notations, "tied", type=kind)
     for _slur in range(note.slur_stops):
         ElementTree.SubElement(notations, "slur", type="stop")
     for _slur in range(note.slur_starts):
         ElementTree.SubElement(notations, "slur", type="start")
-    if note.tuplet_start:
-        mark = ElementTree.SubElement(notations, "tuplet", type="start")
-        if isinstance(note.tuplet, Unprinted):
-            mark.attrib.update(NO_FIGURE)
-    if note.tuplet_stop:
-        ElementTree.SubElement(notations, "tuplet", type="stop")
+    _tuplet_marks(notations, note)
     _marked(notations, marks, note.strokes, TREMOLO_TYPES[note.tremolo_pair])
+
+
+def _tuplet_marks(notations: ElementTree.Element, note: Sounding) -> None:
+    """Where the note's tuplets begin and end.
+
+    One inside another is number 2, and both say how many notes they are of.
+    """
+    for ratio, start, number in (
+        (note.around, note.around_start, "1"),
+        (note.tuplet, note.tuplet_start, "2" if note.around else "1"),
+    ):
+        if not start or ratio is None:
+            continue
+        mark = ElementTree.SubElement(notations, "tuplet", type="start")
+        if isinstance(ratio, Unprinted):
+            mark.attrib.update(NO_FIGURE)
+        if note.around is not None:
+            mark.set("number", number)
+            for name, count in (("actual", ratio[0]), ("normal", ratio[1])):
+                part = ElementTree.SubElement(mark, f"tuplet-{name}")
+                ElementTree.SubElement(part, "tuplet-number").text = str(count)
+    if note.tuplet_stop:
+        stop = ElementTree.SubElement(notations, "tuplet", type="stop")
+        if note.around is not None:
+            stop.set("number", "2")
+    if note.around_stop:
+        ElementTree.SubElement(notations, "tuplet", type="stop")
 
 
 def _marked(

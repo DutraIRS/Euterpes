@@ -75,6 +75,58 @@ def test_an_italic_word_is_written_italic():
     assert event.texts[0].italic
 
 
+def test_the_marks_over_a_bar_line_are_written_and_read_back():
+    marks = (
+        partwise.BarMark("B", frame="square", bold=True),
+        partwise.BarMark("c", italic=True),
+        partwise.BarMark(sign="segno"),
+    )
+    note = partwise.Sounding(Fraction(1), (Pitch(0, 0, 4),))
+    bars = [partwise.Bar(voices={"1": [note]}), partwise.Bar(voices={"1": [note]}, marks=marks)]
+    score = read_musicxml(partwise.to_musicxml([partwise.Part(bars=bars)], {}))
+    first, second = (event for event in score.events() if event.notes)
+    assert not first.texts
+    assert all(text.over_bar for text in second.texts)
+    assert [(t.text, t.boxed, t.bold, t.italic, t.marks) for t in second.texts] == [
+        ("B", True, True, False, ()),
+        ("c", False, False, True, ()),
+        ("", False, False, False, ("segno",)),
+    ]
+
+
+def test_ties_with_one_end_and_a_trill_line_are_written_and_read_back():
+    """A tie that comes from no note is not one whose start another voice or no voice wrote."""
+    pitch = (Pitch(0, 0, 4),)
+    quarter = Fraction(1, 4)
+    score = _one_bar(
+        partwise.Sounding(quarter, pitch, marks=("laissez-vibrer",), trill_line="start"),
+        partwise.Sounding(quarter, (Pitch(1, 0, 4),), trill_line="stop start"),
+        partwise.Sounding(quarter, pitch, marks=("repeat-tie",), ties=(True,), trill_line="stop"),
+        partwise.Sounding(quarter, pitch),
+    )
+    events = [event for event in score.events() if event.notes]
+    assert [e.articulations for e in events] == [("laissez-vibrer",), (), ("repeat-tie",), ()]
+    assert [e.trill_span for e in events] == [("start",), ("stop", "start"), ("stop",), ()]
+    assert [e.notes[0].tie for e in events] == [False, False, True, False]
+
+
+@pytest.mark.parametrize(
+    ("first", "sounds", "marks"),
+    [("start", "", ()), ("", "stop", ()), ("", "", ("repeat-tie",))],
+)
+def test_a_tie_comes_from_no_note_when_none_begins_and_it_does_not_sound(first, sounds, marks):
+    note = "<note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration>{}</note>"
+    begun = '<notations><tied type="start"/></notations>' if first else ""
+    ended = '<tie type="stop"/>' if sounds else ""
+    notes = note.format(begun) + note.format(ended + '<notations><tied type="stop"/></notations>')
+    head = "<attributes><divisions>1</divisions></attributes>"
+    score = read_musicxml(
+        '<score-partwise><part-list><score-part id="P1"/></part-list><part id="P1">'
+        f'<measure number="1">{head}{notes}</measure></part></score-partwise>'.encode()
+    )
+    assert [e.articulations for e in score.events() if e.notes][-1] == marks
+
+
 def test_a_dedication_is_written_as_a_credit():
     bar = partwise.Bar(voices={"1": [partwise.Sounding(Fraction(1), (Pitch(0, 0, 4),))]})
     data = partwise.to_musicxml([partwise.Part(bars=[bar])], {"dedication": "To X"})
@@ -265,6 +317,28 @@ def test_a_tuplet_the_page_prints_no_figure_for_is_written_with_none():
     text = _lilypond(*_triplet(False), rest)
     assert "\\once \\omit TupletNumber \\once \\omit TupletBracket \\tuplet 3/2" in text
     assert "omit" not in _lilypond(*_triplet(True), rest)
+
+
+def test_a_tuplet_inside_another_is_written_with_the_count_of_both():
+    """Five in the time of four inside three in the time of two: fifteen in the time of eight."""
+    pitch, three = (Pitch(0, 0, 4),), (3, 2)
+
+    def fives(**ends):
+        for place in range(5):
+            here = {name: place == at for name, at in ends.items()}
+            yield partwise.Sounding(Fraction(1, 30), pitch, tuplet=(5, 4), around=three, **here)
+
+    def third(**ends):
+        return partwise.Sounding(Fraction(1, 6), pitch, tuplet=three, **ends)
+
+    first = *fives(around_start=0, tuplet_start=0, tuplet_stop=4), third(), third(tuplet_stop=True)
+    last = third(tuplet_start=True), third(), *fives(tuplet_start=0, tuplet_stop=4, around_stop=4)
+    bar = partwise.Bar(voices={"1": [*first, *last]})
+    data = partwise.to_musicxml([partwise.Part(bars=[bar])], {})
+    assert data.count(b"<actual-notes>15</actual-notes><normal-notes>8</normal-notes>") == 10
+    assert data.count(b'type="start"') == data.count(b'type="stop"') == 4
+    levels = [[each.numerator for each in event.tuplets] for event in read_musicxml(data).events()]
+    assert levels == [[3, 5]] * 5 + [[3]] * 4 + [[3, 5]] * 5
 
 
 def test_two_notes_with_tremolo_beams_are_written_as_a_tremolo_repeat():

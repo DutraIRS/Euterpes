@@ -8,13 +8,21 @@ stand between the staves alone, from the bottom line of one to the top line of t
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections import Counter
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, replace
 from itertools import pairwise
 
 from euterpes.core.reading import names
 from euterpes.core.reading.joined import Joined
-from euterpes.core.reading.page import Page, once_a_page
+from euterpes.core.reading.level_lines import (
+    Level,
+    evenly_set,
+    is_tablature,
+    level_lines,
+    tablatures,
+)
+from euterpes.core.reading.page import Box, Page, once_a_page
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,19 +131,39 @@ class System:
 
     @property
     def space(self) -> float:
-        """The first staff's distance between two lines."""
-        return self.staves[0].space
+        """The distance between two lines of a staff, that of the full-size ones."""
+        return full_space(self.staves)
+
+    @property
+    def least_space(self) -> float:
+        """The distance between two lines of its smallest staff."""
+        return min(staff.space for staff in self.staves)
+
+    def full_size(self, size: float, staff: int) -> float:
+        """How large a sign on a staff would be on one of the full size.
+
+        A solo part over a piano's is often a smaller staff, with all its signs smaller.
+        """
+        own, full = self.staves[staff].space, self.space
+        return size * full / own if own < 0.95 * full else size
+
+
+def full_space(staves: Sequence[Staff]) -> float:
+    """The distance between two lines of the largest staves, 0 without a staff."""
+    return max((staff.space for staff in staves), default=0.0)
 
 
 def find_staves(page: Page) -> list[Staff]:
     """The staves of a page, the top one first."""
     staves: list[Staff] = []
-    lone: list[tuple[float, float, float]] = []
-    for lines in _level_lines(page):
+    lone: list[Level] = []
+    for lines in level_lines(page):
         index = 0
         while index < len(lines):
             five = lines[index : index + 5]
-            if _is_staff(five):
+            if is_tablature(lines[index : index + 6]):
+                index += 6
+            elif _is_staff(five):
                 ys = tuple(line[0] for line in five)
                 staves.append(Staff(ys, five[0][1], five[0][2]))  # type: ignore[arg-type]
                 index += 5
@@ -146,30 +174,38 @@ def find_staves(page: Page) -> list[Staff]:
     return sorted(staves, key=lambda staff: staff.top)
 
 
-def _is_staff(lines: Sequence[tuple[float, float, float]]) -> bool:
+def _is_staff(lines: Sequence[Level]) -> bool:
     """Whether the lines are five at one distance."""
-    gaps = [after[0] - before[0] for before, after in pairwise(lines)]
-    return len(gaps) == 4 and max(gaps) < 4.0 and max(gaps) - min(gaps) < 0.08 * max(gaps)
+    return len(lines) == 5 and evenly_set(lines)
 
 
-def _rhythm_staves(
-    page: Page, lone: Sequence[tuple[float, float, float]], staves: Sequence[Staff]
-) -> list[Staff]:
+def _above_tablature(upright: Upright, staves: Sequence[Staff], strings: Sequence[Box]) -> Upright:
+    """A bar line that ends with a tablature, as far as the staff over it."""
+    for box in strings:
+        over = [staff.bottom for staff in staves if upright.top < staff.bottom < box.top]
+        if over and abs(upright.bottom - box.bottom) <= 0.2:
+            return replace(upright, bottom=max(over))
+    return upright
+
+
+def _rhythm_staves(page: Page, lone: Sequence[Level], staves: Sequence[Staff]) -> list[Staff]:
     """The staves of one line: a line as long as the page's staves, with bar lines of its own.
 
     The bar lines of a drum's line reach as far above it as below: as those of a full staff do
     from its middle line, or half as far (LilyPond 2.26). It is held as a full staff of which one
-    line is drawn.
+    line is drawn. On a page of such lines alone, as an exercise in rhythm is, the signs tell how
+    large a full staff would be.
     """
-    if not staves or not lone:
+    space = full_space(staves) or _space_of_signs(page)
+    if not space or not lone:
         return []
-    half = 2 * staves[0].space
+    half = 2 * space
     ends = {(round(staff.left, 1), round(staff.right, 1)) for staff in staves}
-    bars = chained(thin_uprights(page, staves[0].space))
+    bars = chained(thin_uprights(page, space))
     found = [
         Staff((y - half, y - half / 2, y, y + half / 2, y + half), left, right, rhythm=True)
         for y, left, right in lone
-        if (round(left, 1), round(right, 1)) in ends
+        if not staves or (round(left, 1), round(right, 1)) in ends
     ]
     return [
         staff
@@ -181,26 +217,13 @@ def _rhythm_staves(
     ]
 
 
-_RULE = 0.35
-"""How thick, in millimetres, a filled box is at most that stands for a line."""
+def _space_of_signs(page: Page) -> float:
+    """The distance of two staff lines that note heads are made for; 0 on a page without any.
 
-
-def _level_lines(page: Page) -> list[list[tuple[float, float, float]]]:
-    """The long level lines of a page as (height, left, right), those of one extent together."""
-    groups: dict[tuple[int, int], list[tuple[float, float, float]]] = {}
-    for stroke in page.strokes:
-        if stroke.shape == "polygon" and stroke.filled and stroke.box.height <= _RULE:
-            box = stroke.box  # TeX draws a line as a filled box
-            (x0, y0), (x1, y1) = (box.left, box.middle_y), (box.right, box.middle_y)
-        elif stroke.shape == "line":
-            (x0, y0), (x1, y1) = stroke.corners
-        else:
-            continue
-        if abs(y0 - y1) >= 0.05 or abs(x0 - x1) <= 10.0:
-            continue
-        left, right = min(x0, x1), max(x0, x1)
-        groups.setdefault((round(left), round(right)), []).append(((y0 + y1) / 2, left, right))
-    return [sorted(lines) for lines in groups.values()]
+    A music font is as tall as a staff at its full size.
+    """
+    sizes = Counter(round(g.size, 1) for g in page.glyphs if names.head(g.name) is not None)
+    return sizes.most_common(1)[0][0] * 25.4 / 72 / 4 if sizes else 0.0
 
 
 @once_a_page
@@ -297,8 +320,9 @@ def find_systems(page: Page) -> list[System]:
     staves = find_staves(page)
     if not staves:
         return []
-    space = staves[0].space
-    lines = chained(thin_uprights(page, space))
+    space = full_space(staves)
+    strings = tablatures(page)
+    lines = [_above_tablature(e, staves, strings) for e in chained(thin_uprights(page, space))]
     joined = Joined(len(staves))
     covers: list[_Cover] = []
     for upright in lines:
@@ -342,6 +366,29 @@ def braced(page: Page, staves: Sequence[Staff]) -> list[tuple[int, ...]]:
     return found
 
 
+def bracketed(page: Page, staves: Sequence[Staff]) -> list[tuple[int, ...]]:
+    """The staves each bracket of a page joins, by their index in ``staves``.
+
+    Its hooks differ from font to font; every one has a thick upright line, left of the thin
+    one that begins the staves, that is as high as the staves it joins.
+    """
+    space = full_space(staves)
+    found: list[tuple[int, ...]] = []
+    for stroke in page.strokes:
+        box = stroke.box
+        if not 0.3 * space <= box.width <= space or box.height < 6 * space:
+            continue
+        reached = tuple(
+            index
+            for index, staff in enumerate(staves)
+            if box.top <= staff.lines[2] <= box.bottom
+            and 0.1 * space <= staff.left - box.right <= 3 * space
+        )
+        if len(reached) > 1 and reached not in found:
+            found.append(reached)
+    return found
+
+
 _Cover = tuple[Upright, range, bool]
 """A bar line, the staves it joins, and whether it only stands between them."""
 
@@ -349,28 +396,36 @@ _Cover = tuple[Upright, range, bool]
 def _system(
     staves: Sequence[Staff], indexes: list[int], covers: list[_Cover], space: float
 ) -> System:
-    own = {index for index in indexes}
-    found: dict[float, float] = {}
-    through: set[float] = set()
-    for upright, covered, between in covers:
-        if covered[0] in own:
-            found.setdefault(round(upright.x, 2), upright.width)
-            if not between:
-                through.add(round(upright.x, 2))
-    placed = [(x, found[x]) for x in sorted(found)]
     boundaries: list[Boundary] = []
-    for x, width in placed:
+    for x, width, between in _in_one_place([each for each in covers if each[1][0] in set(indexes)]):
         thick = width > 0.4 * space
         if boundaries and x - boundaries[-1].right < 1.5 * space:
             before = boundaries[-1]
             heavy = before.heavy + thick
             boundaries[-1] = Boundary(before.left, x, heavy > 0, before.count + 1, heavy)
         else:
-            boundaries.append(Boundary(x, x, thick, 1, int(thick), x not in through))
+            boundaries.append(Boundary(x, x, thick, 1, int(thick), between))
     mine = tuple(staves[index] for index in indexes)
     left = min(staff.left for staff in mine)
     kept = tuple(boundary for boundary in boundaries if boundary.left > left + 1.0 * space)
     return System(mine, kept)
+
+
+def _in_one_place(covers: Iterable[_Cover]) -> list[tuple[float, float, bool]]:
+    """The bar lines of a system: the place of each, its width, and whether it is between staves.
+
+    The line of each staff is one of its own on many pages, and thinner on a small staff: lines
+    that touch side by side are one.
+    """
+    lines: list[tuple[float, float, bool]] = []
+    for upright, _covered, between in sorted(covers, key=lambda cover: cover[0].x):
+        x, width = round(upright.x, 2), upright.width
+        if lines and x - lines[-1][0] < max(0.01, (width + lines[-1][1]) / 2 - 0.02):
+            before = lines[-1]
+            lines[-1] = before[0], max(width, before[1]), between and before[2]
+        else:
+            lines.append((x, width, between))
+    return lines
 
 
 def nearest(systems: Sequence[System], x: float, y: float) -> tuple[int, int] | None:

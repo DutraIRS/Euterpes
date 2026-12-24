@@ -18,10 +18,18 @@ from euterpes.core.model import Clef
 from euterpes.core.pitch import Key, Pitch
 from euterpes.core.reading import names
 from euterpes.core.reading.notes import Found, Head
-from euterpes.core.reading.page import Box, Glyph, Page
+from euterpes.core.reading.page import Box, Glyph, Page, Word
 from euterpes.core.reading.staves import Staff, System, nearest
 
 _MIDDLES = {"G": (Clef.TREBLE, 34), "F": (Clef.BASS, 22)}
+_OTHER_LINES = {
+    ("G", -4): (Clef.TREBLE, 36),  # the old French violin clef
+    ("F", 0): (Clef.BARITONE, 24),
+    ("F", 4): (Clef.BASS, 20),  # the subbass
+}
+"""The G and F clefs on another line than the usual, each with its middle line's note and the clef
+of today to write: the notes are read by where the sign stands. The F clef on the middle line is
+the baritone's, which the C clef on the top line is too."""
 _C_CLEFS = {
     -4: Clef.SOPRANO,
     -2: Clef.MEZZOSOPRANO,
@@ -84,6 +92,8 @@ class Signs:
     keys: tuple[KeySign, ...]
     times: tuple[TimeSign, ...]
     staff_keys: tuple[KeySign, ...] = ()
+    eights: tuple[Word, ...] = ()
+    """The words of the page that are the 8 of a clef, and so no words."""
 
 
 @dataclass
@@ -122,8 +132,12 @@ def regions(system: System, found: Found) -> list[tuple[float, float]]:
     ]
 
 
-def _usual(found: Found) -> float:
-    sizes = Counter(round(head.glyph.size, 1) for chord in found.chords for head in chord.heads)
+def _usual(found: Found, system: System) -> float:
+    sizes = Counter(
+        round(system.full_size(head.glyph.size, chord.staff), 1)
+        for chord in found.chords
+        for head in chord.heads
+    )
     return sizes.most_common(1)[0][0] if sizes else 20.0
 
 
@@ -136,15 +150,17 @@ def read_signs(page: Page, systems: Sequence[System], index: int, found: Found) 
         if place is not None and place[0] == index:
             own[gi] = place[1]
     spans = regions(system, found)
-    clefs = _clefs(page, system, own)
+    clefs, eights = _clefs(page, system, own)
     groups = _groups(page, system, found, own, (spans, clefs))
     keys = _keys(groups[0], system) if groups else []
     times = _times(page, system, found, own, spans)
-    return Signs(tuple(clefs), tuple(keys), tuple(times), tuple(_staff_keys(groups)))
+    return Signs(tuple(clefs), tuple(keys), tuple(times), tuple(_staff_keys(groups)), tuple(eights))
 
 
-def _clefs(page: Page, system: System, own: dict[int, int]) -> list[ClefSign]:
+def _clefs(page: Page, system: System, own: dict[int, int]) -> tuple[list[ClefSign], list[Word]]:
+    """The clefs of a system, and the words that are their 8s."""
     found: list[ClefSign] = []
+    eights: list[Word] = []
     for gi, staff_index in own.items():
         glyph = page.glyphs[gi]
         read = names.clef(glyph.name)
@@ -155,15 +171,18 @@ def _clefs(page: Page, system: System, own: dict[int, int]) -> list[ClefSign]:
         if made is None:
             continue
         clef, middle = made
-        clef, middle = _octave(page, system, own, glyph, clef, middle)
-        found.append(ClefSign(glyph.box.left, staff_index, clef, middle))
-    return sorted(found, key=lambda sign: (sign.staff, sign.x))
+        octaves, box = _octave(page, system, own, glyph)
+        eights += [word for word in page.words if word.box is box]
+        if octaves < 0 and clef is Clef.TREBLE:
+            clef = Clef.TREBLE_8VB
+        found.append(ClefSign(glyph.box.left, staff_index, clef, middle + 7 * octaves))
+    return sorted(found, key=lambda sign: (sign.staff, sign.x)), eights
 
 
 def _clef(sign: str, glyph: Glyph, staff: Staff) -> tuple[Clef, int] | None:
-    if sign in _MIDDLES:
-        return _MIDDLES[sign]
     position = round(staff.position(glyph.y))
+    if sign in _MIDDLES:
+        return _OTHER_LINES.get((sign, position), _MIDDLES[sign])
     clef = _C_CLEFS.get(position)
     return None if clef is None else (clef, 28 - position)
 
@@ -185,8 +204,9 @@ def _eights(page: Page, own: dict[int, int], clef_glyph: Glyph) -> list[tuple[fl
 
 
 def _octave(
-    page: Page, system: System, own: dict[int, int], clef_glyph: Glyph, clef: Clef, middle: int
-) -> tuple[Clef, int]:
+    page: Page, system: System, own: dict[int, int], clef_glyph: Glyph
+) -> tuple[int, Box | None]:
+    """The octave an 8 at a clef moves it, 1 up or -1 down, and where the 8 is; 0 without one."""
     space = system.space
     box = clef_glyph.box
     for x, mark in _eights(page, own, clef_glyph):
@@ -195,12 +215,23 @@ def _octave(
         if _starts_dashes(page, mark, space):
             continue  # an 8va sign over the first notes, not an 8 on the clef
         if box.bottom - 0.5 * space <= mark.top <= box.bottom + 2 * space:
-            return (Clef.TREBLE_8VB if clef is Clef.TREBLE else clef), middle - 7
+            return -1, mark
         if mark.left <= system.left + space:
             continue  # the number of the system's first bar, set where the staff begins
-        if box.top - 3 * space <= mark.bottom <= box.top + 0.5 * space:
-            return clef, middle + 7
-    return clef, middle
+        over = box.top - 3 * space <= mark.bottom <= box.top + 0.5 * space
+        if over and not _under_a_clef(page, own, mark, space):
+            return 1, mark
+    return 0, None
+
+
+def _under_a_clef(page: Page, own: dict[int, int], mark: Box, space: float) -> bool:
+    """Whether an 8 hangs from a clef: the clef of the staff over the one it stands above."""
+    clefs = [page.glyphs[gi].box for gi in own if names.clef(page.glyphs[gi].name) is not None]
+    return any(
+        box.left - space <= mark.middle_x <= box.right
+        and box.bottom - 0.5 * space <= mark.top <= box.bottom + 2 * space
+        for box in clefs
+    )
 
 
 def _starts_dashes(page: Page, mark: Box, space: float) -> bool:
@@ -245,13 +276,13 @@ def _groups(
     its own. ``None`` is a region where the staff prints no accidentals before its first note.
     """
     spans, clefs = where
-    usual = _usual(found)
+    usual = _usual(found, system)
     loose = [
         (glyph, staff)
         for gi, staff in own.items()
         for glyph in found.loose
         # A key signature is set as large as the notes: a small flat is a grace note's own.
-        if glyph.size > 0.8 * usual and page.glyphs[gi] is glyph
+        if system.full_size(glyph.size, staff) > 0.8 * usual and page.glyphs[gi] is glyph
     ]
     edges = _edges(system, spans, found)
     out: list[list[KeySign | None]] = []
@@ -259,7 +290,8 @@ def _groups(
         mine = [glyph for glyph, where in loose if where == staff]
         row: list[KeySign | None] = []
         for left, _right, first in edges:
-            group = [glyph for glyph in mine if left <= glyph.x < first]
+            begin = max(left, system.staves[staff].left)  # before it: "Clarinet in B♭"
+            group = [glyph for glyph in mine if begin <= glyph.x < first]
             group += _between(page, found, own, (staff, left), group)
             group = _row(group, system.staves[staff], (clefs, staff), system.space)
             fifths = sum(1 for g in group if names.accidental(g.name) == 1)
@@ -388,8 +420,8 @@ def _times(
     spans: list[tuple[float, float]],
 ) -> list[TimeSign]:
     staff = system.staves[0]
-    usual = _usual(found)
-    space = system.space
+    usual = _usual(found, system)
+    space = staff.space
     signs = (page.glyphs[gi] for gi, staff_index in own.items() if staff_index == 0)
     # A staff set twice over, once for each voice, has its metre printed twice in one place.
     top = list({(sign.name, round(sign.x, 1), round(sign.y, 1)): sign for sign in signs}.values())
@@ -397,7 +429,7 @@ def _times(
         glyph
         for glyph in top
         if (names.digit(glyph.name) is not None or names.is_plus(glyph.name))
-        and glyph.size > 0.9 * usual
+        and system.full_size(glyph.size, 0) > 0.9 * usual
         and staff.top - 0.2 <= glyph.y <= staff.bottom + 0.2
     ]
     times: list[TimeSign] = []

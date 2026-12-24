@@ -38,7 +38,18 @@ _TIME_SIGNS = {"timesig.C44": (4, 4, "common"), "timesig.C22": (2, 2, "cut")}
 _DYNAMIC_LETTERS = frozenset("fmprsz")
 _WHOLE_DYNAMICS = frozenset({"ff", "fff", "pp", "ppp", "mf", "mp", "fp", "sf", "sfz"})
 """Dynamics that some fonts have as one sign."""
+_FORMS = {
+    "caesura.straight": "caesura",
+    "caesura.curved": "caesura",
+    "halfopenvertical": "halfopen",
+    "varsegno": "segno",
+    "varcoda": "coda",
+    **{name: "rcomma" for name in ("lcomma", "rvarcomma", "lvarcomma", "raltcomma", "laltcomma")},
+    "tickmark": "rcomma",
+}
+"""The signs that come in several forms, by the name of each."""
 _SCRIPTS = {
+    "caesura": "caesura",
     "staccato": "staccato",
     "staccatissimo": "staccatissimo",
     "sforzato": "accent",
@@ -59,7 +70,13 @@ _SCRIPTS = {
     "shortfermata": "shortfermata",
     "longfermata": "longfermata",
     "verylongfermata": "verylongfermata",
+    "veryshortfermata": "veryshortfermata",
+    "henzeshortfermata": "henzeshortfermata",
+    "henzelongfermata": "henzelongfermata",
     "stopped": "stopped",
+    "halfopen": "halfopen",
+    "thumb": "thumb",
+    "snappizzicato": "snappizzicato",
     "segno": "segno",
     "coda": "coda",
     "espr": "espressivo",
@@ -79,17 +96,31 @@ _SCRIPTS = {
             "downmordent",
             "pralldown",
             "prallup",
+            "lineprall",
+            "slashturn",
+            "haydnturn",
+            "signumcongruentiae",
+            "accentus",
+            "ictus",
         )
     },
 }
 
 
 def head(name: str) -> int | None:
-    """The note value a head shows by its shape: 0 whole, 1 half, 2 quarter or shorter."""
+    """The note value a head shows by its shape: 0 whole, 1 half, 2 quarter or shorter.
+
+    -1 is a double whole note, and -2 the longa of twice that, whose stem is part of the sign.
+    """
     found = _HEAD.fullmatch(name)
     if found is None:
         return None
-    return {"0": 0, "1": 1, "2": 2, "M1": -1}.get(found.group(1))
+    return {"0": 0, "1": 1, "2": 2, "M1": -1, "M2": -2}.get(found.group(1))
+
+
+def is_harmonic(name: str) -> bool:
+    """Whether a head is the open diamond of a harmonic, the same whatever its note value."""
+    return head(name) == 0 and name.endswith("harmonic")
 
 
 def rest(name: str) -> int | None:
@@ -154,6 +185,7 @@ def script(name: str) -> str | None:
     if not name.startswith("scripts."):
         return None
     tail = name[len("scripts.") :]
+    tail = _FORMS.get(tail, tail)
     if tail in _SCRIPTS:
         return _SCRIPTS[tail]
     if tail[:1] in ("u", "d") and tail[1:] in _SCRIPTS:
@@ -164,6 +196,11 @@ def script(name: str) -> str | None:
 def ornament(name: str) -> bool:
     """Whether a sign is a trill, a turn or a mordent, which may have an accidental of its own."""
     return any(word in (script(name) or "") for word in ("trill", "turn", "mordent", "prall"))
+
+
+def is_wave(name: str) -> bool:
+    """Whether the glyph is a piece of the wavy line after a trill."""
+    return name == "scripts.trill_element"
 
 
 def is_plus(name: str) -> bool:

@@ -12,11 +12,13 @@ def _word(text, left, right, bottom):
     return Word(text, Box(left, bottom - 2.7, right, bottom), 11.0, "C059-Roman")
 
 
-def _sheet(*words, left=30.0, right=190.0):
-    staff = tuple(
-        Stroke("ML", ((left, 80 + n * 1.75), (right, 80 + n * 1.75)), width=0.18) for n in range(5)
+def _sheet(*words, left=30.0, right=190.0, tops=(80, 110)):
+    staves = tuple(
+        Stroke("ML", ((left, top + n * 1.75), (right, top + n * 1.75)), width=0.18)
+        for top in tops
+        for n in range(5)
     )
-    page = Page(0, 210, 297, (), words, strokes=staff)
+    page = Page(0, 210, 297, (), words, strokes=staves)
     return sheet_of([(page, find_systems(page))])
 
 
@@ -28,7 +30,7 @@ def test_the_staves_reach_the_margins_where_a_centred_line_has_their_middle():
     assert _sheet(middle, _word("Free music for all", 20, 190, 280)).margins[2:] == (30, 20)
 
 
-def test_an_indented_line_alone_leaves_the_margins_to_the_words():
+def test_indented_lines_leave_the_margins_to_the_words():
     """The title's middle is the page's, and the footer's; the staff's is further right."""
     assert _sheet(TITLE, _word("Free music for all", 20, 190, 280)).margins[2:] == (20, 20)
     assert _sheet(TITLE, _word("Free", 24, 30, 280)).margins[2:] == (30, 20), "not their middle"

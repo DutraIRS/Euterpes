@@ -3,9 +3,12 @@
 from dataclasses import replace
 from pathlib import Path
 
-from euterpes.core.reading.curves import Arc, _heads, _line_of, _tie, arcs, read_joins
+from euterpes.core.model import Clef
+from euterpes.core.reading.arcs import Arc, arcs
+from euterpes.core.reading.curves import _heads, _line_of, _tie, read_joins
 from euterpes.core.reading.notes import Chord, Head, read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, from_json
+from euterpes.core.reading.signatures import ClefSign
 from euterpes.core.reading.staves import find_systems
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "pdf"
@@ -52,6 +55,21 @@ def _joined(heads, curves):
     return found, read_joins(page, systems, 0, found)
 
 
+def test_a_note_is_tied_over_a_change_of_clef():
+    """Middle C stands over the staff in the bass clef, and under it in the treble clef."""
+    lines = [_line(20, 40 + n * 1.75, 180, 40 + n * 1.75) for n in range(5)]
+    heads = (_whole(50, 38.25), _whole(80, 48.75))
+    ledgers = [_line(x - 0.6, y, x + 2.9, y, 0.3) for x, y in ((50, 38.25), (80, 48.75))]
+    page = Page(0, 210, 297, heads, strokes=(*lines, *ledgers, _arc(52.8, 37.0, 79.6, 37.0, 1.5)))
+    systems = find_systems(page)
+    found = read_chords(page, systems, 0)
+    bass, treble = ClefSign(22, 0, Clef.BASS, 22), ClefSign(74, 0, Clef.TREBLE, 34)
+    joins = read_joins(page, systems, 0, found, None, (bass, treble))
+    assert (joins.ties, joins.slurs) == ({(0, 0)}, ())
+    joins = read_joins(page, systems, 0, found, None, (bass,))
+    assert (joins.ties, joins.slurs) == (set(), ((0, 1),))
+
+
 def test_the_fixture_has_five_curves():
     page, *_ = _fixture()
     assert len(arcs(page)) == 5
@@ -92,6 +110,17 @@ def test_a_tie_that_runs_off_the_line_ties_its_note():
 def test_a_slur_from_the_line_before_only_stops():
     _, joins = _joined([_whole(40, 45.25), _whole(60, 43.5)], [_arc(34, 44, 61, 43, 1.5)])
     assert joins.slurs == ((None, 1),)
+
+
+def test_a_level_curve_within_two_like_chords_is_a_tie_however_far_it_is_from_its_heads():
+    """The tie of an inner note, begun over the middle of its head: a slur goes round a chord."""
+    pair = [_whole(x, y) for x in (50, 60) for y in (39.0, 45.25)]
+    found, joins = _joined(pair, [_arc(50.9, 43.1, 59.5, 43.1, 1)])
+    ((chord, head),) = joins.ties
+    assert (chord, found.chords[chord].heads[head].glyph.y) == (0, 45.25)
+    assert joins.slurs == ()
+    _, alone = _joined(pair[1::2], [_arc(50.9, 43.1, 59.5, 43.1, 1)])
+    assert (alone.ties, alone.slurs) == (frozenset(), ((0, 1),))
 
 
 def test_a_level_curve_from_the_middle_of_two_like_heads_is_a_slur_not_a_tie():
@@ -180,6 +209,14 @@ def test_a_slur_over_high_stems_belongs_to_their_notes_not_to_the_nearer_line():
     assert below.slurs == ((0, 1),)
 
 
+def test_a_slur_is_not_at_the_end_of_a_stem_that_comes_down_to_it():
+    """A quarter note of the line above has its stem's end nearer to the slur than its own have."""
+    notes = [_quarter(x, 61.75, 52.5) for x in (50, 60, 70)] + [_quarter(50, 45.25, 51.0)]
+    above, below = _two_lines(notes, [_arc(52.2, 51.6, 62.2, 51.6, 1)])
+    assert above.slurs == ()
+    assert below.slurs == ((0, 1),)
+
+
 def test_a_curve_over_the_lines_end_is_a_tie_only_if_the_next_line_has_its_other_half():
     lines = [_line(20, top + n * 1.75, 180, top + n * 1.75) for top in (40, 60) for n in range(5)]
     first, second = [_whole(170, 45.25)], [_whole(40, 65.25), _whole(60, 65.25)]
@@ -235,6 +272,19 @@ def test_a_tie_with_one_end_over_a_head_lies_nearer_to_it_than_a_slur():
         assert joins.ties == {(0, 0)}, start
         _, joins = _joined(heads, [_arc(start, 43.4, end, 43.4, 1)])
         assert joins.ties == frozenset(), start
+
+
+def test_a_tie_with_one_end_stands_level_with_its_head():
+    heads = [_whole(50, 45.25), _whole(80, 45.25)]
+    for left, right, ringing, resumed in ((77, 79.7, set(), {1}), (52.6, 55.5, {0}, set())):
+        _, joins = _joined(heads, [_arc(left, 44.4, right, 44.4, 0.6)])
+        assert (joins.ringing, joins.resumed, joins.slurs) == (ringing, resumed, ()), left
+        # A short slur over the stems of high notes is as level, and far over the heads.
+        _, joins = _joined(heads, [_arc(left, 42.0, right, 42.0, 0.6)])
+        assert not joins.ringing and not joins.resumed, left
+    small = Glyph("noteheads.s2", Box(76.4, 44.7, 77.7, 45.8), 76.4, 45.25, 12.0, "Emmentaler-20")
+    _, joins = _joined([*heads, small], [_arc(77.3, 44.4, 79.7, 44.4, 0.6)])
+    assert not joins.resumed  # the slur of a grace note
 
 
 def test_the_tiny_tie_of_a_head_set_aside_in_its_chord_is_read():

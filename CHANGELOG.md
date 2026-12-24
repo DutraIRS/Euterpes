@@ -100,6 +100,31 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDFs of **orchestra, choir and chamber scores**: the instruments have their names, short names
+  and groups, and those that transpose their own keys. A staff that is left out of a line while it
+  rests goes on in its own place when it comes back, and a solo part on a smaller staff is read.
+- PDFs of **songs and exercises, several on a page**: each piece has its own heading, and the
+  remarks and the further verses around it are kept as text.
+- PDFs of **guitar music**: tablature and the frames of chords are left out, the number of a string
+  is no finger, and the names of chords stand over their notes.
+- PDFs: **slurs and ties in dashes or dots** are one curve each. Lines of dashes after a word such
+  as *rit.*, trill lines, ties that only begin or only end, breath marks, *segno*, *coda* and
+  rehearsal letters are read.
+- PDFs: **tuplets inside tuplets**, figures such as `7:4`, long runs, tremolos of every length,
+  breves and longas, four voices on a staff, notes on long ledger lines, and a voice that begins in
+  the middle of a bar are read as they are printed.
+- PDFs: in a bar longer than a whole note, **a whole rest beside other notes** lasts a whole note
+  and not the bar.
+- PDFs: **fingers stacked between two staves** go to one chord, and fingers in crowded chords each
+  to their own note.
+- PDFs: **an octave sign that goes on over the end of a line** keeps its notes in their octave on
+  the next one, whichever side of the staff it stands on.
+- PDFs: music printed **without a time signature or without bar lines** is written so too, and
+  each line of it keeps its voices apart.
+- PDFs of **beginners' books**: the heads with the name of their note in them are notes.
+- PDFs: a remark that goes on in italics or with a raised "3rd" is one text, and the name of a
+  variation over the clef is a mark and no title.
+- PDFs: **turned pages** and miniature scores are read.
 - Scans: **more fingerings are found**: on a bracket or a slur, whose thin line is taken out of the
   digit first; small ones whose strokes nearly close; one beside its note's stem, beside a flat or
   a mordent, and one printed against the figure of a tuplet. The numbers of pages and bars, a

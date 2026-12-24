@@ -3,7 +3,7 @@
 import pytest
 
 from euterpes.core.engraving import metrics
-from euterpes.core.reading.other_fonts import settled, signs_of
+from euterpes.core.reading.other_fonts import joined_figures, settled, signs_of
 from euterpes.core.reading.page import Box, Glyph, Word
 
 SPACE = 1.75
@@ -154,6 +154,90 @@ def test_a_finger_and_the_figure_of_a_tuplet_are_as_large_as_they_are_drawn():
     assert metre.size == SIZE and 0.4 * SIZE < finger.size < 0.7 * SIZE
     (tuplet,) = signs_of(chr(0xE883), "Leland", Box(50.0, 40.0, 52.0, 42.7), (50.0, 42.7), SIZE)
     assert isinstance(tuplet, Word) and 0.4 * SIZE < tuplet.size < 0.6 * SIZE
+
+
+def test_the_point_after_a_figure_is_no_staccato():
+    """The "1." of a first ending may stand over the middle of a note."""
+    middle = _box("noteheadBlack", 50, 40).middle_x
+    one = Glyph("one", Box(middle - 1.6, 34, middle - 0.5, 36.2), middle, 36.2, 12.0, "Leland")
+    point = Glyph("dots.dot", Box(middle - 0.2, 35.8, middle + 0.2, 36.2), middle, 36, 13, "Leland")
+    assert _settled(one, point) == ["one", "dots.dot"]
+    assert _settled(point) == ["scripts.staccato"]
+
+
+BOX = Box(50.0, 40.0, 51.0, 41.0)
+
+
+def _said(code, box=BOX):
+    return signs_of(chr(code), "Leland", box, (box.left, box.bottom), SIZE)
+
+
+@pytest.mark.parametrize(
+    ("code", "called"),
+    [
+        (0xE4F4, ["rests.0"]),  # a whole rest off the staff, with its own line
+        (0xE0A9, ["noteheads.s2cross"]),
+        (0xE0DD, ["noteheads.s0harmonic"]),
+        (0xE157, ["noteheads.s0"]),  # with a name in it: Si, A flat, H sharp or none
+        (0xE17F, ["noteheads.s1"]),
+        (0xE1AC, ["noteheads.s2"]),
+        (0xE1AF, ["noteheads.s2"]),
+        (0xE4A8, ["scripts.ustaccatissimo"]),
+        (0xE4B0, ["scripts.sforzato", "scripts.staccato"]),
+        (0xE4C6, ["scripts.ulongfermata"]),
+        (0xEAA4, ["scripts.trill_element"]),
+        (0xEAA9, ["scripts.arpeggio"]),
+        (0xE564, ["flags.ugrace"]),
+        (0xE535, ["fz"]),
+        (0xE529, ["pppp"]),
+        (0xE057, ["clefs.G", "eight"]),
+        (0xE9FF, [""]),  # one that is not known
+    ],
+)
+def test_the_rarer_signs_of_the_standard_have_names(code, called):
+    assert [sign.name for sign in _said(code)] == called
+
+
+def test_a_sign_that_says_a_word_is_one():
+    (octave,), (note,) = _said(0xE511), _said(0xECA5)
+    assert (octave.text, octave.italic, note.text, note.italic) == ("8va", True, "\u2669", False)
+
+
+def test_the_strokes_of_a_tremolo_are_drawn_one_over_another():
+    tall = Box(50, 40, 50 + 1.2 * SPACE, 40 + 2.25 * SPACE)
+    strokes = _said(0xE222, tall)
+    assert [stroke.shape for stroke in strokes] == ["polygon"] * 3
+    tops = [stroke.box.top for stroke in strokes]
+    assert tops == pytest.approx([40, 40 + 0.75 * SPACE, 40 + 1.5 * SPACE])
+    for stroke in strokes:
+        left, right = stroke.points[0], stroke.points[1]
+        assert stroke.filled and left[1] > right[1]  # they rise to the right
+
+
+def test_the_sign_for_the_bar_before_is_its_stroke_and_two_dots():
+    wide = Box(50, 40, 50 + 2.13 * SPACE, 40 + 2.12 * SPACE)
+    slant, *dots = _said(0xE500, wide)
+    assert slant.box.height == pytest.approx(2 * SPACE)
+    assert [dot.name for dot in dots] == ["dots.dot"] * 2
+    assert dots[0].box.middle_y < wide.middle_y < dots[1].box.middle_y
+    assert dots[0].box.middle_x < wide.middle_x < dots[1].box.middle_x
+    assert len(_said(0xE501, wide)) == 4
+
+
+def test_the_thick_line_of_a_long_rest_is_drawn():
+    (bar,) = _said(0xE4EE, Box(50, 40, 60, 43))
+    assert bar.filled and bar.box.middle_y == pytest.approx(41.5) and bar.box.width == 10
+
+
+def test_the_figures_of_one_number_are_one_word():
+    def figure(text, left):
+        return Word(text, Box(left, 40, left + 1, 42), 8.0, "Leland", italic=True)
+
+    ratio = [figure("1", 50), figure("1", 51.1), figure(":", 52.2), figure("8", 53.3)]
+    apart = figure("3", 70)
+    assert [word.text for word in joined_figures([apart, *ratio])] == ["11:8", "3"]
+    octave = [figure("8va", 50), figure("3", 51.1)]
+    assert [word.text for word in joined_figures(octave)] == ["8va", "3"]
 
 
 def test_a_figure_is_set_from_its_foot():

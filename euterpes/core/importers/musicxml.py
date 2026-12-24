@@ -14,7 +14,7 @@ import copy
 import io
 import re
 import zipfile
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from itertools import pairwise
@@ -23,6 +23,7 @@ from xml.etree import ElementTree
 from euterpes.core import musicxml_names as xml_names
 from euterpes.core.bars import build_bars, renumbered, split_bars
 from euterpes.core.duration import Duration
+from euterpes.core.engraving.manner import WORDS
 from euterpes.core.engraving.notation import beamable
 from euterpes.core.general_midi import program_for_name
 from euterpes.core.importers.fit import (
@@ -50,7 +51,7 @@ from euterpes.core.importers.number_looks import with_number_look
 from euterpes.core.importers.placing import Printed, half_width, placed_as_printed
 from euterpes.core.importers.slurs import SlurMark, settle, slur_marks
 from euterpes.core.importers.tempo_text import metronome_words
-from euterpes.core.importers.title_looks import with_title_looks
+from euterpes.core.importers.title_looks import steps_of, with_title_looks
 from euterpes.core.importers.untrusted import MOST_BARS, parse_xml, too_long
 from euterpes.core.lilypond.mark_reader import ARTICULATIONS, DYNAMICS
 from euterpes.core.model import (
@@ -62,6 +63,7 @@ from euterpes.core.model import (
     ClefChange,
     Event,
     EventKind,
+    FieldLook,
     GroupKind,
     KeyChange,
     Note,
@@ -117,6 +119,7 @@ _NOTATIONS = {
     "notations/fermata": "fermata",
     "notations/glissando[@type='start']": "glissando",
     "notations/slide[@type='start']": "glissando",
+    "notations/tied[@type='let-ring']": "laissez-vibrer",
 }
 """The marks outside ``articulations``, by where MusicXML writes them."""
 
@@ -159,7 +162,8 @@ PIECE = "euterpes-piece"
 """The ``other-direction`` that marks the measure a piece begins at, in a file that holds
 several one after another: the pages of a method book, read from a scan. The words of the
 same direction are the piece's head: its title (in bold) and the paragraphs of its
-instruction. Another program shows them as words over the music."""
+instruction, or the lines of its heading, each with its size in points and its side. Another
+program shows them as words over the music."""
 
 UNNUMBERED = "euterpes-unnumbered"
 """The miscellaneous field that says a scanned first page carries no page number."""
@@ -179,9 +183,9 @@ def read_musicxml_book(
     """Read a MusicXML file into the scores it holds, one after another, as a book prints them.
 
     A file marks where a piece begins at a measure (:data:`PIECE`); the pieces are read
-    each as a score of its own, each after the first with its head as the paragraphs before
-    it, the running key, time and clefs carried over, and its first line placed from the top
-    of the page. A file with no mark gives the one score :func:`read_musicxml` reads.
+    each as a score of its own, each after the first with its head before it, the running key,
+    time and clefs carried over, and its first line placed from the top of the page. A file
+    with no mark gives the one score :func:`read_musicxml` reads.
 
     A line of music is placed by its ink, so what changes the ink of a score once it is read
     (its words made a tempo mark, its beams) is given as ``finish``.
@@ -194,13 +198,20 @@ def read_musicxml_book(
     scores = []
     bounds: list[int | None] = [0, *starts, None]
     for number, (start, end) in enumerate(pairwise(bounds)):
-        piece, head = _piece(root, start or 0, end, last=end is None) if starts else (root, ())
+        whole = root, _Head()
+        piece, head = _piece(root, start or 0, end, last=end is None) if starts else whole
         score, printed = _read(piece, fit_bars)
         if number:
-            score = replace(score, header=(), paragraphs=(*head, *score.paragraphs))
+            score = replace(
+                score,
+                header=head.fields,
+                header_looks=head.looks,
+                paragraphs=(*head.paragraphs, *score.paragraphs),
+                opens_page=head.opens_page,
+            )
         if finish is not None:
             score = finish(number, score)
-        scores.append(_placed(score, printed, root))
+        scores.append(_placed(score, printed, root, titled=not number))
     return tuple(scores)
 
 
@@ -258,21 +269,36 @@ def _piece_mark(measure: ElementTree.Element) -> ElementTree.Element | None:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class _Head:
+    """What stands over a piece after the first, and whether it begins a page."""
+
+    paragraphs: tuple[Paragraph, ...] = ()
+    fields: tuple[tuple[str, str], ...] = ()
+    looks: tuple[tuple[str, FieldLook], ...] = ()
+    opens_page: bool = False
+
+
 def _piece(
     root: ElementTree.Element, start: int, end: int | None, last: bool
-) -> tuple[ElementTree.Element, tuple[Paragraph, ...]]:
+) -> tuple[ElementTree.Element, _Head]:
     """One piece of a file that holds several: its measures, from ``start`` up to ``end``.
 
     The head of the file is kept; its credits go with the first piece, but the footnotes,
     which stand under the music, with the last. A piece after the first takes the key, the
     time and the clefs in force where it begins, and its first line's place from the top of
-    the page, and its head's words are returned as the paragraphs to set before it.
+    the page, and its head is returned to be set over it.
     """
     piece = copy.deepcopy(root)
-    head: tuple[Paragraph, ...] = ()
+    head = _Head()
+    begins, after = _page_of(root, start), None if end is None else _page_of(root, end)
     for credit in piece.findall("credit"):
-        footnote = credit.findtext("credit-type") == "footnote"
-        if (footnote and not last) or (not footnote and start):
+        kind = credit.findtext("credit-type")
+        kept = last if kind == "footnote" else not start
+        if kind == xml_names.TEXT_UNDER_CREDIT:  # of the last piece on its page
+            page = _float(credit.get("page")) or 1.0
+            kept = begins <= page and (after is None or page < after)
+        if not kept:
             piece.remove(credit)
     for number, part in enumerate(piece.findall("part")):
         measures = part.findall("measure")
@@ -286,26 +312,70 @@ def _piece(
         if number == 0:
             mark = _piece_mark(first)
             if mark is not None:
-                head = _head_paragraphs(mark)
+                head = _head(mark, _defaults(root))
                 first.remove(mark)
+            printed = first.find("print")
+            fresh = printed is not None and printed.get("new-page") == "yes"
+            head = replace(head, opens_page=fresh)
             _place_from_the_top(first, _absolute_top(measures[: start + 1]))
         _carry_attributes(first, carried)
     return piece, head
 
 
-def _head_paragraphs(mark: ElementTree.Element) -> tuple[Paragraph, ...]:
-    """The words of a piece's mark as the paragraphs before its music: the title in bold."""
-    return tuple(
+def _page_of(root: ElementTree.Element, index: int) -> int:
+    """The page, from 1, that a measure stands on."""
+    printed = (each.find("print") for each in root.findall("part[1]/measure")[1 : index + 1])
+    return 1 + sum(each is not None and each.get("new-page") == "yes" for each in printed)
+
+
+def _head(mark: ElementTree.Element, page: _PageDefaults | None) -> _Head:
+    """The words of a piece's mark as they stand before its music: the title in bold.
+
+    What stands right over the music at the left and at the right is the name of the piece and
+    its catalogue number; every other line is a paragraph.
+    """
+    lines = [w for w in mark.findall("direction-type/words") if (w.text or "").strip()]
+    over = _piece_and_number(lines)
+    paragraphs = tuple(
         Paragraph(
             (words.text or "").strip(),
-            bold=words.get("font-weight") == "bold",
+            italic=look.italic,
+            bold=look.bold,
             centred=words.get("justify") == "center",
-            justified=words.get("font-weight") != "bold",
+            justified=words.get("justify") is None and not look.bold,
+            side="right" if words.get("justify") == "right" else "",
+            size=look.steps,
             before=True,
         )
-        for words in mark.findall("direction-type/words")
-        if (words.text or "").strip()
+        for words, look in ((words, _look_of(words, page)) for words in lines)
+        if words not in over.values()
     )
+    looks = {name: _look_of(words, page) for name, words in over.items()}
+    return _Head(
+        paragraphs,
+        tuple((name, (words.text or "").strip()) for name, words in over.items()),
+        tuple((name, look) for name, look in looks.items() if look != FieldLook()),
+    )
+
+
+def _piece_and_number(lines: Sequence[ElementTree.Element]) -> dict[str, ElementTree.Element]:
+    """The last row of a heading, when nothing of it stands in the middle, by LilyPond's names."""
+    heights = {words: _float(words.get("default-y")) for words in lines}
+    low = min((height for height in heights.values() if height is not None), default=0.0)
+    row = [words for words, height in heights.items() if height is not None and height < low + 10]
+    names = {"left": "piece", "right": "opus"}
+    found = {names.get(words.get("justify", ""), ""): words for words in row}
+    lone = not any("\n" in (words.text or "").strip() for words in row)
+    return found if len(found) == len(row) and "" not in found and lone else {}
+
+
+def _look_of(words: ElementTree.Element, page: _PageDefaults | None) -> FieldLook:
+    """How a line of a heading is set, its size by that of LilyPond's words by such staves."""
+    size, steps = _float(words.get("font-size")), 0.0
+    if size and size > 0 and page is not None:
+        steps = steps_of(size * POINT_MM / (WORDS * 10 * page.tenth_mm))
+    bold, italic = words.get("font-weight") == "bold", words.get("font-style") == "italic"
+    return FieldLook(steps, bold, italic)
 
 
 ATTRIBUTE_ORDER = (
@@ -405,12 +475,17 @@ def _read(root: ElementTree.Element, fit_bars: bool) -> tuple[Score, Printed]:
     return score, printed
 
 
-def _placed(score: Score, printed: Printed, root: ElementTree.Element) -> Score:
-    """A score whose header is settled, with its titles, lines and notes where they are printed."""
+def _placed(
+    score: Score, printed: Printed, root: ElementTree.Element, titled: bool = True
+) -> Score:
+    """A score whose header is settled, with its titles, lines and notes where they are printed.
+
+    ``titled`` is whether the titles of the file are over it: those of its first score.
+    """
     page = _defaults(root)
     space = None if page is None else 10 * page.tenth_mm
     score = with_lyric_look(with_number_look(score, root, space), root, space)
-    if printed.staff_tops and page is not None:  # its lines are placed: so are its titles
+    if titled and printed.staff_tops and page is not None:  # its lines are placed: so are they
         score = with_title_looks(score, root, 10 * page.tenth_mm)
     return placed_as_printed(score, printed)
 
@@ -532,17 +607,20 @@ def _footnotes(root: ElementTree.Element) -> tuple[Paragraph, ...]:
 
 
 def _texts(root: ElementTree.Element) -> tuple[Paragraph, ...]:
-    """The texts printed between the titles and the music, line by line."""
+    """The texts printed between the titles and the music, and under it, line by line."""
+    margin = _float(root.findtext("defaults/page-layout/page-margins/left-margin")) or 0.0
+    kinds = (xml_names.TEXT_CREDIT, xml_names.TEXT_UNDER_CREDIT)
     return tuple(
         Paragraph(
             words.text or "",
             italic=words.get("font-style") == "italic",
             bold=words.get("font-weight") == "bold",
             centred=words.get("justify") == "center",
-            before=True,
+            before=credit.findtext("credit-type") == xml_names.TEXT_CREDIT,
+            indent=max(0.0, round(((_float(words.get("default-x")) or margin) - margin) / 10, 1)),
         )
         for credit in root.findall("credit")
-        if credit.findtext("credit-type") == xml_names.TEXT_CREDIT
+        if credit.findtext("credit-type") in kinds
         and (words := credit.find("credit-words")) is not None
         and (words.text or "").strip()
     )
@@ -629,8 +707,9 @@ def _header(root: ElementTree.Element) -> tuple[tuple[str, str], ...]:
         if len(lines) > 1:
             found.setdefault("subtitle", lines[1])
     _typed_credits(root, found)
-    if not found["title"]:
-        found["title"] = _caption(root)
+    fields = root.iterfind("identification/miscellaneous/miscellaneous-field")
+    if not found["title"] and xml_names.GRACE_SLURS not in {each.get("name") for each in fields}:
+        found["title"] = _caption(root)  # Euterpes' own reader has told titles and words apart
     for creator in root.findall("identification/creator"):
         field_name = _CREATOR_FIELDS.get(creator.get("type", ""))
         if field_name:
@@ -773,6 +852,16 @@ def _notation_lines(element: ElementTree.Element, staff: int, state: _PartState)
         kind = wavy.get("type")
         if kind in ("start", "stop"):
             state.pending_trill.setdefault(staff, []).append(kind)
+    for dashes in element.findall("direction-type/dashes"):
+        if dashes.get("type") == "stop" and staff in state.lined:
+            state.lined.remove(staff)
+            state.pending_lines.setdefault(staff, []).append("stop")
+
+
+def _is_worded_line(element: ElementTree.Element) -> bool:
+    """Whether the words of a direction begin a dashed line over the staff: ``rit. - - -``."""
+    started = any(each.get("type") == "start" for each in element.iterfind("direction-type/dashes"))
+    return started and element.get("placement") != "below"
 
 
 def _staves_used(part: ElementTree.Element) -> int:
@@ -838,11 +927,32 @@ class _PartState:
     """The voice a staff's running spacer hairpin began in; its end goes there too, since
     LilyPond pairs a hairpin's start and end within one voice."""
     pending_trill: dict[int, list[str]] = field(default_factory=dict)
+    pending_lines: dict[int, list[str]] = field(default_factory=dict)
+    lined: set[int] = field(default_factory=set)
+    """The staves over which a line of words runs."""
     ottava: dict[int, int] = field(default_factory=dict)
     ringing: set[int] = field(default_factory=set)
     """The ids of the notes with a tie that is not printed: one may go on over the bar line."""
     slurred: set[tuple[str, str]] = field(default_factory=set)
     """The slurs that start and stop at the chord being read, each by its type and number."""
+    tied: set[Pitch] = field(default_factory=set)
+    """The pitches a printed tie has begun at and not yet ended."""
+
+    def come_from_nothing(self, element: ElementTree.Element, pitch: Pitch | None) -> list[str]:
+        """The mark of a note whose printed tie comes from no note, as at a second ending.
+
+        Such a tie is printed and does not sound: it has no ``tie`` beside its ``tied``.
+        """
+        if pitch is None:
+            return []
+        kinds = {tie.get("type") for tie in element.findall("notations/tied")}
+        begun = pitch in self.tied
+        if "stop" in kinds:
+            self.tied.discard(pitch)
+        if "start" in kinds:
+            self.tied.add(pitch)
+        sounds = any(tie.get("type") == "stop" for tie in element.findall("tie"))
+        return ["repeat-tie"] if "stop" in kinds and not begun and not sounds else []
 
     def waiting(self, staff: int) -> bool:
         """Whether marks wait for a note of the staff."""
@@ -853,6 +963,7 @@ class _PartState:
             or staff in self.pending_hairpin_end
             or self.pending_pedal.get(staff)
             or self.pending_trill.get(staff)
+            or self.pending_lines.get(staff)
         )
 
     def take(self, staff: int, spacer: bool = False) -> Marks:
@@ -882,6 +993,7 @@ class _PartState:
             hairpin_end=ended,
             pedal=tuple(self.pending_pedal.pop(staff, ())),
             trill_span=tuple(self.pending_trill.pop(staff, ())),
+            text_span=tuple(self.pending_lines.pop(staff, ())),
         )
 
 
@@ -917,9 +1029,16 @@ class _Reader:
         self._sounding: dict[tuple[int, int], dict[Fraction, int]] = {}
         """Per staff, semitones from a written note to the note that sounds, by position."""
         self._staff_counts: list[int] = []
+        self._symbols: dict[int, list[tuple[str, int, int]]] = {}
+        """How the staves of a part are joined, where the file says: the sign and the first and
+        the last staff of each."""
+        self._staff_names: dict[tuple[int, int], dict[str, str]] = {}
+        """What single staves of a part are called (``STAFF_NAMES``), by part and staff."""
         self._names: list[str] = []
         self._times: dict[Fraction, TimeSignature] = {}
         self._numeric_time = False
+        self._times_shown: set[bool] = set()
+        """Whether its time signatures are printed: both, when some are and some are not."""
         self._tempos: dict[Fraction, TempoMark] = {}
         self._barlines: dict[Fraction, Barline] = {}
         self._inner: dict[Fraction, Barline] = {}
@@ -953,6 +1072,8 @@ class _Reader:
         self._next_tuplet = 0
         self._looks: dict[int, tuple[bool, bool]] = {}
         """Whether each tuplet shows its figure and its bracket, by id."""
+        self._counts: dict[int, tuple[int, int]] = {}
+        """How many notes each tuplet has, and in the time of how many, by id."""
         self._voltas: dict[Fraction, Volta] = {}
         self._ending_open: tuple[Fraction, str] | None = None
         self._spacers: dict[tuple[int, int], list[Spacer]] = {}
@@ -1279,6 +1400,7 @@ class _Reader:
             self._long_rests[position] = long_rest
         declared = min(int(element.findtext("staves") or 1), MOST_STAVES)
         state.staves = max(state.staves, declared)
+        self._symbols.setdefault(part, []).extend(_joined_staves(element, state.staves))
         for key in element.findall("key"):
             fifths = int(key.findtext("fifths") or 0)
             mode = key.findtext("mode") or "major"
@@ -1293,6 +1415,7 @@ class _Reader:
             )
             written = TimeSignature(beats, int(time.findtext("beat-type") or 4))
             shown = time.get("print-object") != "no"
+            self._times_shown.add(shown)
             if shown and written.sign and time.get("symbol") not in ("common", "cut"):
                 self._numeric_time = True  # MusicXML shows numbers unless it names a sign
             told = shown or written != self._time_in_force(position)
@@ -1341,6 +1464,7 @@ class _Reader:
         length = Fraction(0) if grace else self._length_of(element, state)
         pitch = _pitch(element)
         tie = any(tie.get("type") == "start" for tie in element.findall("tie"))
+        signs = (*_articulations(element), *state.come_from_nothing(element, pitch))
         if element.get("print-object") == "no" and pitch is not None:
             lane = self._events.get((part, staff, voice), [])
             if self._goes_on(lane, element, (position, length), state):
@@ -1357,7 +1481,7 @@ class _Reader:
                 chord = self._events[(part, *previous)]
                 before = chord[-1]
                 # A mark or a slur is the whole chord's, whichever of its notes it is written on.
-                more = (m for m in _articulations(element) if m not in before.articulations)
+                more = (m for m in signs if m not in before.articulations)
                 # The same slur on two of them is one, and each has a number of its own.
                 new = _slur_ends(slurs) - state.slurred
                 state.slurred |= new
@@ -1397,7 +1521,7 @@ class _Reader:
                 grace_slash=grace_mark is not None and grace_mark.get("slash") == "yes",
                 grace_slur=grace and any(s.get("type") == "start" for s in implied),
                 beam=_beam(element) if self._grid or self.beams_marked else BeamMark.AUTO,
-                articulations=_articulations(element),
+                articulations=signs,
                 tremolo=trembled,
                 tremolo_pair=_tremolo_pair(element, trembled),
                 dynamic=marks.dynamic,
@@ -1414,6 +1538,7 @@ class _Reader:
                 hairpin_above=marks.hairpin_above,
                 pedal=marks.pedal,
                 trill_span=marks.trill_span,
+                text_span=marks.text_span,
                 ottava=state.ottava.get(staff, 0),
             )
         )
@@ -1497,17 +1622,23 @@ class _Reader:
             return ()
         marks = element.findall("notations/tuplet")
         opening = [mark for mark in marks if mark.get("type") == "start"]
-        if opening or not still_open:
-            marked = opening[0] if opening else ElementTree.Element("tuplet")
+        for marked in opening or ([] if still_open else [ElementTree.Element("tuplet")]):
             still_open.pop(marked.get("number", "1"), None)
+            around = [self._counts[tuplet_id] for tuplet_id in still_open.values()]
             still_open[marked.get("number", "1")] = self._next_tuplet
+            self._counts[self._next_tuplet] = _counts(marked, (actual, normal), around)
             self._looks[self._next_tuplet] = (
                 marked.get("show-number") != "none",
                 marked.get("bracket") != "no",
             )
             self._next_tuplet += 1
+        alone = len(still_open) == 1
         found = tuple(
-            Tuplet(tuplet_id, actual, normal, *self._looks[tuplet_id])
+            Tuplet(
+                tuplet_id,
+                *((actual, normal) if alone else self._counts[tuplet_id]),
+                *self._looks[tuplet_id],
+            )
             for tuplet_id in still_open.values()
         )
         for mark in marks:
@@ -1521,7 +1652,7 @@ class _Reader:
         staff = _staff_of(element)
         if state.pending_at.get(staff, position) != position:
             self._to_spacer(part, staff, state)  # marks elsewhere that no note took
-        self._direction_marks(element, staff, position, state)
+        self._direction_marks(element, (part, staff), position, state)
         if state.waiting(staff):
             state.pending_at.setdefault(staff, position)
             voice = element.findtext("voice") or ""
@@ -1529,10 +1660,19 @@ class _Reader:
                 state.pending_voice.setdefault(staff, voice)
 
     def _direction_marks(
-        self, element: ElementTree.Element, staff: int, position: Fraction, state: _PartState
+        self,
+        element: ElementTree.Element,
+        where: tuple[int, int],
+        position: Fraction,
+        state: _PartState,
     ) -> None:
+        part, staff = where
         _marks_of_direction(element, staff, state)
         _dynamics_of(element, staff, state)
+        for other in element.findall("direction-type/other-direction"):
+            kind, _, name = (other.text or "").partition(" ")
+            if kind in xml_names.STAFF_NAMES:
+                self._staff_names.setdefault((part, staff), {})[kind] = name
         over = _over_the_bar(element, position)
         if over:
             state.pending_texts.setdefault(staff, []).extend(over)
@@ -1561,6 +1701,9 @@ class _Reader:
             self._tempo(position, speed, Fraction(1, 4), tempo_word)
         elif tempo_word:
             self._tempos[position] = TempoMark(position, Fraction(1, 4), None, tempo_word)
+        elif word and staff not in state.lined and _is_worded_line(element):
+            state.lined.add(staff)
+            state.pending_lines.setdefault(staff, []).append(f"start:{word}")
         elif word:
             state.pending_texts.setdefault(staff, []).extend(
                 _text_mark(w, element.get("placement") == "below") for w in words if w.text
@@ -1707,6 +1850,10 @@ class _Reader:
             )
         )
 
+    def _ends_unlined(self) -> bool:
+        """Whether every measure's bar line is said to be left out."""
+        return all(self._barlines.get(end) is Barline.INVISIBLE for _, end in self._measures)
+
     def _signs_inside(self, bars: tuple[Bar, ...]) -> tuple[tuple[Fraction, Barline], ...]:
         """The repeat signs and double bars inside a bar.
 
@@ -1732,6 +1879,9 @@ class _Reader:
         times = dict(self._grid.meters if self._grid else self._times)
         times.setdefault(Fraction(0), DEFAULT_TIME)
         unbarred = self._grid is not None and self._grid.unbarred
+        if len(self._measures) > 1 and self._ends_unlined():
+            unbarred = True  # its bars have no lines at all, and need none said to be left out
+            self._barlines = {}
         changes = tuple(TimeChange(at, time) for at, time in sorted(times.items()))
         length = self._length
         if too_long(changes, length):
@@ -1761,8 +1911,7 @@ class _Reader:
             for staff in range(1, count + 1):
                 numbers.append(len(staves))
                 staves.append(self._staff(part, staff, len(staves)))
-            if count > 1:
-                groups.append(StaffGroup(GroupKind.BRACE, tuple(numbers)))
+            groups += self._groups_of(part, numbers)
         places, printed = self._system_places()
         breaks = tuple(sorted(at for at in self._breaks if 0 < at < length))
         # A page whose every line has its place is laid out: its lines hold what they hold there.
@@ -1789,7 +1938,8 @@ class _Reader:
             numeric_time=self._numeric_time,
             blank_gaps=True,
             bar_lines=not unbarred,
-            time_signatures=self._grid is None or not self._grid.unmetered,
+            time_signatures=self._times_shown != {False}
+            and (self._grid is None or not self._grid.unmetered),
             paper_mm=None if page is None else page.paper_mm,
             staff_size=None if page is None else page.staff_size,
             margins_mm=None if page is None else page.margins_mm,
@@ -1929,6 +2079,15 @@ class _Reader:
                         for event in lane
                     ]
 
+    def _groups_of(self, part: int, numbers: list[int]) -> list[StaffGroup]:
+        """How a part's staves are joined: by one brace where the file does not say."""
+        symbols = self._symbols.get(part) or [("brace", 1, len(numbers))]
+        return [
+            StaffGroup(_SYMBOLS[kind], tuple(numbers[first - 1 : last]))
+            for kind, first, last in dict.fromkeys(symbols)
+            if kind in _SYMBOLS and 1 <= first < last <= len(numbers)
+        ]
+
     def _staff(self, part: int, staff: int, number: int) -> Staff:
         lanes = sorted(
             (voice, events)
@@ -1944,6 +2103,8 @@ class _Reader:
         )
         clefs = self._clefs.get((part, staff), {})
         keys = self._keys.get((part, staff), {})
+        called = self._staff_names.get((part, staff), {})
+        full, short = (called.get(kind, "") for kind in xml_names.STAFF_NAMES)
         name, printed = ("", False)
         if self._staff_counts[part] == 1:
             name, printed = self._part_names.get(self._names[part], ("", False))
@@ -1960,9 +2121,25 @@ class _Reader:
             keys=tuple(KeyChange(at, key) for at, key in sorted(keys.items())),
             program=self._sounds.get(self._names[part]),
             name="" if printed else name,
-            instrument=name if printed else "",
+            instrument=full or (name if printed else ""),
+            short_instrument=short,
             rhythm=(part, staff) in self._rhythms,
         )
+
+
+def _joined_staves(attributes: ElementTree.Element, count: int) -> Iterator[tuple[str, int, int]]:
+    """The signs that join staves of a part, each with the first and the last of them."""
+    for symbol in attributes.findall("part-symbol"):
+        first, last = (symbol.get(f"{end}-staff") or "" for end in ("top", "bottom"))
+        yield (
+            (symbol.text or "").strip(),
+            int(first) if first.isdigit() else 1,
+            int(last) if last.isdigit() else count,
+        )
+
+
+_SYMBOLS = {"brace": GroupKind.BRACE, "bracket": GroupKind.BRACKET, "square": GroupKind.BRACKET}
+"""What the staves of a part are joined by, by the name of its ``part-symbol``."""
 
 
 def _beams_across(notes: list[tuple[Event, tuple[int, int, str]]]) -> list[set[int]]:
@@ -2045,6 +2222,23 @@ def _pitch(element: ElementTree.Element) -> Pitch | None:
 def _octave(written: str | None) -> int:
     lowest, highest = OCTAVES
     return max(min(int(written or 4), highest), lowest)
+
+
+def _counts(
+    mark: ElementTree.Element, whole: tuple[int, int], around: list[tuple[int, int]]
+) -> tuple[int, int]:
+    """How many notes a tuplet has, in the time of how many, when it opens inside others.
+
+    The mark may say so. The note's own ``time-modification``, ``whole``, counts them all: what
+    the ones around leave of it is this one's.
+    """
+    said = [mark.findtext(f"tuplet-{part}/tuplet-number") or "" for part in ("actual", "normal")]
+    if all(each.isdigit() and int(each) for each in said):
+        return int(said[0]), int(said[1])
+    left = Fraction(*whole)
+    for actual, normal in around:
+        left /= Fraction(actual, normal)
+    return (left.numerator, left.denominator) if around else whole
 
 
 def _duration(

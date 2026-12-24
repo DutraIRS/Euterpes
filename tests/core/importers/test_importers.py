@@ -415,6 +415,49 @@ def _in_tuplets(score: Score) -> list[list[Fraction]]:
     return sorted(tuplets.values())
 
 
+@pytest.mark.parametrize("said", [True, False])
+def test_a_tuplet_inside_another_has_its_own_count(said):
+    """Five in the time of four within three in the time of two, whether each mark says its own."""
+
+    def note(kind, lasts, actual, normal, marks=""):
+        return (
+            "<note><pitch><step>C</step><octave>4</octave></pitch>"
+            f"<duration>{lasts}</duration><type>{kind}</type><time-modification>"
+            f"<actual-notes>{actual}</actual-notes><normal-notes>{normal}</normal-notes>"
+            f"</time-modification><notations>{marks}</notations></note>"
+        )
+
+    def start(number, actual, normal):
+        parts = (("actual", actual), ("normal", normal)) if said else ()
+        counts = "".join(
+            f"<tuplet-{part}><tuplet-number>{count}</tuplet-number></tuplet-{part}>"
+            for part, count in parts
+        )
+        return f'<tuplet type="start" number="{number}">{counts}</tuplet>'
+
+    stop = '<tuplet type="stop" number="{}"/>'
+    notes = [
+        note("quarter", 40, 3, 2, start(1, 3, 2)),
+        note("16th", 8, 15, 8, start(2, 5, 4)),
+        *(note("16th", 8, 15, 8) for _ in range(3)),
+        note("16th", 8, 15, 8, stop.format(2)),
+        note("quarter", 40, 3, 2, stop.format(1)),
+    ]
+    page = (
+        '<score-partwise><part-list/><part id="P1"><measure number="1"><attributes>'
+        "<divisions>60</divisions><time><beats>2</beats><beat-type>4</beat-type></time>"
+        f"</attributes>{''.join(notes)}</measure></part></score-partwise>"
+    )
+    events = list(read_musicxml(page.encode()).events())
+    levels = [[(each.numerator, each.denominator) for each in event.tuplets] for event in events]
+    assert levels == [[(3, 2)], *[[(3, 2), (5, 4)]] * 5, [(3, 2)]]
+    assert [event.length for event in events] == [
+        Fraction(1, 6),
+        *[Fraction(1, 30)] * 5,
+        Fraction(1, 6),
+    ]
+
+
 def test_a_tuplet_that_begins_ends_the_one_nobody_ended():
     score = read_musicxml(_triplets("[c c c [c c c]", "[c c c] [c c c]"))
     assert _in_tuplets(score) == [[k, k + 1, k + 2] for k in (0, 3, 6, 9)]
@@ -1004,6 +1047,46 @@ def test_a_file_marking_where_a_piece_begins_is_read_and_written_as_a_book_of_sc
         ("(1) Lift the fingers.", False, False, False),
     ]
     assert read_musicxml_book(data.replace(PIECE.encode(), b"other")) == (read_musicxml(data),)
+
+
+def test_a_heading_with_the_places_of_its_lines_keeps_their_sides_and_sizes():
+    """Right over the music stand the name of the piece and its number, over them other lines."""
+    from euterpes.core.importers import read_musicxml_book, write_book
+    from euterpes.core.importers.musicxml import PIECE
+    from euterpes.core.lilypond.document import book
+    from euterpes.core.model import FieldLook
+
+    def line(text, side, over, **look):
+        said = " ".join(f"font-{name}='{value}'" for name, value in look.items())
+        words = f"<words justify='{side}' default-y='{over}' {said}>{text}</words>"
+        return f"<direction-type>{words}</direction-type>"
+
+    def heading(*lines):
+        note = "<note><rest/><duration>4</duration><type>whole</type></note>"
+        opens = f"<direction-type><other-direction>{PIECE}</other-direction></direction-type>"
+        return read_musicxml_book(
+            (
+                "<score-partwise><defaults><scaling><millimeters>7.0288</millimeters>"
+                "<tenths>40</tenths></scaling></defaults><part-list/><part id='P1'><measure "
+                f"number='1'><attributes><divisions>1</divisions></attributes>{note}</measure>"
+                f"<measure number='2'><direction>{opens}{''.join(lines)}</direction>{note}"
+                "</measure></part></score-partwise>"
+            ).encode()
+        )
+
+    title = line("Air", "center", 90, size=22, weight="bold")
+    maker = line("B. Other", "right", 60, size=11, style="italic")
+    read = heading(title, maker, line("4.", "left", 30, size=11), line("Op. 2", "right", 32))
+    text = write_book(read)
+    for later in (read[1], book(text)[1]):
+        over = [(p.text, p.size, p.centred, p.side) for p in later.paragraphs]
+        assert over == [("Air", 6.0, True, ""), ("B. Other", 0.0, False, "right")]
+        assert [(p.bold, p.italic) for p in later.paragraphs] == [(True, False), (False, True)]
+        assert dict(later.header) == {"piece": "4.", "opus": "Op. 2"}
+    under = heading(line("4.", "left", 30, weight="bold"), line("Slowly", "center", 30))
+    assert under[1].header == () and [p.text for p in under[1].paragraphs] == ["4.", "Slowly"]
+    alone = heading(line("4.", "left", 30, weight="bold"))
+    assert alone[1].header_look("piece") == FieldLook(bold=True)
 
 
 def test_the_paragraphs_are_written_before_and_after_the_score_and_read_back():

@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import re
 import statistics
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from math import inf
 
+from euterpes.core.engraving.letters import tail_of
 from euterpes.core.importers import partwise
 from euterpes.core.reading import names
+from euterpes.core.reading.chord_names import chord_names, drawn_parts
 from euterpes.core.reading.page import Box, Page, Word, once_a_page
 from euterpes.core.reading.phrases import (
     POINT_MM,
@@ -28,11 +31,27 @@ from euterpes.core.reading.phrases import (
 )
 from euterpes.core.reading.staves import System, music_edges
 
+_WORDS = 2.2
+"""How large the words of music are as a rule, in staff spaces: 11 points by staves of 20."""
+_PLAIN = 1.2
+"""How much larger than these the words of a text are, at the most."""
+_FULL = 0.75
+"""How much of the music's width the lines of a text fill."""
+_OVER = 0.25
+"""How near the middle of a clef the middle of a mark over it is, in staff spaces."""
+
 
 @once_a_page
 def said(page: Page, systems: Sequence[System]) -> tuple[Word, ...]:
     """The words of a page's music and its titles: all but bar and page numbers and the footer."""
     return tuple(word for word in page.words if not _is_nothing(page, systems, word))
+
+
+@once_a_page
+def named_chords(page: Page, systems: Sequence[System]) -> tuple[tuple[str, list[Word]], ...]:
+    """The names of the chords of a page, each with the words it is set in."""
+    space = systems[0].space
+    return tuple(chord_names([*said(page, systems), *drawn_parts(page, space)], space))
 
 
 def _is_nothing(page: Page, systems: Sequence[System], word: Word) -> bool:
@@ -149,14 +168,15 @@ def title_block(page: Page, systems: Sequence[System]) -> tuple[Phrase, ...]:
     those flush with its right edge, and whatever stands no lower than those. So is one flush
     with its left edge (a poet, a metre): what is said at a note begins after the clef. A line
     that goes on from one of them, close under it and in its column, is of the block too, and one
-    too high over the staff to be a tempo. A metronome mark, and all under it, is the music's. A
-    page with no title has none.
+    too high over the staff to be a tempo. A metronome mark, and all under it, is the music's, and
+    so are the names of chords. A page with no title has none.
     """
     if not systems:
         return ()
     system = systems[0]
     top, space = system.staves[0].top, system.space
-    over = [w for w in said(page, systems) if w.box.bottom < top - 2 * space]
+    chords = {word for _name, words in named_chords(page, systems) for word in words}
+    over = [w for w in said(page, systems) if w.box.bottom < top - 2 * space and w not in chords]
     tempo = min((w.box.top for w in over if _METRONOME.match(w.text)), default=top)
     lines = phrases([w for w in over if w.box.bottom < tempo])
     title = _title(page, systems, lines)
@@ -171,7 +191,7 @@ def title_block(page: Page, systems: Sequence[System]) -> tuple[Phrase, ...]:
         high = line.box.bottom < top - 4 * space
         reach = 3.0 if high else 1.5
         centred = any(abs(line.box.middle_x - middle) <= reach for middle in middles)
-        flush = line.box.right >= right - 1.5 or _is_flush_left(systems, line)
+        flush = line.box.right >= right - 1.5 or _begins_at(page, system, line)
         if centred or (flush and (high or not line.italic)):
             found.append(line)
     low = max(max(line.box.bottom for line in found) + 0.5, tempo_band(system)[0])
@@ -182,6 +202,126 @@ def title_block(page: Page, systems: Sequence[System]) -> tuple[Phrase, ...]:
     return tuple(line for line in lines if line in found)
 
 
+def headings(
+    page: Page, systems: Sequence[System], index: int, sung: Collection[Word] = ()
+) -> tuple[Phrase, ...]:
+    """The heading of a piece that begins at a line of a page, after others: its lines.
+
+    ``sung`` are the words under the notes of the line before.
+    A line in the middle, or flush with the music's right edge, is of the heading, and one that
+    begins no further on than its staves: what is said at a note, and the tempo, begin after the
+    clef. So are the lines beside these, and those close over them. The lines of a text are given
+    as one.
+    """
+    if index == 0:
+        return tuple(whole_lines(title_block(page, systems)))
+    system, before = systems[index], systems[index - 1].staves[-1]
+    top, space = system.staves[0].top, system.space
+    chords = {word for _name, words in named_chords(page, systems) for word in words}
+    over = [
+        word
+        for word in said(page, systems)
+        if before.bottom + space < word.box.top
+        and word.box.bottom < top - space
+        and word not in chords
+        and word not in sung
+    ]
+    lines = whole_lines(phrases(over))
+    middles = _middles(page, systems)
+    right = music_edges(systems)[1]
+    found = [
+        line
+        for line in lines
+        if _begins_at(page, system, line)
+        or abs(line.box.right - right) <= 1.5
+        or any(abs(line.box.middle_x - middle) <= 1.5 for middle in middles)
+    ]
+    for line in lines:  # from the top
+        if any(_is_under(before, line) and _face(before) == _face(line) for before in found):
+            found.append(line)
+    low = max((line.box.bottom for line in found), default=0.0)
+    for line in reversed(lines):  # what stands apart over them is said under the music before
+        if line.box.bottom <= low + 0.5 and any(_is_close(line, other) for other in found):
+            found.append(line)
+    said_over = [line for line in lines if line in found]
+    texts = _texts(said_over, systems)
+    whole = {text[0]: as_one(text) for text in texts}
+    later = {line for text in texts for line in text[1:]}
+    return tuple(whole.get(line, line) for line in said_over if line not in later)
+
+
+def _is_close(line: Phrase, other: Phrase) -> bool:
+    """Whether a line of words is beside another, or no farther from it than the next line is."""
+    apart = max(line.box.top, other.box.top) - min(line.box.bottom, other.box.bottom)
+    return apart <= max(line.size, other.size) * POINT_MM
+
+
+def as_one(text: Sequence[Phrase]) -> Phrase:
+    """The lines of a text as one phrase, a line break between them."""
+    first, box = text[0], Box.of(line.box for line in text)
+    return Phrase("\n".join(line.text for line in text), box, first.size, first.bold, first.italic)
+
+
+def texts_under(
+    page: Page, systems: Sequence[System], sung: Collection[Word]
+) -> list[list[Phrase]]:
+    """The texts under the last music of a page, each its lines: more verses of a song, a remark.
+
+    One has three lines at the least, or two where there are more such, or fills the music's
+    width. What stands under the first of them is one too, however short: the last verse, who
+    wrote them. So is a heading over it that begins where the music does, left of all notes.
+    ``sung`` are the words under the notes, which stand in lines as a text's do.
+    """
+    end, footer = systems[-1].staves[-1].bottom, footer_top(page, systems)
+    words = [w for w in page.words if end < w.box.top and w.box.bottom < footer and w not in sung]
+    lines = whole_lines(phrases(words))
+    columns = [text for text in _in_columns(lines) if len(text) > 1]
+    texts = [text for text in columns if len(text) >= TEXT_LINES or len(columns) > 1]
+    texts += _texts(lines, systems)
+    top = min((line.box.top for text in texts for line in text), default=inf)
+    if texts:
+        top = min([top, *(line.box.top for line in lines if _is_flush_left(systems, line))])
+    return _column_by_column(_in_columns([line for line in lines if line.box.top >= top]))
+
+
+def _column_by_column(texts: Iterable[list[Phrase]]) -> list[list[Phrase]]:
+    """Texts in the order they are read: down each column, and on under those side by side."""
+    read: list[list[Phrase]] = []
+    columns: list[list[list[Phrase]]] = []
+
+    def width(text: Iterable[Phrase]) -> Box:
+        return Box.of(line.box for line in text)
+
+    def end_columns() -> None:
+        columns.sort(key=lambda column: width(column[0]).left)
+        read.extend(text for column in columns for text in column)
+        columns.clear()
+
+    for text in texts:
+        box = width(text)
+        over = [
+            column
+            for column in columns
+            if any(width(t).left < box.right and box.left < width(t).right for t in column)
+        ]
+        beside = any(width(column[-1]).bottom > box.top for column in columns)
+        if len(over) > 1 or not (over or beside):
+            end_columns()
+        if len(over) == 1:
+            over[0].append(text)
+        else:
+            columns.append([text])
+    end_columns()
+    return read
+
+
+def side_of(page: Page, systems: Sequence[System], line: Phrase) -> str:
+    """Where a line of a heading stands: at the ``left``, the ``center`` or the ``right``."""
+    if any(abs(line.box.middle_x - middle) <= 3.0 for middle in _middles(page, systems)):
+        return "center"
+    return "right" if line.box.right >= music_edges(systems)[1] - 1.5 else "left"
+
+
 def title_size(page: Page, systems: Sequence[System]) -> float:
     """The size of the title over the first line of a page, in points; 0 when it has none."""
     lines = title_block(page, systems)
@@ -190,9 +330,25 @@ def title_size(page: Page, systems: Sequence[System]) -> float:
 
 
 def _is_flush_left(systems: Sequence[System], line: Phrase) -> bool:
-    """Whether a line of text begins where the first system does, or the lines under it."""
-    lefts = (systems[0].left, min(system.left for system in systems))
-    return any(abs(line.box.left - left) <= 0.7 for left in lefts)
+    """Whether a line of text begins where the first system does, or left of it."""
+    return line.box.left <= systems[0].left + 0.7
+
+
+def _begins_at(page: Page, system: System, line: Phrase) -> bool:
+    """Whether a line over a system is flush with its left edge, and no mark over its start.
+
+    A mark (a rehearsal mark, the name of a variation) is centred on the clef it stands over,
+    and so begins left of the staves when it is long.
+    """
+    staff = system.staves[0]
+    clefs = [
+        glyph.box
+        for glyph in page.glyphs
+        if names.clef(glyph.name) and staff.top - system.space < glyph.box.middle_y < staff.bottom
+    ]
+    first = min(clefs, key=lambda box: box.left, default=None)
+    marks = first is not None and abs(line.box.middle_x - first.middle_x) <= _OVER * system.space
+    return _is_flush_left([system], line) and not marks
 
 
 def _middles(page: Page, systems: Sequence[System]) -> tuple[float, ...]:
@@ -204,28 +360,35 @@ def _title(page: Page, systems: Sequence[System], lines: Sequence[Phrase]) -> Ph
     """The largest line of text over the music, in the middle of the sheet or bold.
 
     Out of the middle it must stand high: a tempo is bold too, right over its staff. On a page
-    after the first, where a remark may stand in the middle, it is clearly larger than the rest
-    of the text. Bold words that begin right at a note are a tempo, however high the note.
+    after the first, where a remark may stand in the middle, it is as bold and as high there too,
+    or clearly larger than the other words, or than words by such staves are when there are none.
+    Bold words that begin right at a note or a metre are a tempo, however high they stand.
     """
     named = [p for p in lines if any(map(str.isalpha, p.text))]
     if not named:
         return None
     biggest = max(named, key=lambda p: p.size)
-    others = [p.size for p in lines_of(page) if p.size != biggest.size]
-    larger = bool(others) and biggest.size > 1.2 * statistics.median(others)
     centred = any(abs(biggest.box.middle_x - m) <= 10 for m in _middles(page, systems))
-    if centred if page.number == 0 else centred and larger:
+    first, space = systems[0].staves[0], systems[0].space
+    others = [line for line in lines_of(page) if line.size != biggest.size]
+
+    def larger(than: Sequence[Phrase]) -> bool:
+        sizes = [line.size for line in than] or [_WORDS * space / POINT_MM]
+        return biggest.size > 1.2 * statistics.median(sizes)
+
+    worded = [line for line in others if any(map(str.isalpha, line.text))]
+    if centred and (page.number == 0 or larger(worded)):
         return biggest
     alone = sum(p.size == biggest.size for p in lines) == 1
-    first, space = systems[0].staves[0], systems[0].space
     high = biggest.box.bottom < first.top - 4 * space
     at_a_note = any(
-        names.head(glyph.name) is not None
-        and abs(glyph.box.left - biggest.box.left) <= 0.3 * space
-        and first.distance(glyph.y) <= 6 * space
+        abs(glyph.box.left - biggest.box.left) <= 0.3 * space
+        and first.distance(glyph.y) <= (6 * space if names.head(glyph.name) is not None else 0)
         for glyph in page.glyphs
+        if any(what(glyph.name) is not None for what in (names.head, names.digit, names.time_sign))
     )
-    return biggest if biggest.bold and larger and alone and high and not at_a_note else None
+    stands_out = biggest.bold and high and not at_a_note and larger(others)
+    return biggest if stands_out and (centred or alone) else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -256,6 +419,8 @@ _CATALOGUE = re.compile(
 _METRE = re.compile(r"\d+(?:[. ]+\d+)+")
 """The metre of a hymn, how many syllables its lines have: ``8.7. 8.7. 8 8.7.``"""
 _METRONOME = re.compile(r"\(?=\s*(?:\d|$)")
+_ON_THE_LINE = 0.05
+"""How far apart the feet of the letters of one line of text are at most, in times its size."""
 _TOUCHING = 0.12
 """The gap between two letters of one word in two fonts, at the most, in times their size."""
 _SMALL = 0.63
@@ -324,6 +489,7 @@ def whole_lines(found: Sequence[Phrase], apart: float = 0.9) -> list[Phrase]:
             max(before.size, phrase.size),
             before.bold and phrase.bold,
             before.italic and phrase.italic,
+            phrase.foot if before.foot is None else before.foot,
         )
     return sorted(lines, key=lambda line: (round(line.box.bottom, 0), line.box.left))
 
@@ -331,7 +497,11 @@ def whole_lines(found: Sequence[Phrase], apart: float = 0.9) -> list[Phrase]:
 def _is_beside(before: Phrase, phrase: Phrase, apart: float) -> bool:
     size = max(before.size, phrase.size) * POINT_MM
     gap = phrase.box.left - before.box.right
-    return -_TOUCHING * size <= gap <= apart * size and level(before, phrase)
+    if not -_TOUCHING * size <= gap <= apart * size or not level(before, phrase):
+        return False
+    if before.foot is None or phrase.foot is None:
+        return True
+    return abs(before.foot - phrase.foot) <= _ON_THE_LINE * size
 
 
 def level(one: Phrase | Word, other: Phrase | Word) -> bool:
@@ -343,31 +513,51 @@ def level(one: Phrase | Word, other: Phrase | Word) -> bool:
 def _texts(lines: Sequence[Phrase], systems: Sequence[System]) -> list[list[Phrase]]:
     """The texts among the lines over the music: three lines or more of one face in a column.
 
-    Names and dates stand in a column too, but no text is as narrow as a third of the music.
+    Names and dates stand in a column too, but no text is as narrow as a third of the music. One
+    of a line or two fills the music's width, in plain words, as no title or name does.
+    """
+    left, right = music_edges(systems)
+    plain = _PLAIN * _WORDS * systems[0].space / POINT_MM
+
+    def is_text(text: list[Phrase]) -> bool:
+        share = max(line.box.width for line in text) / (right - left)
+        words = not text[0].bold and text[0].size <= plain
+        return share > (1 / 3 if len(text) >= TEXT_LINES else _FULL if words else 1)
+
+    return [text for text in _in_columns(lines) if is_text(text)]
+
+
+def _in_columns(lines: Iterable[Phrase]) -> list[list[Phrase]]:
+    """Lines of text, from the top, put with those of their face that they stand close under.
+
+    The lines of one text are as far from one another all the way down.
     """
     texts: list[list[Phrase]] = []
     for line in lines:
-        face = (line.size, line.bold, line.italic)
-        text = next(
-            (
-                text
-                for text in texts
-                if _is_under(text[-1], line)
-                and face == (text[-1].size, text[-1].bold, text[-1].italic)
-            ),
-            None,
-        )
+        text = next((t for t in texts if _goes_on_with(t, line)), None)
         if text is None:
             texts.append([line])
         else:
             text.append(line)
-    left, right = music_edges(systems)
-    narrow = (right - left) / 3
-    return [
-        text
-        for text in texts
-        if len(text) >= TEXT_LINES and max(line.box.right - line.box.left for line in text) > narrow
-    ]
+    return texts
+
+
+def _goes_on_with(text: Sequence[Phrase], line: Phrase) -> bool:
+    if not _is_under(text[-1], line) or _face(text[-1]) != _face(line):
+        return False
+    if len(text) == 1:
+        return True
+    first, second, last, here = (stands_on(each) for each in (*text[:2], text[-1], line))
+    return abs((here - last) - (second - first)) <= 0.1 * (second - first)
+
+
+def stands_on(line: Phrase) -> float:
+    """How far under the top of the page the line stands that the letters of a text are on."""
+    return line.box.bottom - tail_of(line.text, line.size * POINT_MM)
+
+
+def _face(line: Phrase) -> tuple[float, bool, bool]:
+    return line.size, line.bold, line.italic
 
 
 def _is_under(before: Phrase, line: Phrase) -> bool:
