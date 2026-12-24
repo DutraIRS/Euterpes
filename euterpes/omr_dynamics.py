@@ -12,8 +12,9 @@ It knows nothing of homr: it is given what was read, the staves, and where the n
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
+from itertools import zip_longest
 from typing import Any
 from xml.etree import ElementTree
 
@@ -178,12 +179,17 @@ def place_dynamics(
 
 
 def write_dynamics(
-    placed: Sequence[tuple[ElementTree.Element, str, bool]], musicxml: ElementTree.Element
+    placed: Sequence[tuple[ElementTree.Element, str, bool]],
+    musicxml: ElementTree.Element,
+    places: Sequence[Mapping[str, str] | None] = (),
 ) -> None:
-    """Write each dynamic just before its note in a MusicXML score, above or below it."""
+    """Write each dynamic just before its note in a MusicXML score, above or below it.
+
+    ``places`` is what each says of where it stands, if anything.
+    """
     parents = {child: parent for parent in musicxml.iter() for child in parent}
-    for note, name, above in placed:
-        dynamics = ElementTree.Element("dynamics")
+    for (note, name, above), place in zip_longest(placed, places):
+        dynamics = ElementTree.Element("dynamics", dict(place or {}))
         ElementTree.SubElement(dynamics, "other-dynamics").text = name
         write_direction(parents, note, dynamics, above)
 

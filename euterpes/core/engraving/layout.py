@@ -908,9 +908,14 @@ def _system(
     """A drawn line moved to its place on the page."""
     score, bars, (dx, dy) = analysis.score, plan.bars, offset
     items = tuple(item.moved(dx, dy) for item in lines.items)
-    top, bottom = _extent(items)
-    apart = lines.cross_staff or lines.roomless
+    apart = lines.cross_staff or lines.roomless or lines.moved
     skyline = _extent(_counted(lines, items)) if apart else None
+    if lines.moved:
+        items = tuple(
+            item.moved(*lines.moved[at]) if at in lines.moved else item
+            for at, item in enumerate(items)
+        )
+    top, bottom = _extent(items)
     previous = score.bars[bars[0] - 1].start if bars[0] > 0 else None
     start = score.bars[bars[0]].start
     return System(

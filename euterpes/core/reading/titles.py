@@ -481,7 +481,11 @@ def read_titles(page: Page, systems: Sequence[System]) -> Titles:
     if title is None:
         return Titles({})
     rest = [line for line in lines if line is not title]
-    texts = _texts(rest, systems)
+    texts = [
+        text
+        for text in _texts(rest, systems)
+        if len(text) >= TEXT_LINES or text[0].box.top > title.box.top  # else: a long dedication
+    ]
     rest = [line for line in rest if not any(line in text for text in texts)]
     middles = (title.box.middle_x, *_middles(page, systems))
     centred = [p for p in rest if any(abs(p.box.middle_x - middle) <= 3 for middle in middles)]
@@ -624,6 +628,16 @@ def stands_on(line: Phrase) -> float:
     return line.box.bottom - tail_of(line.text, line.size * POINT_MM)
 
 
+def set_along(spans: Collection[tuple[float, float]]) -> str:
+    """How lines that stand from here to there are set: along their left ends, middles or rights."""
+    ends = {
+        "left": [left for left, _right in spans],
+        "center": [(left + right) / 2 for left, right in spans],
+        "right": [right for _left, right in spans],
+    }
+    return min(ends, key=lambda side: max(ends[side]) - min(ends[side]))
+
+
 def _face(line: Phrase) -> tuple[float, bool, bool]:
     return line.size, line.bold, line.italic
 
@@ -685,8 +699,8 @@ def _at_the_left(
         name = "piece"
         if last is not None and _DATES.fullmatch(line.text):
             name = next(each for each, said in found.items() if last in said)
-        elif composer and "poet" not in found and level(line, composer[0]):
-            name = "poet"
+        elif composer and level(line, composer[0]):
+            name = "instrument" if "poet" in found else "poet"
         elif (
             _METRE.match(line.text)
             or (arranger and level(line, arranger[0]))

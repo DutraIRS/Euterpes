@@ -1,5 +1,6 @@
 """What a scan's pages print in their margins: told page by page, and written once they are read."""
 
+from dataclasses import replace
 from xml.etree import ElementTree
 
 import pytest
@@ -9,43 +10,13 @@ pytest.importorskip("cv2")
 
 from euterpes import omr_worker  # noqa: E402
 from euterpes.core.importers.musicxml import read_musicxml  # noqa: E402
-from euterpes.omr_geometry import PageLayout  # noqa: E402
 from euterpes.omr_margins import say_lines, write_margins  # noqa: E402
 from euterpes.omr_words import Header, Line, Staff  # noqa: E402
-
-SPACE = 20.0
-WIDTH, HEIGHT = 2480, 3508
-LEFT, RIGHT = 200, 2280
-SIZE = 44.0  # LilyPond's text beside such staves
+from tests.scanned_page import HEIGHT, LEFT, RIGHT, SPACE, WIDTH, ScannedPage  # noqa: E402
 
 
-class _Page:
-    """A page with words drawn as stems: as high as capitals, and as many as their letters."""
-
-    def __init__(self, title: str = ""):
-        self.picture = numpy.full((HEIGHT, WIDTH), 255, numpy.uint8)
-        self.lines: list[Line] = []
-        self.header = Header(title=title) if title else None
-
-    def word(self, text, base, left=None, right=None, middle=None, said=None, sure=1.0):
-        """Words drawn, a letter each half a size; ``said`` is what was read of them."""
-        step = SIZE / 2
-        wide = step * len(text)
-        if right is not None:
-            left = right - wide
-        elif middle is not None:
-            left = middle - wide / 2
-        places = []
-        for at, letter in enumerate(text):
-            x = round(left + at * step)
-            if letter != " ":
-                self.picture[round(base - 0.74 * SIZE) : base, x : x + 4] = 0
-                places.append((float(x), x + step))
-        said = said or text
-        known = tuple(places) if len(said.replace(" ", "")) == len(places) else ()
-        box = left - 2, base - 0.8 * SIZE, left + wide, base + 0.2 * SIZE
-        self.lines.append(Line(said, *box, sure, places=known))
-        return self
+class _Page(ScannedPage):
+    """A page that says its margins in a file of one bar."""
 
     def written(self, dpi=300.0):
         score = ElementTree.fromstring(
@@ -55,9 +26,7 @@ class _Page:
             "</divisions></attributes><note><pitch><step>C</step><octave>5</octave></pitch>"
             "<duration>4</duration><type>whole</type></note></measure></part></score-partwise>"
         )
-        lines = [[Staff(LEFT, top, RIGHT, top + 80)] for top in (600, 1600, 2800)]
-        layout = PageLayout(WIDTH, HEIGHT, dpi, SPACE, lines, [[], [], []])
-        say_lines(score, self.lines, self.header, self.picture, layout)
+        say_lines(score, self.lines, self.header, self.picture, self.layout(dpi))
         return score
 
 
@@ -122,6 +91,161 @@ def test_a_running_head_stands_over_the_title():
     ]
     _said, _pages, score = _read(*pages)
     assert [(line.text, line.later_only) for line in score.head] == [("Bach: Hall", True)]
+
+
+@pytest.mark.parametrize("kind", ["dedication", "other"])
+def test_a_line_over_the_title_that_later_pages_print_too_is_no_dedication(kind):
+    """Alone on its page the running head is taken for one, with what stands under it."""
+    first = _Page().word("Bach: Hall", 100, middle=WIDTH / 2).word("To Hal", 200, middle=WIDTH / 2)
+    first.word("Hall in a hill", 400, middle=WIDTH / 2)
+    first.header = Header(title="Hall in a hill", dedication="Bach: Hall To Hal")
+    later = [_Page().word("Bach: Hall", 100, middle=WIDTH / 2) for _ in range(2)]
+    for pages, left in ((later, "To Hal"), (later[:0], "Bach: Hall To Hal")):
+        written = [page.written() for page in (first, *pages)]
+        for words in ("Bach: Hall To Hal", "Bach: Hall"):
+            credit = ElementTree.SubElement(written[0], "credit")
+            ElementTree.SubElement(credit, "credit-type").text = kind
+            ElementTree.SubElement(credit, "credit-words").text = words
+        write_margins(written)
+        credits = [
+            credit.findtext("credit-words")
+            for credit in written[0].findall("credit")
+            if credit.findtext("credit-type") == kind
+        ]
+        assert credits == ([left] if pages else [left, "Bach: Hall"])
+        head = read_musicxml(ElementTree.tostring(written[0])).head
+        assert [(line.text, line.later_only) for line in head] == (
+            [("Bach: Hall", False)] if pages else []
+        )
+
+
+def test_what_is_left_of_a_dedication_is_set_as_its_own_line():
+    """It was set as the running head over it, the first of its lines."""
+    first = _Page().word("Bach: Hall", 100, middle=WIDTH / 2)
+    first.word("To Hal", 200, middle=WIDTH / 2, size=56).word("Hill", 400, middle=WIDTH / 2)
+    first.header = Header(title="Hill", dedication="Bach: Hall To Hal")
+    written = [
+        page.written() for page in (first, _Page().word("Bach: Hall", 100, middle=WIDTH / 2))
+    ]
+    for look in ({"default-y": "1704", "font-style": "italic", "justify": "center"}, {}):
+        credit = ElementTree.SubElement(written[0], "credit")
+        ElementTree.SubElement(credit, "credit-type").text = "dedication"
+        ElementTree.SubElement(credit, "credit-words", look).text = "Bach: Hall\nTo Hal"
+    write_margins(written)
+    look, plain = [
+        credit.find("credit-words")
+        for credit in written[0].findall("credit")
+        if credit.findtext("credit-type") == "dedication"
+    ]
+    assert (look.text, plain.text, plain.attrib) == ("To Hal", "To Hal", {})
+    assert set(look.attrib) == {"default-y", "font-size"}
+    assert float(look.get("default-y")) == pytest.approx((HEIGHT - 200) * 10 / SPACE, abs=1)
+    assert float(look.get("font-size")) == pytest.approx(56 * 72 / 300, abs=0.5)
+
+
+def test_a_page_number_is_no_part_of_a_catalogue_number():
+    """The 7 beside *Op. 7*: what one letter says is not told by the letters around it."""
+    first = _Page().word("7", 3300, right=RIGHT).word("Hill", 400, middle=WIDTH / 2)
+    first.word("7", 200, left=LEFT)
+    first.header = Header(title="Hill", opus="Op. 7", composer="Hal Hall (1801)")
+    _said, _pages, score = _read(first, _Page().word("8", 200, right=RIGHT))
+    assert score.first_page == 7
+
+
+def _with_a_margin(score, top, distance):
+    page = ElementTree.fromstring(
+        f"<page-layout><page-margins><top-margin>{top}</top-margin></page-margins></page-layout>"
+    )
+    score.find("defaults").append(page)
+    printed = ElementTree.fromstring(
+        "<print><system-layout><top-system-distance>"
+        f"{distance}</top-system-distance></system-layout></print>"
+    )
+    score.find("part/measure").insert(0, printed)
+    return score
+
+
+@pytest.mark.parametrize(
+    ("head", "number", "foot", "top"),
+    [
+        (100, None, None, 100 - 0.74 * 44),  # a running head, over the number's height
+        (None, 150, None, 150 - 0.76 * 44),  # a number alone
+        (100, 150, None, 100 - 0.74 * 44),
+        (None, None, 3300, None),  # the number under the music: the margin stays
+        (1700, None, None, None),  # words between the lines of music are no head
+    ],
+)
+def test_the_top_margin_ends_where_what_heads_the_pages_begins(head, number, foot, top):
+    """The later pages tell it: the first has its titles. Its own music stays where it is."""
+    pages = [_Page("Hill").word("Hill", 400, middle=WIDTH / 2), _Page(), _Page()]
+    for at, page in enumerate(pages[1:], 2):
+        for base, text in ((head, "Hall"), (number, str(at)), (foot, str(at))):
+            if base is not None:
+                side = {"middle": WIDTH / 2} if text == "Hall" else {"right": RIGHT}
+                page.word(text, base, **side)
+    written = [page.written() for page in pages]
+    write_margins([_with_a_margin(written[0], 59, 241), *written[1:]])
+    margin = float(written[0].findtext("defaults/page-layout/page-margins/top-margin"))
+    system = "part/measure/print/system-layout/top-system-distance"
+    assert margin + float(written[0].findtext(system)) == pytest.approx(300)
+    assert margin == pytest.approx(59 if top is None else top * 10 / SPACE, abs=0.6)
+
+
+def test_a_line_under_the_music_moves_no_top_margin():
+    pages = [_Page("Hill").word("Hill", 400, middle=WIDTH / 2), _Page(), _Page()]
+    written = [page.word("Hall", 3300, middle=WIDTH / 2).written() for page in pages]
+    write_margins([_with_a_margin(written[0], 59, 241), *written[1:]])
+    assert _foot(read_musicxml(ElementTree.tostring(written[0]))) == [("Hall", "center")]
+    assert written[0].findtext("defaults/page-layout/page-margins/top-margin") == "59"
+
+
+def test_music_over_the_heads_of_other_pages_begins_the_pages(monkeypatch):
+    """Such as a page with no title and no number, its music at the top."""
+    pages = [_Page("Hill").word("Hill", 400, middle=WIDTH / 2), _Page(), _Page()]
+    for at, page in enumerate(pages[1:], 2):
+        page.word(str(at), 300, right=RIGHT)
+    layout = _Page.layout
+    monkeypatch.setattr(
+        _Page,
+        "layout",
+        lambda self, dpi: (
+            replace(layout(self, dpi), lines=[[Staff(LEFT, 90, RIGHT, 170)]])
+            if self is pages[0]
+            else layout(self, dpi)
+        ),
+    )
+    pages[0].lines, pages[0].header = [], None
+    written = [page.written() for page in pages]
+    write_margins([_with_a_margin(written[0], 59, 241), *written[1:]])
+    margin = float(written[0].findtext("defaults/page-layout/page-margins/top-margin"))
+    assert margin == pytest.approx(45)
+
+
+def test_a_title_or_music_over_the_heads_begins_the_pages():
+    titled = _Page("Hill").word("Hill", 60, middle=WIDTH / 2)
+    later = _Page().word("2", 150, left=LEFT)
+    written = [page.written() for page in (titled, later)]
+    write_margins([_with_a_margin(written[0], 59, 241), written[1]])
+    margin = float(written[0].findtext("defaults/page-layout/page-margins/top-margin"))
+    assert margin == pytest.approx((60 - 0.74 * 44) * 10 / SPACE, abs=0.6)
+
+
+def test_a_page_without_a_title_has_no_running_head_over_it():
+    first = _Page().word("Hal Hall", 200, right=RIGHT)
+    first.header = Header(composer="Hal Hall")
+    _said, _pages, score = _read(first, _Page().word("Hal Hall", 200, right=RIGHT))
+    assert not score.head
+
+
+def test_a_later_pages_words_elsewhere_leave_a_dedication_alone():
+    first = _Page().word("To Hal", 100, middle=WIDTH / 2).word("Hill", 400, middle=WIDTH / 2)
+    first.header = Header(title="Hill", dedication="To Hal")
+    written = [page.written() for page in (first, _Page().word("To Hal", 3300, left=LEFT))]
+    credit = ElementTree.SubElement(written[0], "credit")
+    ElementTree.SubElement(credit, "credit-type").text = "dedication"
+    ElementTree.SubElement(credit, "credit-words").text = "To Hal"
+    write_margins(written)
+    assert credit in list(written[0])
 
 
 def test_what_a_library_stamped_on_the_pages_is_left_out():

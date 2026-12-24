@@ -535,6 +535,51 @@ def test_a_poet_is_named_only_where_somebody_sings(sung, poet):
     assert score.findtext("identification/creator[@type='poet']") == poet
 
 
+@pytest.mark.parametrize("fails", [False, True])
+def test_the_title_told_by_its_place_replaces_the_one_that_homr_wrote(tmp_path, monkeypatch, fails):
+    """homr writes the title as the words over the music tell it, before its lines are measured."""
+
+    def placed(header, lines, picture, layout):
+        if fails:
+            raise ValueError("no ink")
+        assert [line.text for line in lines] == ["Hall", "tr"][:1], "a trill is none of them"
+        return replace(header, title="Hall", instruction="Lento")
+
+    monkeypatch.setattr(omr_worker, "header_by_place", placed)
+    file = tmp_path / "page.musicxml"
+    file.write_text(
+        "<score-partwise><work><work-title>Lento</work-title></work><part-list/></score-partwise>"
+    )
+    found = omr_worker.PageFound(
+        header=omr_worker.Header("Lento"),
+        signs=[Line("Hall", 300, 20, 500, 60), Line("tr", 300, 20, 330, 60)],
+        beams=(10.0, numpy.full((900, 1600), 255, "uint8")),
+        lines=[[Staff(100, 200, 1400, 240)]],
+        size=(1600, 900),
+        dpi=300.0,
+        space=10.0,
+    )
+    told = io.StringIO()
+    omr_worker._write_found(found, file, told)
+    title = ElementTree.parse(file).findtext("work/work-title")
+    assert title == ("Lento" if fails else "Hall")
+    assert ("titles not placed: no ink" in told.getvalue()) == fails
+
+
+def test_only_a_first_page_has_its_titles_told_by_their_places(monkeypatch):
+    monkeypatch.setattr(omr_worker, "header_by_place", lambda *_: pytest.fail("asked"))
+    header = omr_worker.Header("Lento")
+    known = {
+        "signs": [Line("Hall", 300, 20, 500, 60)],
+        "beams": (10.0, numpy.full((900, 1600), 255, "uint8")),
+        "lines": [[Staff(100, 200, 1400, 240)]],
+        "size": (1600, 900),
+    }
+    for less in ({"page": 1}, {"signs": None}, {"beams": None}, {"lines": [[]]}, {"size": None}):
+        found = omr_worker.PageFound(**{"header": header, **known, **less})
+        assert omr_worker._header_by_place(found) is header
+
+
 def test_a_reader_that_fails_costs_the_page_its_words_and_nothing_else(homr, tmp_path, monkeypatch):
     def reader(image, **options):
         raise RuntimeError("model refused")

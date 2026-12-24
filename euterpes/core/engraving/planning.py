@@ -488,11 +488,15 @@ class Planner:
         Inside a bar the columns keep their natural proportions, stretched or packed to the
         bar's width, and no tighter than a lone bar too wide for a line is packed. A closing
         chord stands in the middle of its bar, as in the editions. Where ``\euterpes-places``
-        says where the notes of a bar stand, they stand there.
+        says where the notes of a bar stand, they stand there. The key and the time that the next
+        line changes to are said after the last bar line where the file leaves them room.
         """
         last = plan.bars[-1]
         end = BARLINE_WIDTHS[at_line_end(self._score.bars[last].barline)]
-        most = room - end - self._warning(last)
+        plan.warning = self._warning(last)
+        if room - end - edges[-1] < plan.warning / 2:  # the page has none there
+            plan.warning = 0.0
+        most = room - end - plan.warning
         scale = min(1.0, most / edges[-1]) if edges[-1] > 0 and most > 0 else 1.0
         x = plan.prefix
         for number, (index, given) in enumerate(zip(plan.bars, edges, strict=True)):
@@ -516,7 +520,6 @@ class Planner:
             plan.barlines[index] = edge
             x = edge + BARLINE_WIDTHS[at_line_end(bar.barline) if index == last else bar.barline]
         plan.right = plan.barlines[last] + end
-        plan.warning = self._warning(last)
         plan.final_x = plan.barlines[last]
 
     def _told_places(self, bars: list[int], number: int) -> tuple[float, ...]:

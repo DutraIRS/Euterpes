@@ -11,7 +11,6 @@ import pytest
 
 from euterpes.core.engraving import LayoutOptions, Spacing, layout_score, metrics
 from euterpes.core.engraving.manner import HOUSE, LILYPOND, manner_of
-from euterpes.core.engraving.marks import BOX_PAD
 from euterpes.core.engraving.primitives import BOLD_WIDTH, Anchor, Glyph, Text, TextStyle
 from euterpes.core.lilypond import parse
 
@@ -67,20 +66,22 @@ def test_at_constant_speed_the_lines_and_their_words_are_the_programs():
 
 def test_words_stand_half_a_space_off_the_staff():
     (line,) = _lines(_placed('c\'\'1^"over"_"under"'))
-    assert _under(line, "over") == pytest.approx(-0.5, abs=0.05)
+    assert _under(line, "over") == pytest.approx(-0.55, abs=0.05)
     cap = 2.2 * 0.72
-    assert _under(line, "under") == pytest.approx(4.0 + 0.5 + cap, abs=0.15)
+    assert _under(line, "under") == pytest.approx(4.0 + 0.55 + cap, abs=0.15)
 
 
 def test_a_frame_keeps_as_far_off_as_words_do():
-    (line,) = _lines(_placed(r"c''1^\markup \box over"))
-    assert _under(line, "over") == pytest.approx(-0.5 - BOX_PAD, abs=0.05)
+    """LilyPond 2.26 sets these words 2.81 and 4.46 spaces from the middle of the staff."""
+    (line,) = _lines(_placed(r"""c''1^\markup \box "Aaa" c''1_\markup \box "Bbb" """))
+    assert _under(line, "Aaa") == pytest.approx(2.0 - 2.81, abs=0.05)
+    assert _under(line, "Bbb") == pytest.approx(2.0 + 4.46, abs=0.05)
 
 
 def test_words_clear_the_notes_past_the_staff_by_little():
-    (line,) = _lines(_placed('g\'\'\'2^"over" g2_"under"'))
+    (line,) = _lines(_placed('g\'\'\'2^"over" g2_"Under"'))
     heads = [item.y for item in line.items if isinstance(item, Glyph) and "notehead" in item.name]
-    over, under = _words(line, "over"), _words(line, "under")
+    over, under = _words(line, "over"), _words(line, "Under")
     assert 0.3 <= min(heads) - 0.5 - over.y <= 0.8
     assert 0.3 <= under.y - under.size * 0.72 - (max(heads) + 0.5) <= 1.0
 

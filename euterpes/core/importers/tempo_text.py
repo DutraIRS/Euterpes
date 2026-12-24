@@ -33,7 +33,7 @@ _PATTERN = re.compile(
     [=≈:]?\s*
     (?:c(?:a)?\.\s*)?
     (?P<speed>\d{2,3})
-    [\s)\]]*$""",
+    [\s)\].]*$""",
     re.VERBOSE,
 )
 

@@ -202,6 +202,20 @@ def test_a_staff_is_followed_to_where_its_lines_stop_and_its_space_is_told_exact
     assert first.bottom - first.top == pytest.approx(4 * space)
 
 
+def test_a_line_whose_ink_is_as_dark_in_every_row_is_passed_over():
+    """Under strokes side by side nothing tells how high it stands: the other lines do."""
+    page = numpy.full((900, 1600), 255, numpy.uint8)
+    for line in range(5):
+        page[200 + 24 * line, 100:700] = 0
+        page[196 + 24 * line, 700:1401] = 0  # the page was joined askew
+    page[180:215, 700:1401] = 0
+    page[180:215, 700:1401:5] = 255
+    with numpy.errstate(all="raise"):
+        ((staff,),), space = settled(page, [[Staff(100, 200, 1400, 296)]], 24.0)
+    assert space == pytest.approx(24, abs=0.1)
+    assert 196 <= staff.top <= 200
+
+
 def test_a_staff_whose_lines_do_not_show_stays_where_the_finder_has_it():
     page = numpy.full((900, 1600), 255, numpy.uint8)
     assert settled(page, LINES[:1], SPACE) == ([LINES[0]], SPACE)

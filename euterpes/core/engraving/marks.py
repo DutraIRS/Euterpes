@@ -4,16 +4,23 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Mapping, Sequence
-from dataclasses import replace
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass, replace
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, barline_middle, positions
 from euterpes.core.engraving.canvas import OUTSIDE_GAP, TEXT_SIZE, THIN_LINE, Canvas, text_width
 from euterpes.core.engraving.dynamic_lines import Dynamic, Hairpin, draw_dynamic_lines
+from euterpes.core.engraving.letters import rise_of, tail_of
 from euterpes.core.engraving.manner import WORDS
 from euterpes.core.engraving.metrics import Box
-from euterpes.core.engraving.notation import flag_glyph, has_stem, y_of
+from euterpes.core.engraving.notation import (
+    flag_glyph,
+    has_stem,
+    notehead,
+    rest_glyph,
+    y_of,
+)
 from euterpes.core.engraving.planning import at_line_end
 from euterpes.core.engraving.primitives import (
     Anchor,
@@ -39,12 +46,13 @@ from euterpes.core.engraving.scripts import (
     stacked,
 )
 from euterpes.core.engraving.tempo_marks import as_lilypond_sets, tempo_words
-from euterpes.core.model import MARK_STEPS, Event, OverBar, Staff, TextMark
+from euterpes.core.model import MARK_STEPS, Event, EventKind, OverBar, Staff, TextMark
 
-NEAR_GAP = 0.5
-"""How far words stand off the staff where they stand as near as LilyPond's."""
-NEAR_INK = 0.4
-"""And off the notes and signs over or under them: about ``outside-staff-padding``."""
+NEAR_GAP = 0.55
+"""How far words stand off the staff where they stand as near as LilyPond's: half a space off its
+outer line's edge."""
+_LINE_EDGE = 0.05
+"""How far the ink of a staff's outer line reaches past its middle."""
 NEAR_STEP = 0.1
 """How finely the nearest place is looked for."""
 TEXT_LINE = 2.0
@@ -182,6 +190,49 @@ def dynamic_width(name: str) -> float:
 def _at_the_note(event: Event) -> tuple[TextMark, ...]:
     r"""The words of an event that stand at it: not those of a ``\mark``, which is the score's."""
     return tuple(mark for mark in event.texts if mark.over_bar is None)
+
+
+@dataclass(frozen=True, slots=True)
+class _Said:
+    """Words to set at an event.
+
+    Attributes:
+        event: The event.
+        mark: The words.
+        staff: The number of its staff.
+        centre: Where its middle is.
+        across: From where to where the words go.
+        high: Where what stands over the event ends.
+        low: Where what stands under it does.
+    """
+
+    event: Event
+    mark: TextMark
+    staff: int
+    centre: float
+    across: tuple[float, float]
+    high: float
+    low: float
+
+
+def _in_passes(words: Sequence[_Said]) -> Iterator[_Said]:
+    """Words in the order LilyPond sets them, each as near its staff as what was set lets it.
+
+    It goes along each side of a staff from the left, passing over those that would stand over
+    the ones just set, and begins again with these.
+    """
+    left = sorted(words, key=lambda said: said.across[0])
+    while left:
+        ends: dict[tuple[int, bool], float] = {}
+        passed = []
+        for said in left:
+            lane = said.staff, said.mark.below
+            if said.across[0] < ends.get(lane, -math.inf):
+                passed.append(said)
+                continue
+            ends[lane] = said.across[1]
+            yield said
+        left = passed
 
 
 class _Words:
@@ -823,8 +874,15 @@ class MarkDrawer:
         Words that would run into words or dynamics already placed in the line go a line
         further from the staff.
         """
+        near = self._canvas.manner.near
+        words = [
+            _Said(event, mark, staff, centre, self._across(event, mark, centre), high, low)
+            for event, staff, centre, high, low in self._words
+            for mark in _words_of(event, near)
+        ]
+        for said in _in_passes(words) if near else words:
+            self._place_words(said)
         for event, staff, centre, high, low in self._words:
-            self._place_words(event, staff, centre, high, low)
             sides = (high, self._lows.get(event.id, low))
             for mark in filter(_set_apart, _at_the_note(event)):
                 self._place_column(event, staff, centre, sides, mark)
@@ -913,47 +971,71 @@ class MarkDrawer:
         """How large a mark's words are set, against :data:`TEXT_SIZE`."""
         return magnified(mark.size) * self._canvas.manner.words / TEXT_SIZE
 
-    def _place_words(
-        self, event: Event, staff: int, centre: float, high: float, low: float
-    ) -> None:
-        """Set one event's words in the first free line of their side."""
-        low = self._lows.get(event.id, low)  # the dynamics' line, where it ended
-        for mark in _words_of(event, self._canvas.manner.near):
-            scale = self._word_scale(mark)
-            cap = TEXT_CAP * scale
-            left = centre - 0.6
-            sign = dynamic_width(mark.dynamic) + TEXT_GAP if mark.dynamic else 0.0
-            stack = () if mark.below else mark.glyphs
-            rise = STACK_STEP * len(stack)  # the signs stand under the words, nearest the notes
-            right = left + max(text_width(mark.text) * scale + sign, 1.6 if stack else 0.0)
-            slant = _slant(mark, right - left)
-            height = (cap + rise if mark.text or mark.dynamic else rise + 0.4) + slant
-            tail = _dynamic_box(mark.dynamic).bottom if mark.dynamic else 0.0  # f's foot
-            reach = Box(left, -height, right, max(tail, 0.1) + slant)
-            if self._canvas.manner.near:
-                y = self._near(staff, mark, reach)
-            else:
-                y = self._clear(staff, mark, reach, low if mark.below else high)
-            for place, name in enumerate(stack):
-                small = STACK_SMALL if "ornamentTurn" in stack and name != "ornamentTurn" else 1.0
-                x = centre - 0.5 * metrics.advance(name) * small
-                lift = STACK_STEP * (len(stack) - 1 - place)
-                self._canvas.add(Glyph(x, y - lift, name, small, event.id))
-            y -= rise
-            words_at = left + (sign if mark.dynamic_first else 0.0)
-            if mark.text:
-                self._set_words(event, mark, words_at, y)
-            if mark.dynamic:
-                x = left if mark.dynamic_first else left + text_width(mark.text) * scale + TEXT_GAP
-                right_by, down_by = mark.shift  # extra-offset
-                for glyph in dynamic_glyphs(mark.dynamic):
-                    self._canvas.add(Glyph(x + right_by, y + down_by, glyph, 1.0, event.id))
-                    x += metrics.advance(glyph)
-            if mark.boxed:
-                self._frame(left, right, y, event.id, cap)
-            elif mark.circled:
-                middle = (left + right) / 2, y - cap / 2
-                self._canvas.add(_ring(middle, max(right - left, cap) / 2 + BOX_PAD, event.id))
+    def _across(self, event: Event, mark: TextMark, centre: float) -> tuple[float, float]:
+        """From where to where the words of an event go: from the left of its head or its rest.
+
+        Those of a rest of whole bars stand in the middle of it.
+        """
+        stack = () if mark.below else mark.glyphs
+        sign = dynamic_width(mark.dynamic) + TEXT_GAP if mark.dynamic else 0.0
+        wide = max(self._long(mark) + sign, 1.6 if stack else 0.0)
+        half = 0.6
+        if self._canvas.manner.near:
+            if event.kind is EventKind.MEASURE_REST:
+                half = wide / 2
+            elif event.kind is not EventKind.SKIP:
+                sign_of = rest_glyph if event.kind is EventKind.REST else notehead
+                half = metrics.box(sign_of(event.duration)).width / 2
+        return centre - half, centre - half + wide
+
+    def _long(self, mark: TextMark) -> float:
+        """How wide the words of a mark are."""
+        if self._canvas.manner.near:
+            return self._canvas.words_width(
+                mark.text, TEXT_SIZE * self._word_scale(mark), mark.bold
+            )
+        return text_width(mark.text) * self._word_scale(mark)
+
+    def _place_words(self, said: _Said) -> None:
+        """Set words at an event in the first free line of their side."""
+        event, mark, (left, right) = said.event, said.mark, said.across
+        cap = TEXT_CAP * self._word_scale(mark)
+        stack = () if mark.below else mark.glyphs
+        rise = STACK_STEP * len(stack)  # the signs stand under the words, nearest the notes
+        slant = _slant(mark, right - left)
+        height = (cap + rise if mark.text or mark.dynamic else rise + 0.4) + slant
+        tail = _dynamic_box(mark.dynamic).bottom if mark.dynamic else 0.0  # f's foot
+        reach = Box(left, -height, right, max(tail, 0.1) + slant)
+        if self._canvas.manner.near:
+            y = self._near(said.staff, mark, reach)
+        else:
+            low = self._lows.get(event.id, said.low)  # the dynamics' line, where it ended
+            y = self._clear(said.staff, mark, reach, low if mark.below else said.high)
+        for place, name in enumerate(stack):
+            small = STACK_SMALL if "ornamentTurn" in stack and name != "ornamentTurn" else 1.0
+            x = said.centre - 0.5 * metrics.advance(name) * small
+            lift = STACK_STEP * (len(stack) - 1 - place)
+            self._canvas.add(Glyph(x, y - lift, name, small, event.id))
+        y -= rise
+        sign = dynamic_width(mark.dynamic) + TEXT_GAP if mark.dynamic_first else 0.0
+        if mark.text:
+            self._set_words(event, mark, left + sign, y)
+        if mark.dynamic:
+            x = left if mark.dynamic_first else left + self._long(mark) + TEXT_GAP
+            for glyph in dynamic_glyphs(mark.dynamic):
+                self._moves(mark)
+                self._canvas.add(Glyph(x, y, glyph, 1.0, event.id))
+                x += metrics.advance(glyph)
+        pad, line, foot = BOX_PAD, BOX_LINE, 0.0
+        if self._canvas.manner.near:
+            pad, line = FRAME_PAD + FRAME_LINE / 2, FRAME_LINE
+            foot = tail_of(mark.text, TEXT_SIZE * self._word_scale(mark))
+            cap = foot + rise_of(mark.text, TEXT_SIZE * self._word_scale(mark))
+        if mark.boxed:
+            self._frame(left, right, y + foot, event.id, cap, pad, line)
+        elif mark.circled:
+            middle = (left + right) / 2, y + foot - cap / 2
+            self._canvas.add(_ring(middle, max(right - left, cap) / 2 + pad, event.id))
 
     def _clear(self, staff: int, mark: TextMark, reach: Box, side: float) -> float:
         """The baseline of words in the first free line past the notes, which end at ``side``.
@@ -977,15 +1059,21 @@ class MarkDrawer:
     def _near(self, staff: int, mark: TextMark, reach: Box) -> float:
         """The baseline nearest the staff where words meet no ink, their own reach given."""
         top = self._canvas.tops[staff]
-        left, right, rise, drop = reach.left, reach.right, -reach.top, reach.bottom
-        frame = BOX_PAD if mark.boxed or mark.circled else 0.0
+        shape = [reach]
+        if not (mark.dynamic or mark.glyphs or mark.angle):
+            size = TEXT_SIZE * self._word_scale(mark)
+            letters = self._canvas.outline(mark.text, size, mark.bold)
+            shape = [box.moved(reach.left, 0.0) for box in letters] or shape
+        if mark.boxed or mark.circled:
+            rise, foot = -min(box.top for box in shape), max(box.bottom for box in shape)
+            across, up = _frame_pad(mark, reach.width, rise + foot, FRAME_PAD + FRAME_LINE)
+            shape = [Box(reach.left - across, -rise - up, reach.right + across, foot + up)]
+        edge = _LINE_EDGE + OUTSIDE_GAP
         if mark.below:
-            meant = top + 4.0 + NEAR_GAP + rise + frame
-            rise += NEAR_INK + frame
-            return self._canvas.clear_downwards(left, right, rise, drop, meant, NEAR_STEP)
-        meant = top - NEAR_GAP - frame
-        drop += NEAR_INK + frame
-        return self._canvas.clear_upwards(left, right, rise, drop, meant, NEAR_STEP)
+            meant = top + 4.0 + edge - min(box.top for box in shape)
+            return self._canvas.nearest(shape, meant, up=False)
+        meant = min(top - NEAR_GAP, top - edge - max(box.bottom for box in shape))
+        return self._canvas.nearest(shape, meant, up=True)
 
     def _place_column(
         self, event: Event, staff: int, centre: float, sides: tuple[float, float], mark: TextMark
@@ -1024,13 +1112,14 @@ class MarkDrawer:
         widest = right - left
         for place, words in enumerate(lines):
             room = widest - text_width(words) * scale
-            x = left + dx + {"centre": room / 2, "right": room}.get(mark.align, 0.0)
+            x = left + {"centre": room / 2, "right": room}.get(mark.align, 0.0)
             if mark.hangs:
                 self._canvas.drawn.roomless.add(len(self._canvas.drawn.items))
+            self._moves(mark)
             self._canvas.add(
                 Text(
                     x,
-                    first + dy + step * place,
+                    first + step * place,
                     words,
                     TEXT_SIZE * scale,
                     Anchor.LEFT,
@@ -1041,17 +1130,23 @@ class MarkDrawer:
                 )
             )
             if mark.whiteout:
-                self._white_out(x, first + dy + step * place, words, scale)
+                self._white_out(x + dx, first + dy + step * place, words, scale)
+
+    def _moves(self, mark: TextMark) -> None:
+        """Say how far what is drawn next is moved in the end, if it is."""
+        if mark.shift != (0.0, 0.0):
+            self._canvas.drawn.moved[len(self._canvas.drawn.items)] = mark.shift
 
     def _set_words(self, event: Event, mark: TextMark, left: float, baseline: float) -> None:
         """A mark's words on one line, from ``left`` on ``baseline``."""
         scale = self._word_scale(mark)
         style = text_style(mark.bold, mark.italic)
         right_by, down_by = mark.shift  # extra-offset, \translate
+        self._moves(mark)
         self._canvas.add(
             Text(
-                left + right_by,
-                baseline + down_by,
+                left,
+                baseline,
                 mark.text,
                 TEXT_SIZE * scale,
                 Anchor.LEFT,
@@ -1062,7 +1157,7 @@ class MarkDrawer:
             )
         )
         if mark.whiteout:
-            self._white_out(left, baseline, mark.text, scale)
+            self._white_out(left + right_by, baseline + down_by, mark.text, scale)
 
     def _white_out(self, left: float, baseline: float, words: str, scale: float) -> None:
         r"""Keep the staff lines out of words set from ``left`` on ``baseline`` (``\whiteout``)."""

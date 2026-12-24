@@ -196,3 +196,12 @@ def test_a_dynamic_is_written_just_before_its_note():
     _note, direction, _second = score.find("part/measure")
     assert direction.get("placement") == "above"
     assert direction.findtext("direction-type/dynamics/other-dynamics") == "sfz"
+
+
+def test_a_dynamic_says_where_it_stands_when_it_is_known():
+    score = ElementTree.fromstring(
+        "<score-partwise><part><measure><note/><note/></measure></part></score-partwise>"
+    )
+    placed = [(note, "p", False) for note in score.iter("note")]
+    write_dynamics(placed, score, [None, {"default-y": "-62.5"}])
+    assert [each.attrib for each in score.iter("dynamics")] == [{}, {"default-y": "-62.5"}]

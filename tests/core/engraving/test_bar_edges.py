@@ -100,6 +100,28 @@ def test_edges_past_the_room_are_scaled_into_it():
     assert plan.barlines[1] / plan.barlines[2] == pytest.approx(2 / 3)
 
 
+@pytest.mark.parametrize(
+    ("end", "warns"),
+    [(195.5, True), (199.5, False), (150.0, True)],
+)
+@pytest.mark.parametrize("change", [r"\key a \major", r"\time 2/4"])
+def test_a_line_that_leaves_no_room_for_a_warning_has_none(end, warns, change):
+    """The page does not say there what the next line changes to: its bar lines stay in place."""
+    music = rf'\euterpes-bars "80 {end}" {BAR * 2} \break {change} ' + "c''2"
+    _analysis, plans = _plans(music)
+    first = plans[0]
+    assert bool(first.warning) == warns
+    assert first.barlines[1] == pytest.approx(end)
+    drawn = layout_score(_document(music).score, LayoutOptions(width=WIDTH, title=False), None)
+    names = [getattr(item, "name", "") for item in drawn.systems[0].items]
+    signs = {"accidentalSharp", "timeSig2", "timeSig4"} & {
+        name
+        for item, name in zip(drawn.systems[0].items, names, strict=True)
+        if getattr(item, "x", 0) > end
+    }
+    assert bool(signs) == warns
+
+
 def test_a_line_laid_out_by_hand_with_its_bar_lines_is_never_wrapped():
     by_hand = r'\euterpes-bars "15 23 31 39 47 55" ' + BAR * 6 + r"\break " + BAR
     assert len(_lines(BAR * 6 + r"\break " + BAR, width=60.0)) > 2  # too much for one line

@@ -14,10 +14,11 @@ from __future__ import annotations
 
 import re
 from bisect import bisect_right
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 from fractions import Fraction
+from itertools import combinations
 
 from euterpes.core.importers.beaming import own_beams
 from euterpes.core.model import (
@@ -26,6 +27,7 @@ from euterpes.core.model import (
     Clef,
     Event,
     EventKind,
+    FieldLook,
     KeyChange,
     Paragraph,
     Score,
@@ -69,6 +71,11 @@ _LEVEL = 0.005
 _ALIKE = 0.8
 """How alike two readings of the same words are at least."""
 
+_TITLES = (
+    *("dedication", "title", "subtitle", "subsubtitle", "instrument", "composer", "arranger"),
+    *("poet", "opus", "meter", "piece"),
+)
+"""The fields that the lines over the music say."""
 _REPLACED = ("dedication", "title", "subtitle", "instrument", "composer", "poet", "opus")
 """What the words of a page say better than an engine's guess, where they name a title."""
 
@@ -206,7 +213,12 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
         if not name.startswith("source-")  # the engine's notes: a folder of this computer
     }
     found = titles(lines)
-    if found:
+    if found and _same_words(found["title"], header.get("title", "")):
+        told = {name: _spelled(header[name], lines) for name in _TITLES if name in header}
+        header |= told
+        score = replace(score, header_looks=_spelled_looks(score, lines))
+        header |= {name: words for name, words in found.items() if _is_untold(name, words, told)}
+    elif found:
         engine = {name: header.pop(name) for name in _REPLACED if name in header}
         if "composer" not in found and "composer" in engine:
             found["composer"] = engine["composer"]
@@ -230,9 +242,41 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
     return own_beams(tidied_score)
 
 
+def _spelled(words: str, lines: Sequence[PageLine]) -> str:
+    """What a field of the header says, as the page's own words spell it.
+
+    An engine that has the page's title has told the other lines around it by their places on the
+    picture, which say more than the lines of a file do; those are spelled better. A field may be
+    printed on two lines, a name and its years.
+    """
+    head = sorted((each for each in lines if each.top < HEAD_SHARE), key=lambda line: line.top)
+    texts = [_latin(line.text.strip()) for line in head]
+    texts += [f"{one} {other}" for one, other in combinations(texts, 2)]
+    long = [text for text in texts if abs(len(text) - len(words)) <= len(words) / 2]
+    known = max(long, key=lambda text: _alike(text, words), default="")
+    return known if _same_words(known, words) and not _cut_short(known, words) else words
+
+
+def _spelled_looks(score: Score, lines: Sequence[PageLine]) -> tuple[tuple[str, FieldLook], ...]:
+    """How the fields are printed, those that stand on several lines spelled as the page does."""
+    return tuple(
+        (name, replace(look, lines=tuple(_spelled(line, lines) for line in look.lines)))
+        for name, look in score.header_looks
+    )
+
+
+def _is_untold(name: str, words: str, told: Mapping[str, str]) -> bool:
+    """Whether a field that the page's own words make is one the engine told nothing of."""
+    return name not in told and not any(words in text for text in told.values())
+
+
+def _alike(one: str, other: str) -> float:
+    return SequenceMatcher(None, one, other).ratio()
+
+
 def _same_words(one: str, other: str) -> bool:
     """Whether two readings are of the same words, perhaps a letter otherwise."""
-    return SequenceMatcher(None, one, other).ratio() >= _ALIKE
+    return _alike(one, other) >= _ALIKE
 
 
 def with_usual_repeats(score: Score) -> Score:

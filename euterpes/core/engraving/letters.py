@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from itertools import groupby
+
 RISE, TAIL = 0.74, 0.2
 """How far letters reach over their line and hang under it, in times their size."""
 SMALL_RISE = 0.48
@@ -18,3 +21,37 @@ def rise_of(words: str, size: float) -> float:
 def tail_of(words: str, size: float) -> float:
     """How far they hang under it."""
     return 0.0 if _HANGING.isdisjoint(words) else TAIL * size
+
+
+_NARROW = frozenset("fijlrtI.,:;!'’()[]|- ")
+_WIDE = frozenset("mwMW")
+_WIDTHS = {"narrow": 0.3, "small": 0.5, "capital": 0.7, "wide": 0.85}
+"""About how wide letters are, in times their size."""
+
+
+def _width_of(letter: str) -> float:
+    if letter in _NARROW:
+        return _WIDTHS["narrow"]
+    if letter in _WIDE:
+        return _WIDTHS["wide"]
+    return _WIDTHS["capital" if letter.isupper() else "small"]
+
+
+def outline_of(
+    words: str, size: float, width: float
+) -> Iterator[tuple[float, float, float, float]]:
+    """How far each stretch of some words, ``width`` wide in all, reaches over and under the line.
+
+    A stretch is the letters side by side that reach as far as one another: where it begins and
+    ends, how far it rises and how far it hangs. Nothing is where the words are parted.
+    """
+    share = width / (sum(map(_width_of, words)) or 1.0)
+    at = 0.0
+    for (rise, tail), letters in groupby(words, key=lambda letter: _reach_of(letter, size)):
+        begun, at = at, at + share * sum(map(_width_of, letters))
+        if rise or tail:
+            yield begun, at, rise, tail
+
+
+def _reach_of(letter: str, size: float) -> tuple[float, float]:
+    return (0.0, 0.0) if letter.isspace() else (rise_of(letter, size), tail_of(letter, size))

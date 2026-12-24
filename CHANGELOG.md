@@ -100,6 +100,18 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Imported scans keep **where dynamics, hairpins and the words at the notes stand and how the words
+  look**: their size, bold or italic, as far from the staff as on the page. MusicXML files that
+  say it are read so too.
+- Scans: **the title, the composer and the other lines over the music are told by where they
+  stand** and by their size, not by their words alone, line by line where a field has several, and
+  the running head at the top of the page goes to the page's header.
+- Scans: long slurs that nobody printed, drawn from one voice into another that rests there, are
+  gone, and a page whose staves are cut off at an edge no longer loses its layout.
+- PDF export and the page view set **words over and under the staff as near to the notes as
+  LilyPond does**, by the shapes of their letters, in files with a page of their own. A line that
+  ends at the edge of the page has no warning of the next clef or key past it.
+- A tempo such as *Sehr langsam. ♩ = 63.*, with a stop after the number, is read as one.
 - Scans: **an accidental that a slur, a rest or another sign runs into** is read. The end of a
   slur, a stem, a flag, a letter of a dynamic or a bar line close before a note is no accidental
   any more, and no accidental is lost behind the heads of another voice.

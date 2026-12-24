@@ -14,7 +14,7 @@ LilyPond writer writes them as ``\paper``, ``set-global-staff-size``,
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from pathlib import Path
 from statistics import fmean, median
@@ -59,7 +59,7 @@ class PageLayout:
     dpi: float | None
     space: float
     lines: list[list[Staff]]
-    bar_lines: list[list[float]]
+    bar_lines: list[list[float]] = field(default_factory=list)
     head: float | None = None
 
     def tenths(self, pixels: float) -> float:
@@ -298,6 +298,8 @@ def _comb_at(
         # A line, and not a beam or a head over it.
         if near[row] >= SHOWN and dark[around].sum() < THICK * space:
             tone = shade[around] - shade[around].min()
+            if not tone.any():  # one grey all over, as past the edge of what was scanned
+                continue
             weighed = float((tone * numpy.arange(len(tone))).sum() / tone.sum())
             middles[line] = first + max(row - half, 0) + weighed
     apart = space

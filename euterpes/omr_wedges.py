@@ -461,6 +461,7 @@ class Placed:
         above: Whether it stands over its staff.
         cut: Whether the end of the page cuts it.
         rest: Whether it may be the rest of one the page before ends with.
+        under: How far its middle is under the top line of its staff, in staff spaces.
     """
 
     start: int
@@ -469,6 +470,7 @@ class Placed:
     above: bool
     cut: bool = False
     rest: bool = False
+    under: float | None = None
 
 
 def place_wedges(
@@ -516,7 +518,8 @@ def place_wedges(
             staff = _staff(systems, where)
             above = wedge.middle < (staff.top + staff.bottom) / 2
             rest = where[0] == 0 and wedge.left <= notes[on[where][0]][0] + space
-            out.append(Placed(start, end, wedge.crescendo, above, cut, rest))
+            under = (wedge.middle - staff.top) / space
+            out.append(Placed(start, end, wedge.crescendo, above, cut, rest, under))
     return out
 
 
@@ -641,6 +644,8 @@ def write_wedges(
             write_direction(parents, end, stop, each.above)
         kind = "crescendo" if each.crescendo else "diminuendo"
         sign = ElementTree.Element("wedge", {"type": kind, **name})
+        if each.under is not None:
+            sign.set("default-y", f"{-10 * each.under:.1f}")
         write_direction(parents, start, sign, each.above)
 
 

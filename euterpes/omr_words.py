@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from itertools import pairwise
 from xml.etree import ElementTree
@@ -129,7 +129,7 @@ _OF_A_TEMPO = re.compile(
 )
 """Words that say how the music goes, in the languages it is printed in: no name has one."""
 _METRONOME = re.compile(
-    r"\s*\(?\s*(?:M\.\s*M\.\s*)?\S?\s*=\s*\d+(?:\s*(?:[–-]|to)\s*\d+)?\s*\.?\s*\)?\s*$"
+    r"\s*\(?\s*(?:M\.\s*M\.\s*)?(?:(?<![^\W\d_])[^\s.])?\s*=\s*\d+(?:\s*(?:[–-]|to)\s*\d+)?\s*\.?\s*\)?\s*$"
 )
 """What is left of a metronome mark once its note, which the reader cannot read, is gone:
 ``( = 140)``, ``d= 63–76``, ``(M. M. d = 60 to 108.)``."""
@@ -1206,6 +1206,21 @@ def _is_a_tempo(text: str) -> bool:
     return bool(words) and all(_OF_A_TEMPO.fullmatch(word) for word in words)
 
 
+def tempo_in(text: str) -> str:
+    """The words of a line that says nothing but how fast the music goes; empty for another.
+
+    A metronome mark after them is left out. A number before them makes them the name of a piece
+    of a set: *3. Andantino*.
+    """
+    words = _METRONOME.sub("", text).strip()
+    return words if not words[:1].isdigit() and _is_a_tempo(words) else ""
+
+
+def is_a_meter(text: str) -> bool:
+    """Whether words say how many syllables the lines of a hymn have."""
+    return bool(_METER.fullmatch(text.strip()))
+
+
 def _follows(line: Line, block: list[Line]) -> bool:
     """Whether a line is the next of a block: just under its last, from the block's edge."""
     edge = min(each.left for each in block)
@@ -1383,12 +1398,17 @@ def onsets(measure: ElementTree.Element) -> Iterator[tuple[ElementTree.Element, 
 
 
 def write_words(
-    placed: list[tuple[ElementTree.Element, str, bool]], musicxml: ElementTree.Element
+    placed: list[tuple[ElementTree.Element, str, bool]],
+    musicxml: ElementTree.Element,
+    looks: Sequence[Mapping[str, str]] = (),
 ) -> None:
-    """Write each text as words just before its note in a MusicXML score, above or below it."""
+    """Write each text as words just before its note in a MusicXML score, above or below it.
+
+    ``looks`` is what each says of how it is printed, if anything.
+    """
     parents = {child: parent for parent in musicxml.iter() for child in parent}
-    for note, text, above in placed:
-        words = ElementTree.Element("words")
+    for at, (note, text, above) in enumerate(placed):
+        words = ElementTree.Element("words", dict(looks[at]) if at < len(looks) else {})
         words.text = text
         write_direction(parents, note, words, above)
 

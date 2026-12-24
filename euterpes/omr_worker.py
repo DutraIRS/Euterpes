@@ -128,6 +128,7 @@ from euterpes.omr_geometry import (
     write_layout,
 )
 from euterpes.omr_graces import with_graces_passed_over
+from euterpes.omr_headers import header_by_place
 from euterpes.omr_heads import at_their_heads, centre, columns_of, line_of
 from euterpes.omr_joining import joined_pages
 from euterpes.omr_left_over import REACH, is_music, with_heads_left_over
@@ -154,6 +155,7 @@ from euterpes.omr_made_up import (
     without_made_up_triplets,
 )
 from euterpes.omr_margins import say_lines, write_margins
+from euterpes.omr_mark_heights import dynamic_place
 from euterpes.omr_metre import (
     lengths_as_drawn,
     lengths_printed,
@@ -253,11 +255,13 @@ from euterpes.omr_wedges import (
     find_wedges,
     join_hairpins,
     place_wedges,
+    staff_beside,
     write_accents,
     write_wedges,
 )
 from euterpes.omr_whole_staves import follow_staves
 from euterpes.omr_whose import on_its_own_line
+from euterpes.omr_word_looks import word_look
 from euterpes.omr_words import (
     Head,
     Header,
@@ -1268,7 +1272,20 @@ def _write_between(
     bars = [(bar.x, bar.top, bar.bottom) for line in found.barlines or [] for bar in line]
     where = [where for _note, where in notes]
     placed = place(words, staves, where, found.lines or [], _whose(found, WORDS_MARGIN), bars)
-    write_words([(notes[i][0], word.text, above) for word, i, above in placed], score)
+    looks: list[dict[str, str]] = []
+    if placed and found.beams and found.size and any(found.lines or []):
+        layout = _layout_of(found)
+        page, lines = grey_picture(found.beams[1]), [line for line in layout.lines if line]
+        for word, at, _above in placed:
+            note, (x, y) = notes[at]
+            row, staff = staff_beside(x, x, y, lines, below=1.0)
+            left = x - layout.space * (_WHOLE if note.findtext("type") == "whole" else _HEAD)
+            looks.append(word_look(page, word, left, lines[row][staff], layout))
+    write_words([(notes[i][0], word.text, above) for word, i, above in placed], score, looks)
+
+
+_HEAD, _WHOLE = 0.6, 1.0
+"""How far the left of a note's head is from its middle, in staff spaces, and of a whole note's."""
 
 
 def _write_words(score: ElementTree.Element, between: PageWords, found: PageFound) -> None:
@@ -1333,7 +1350,16 @@ def _write_dynamics(score: ElementTree.Element, found: PageFound) -> None:
     placed = place_dynamics(
         found.dynamics or [], found.lines or [], places, found.space or 0.0, _whose(found)
     )
-    write_dynamics([(notes[at][0], line.text, above) for line, at, above in placed], score)
+    lines = [line for line in found.lines or [] if line]
+    stand: list[dict[str, str] | None] = []
+    if found.beams and lines:
+        space, picture = found.beams
+        page = grey_picture(picture)
+        for line, at, _above in placed:
+            x, y = places[at]
+            row, staff = staff_beside(x, x, y, lines, below=1.0)
+            stand.append(dynamic_place(page, line, x, lines[row][staff], space))
+    write_dynamics([(notes[at][0], line.text, above) for line, at, above in placed], score, stand)
 
 
 def _write_hairpins(
@@ -1603,11 +1629,8 @@ def _line_of(lines: list[list[Staff]], y: float) -> int:
     return sum(1 for edge in edges if y >= edge)
 
 
-def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
-    """Write the page's layout into a score homr wrote.
-
-    Its sheet, staff size and margins, and the place of each line and bar line.
-    """
+def _layout_of(found: PageFound) -> PageLayout:
+    """The page's layout: its sheet, and its staves as they lie on it."""
     assert found.lines and found.size
     lines = [line for line in found.lines if line]
     space = found.space or median(staff.height for line in lines for staff in line) / 4
@@ -1619,14 +1642,27 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
     if found.beams:
         _space, picture = found.beams
         staves, space = settled(picture, staves, space)
-    layout = PageLayout(
-        width,
-        height,
-        dpi,
-        space,
-        staves,
-        _bar_places(found),
-    )
+    return PageLayout(width, height, dpi, space, staves)
+
+
+def _header_by_place(found: PageFound) -> Header | None:
+    """The first page's header, by where its lines stand once they are measured on the page."""
+    if found.page or found.header is None or not (found.signs and found.beams and found.size):
+        return found.header
+    if not any(found.lines or []):
+        return found.header
+    marks = found.tempos[0] if found.tempos else []
+    lines = [line for line in outside_marks(found.signs, marks) if not is_trill(line)]
+    return header_by_place(found.header, lines, found.beams[1], _layout_of(found))
+
+
+def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
+    """Write the page's layout into a score homr wrote.
+
+    Its sheet, staff size and margins, and the place of each line and bar line.
+    """
+    assert found.lines
+    layout = replace(_layout_of(found), bar_lines=_bar_places(found))
     titles = {}
     if found.page == 0 and found.header and found.signs and found.beams:
         titles = titles_printed(found.header, found.signs, found.beams[1], layout)
@@ -1650,7 +1686,7 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
     if found.beams and found.verses:
         sung = [note for note, _where in _notes_sung(score)]
         write_lyric_looks(score, found.verses, sung, found.beams[1], layout)
-    if found.beams and dpi:
+    if found.beams and layout.dpi:
         _write_bar_numbers(score, found, layout)
 
 
@@ -1829,6 +1865,14 @@ def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
     except Exception as error:  # a file homr wrote that cannot be read is left as it is
         progress.write(f"words not written: {error}\n")
         return
+    try:
+        header = _header_by_place(found)
+        title = score.find("work/work-title")  # homr wrote it as the words tell it
+        if title is not None and header and found.header and header.title != found.header.title:
+            title.text = header.title
+        found.header = header
+    except Exception as error:  # it stays as its words tell it
+        progress.write(f"titles not placed: {error}\n")
     changed = False
     for what, change in _changes_in(score, found):
         trial = copy.deepcopy(score)

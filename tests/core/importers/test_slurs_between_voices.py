@@ -110,6 +110,23 @@ def test_one_with_a_single_note_in_each_of_its_voices_is_none():
     assert _slurs(upper + _back(4) + lower)[0] == []
 
 
+def test_a_slur_that_ends_while_its_first_note_sounds_is_the_other_voices():
+    """The held bass is no note that a slur to the third of the notes over it begins at."""
+    upper = _on(1) + _notes(1, 1, "D5", "E5", "F5 )1")
+    held = _notes(2, 1, "C4 (1").replace("<duration>1<", "<duration>4<").replace("eighth", "half")
+    lower = held + _notes(2, 1, "G4", "A4", "B4", "G4")
+    assert _slurs(upper + _back(4) + held, lower.removeprefix(held))[0] == ["DF"]
+
+
+def test_no_voice_is_slurred_across_a_time_it_is_not_there():
+    upper = _notes(1, 1, "C5", "D5", "E5", "F5")
+    begun, ended = _notes(2, 1, "G4 (1", "A4"), _on(2) + _notes(2, 1, "B4", "G4 )1")
+    second = _back(4) + begun, "", _back(4) + ended
+    assert _slurs(*(upper + lower for lower in second))[0] == ["GA"]
+    rested = _back(4) + begun + _notes(2, 1, REST, REST), "", _back(4) + _notes(2, 1, "B4 )1")
+    assert _slurs(upper + rested[0], upper + rested[2])[0] == ["GB"]
+
+
 def test_an_end_from_another_voice_closes_no_slur_of_this_one():
     """The first slur ends before a silence, though an end with no beginning comes much later."""
     first = _notes(1, 1, "C5 (2", "D5", REST, REST)

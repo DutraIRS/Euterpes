@@ -9,8 +9,10 @@ from being drawn. What such a slur becomes depends on what its two voices play:
 - Otherwise it is ended in the voice it began in, at the last note before a silence or before
   the next slur, and its end in the other voice is left out: there it would close a slur of that
   voice's own.
-- Where that voice has no note after the first, the slur is that of the voice it ends in, from
-  the first note that is under it there.
+- Where that voice has no note after the first, or its first still sounds where the slur ends,
+  the slur is that of the voice it ends in, from the first note that is under it there.
+
+A slur may go over a rest, but no voice is slurred across a time it is not there.
 """
 
 from __future__ import annotations
@@ -98,7 +100,7 @@ def _loose(
         if own and _unbroken(voices, own[-1], mark):
             begun.remove(own[-1])
         elif not _crossed(voices, begun, mark):
-            if own:
+            if own and _plays_on(voices[mark.voice], own[-1].onset, mark.onset, resting=True):
                 begun.remove(own[-1])
             else:
                 ends.append(mark)
@@ -112,9 +114,12 @@ def _unbroken(voices: Voices, begin: SlurMark, end: SlurMark) -> bool:
     return _plays_on(voices[begin.voice], begin.onset, end.onset)
 
 
-def _plays_on(lane: Sequence[Event], first: Fraction, last: Fraction) -> bool:
-    """Whether a voice has no silence between two moments."""
-    played = [each for each in lane if first <= each.onset <= last and each.kind is EventKind.NOTE]
+def _plays_on(
+    lane: Sequence[Event], first: Fraction, last: Fraction, resting: bool = False
+) -> bool:
+    """Whether a voice has no silence between two moments, or, ``resting``, but for its rests."""
+    kinds = (EventKind.NOTE, EventKind.REST) if resting else (EventKind.NOTE,)
+    played = [each for each in lane if first <= each.onset <= last and each.kind in kinds]
     return all(after.onset <= before.end for before, after in pairwise(played))
 
 
@@ -207,7 +212,8 @@ def _begin(voices: Voices, begin: SlurMark, end: SlurMark | None) -> None:
     lane = voices[begin.voice]
     index = next((index for index, each in enumerate(lane) if each.id == begin.event), None)
     under = None if index is None else last_under(lane, index)
-    if under is not None:
+    held = index is not None and end is not None and end.onset < lane[index].end
+    if under is not None and not held:
         _count(lane, begin.event, starts=1)
         _count(lane, lane[under].id, ends=1)
     elif end is not None:

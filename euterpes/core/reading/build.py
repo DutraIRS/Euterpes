@@ -63,6 +63,7 @@ from euterpes.core.reading.titles import (
     Titles,
     headings,
     read_titles,
+    set_along,
     side_of,
     stands_on,
 )
@@ -220,11 +221,7 @@ def _as_set(lines: Sequence[Phrase]) -> partwise.TitleLine:
     under = all(b.box.middle_y > a.box.bottom for a, b in pairwise(lines))
     if len(lines) == 1 or not under:
         return partwise.TitleLine(line.size, base, line.bold, line.italic)
-    ends = {
-        side: [getattr(each.box, edge) for each in lines]
-        for side, edge in (("left", "left"), ("center", "middle_x"), ("right", "right"))
-    }
-    align = min(ends, key=lambda side: max(ends[side]) - min(ends[side]))
+    align = set_along([(each.box.left, each.box.right) for each in lines])
     texts = tuple(each.text for each in lines)
     return partwise.TitleLine(line.size, base, line.bold, line.italic, texts, align)
 

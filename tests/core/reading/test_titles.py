@@ -93,6 +93,26 @@ def test_a_name_with_the_year_after_it_is_no_catalogue_number():
     assert _read(TITLE, _right("Composer", 36), _right("Mai1815", 42)).fields["arranger"]
 
 
+def test_what_stands_between_the_poet_and_the_composer_says_what_plays_it():
+    """However near the poet's name puts it to the left edge."""
+    words = [_word("Poet", 20, 36), _word("Violin", 60, 36), _right("Composer", 36)]
+    fields = _read(TITLE, *words).fields
+    assert (fields["poet"], fields["instrument"]) == ("Poet", "Violin")
+    assert "piece" not in fields
+
+
+def test_a_long_line_over_the_title_is_a_dedication_and_no_text():
+    long = _word("Dedicated to all who sing it in the hills around Hall", 30, 12, width=150)
+    read = _read(long, TITLE)
+    assert read.fields["dedication"] == long.text
+    assert not read.texts
+    lines = [
+        _word("All who sing it in the hills around", 30, 4 + 5 * n, width=90) for n in range(3)
+    ]
+    read = _read(*lines, replace(TITLE, box=replace(TITLE.box, top=20.0, bottom=26.0)))
+    assert [len(text.lines) for text in read.texts] == [3], "three lines are one"
+
+
 def test_the_years_under_a_name_are_of_the_one_they_stand_under():
     words = [_word("Poet", 20, 36), _right("Composer", 36)]
     dates = [_word("(1750-1819)", 20, 42), _right("(1797-1828)", 42)]

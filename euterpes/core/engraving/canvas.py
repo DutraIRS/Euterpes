@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, Placed
+from euterpes.core.engraving.letters import outline_of
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.planning import Plan
 from euterpes.core.engraving.primitives import (
     BOLD_WIDTH,
     UNDERLINE,
+    Anchor,
     Glyph,
     Line,
     Polygon,
@@ -92,6 +94,9 @@ class Drawn:
     roomless: set[int] = field(default_factory=set)
     r"""The indices of the words that take no room (``\with-dimensions`` of nothing): they do
     not count for where their line stands, as LilyPond does not count them."""
+    moved: dict[int, tuple[float, float]] = field(default_factory=dict)
+    r"""How far ``extra-offset`` moves an item, right and down, by its index. It is moved once
+    everything has its place: nothing makes room for it there."""
     cross_staff: set[int] = field(default_factory=set)
     """The events whose beam crosses two staves.
 
@@ -99,6 +104,11 @@ class Drawn:
     do not count for where the line stands on the page, and may reach past its ink.
     """
 
+
+_FURTHEST = 14.0
+"""How far words are moved at most to keep off the ink, in staff spaces."""
+_TOUCH = 0.005
+"""How much of the room between two things may be wanting: they are reckoned that finely."""
 
 INK_COLUMN = 8.0
 """The width of the columns ink is sorted into to find what is near a place, in staff spaces."""
@@ -273,13 +283,60 @@ class Canvas:
         """
         items = self.drawn.items
         for number in range(self._indexed, len(items)):
-            box = ink_box(items[number])
-            if box is None:
-                continue
-            self._inks.append(box)
-            for column in range(int(box[0] // INK_COLUMN), int(box[1] // INK_COLUMN) + 1):
-                self._columns.setdefault(column, []).append(len(self._inks) - 1)
+            for box in self._inks_of(items[number]):
+                self._inks.append(box)
+                for column in range(int(box[0] // INK_COLUMN), int(box[1] // INK_COLUMN) + 1):
+                    self._columns.setdefault(column, []).append(len(self._inks) - 1)
         self._indexed = len(items)
+
+    def _inks_of(self, item: Primitive) -> Iterator[tuple[float, float, float, float]]:
+        """The bounds of the ink of one thing: of words as near as LilyPond's, by their letters."""
+        if self.manner.near and isinstance(item, Text) and item.anchor is Anchor.LEFT:
+            for box in self.outline(item.text, item.size, item.style.bold):
+                yield item.x + box.left, item.x + box.right, item.y + box.top, item.y + box.bottom
+        elif (whole := ink_box(item)) is not None:
+            half = item.width / 2 if self.manner.near and isinstance(item, Line) else 0.0
+            yield whole[0] - half, whole[1] + half, whole[2], whole[3]
+
+    def outline(self, words: str, size: float, bold: bool = False) -> list[Box]:
+        """The boxes about some words set from 0 on 0, one for each stretch of letters as high."""
+        width = self.words_width(words, size, bold)
+        return [
+            Box(left, -rise, right, tail)
+            for left, right, rise, tail in outline_of(words, size, width)
+        ]
+
+    def nearest(self, shape: Sequence[Box], baseline: float, up: bool) -> float:
+        """The nearest place at ``baseline`` or past it where a shape keeps off all ink.
+
+        The boxes of the shape are about its own 0; it is moved up, or down, by what is left to
+        :data:`OUTSIDE_GAP` between it and what it runs into there, until nothing is.
+        """
+        self._index_ink()
+        y, last = baseline, baseline + (-_FURTHEST if up else _FURTHEST)
+        while (y > last) if up else (y < last):
+            moved = y
+            for box in shape:
+                for top, bottom in self._in_the_way(box, y):
+                    if up:
+                        moved = min(moved, top - OUTSIDE_GAP - box.bottom)
+                    else:
+                        moved = max(moved, bottom + OUTSIDE_GAP - box.top)
+            if moved == y:
+                return y
+            y = moved
+        return baseline
+
+    def _in_the_way(self, box: Box, y: float) -> Iterator[tuple[float, float]]:
+        """The top and the bottom of the ink nearer than :data:`OUTSIDE_GAP` to a box set at y."""
+        top, bottom = y + box.top - OUTSIDE_GAP + _TOUCH, y + box.bottom + OUTSIDE_GAP - _TOUCH
+        near: set[int] = set()
+        for column in range(int(box.left // INK_COLUMN), int(box.right // INK_COLUMN) + 1):
+            near.update(self._columns.get(column, ()))
+        for index in near:
+            x1, x2, y1, y2 = self._inks[index]
+            if x2 > box.left + _TOUCH and x1 < box.right - _TOUCH and y2 > top and y1 < bottom:
+                yield y1, y2
 
     def clear_upwards(
         self,

@@ -227,10 +227,14 @@ def test_bar_lines_told_by_the_file_stay_where_it_has_them_beside_the_signs_afte
     music = r"\time 4/4 \euterpes-bars " + '"40 80" ' + r"c''1 c''1 \key as \major \break c''1"
     bars = [x for x, name in _signs(_systems(music)[0]) if name == "|"]
     assert bars == pytest.approx([40.0, 80.0], abs=0.01)
-    wide = music.replace("80", "99")  # too wide for the page with the new key: drawn into it
-    bars = [x for x, name in _signs(_systems(wide)[0]) if name == "|"]
-    assert bars[0] / bars[1] == pytest.approx(40 / 99)
-    assert bars[1] < 95.0
+    wide = music.replace("80", "99")  # no room there for the new key: the page has none
+    signs = _signs(_systems(wide)[0])
+    assert [x for x, name in signs if name == "|"] == pytest.approx([40.0, 99.0], abs=0.01)
+    assert not [x for x, _name in signs if x > 99.0]
+    tight = music.replace("80", "96")  # some of it: the line is drawn in for the rest
+    bars = [x for x, name in _signs(_systems(tight)[0]) if name == "|"]
+    assert bars[0] / bars[1] == pytest.approx(40 / 96)
+    assert bars[1] < 95.9
 
 
 @pytest.mark.parametrize(

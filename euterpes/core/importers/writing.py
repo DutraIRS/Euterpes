@@ -1143,6 +1143,9 @@ _DYNAMIC_WORD = re.compile(r"[sr]?f+[pz]*|pf")
 def _text_mark(mark: TextMark) -> str:
     """Words at a note: ``^"dolce"``, or a markup when they are styled or in several lines."""
     side = "_" if mark.below else "^"
+    right, down = mark.shift
+    if right or down:
+        side = f"-\\tweak extra-offset #'({right:g} . {0.0 - down:g}) {side}"
     if mark.fingering:  # a small tie between two digits is a command of its own
         tied = "\\tied-lyric " if "~" in mark.text else ""
         return f'{side}\\markup \\finger {tied}"{mark.text}"'
@@ -1175,6 +1178,7 @@ def _styled(mark: TextMark) -> str:
     styles = [
         command
         for command, on in (
+            (f"\\fontsize #{mark.size:g}", mark.size),
             ("\\italic", mark.italic),
             ("\\bold", mark.bold),
             ("\\box", mark.boxed),

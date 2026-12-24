@@ -198,6 +198,20 @@ def test_a_hairpin_between_the_staves_goes_to_the_upper_and_one_over_the_lower_t
     assert _plain(placed) == [(0, 2, False, False), (3, 4, True, True)]
 
 
+def test_a_hairpin_says_how_far_under_its_staff_it_stands():
+    """In tenths of a staff space, from the top line to its middle, where it begins."""
+    wedge = Wedge(290, 548, 480, 564, True)
+    notes = [ElementTree.Element("note") for _place in PIANO_NOTES]
+    score = ElementTree.Element("measure")
+    score.extend(notes)
+    placed = place_wedges([wedge], [[UPPER, LOWER]], PIANO_NOTES)
+    write_wedges(placed, notes, score)
+    space = (UPPER.bottom - UPPER.top) / 4
+    told = [(each.get("type"), each.get("default-y")) for each in score.iter("wedge")]
+    under = 10 * (wedge.middle - UPPER.top) / space
+    assert sorted(told) == [("crescendo", f"{-under:.1f}"), ("stop", None)]
+
+
 def test_a_hairpin_with_no_note_after_its_first_is_left_out():
     assert place_wedges([Wedge(680, 548, 900, 564, True)], [[UPPER, LOWER]], PIANO_NOTES) == []
     assert place_wedges([Wedge(290, 548, 480, 564, True)], [[UPPER, LOWER]], []) == []

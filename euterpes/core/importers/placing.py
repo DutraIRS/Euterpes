@@ -29,6 +29,7 @@ from euterpes.core.engraving import LayoutOptions, layout_score, metrics
 from euterpes.core.engraving.analysis import analyse, barline_middle
 from euterpes.core.engraving.notation import notehead, rest_glyph
 from euterpes.core.engraving.planning import at_line_end
+from euterpes.core.importers.word_places import with_words_moved
 from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond import parse
 from euterpes.core.model import Bar, Score
@@ -84,6 +85,7 @@ def placed_as_printed(score: Score, printed: Printed) -> Score:
     score = _with_columns(score, columns)
     written = _on_the_lines_of(written, score)
     layout = layout_score(written, LayoutOptions(width=line_width(score)))
+    score = with_words_moved(score, written, layout)
     # A beam across two staves, its stems and marks do not count for where a line stands.
     reaches = {
         system.start: system.staff_tops[0]

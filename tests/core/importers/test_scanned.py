@@ -11,7 +11,7 @@ from euterpes.core.importers.musicxml import read_musicxml
 from euterpes.core.importers.scanned import PageLine, prose, tidy, titles
 from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond import parse
-from euterpes.core.model import EventKind, KeyChange
+from euterpes.core.model import EventKind, FieldLook, KeyChange
 from euterpes.core.pitch import C_MAJOR, Key
 
 HEAD = [
@@ -59,7 +59,7 @@ def test_a_poet_read_on_the_page_stays_beside_the_words_of_the_file():
     header = (("title", "Luthcr"), ("poet", "Heine"), ("arranger", "Liszt"))
     score = replace(parse(r"{ c'1 }").score, header=header)
     lines = [PageLine("Luther", 17.4, 0.44, 0.56, 0.03), PageLine("Heine.", 9, 0.1, 0.2, 0.05)]
-    kept = {"title": "Luther", "poet": "Heine", "arranger": "Liszt"}
+    kept = {"title": "Luther", "poet": "Heine.", "arranger": "Liszt"}
     assert dict(tidy(score, lines).header) == kept
 
 
@@ -101,6 +101,36 @@ def test_the_composer_follows_von_and_a_movement_number_is_no_title():
         "subtitle": "III.",
         "composer": "S. Rachmaninoff",
         "opus": "Op. 18.",
+    }
+
+
+def test_the_fields_an_engine_told_by_their_places_are_spelled_by_the_words_of_the_file():
+    """The lines of a file say less of what they are than the picture does: a name's years."""
+    header = (
+        *(("title", "Luthcr"), ("composer", "J. Hall (1797-1828)"), ("subsubtitle", "Old Dance")),
+        *(("dedication", "To Hal"), ("piece", "Nothing here")),
+    )
+    score = replace(parse(r"{ c'1 }").score, header=header)
+    lines = [
+        PageLine("Luther", 17.4, 0.44, 0.56, 0.05),
+        PageLine("Old Danc", 12.0, 0.44, 0.56, 0.07),
+        PageLine("J. Hal1", 11.0, 0.8, 0.9, 0.09),
+        PageLine("To Hal", 11.0, 0.44, 0.56, 0.02),
+        PageLine("(1797–1828)", 11.0, 0.8, 0.9, 0.11),
+        PageLine("Op. 3", 11.0, 0.8, 0.9, 0.13),
+        PageLine("Nothing hear", 11.0, 0.1, 0.2, 0.9),
+    ]
+    looks = (("composer", FieldLook(lines=("J. Hall", "(1797-1828)"))), ("title", FieldLook(2.0)))
+    read = tidy(replace(score, header_looks=looks), lines)
+    assert read.header_look("composer").lines == ("J. Hal1", "(1797–1828)")
+    assert read.header_look("title") == FieldLook(2.0)
+    assert dict(read.header) == {
+        "title": "Luther",
+        "subsubtitle": "Old Dance",  # the file cut it short
+        "composer": "J. Hal1 (1797–1828)",
+        "dedication": "To Hal",
+        "piece": "Nothing here",  # words so far down the page are none of the header's
+        "opus": "Op. 3",  # the engine says nothing of it
     }
 
 

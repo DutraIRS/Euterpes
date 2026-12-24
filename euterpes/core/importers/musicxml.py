@@ -53,6 +53,7 @@ from euterpes.core.importers.slurs import SlurMark, settle, slur_marks
 from euterpes.core.importers.tempo_text import metronome_words
 from euterpes.core.importers.title_looks import steps_of, with_title_looks
 from euterpes.core.importers.untrusted import MOST_BARS, parse_xml, too_long
+from euterpes.core.importers.word_places import read_words, with_plain_words, with_words_sized
 from euterpes.core.lilypond.mark_reader import ARTICULATIONS, DYNAMICS
 from euterpes.core.model import (
     DEFAULT_TIME,
@@ -483,9 +484,11 @@ def _placed(
     page = _defaults(root)
     space = None if page is None else 10 * page.tenth_mm
     score = with_lyric_look(with_number_look(score, root, space), root, space)
-    if titled and printed.staff_tops and page is not None:  # its lines are placed: so are they
-        score = with_title_looks(score, root, 10 * page.tenth_mm)
-    return placed_as_printed(score, printed)
+    if printed.staff_tops and space is not None:  # its lines are placed: so are its words
+        score = with_words_sized(score, space)
+        if titled:
+            score = with_title_looks(score, root, space)
+    return with_plain_words(placed_as_printed(score, printed))
 
 
 STAFF_TENTHS = 40.0
@@ -1718,7 +1721,7 @@ class _Reader:
             state.pending_lines.setdefault(staff, []).append(f"start:{word}")
         elif word:
             state.pending_texts.setdefault(staff, []).extend(
-                _text_mark(w, element.get("placement") == "below") for w in words if w.text
+                read_words(w, element.get("placement") == "below") for w in words if w.text
             )
 
     def _tempo(
@@ -2276,19 +2279,6 @@ def _duration(
     return Duration.from_length(plain) or Duration(2, 0, plain * 4 if plain else Fraction(1))
 
 
-def _text_mark(words: ElementTree.Element, below: bool, enclosure: str = "none") -> TextMark:
-    """Words of a direction as words at a note, in italics, bold or a frame as they are set."""
-    frame = words.get("enclosure", enclosure)
-    return TextMark(
-        (words.text or "").strip(),
-        below=below,
-        italic=words.get("font-style") == "italic",
-        bold=words.get("font-weight") == "bold",
-        boxed=frame in ("square", "rectangle"),
-        circled=frame in ("circle", "oval"),
-    )
-
-
 def _over_the_bar(element: ElementTree.Element, position: Fraction) -> list[TextMark]:
     """The rehearsal marks and the segno or coda of a direction, which stand over a bar line.
 
@@ -2296,7 +2286,7 @@ def _over_the_bar(element: ElementTree.Element, position: Fraction) -> list[Text
     """
     below, over = element.get("placement") == "below", OverBar(position)
     marks = [
-        replace(_text_mark(words, below, "square"), over_bar=over)
+        replace(read_words(words, below, "square"), over_bar=over)
         for words in element.findall("direction-type/rehearsal")
         if (words.text or "").strip()
     ]

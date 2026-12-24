@@ -12,12 +12,14 @@ import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
+from itertools import pairwise
 from statistics import median
 from typing import TYPE_CHECKING, Any
 from xml.etree import ElementTree
 
 from euterpes.core.engraving.letters import rise_of
 from euterpes.core.engraving.manner import WORDS
+from euterpes.core.reading.titles import set_along
 from euterpes.omr_picture import grey_picture, ink_of
 from euterpes.omr_words import Header, Line, merged
 
@@ -59,6 +61,8 @@ class Printed:
         bold: Whether they are bold.
         italic: Whether they lean.
         top: How far down the picture the highest of its letters begin.
+        lines: The words line by line, where they stand on several; empty for one.
+        align: How those lines stand on one another: ``left``, ``center`` or ``right``.
     """
 
     size: float
@@ -66,6 +70,8 @@ class Printed:
     bold: bool
     italic: bool
     top: float
+    lines: tuple[str, ...] = ()
+    align: str = "left"
 
 
 def titles_printed(
@@ -84,24 +90,30 @@ def titles_printed(
     """
     page = grey_picture(picture)
     over = merged([line for line in lines if line.bottom < layout.lines[0][0].bottom])
-    own: dict[tuple[str, str], Line] = {}
+    own: dict[tuple[str, str], list[Line]] = {}
     for name in FIELDS:
         words = getattr(header, name)
-        line = _line_of(words, over) if words else None
-        if line is not None:
-            own[name, words] = line
-    known = list(own.values())
+        lines_of_it = _lines_of(words, over) if words else []
+        if lines_of_it:
+            own[name, words] = lines_of_it
+    known = [line for found in own.values() for line in found]
     for line in over:
         if line not in known and sum(letter.isalpha() for letter in line.text) >= _LETTERS:
-            own[OTHER, line.text.strip()] = line
+            own[OTHER, line.text.strip()] = [line]
     said = {}
-    for (name, words), line in own.items():
-        found = printed(page, line)
-        if found is not None:
-            size = stepped(found.size, layout.space)
-            top = found.base - rise_of(words, size)
-            said[name, words] = replace(found, size=size, top=top)
+    for (name, words), (line, *more) in own.items():
+        look = printed(page, line)
+        if look is not None:
+            size = stepped(look.size, layout.space)
+            look = replace(look, size=size, top=look.base - rise_of(line.text, size))
+            said[name, words] = _on_lines(look, [line, *more]) if more else look
     return said
+
+
+def _on_lines(first: Printed, lines: Sequence[Line]) -> Printed:
+    """How words that stand on several lines are printed, by how their first line is."""
+    texts = tuple(line.text.strip() for line in lines)
+    return replace(first, lines=texts, align=set_along([(each.left, each.right) for each in lines]))
 
 
 def write_titles(
@@ -121,7 +133,9 @@ def write_titles(
         credit = ElementTree.Element("credit", page="1")
         ElementTree.SubElement(credit, "credit-type").text = name
         said = ElementTree.SubElement(credit, "credit-words")
-        said.text = words
+        said.text = "\n".join(title.lines) or words
+        if title.lines:
+            said.set("justify", title.align)
         said.set("font-size", f"{title.size * 72 / layout.dpi:.2f}")
         said.set("default-y", f"{layout.tenths(layout.height - title.base):.1f}")
         if title.bold:
@@ -140,19 +154,32 @@ def stepped(size: float, space: float) -> float:
     return float(WORDS * space * 2 ** (round(steps) / 6))
 
 
-def _line_of(words: str, lines: Sequence[Line]) -> Line | None:
-    """The line of a page that says some words, read once more and perhaps a letter otherwise."""
+def _lines_of(words: str, lines: Sequence[Line]) -> list[Line]:
+    """The line of a page that says some words, read once more and perhaps a letter otherwise.
 
-    def alike(line: Line) -> float:
-        return SequenceMatcher(None, line.text, words).ratio()
+    Or the lines under one another that say them together, from the top: a name and its years.
+    """
 
-    line = max(lines, key=alike, default=None)
-    return line if line is not None and alike(line) >= _SAID else None
+    def alike(said: Sequence[Line]) -> float:
+        text = " ".join(line.text.strip() for line in said)
+        return SequenceMatcher(None, text, words).ratio() if text else 0.0
+
+    parts, rest = [], words
+    for line in sorted(lines, key=lambda line: line.top):
+        text = line.text.strip()
+        if len(text) >= _LETTERS and rest.startswith(text):
+            parts.append(line)
+            rest = rest[len(text) :].lstrip()
+    alone = max(([line] for line in lines), key=alike, default=[])
+    under = all(below.top >= over.bottom - over.height / 2 for over, below in pairwise(parts))
+    found = parts if len(parts) > 1 and under and alike(parts) > alike(alone) else alone
+    return found if alike(found) >= _SAID else []
 
 
 def printed(page: Any, line: Line) -> Printed | None:
     """How a line of words is set on a grey page; None where its letters cannot be told."""
     import cv2
+    import numpy
 
     margin = max(int(0.15 * line.height), 2)
     top, left = max(int(line.top) - margin, 0), max(int(line.left) - margin, 0)
@@ -160,11 +187,18 @@ def printed(page: Any, line: Line) -> Printed | None:
     if min(crop.shape[:2], default=0) < 6:
         return None
     ink = ink_of(crop)
-    _count, _labels, found, _middles = cv2.connectedComponentsWithStats(ink, connectivity=8)
+    _count, labels, found, _middles = cv2.connectedComponentsWithStats(ink, connectivity=8)
+    high = crop.shape[0]
+    # What goes on over the words or under them is a stem's end, a staff line, a hairpin.
+    cut = [
+        at for at, (_x, y, _w, tall, _area) in enumerate(found) if at and not 0 < y < high - tall
+    ]
+    if cut:
+        ink = numpy.where(numpy.isin(labels, cut), 0, ink).astype(ink.dtype)
     letters = [
         (int(y), int(y + height))
-        for _x, y, _width, height, _area in found[1:]
-        if height >= 0.25 * line.height
+        for at, (_x, y, _width, height, _area) in enumerate(found)
+        if at and at not in cut and height >= 0.25 * line.height
     ]
     if not letters:
         return None
