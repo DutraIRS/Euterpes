@@ -68,6 +68,17 @@ def test_whitespace_comments_and_titles_change_nothing():
     assert first.metronome == second.metronome
 
 
+def test_an_edit_of_one_staff_leaves_the_others_sound_as_it_is():
+    """A note more above renumbers the events of the staff below, which sounds the same."""
+    from euterpes.core.lilypond import parse
+
+    two = r"\new PianoStaff << \new Staff { %s d'4 e' f' } \new Staff { \clef bass c4 d e f } >>"
+    before = plan_of(parse(two % "c'4").score).stems
+    after = plan_of(parse(two % "c'8 c'8").score).stems
+    assert before[0] != after[0]
+    assert before[1] == after[1]
+
+
 def test_a_tempo_mark_change_changes_the_key():
     """The tempo map is part of every key, so a tempo change re-renders."""
     before = plan_of(simple_score(TUNE, tempo=120)).stems[0]

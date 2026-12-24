@@ -132,8 +132,7 @@ def stem_key(
                 note.velocity,
                 note.staff,
                 note.voice,
-                note.event_id,
-                note.program,
+                note.program,  # not the event's number: an edit of another staff changes it
             ]
             for note in notes
         ],

@@ -570,6 +570,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- After an edit of one staff, only its sound is made again: the staves written after it, whose
+  music   was the same, were made again too.
 - A preferences file that asks for thousands of bars of count-in no longer keeps the program from
   starting: the count-in goes up to four bars, as everywhere it is chosen.
 - Linux: the package's description spells "practice" as the rest of the program does.
