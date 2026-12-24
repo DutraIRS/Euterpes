@@ -525,7 +525,7 @@ class MarkReader(FunctionReader):
 
     def _tremolo_mark(self, collected: MarkCollector) -> None:
         """The value after the ``:`` of a tremolo: a power of two from 8, else the last one."""
-        written = self._attached(TokenKind.NUMBER)
+        written = self._accept(TokenKind.NUMBER)
         value = int(written.text) if written else self._tremolo
         if 8 <= value <= 128 and value & (value - 1) == 0:
             self._tremolo = collected.tremolo = value
@@ -840,6 +840,11 @@ class MarkReader(FunctionReader):
             return True
         elif name.isdigit() or name in self._hand_fingers:
             self._unshown_fingering(name)
+            return True
+        elif name == "=":  # \=1( names one slur of several: which one is not followed
+            self._take()
+            self._skip_value()
+            self._mark(collected)
             return True
         elif name == "tag":
             return self._tagged_mark(collected)

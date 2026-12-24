@@ -1055,3 +1055,27 @@ class NoteSyntax:
     copies: tuple[PitchUse, ...] = ()
     repeat: bool = False
     bare: bool = False
+
+
+MUSIC_NODES = (
+    AlternativeNode,
+    ChordModeNode,
+    ChordNameNode,
+    ChosenNode,
+    CompressedNode,
+    ContextNode,
+    GraceNode,
+    LyricsNode,
+    ModeNode,
+    NoteNode,
+    PassNode,
+    RepeatNode,
+    RestNode,
+    SequentialNode,
+    SimultaneousNode,
+    TagNode,
+    TransposeNode,
+    TupletNode,
+    UnfoldNode,
+)
+"""What is music, and no setting alone: a file's score, or a piece of one."""

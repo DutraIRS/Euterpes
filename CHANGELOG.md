@@ -100,6 +100,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **More ways of writing read right**, each of which lost a note or moved the music after it:
+  `# 1` with a space, `\ottava -1` without `#`, `\=1(`, `c4 .`, `c4 : 16`, brackets and quotes in
+  Scheme code, and tremolos with a command between their notes (`\stemUp`, `\ottava`).
+- **Quarter tones** (`cih`, `eeseh`, `cqs`, `dosd` and those of the other languages) are shown and
+  played as the note of their line that is nearest, where they were left out; files that include
+  `arabic.ly` are read, too.
+- Notes written in a line of dynamics to say when a mark comes are no longer drawn on the staff,
+  and `\section` ends its bar with a double line.
 - **Short beams point the way LilyPond points them.** In "dotted eighth, sixteenth, eighth" the
   sixteenth's own beam points back at the dotted note instead of on at the eighth, and likewise in
   tuplets, in every metre and among grace notes, whose shorter values had no beams of their own.

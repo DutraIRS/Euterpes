@@ -46,7 +46,7 @@ from euterpes.core.lilypond.markup_reader import (
     url_of,
 )
 from euterpes.core.lilypond.mutopia import copyright_lines
-from euterpes.core.lilypond.names import DUTCH, language_named, language_of_include, note_name
+from euterpes.core.lilypond.names import DUTCH, language_named, language_of_include
 from euterpes.core.lilypond.page_markup import (
     SPREAD,
     footer_lines,
@@ -71,6 +71,7 @@ from euterpes.core.lilypond.paper import (
     system_details,
 )
 from euterpes.core.lilypond.syntax import (
+    MUSIC_NODES,
     AlternativeNode,
     AutoBeamNode,
     AutoBreaksNode,
@@ -100,7 +101,6 @@ from euterpes.core.lilypond.syntax import (
     HiddenRestsNode,
     KeyNode,
     LongRestsNode,
-    LyricsNode,
     MarkCountNode,
     MarkLookNode,
     MarkNode,
@@ -429,28 +429,6 @@ _PLAIN_NAME = re.compile(r'"[A-Za-z]+(?:[-_][A-Za-z]+)*"')
 r"""A name in quotes that is the same as without them; ``\"violin 1"`` needs its own."""
 _KEPT_AS_WRITTEN = (*sorted(SILENT_BLOCKS), "header", "score", "book", "bookpart", "with")
 r"""The blocks a name may be given to: ``wide = \layout { ... }``."""
-_MUSIC_NODES = (
-    AlternativeNode,
-    ChordModeNode,
-    ChordNameNode,
-    ChosenNode,
-    CompressedNode,
-    ContextNode,
-    GraceNode,
-    LyricsNode,
-    ModeNode,
-    NoteNode,
-    PassNode,
-    RepeatNode,
-    RestNode,
-    SequentialNode,
-    SimultaneousNode,
-    TagNode,
-    TransposeNode,
-    TupletNode,
-    UnfoldNode,
-)
-"""What makes a score where it stands outside every other thing: music, not a setting alone."""
 
 _INDENT = re.compile(r"(?:\\line\{)?\\hspace#?(\d+(?:\.\d+)?)")
 r"""An ``\hspace`` that opens a markup, tokens joined: ``\line { \hspace #3 ...``."""
@@ -772,7 +750,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                     self._break_words = True
             elif isinstance(music, ExtensionNode):
                 self._page_room(music, start)
-            elif isinstance(music, _MUSIC_NODES):  # a setting alone makes no page
+            elif isinstance(music, MUSIC_NODES):  # a setting alone makes no page
                 self._offer_score(music, self._end(start))
 
     def _page_room(self, call: ExtensionNode, start: int) -> None:
@@ -955,7 +933,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         """Whether a token is words and no note, rest or chord of the language in force."""
         if token.kind is not TokenKind.WORD or token.text in ("r", "R", "s", "q"):
             return False
-        return note_name(token.text, self._language) is None
+        return self._named(token.text) is None
 
     def _block_written(self) -> list[Token]:
         r"""Take a block kept for where its name is written, ``\layout { ... }``, as its tokens."""
@@ -1579,13 +1557,13 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _word(self) -> Node | None:
         token = self._peek()
         assert token is not None
-        if self._naming and (token.text == "r" or note_name(token.text, self._language)):
+        if self._naming and (token.text == "r" or self._named(token.text)):
             return self._named_chord()
         if token.text in ("r", "R", "s"):
             return self._rest(_REST_KINDS[token.text])
         if token.text == "q":
             return self._chord_repeat()
-        if note_name(token.text, self._language) is not None:
+        if self._named(token.text) is not None:
             return self._note()
         self._take()
         self._report(Severity.ERROR, N_("{word} is not a note name"), token.span, word=token.text)
@@ -2393,10 +2371,12 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         r"""``\ottava #1``: how many octaves lower the notes after it are printed."""
         start = self._take().start
         shift = 0
+        below = self._accept(TokenKind.DIRECTION, "-")  # \ottava -1
         token = self._accept(TokenKind.SCHEME) or self._accept(TokenKind.NUMBER)
         if token is not None:
-            number = token.text.lstrip("#")
+            number = token.text.lstrip("# \t\r\n")
             shift = int(number) if number.lstrip("-").isdigit() else 0
+            shift = -shift if below else shift
         return OttavaNode(self._end(start), max(-2, min(shift, 2)))
 
     def _relative(self) -> Node:
@@ -2841,7 +2821,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if written is None or not self._accept(TokenKind.PUNCTUATION, "="):
             return None, None, None
         number = self._accept(TokenKind.NUMBER)
-        last = self._accept(TokenKind.NUMBER) if self._accept(TokenKind.DIRECTION, "-") else None
+        # 60 - 72, or 60 ~ 72 before LilyPond 2.18
+        ranged = self._accept(TokenKind.DIRECTION, "-") or self._accept(TokenKind.TIE)
+        last = self._accept(TokenKind.NUMBER) if ranged else None
         if number is None or int(number.text) == 0:
             return None, None, None
         return written[0].length, float(number.text), float(last.text) if last else None
@@ -2946,6 +2928,7 @@ _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
     "tempo": _Parser._tempo,
     "partial": _Parser._partial,
     "bar": _Parser._bar,
+    "section": lambda parser: BarNode(parser._take().span, Barline.DOUBLE),
     "skip": _Parser._skip_command,
     "change": _Parser._change,
     "set": _Parser._set,

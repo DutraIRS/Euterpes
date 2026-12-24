@@ -64,7 +64,7 @@ _SINGLE = {
     "_": TokenKind.DIRECTION,
 }
 _PUNCTUATION = frozenset("=.*/',!?:;+")
-_COMMAND_SYMBOLS = frozenset("\\<>!()[]")
+_COMMAND_SYMBOLS = frozenset("\\<>!()[]=")
 _ENGLISH_SUFFIXES = ("-sharpsharp", "-flatflat", "-sharp", "-flat")
 _BRACKETS = {"(": ")", "[": "]", "{": "}"}
 
@@ -193,7 +193,9 @@ def _scheme(text: str, offset: int) -> tuple[TokenKind, int]:
 
 
 def _datum_end(text: str, offset: int) -> int:
-    """The end of one Scheme datum starting at ``offset``."""
+    """The end of one Scheme datum starting at ``offset``, or after space there: ``# 1``."""
+    begins = _while(text, offset, str.isspace)
+    offset = begins if begins < len(text) else offset
     if offset >= len(text):
         return offset
     char = text[offset]
@@ -202,8 +204,7 @@ def _datum_end(text: str, offset: int) -> int:
     if char == '"':
         return _string_end(text, offset)
     if char == "{" and offset > 0 and text[offset - 1] == "#":
-        close = text.find("#}", offset + 1)
-        return len(text) if close < 0 else close + 2
+        return _code_end(text, offset)
     if char == "#" and text[offset + 1 : offset + 2] == "(":  # a vector: #'#(#t #t #f)
         return _balanced_end(text, offset + 1)
     if char in _BRACKETS:
@@ -211,14 +212,27 @@ def _datum_end(text: str, offset: int) -> int:
     return _while(text, offset, lambda c: not c.isspace() and c not in '(){}[]"')
 
 
+def _code_end(text: str, offset: int) -> int:
+    """The end of the LilyPond code of ``#{ ... #}``, from anywhere in it."""
+    close = text.find("#}", offset + 1)
+    return len(text) if close < 0 else close + 2
+
+
 def _balanced_end(text: str, offset: int) -> int:
-    """The end of a bracketed Scheme datum, strings and nesting included."""
+    r"""The end of a bracketed Scheme datum, strings and nesting included.
+
+    A bracket or a quote in a character (``#\(``) or in LilyPond code (``#{ c4 \( #}``) is none.
+    """
     depth = 0
     position = offset
     while position < len(text):
         char = text[position]
         if char == '"':
             position = _string_end(text, position)
+            continue
+        if char == "#" and text[position + 1 : position + 2] in ("\\", "{"):
+            code = text[position + 1] == "{"
+            position = _code_end(text, position + 1) if code else position + 3
             continue
         if char == ";":
             newline = text.find("\n", position)

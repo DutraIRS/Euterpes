@@ -27,6 +27,7 @@ from euterpes.core.lilypond.mark_reader import DYNAMICS
 from euterpes.core.lilypond.markup_reader import finger_row
 from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS, TOO_DEEP
 from euterpes.core.lilypond.syntax import (
+    MUSIC_NODES,
     AlternativeNode,
     AutoBeamNode,
     AutoBreaksNode,
@@ -812,6 +813,8 @@ class _Where:
     transpositions: tuple[Interval, ...] = ()
     chords: bool = False
     """Among chord names: what is written as notes is not drawn on the staff."""
+    dynamics: bool = False
+    """In a line of dynamics: a note only says when, as a spacer does."""
     pair: int = 0
     """Inside a two-note tremolo: how many times its two notes repeat."""
     struck: int = 0
@@ -917,6 +920,8 @@ class _Interpreter:
         """Interpret a node at a position and return the position after it."""
         if where.chords and isinstance(node, NoteNode):
             return position + node.duration.length * where.scale
+        if where.dynamics and isinstance(node, NoteNode):  # LilyPond draws no head there
+            node = _skip_of(node)
         handler: Callable[[_Interpreter, Any, _Where, Fraction], Fraction] = _HANDLERS[type(node)]
         return handler(self, node, where, position)
 
@@ -1119,6 +1124,7 @@ class _Interpreter:
             voice = staff.voice()
             voice.above = under is None
             inner = replace(where, staff=staff, voice=voice, chords=node.kind == "ChordNames")
+            inner = replace(inner, dynamics=node.kind == "Dynamics")
             self._walk(node.body, inner, position)
 
     def _chord_mode(self, node: ChordModeNode, where: _Where, position: Fraction) -> Fraction:
@@ -2398,14 +2404,38 @@ def _taken(passes: tuple[frozenset[int], ...], count: int) -> tuple[int, ...]:
     return tuple(ending[0] for ending in found) if all(found) else ()
 
 
+def _skip_of(node: NoteNode) -> RestNode:
+    """A spacer as long as a note, with its marks."""
+    written = (node.duration, node.duration_span, node.marks, node.language, node.duration_at)
+    return RestNode(node.span, EventKind.SKIP, *written)
+
+
+def _struck_music(node: RepeatNode) -> list[Node]:
+    r"""The music a tremolo repeat is made of, without the settings among it.
+
+    ``{ \stemUp c16 \stemDown e }`` is two notes. Notes on two staves are none: a tremolo from
+    one to the other is not drawn yet, and is written out.
+    """
+    found: list[Node] = []
+    ahead = [node.body]
+    while ahead:
+        item = ahead.pop()
+        if isinstance(item, SequentialNode):
+            ahead += reversed(item.items)
+        elif isinstance(item, ChangeNode) and found:
+            return []
+        elif isinstance(item, MUSIC_NODES):
+            found.append(item)
+    return found
+
+
 def _two_notes(node: RepeatNode) -> tuple[NoteNode, NoteNode] | None:
     """The two notes a tremolo repeat is made of, if they can be drawn as a tremolo of two.
 
     They must be plain notes or chords of one length, and each, lasting as long as all the
     repeats of it, must be a length a note can be written in.
     """
-    body = node.body
-    items = body.items if isinstance(body, SequentialNode) else ()
+    items = _struck_music(node)
     if len(items) != 2 or not all(isinstance(item, NoteNode) and not item.rest for item in items):
         return None
     first, second = items
@@ -2423,8 +2453,7 @@ def _one_note(node: RepeatNode) -> bool:
     ``\repeat tremolo 6 c8`` prints a dotted minim with one stroke. The note must be plain and
     shorter than a crotchet, and all its repeats must last as long as one note can be written.
     """
-    body = node.body
-    items = body.items if isinstance(body, SequentialNode) else (body,)
+    items = _struck_music(node)
     note = items[0] if len(items) == 1 else None
     if not isinstance(note, NoteNode) or note.rest or note.repeat:
         return False

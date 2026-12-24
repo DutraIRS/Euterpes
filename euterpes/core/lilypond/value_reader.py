@@ -7,7 +7,7 @@ from fractions import Fraction
 
 from euterpes.core.duration import Duration
 from euterpes.core.lilypond.lexer import Token, TokenKind
-from euterpes.core.lilypond.names import DUTCH, note_name
+from euterpes.core.lilypond.names import DUTCH, note_name, quarter_tone
 from euterpes.core.lilypond.syntax import PitchSyntax, Severity
 from euterpes.core.lilypond.token_reader import TokenReader
 from euterpes.core.model import Span
@@ -45,10 +45,12 @@ class ValueReader(TokenReader):
         token = self._peek()
         if token is None or token.kind is not TokenKind.WORD:
             return None
-        name = note_name(token.text, self._language)
+        name = self._named(token.text)
         if name is None:
             return None
         self._take()
+        if note_name(token.text, self._language) is None:
+            self._kept(token.text, token.start)
         before = self._index
         marks = self._octave_marks(loose=True)
         marks_end = self._tokens[self._index - 1].end if self._index > before else token.end
@@ -59,6 +61,10 @@ class ValueReader(TokenReader):
         return PitchSyntax(
             name[0], name[1], marks, token.span, marks_span, forced, cautionary, check=check
         )
+
+    def _named(self, word: str) -> tuple[int, int] | None:
+        """The note a word names, a quarter tone taken for the note its sign is written at."""
+        return note_name(word, self._language) or quarter_tone(word, self._language)
 
     def _spaced(self, kind: TokenKind, text: str, loose: bool = True) -> Token | None:
         """The next token if it is the one asked for, touching the one before it or not.
@@ -87,7 +93,7 @@ class ValueReader(TokenReader):
         if log2 is None:
             return None
         dots = 0
-        while self._attached(TokenKind.PUNCTUATION, "."):
+        while self._accept(TokenKind.PUNCTUATION, "."):  # c4 . as well as c4.
             dots += 1
         multiplier = self._multiplier()
         span = self._end(token.start)
