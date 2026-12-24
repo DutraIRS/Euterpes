@@ -1,11 +1,11 @@
 """Da capo and dal segno: the jumps a score's words ask for, added to its play order.
 
 A *D.C.* (da capo) or *D.S.* (dal segno) written at a note sends the player, at the end of
-that bar, back to the start or to the segno. The return is played without its repeats (the
-usual reading: each repeat once, with its last ending) and stops where the direction says:
-*al Fine* at the end of the bar marked *Fine*; *al Coda* at the end of the bar with the first
-coda sign, from where the music goes on at the next coda sign. With neither, it plays to the
-end.
+that bar, back to the start or to the segno. In a repeat, as at the end of a trio, it does so
+the last time that bar is played. The return is played without its repeats (the usual reading:
+each repeat once, with its last ending) and stops where the direction says: *al Fine* at the end
+of the bar marked *Fine*; *al Coda* at the end of the bar with the first coda sign, from where
+the music goes on at the next coda sign. With neither, it plays to the end.
 """
 
 from __future__ import annotations
@@ -98,14 +98,11 @@ def with_jump(
 
 
 def _until(order: tuple[Section, ...], end: Fraction) -> list[Section]:
-    """The sections played until the first time ``end`` is reached."""
-    played: list[Section] = []
-    for section in order:
-        if section.start < end <= section.end:
-            played.append(Section(section.start, end))
-            return played
-        played.append(section)
-    return played
+    """The sections played until the last time ``end`` is reached."""
+    reached = [n for n, section in enumerate(order) if section.start < end <= section.end]
+    if not reached:
+        return list(order)
+    return [*order[: reached[-1]], Section(order[reached[-1]].start, end)]
 
 
 def _between(sections: tuple[Section, ...], start: Fraction, end: Fraction) -> list[Section]:

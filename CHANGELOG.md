@@ -570,6 +570,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A *D.C.* or *D.S.* in the last bar of a repeat, as at the end of a trio, waits for the repeat to
+  be   played out: the music went back the first time that bar was reached.
 - After an edit of one staff, only its sound is made again: the staves written after it, whose
   music   was the same, were made again too.
 - A preferences file that asks for thousands of bars of count-in no longer keeps the program from
