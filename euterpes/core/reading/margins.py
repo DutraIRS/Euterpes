@@ -17,8 +17,10 @@ from euterpes.core.engraving.letters import tail_of
 from euterpes.core.engraving.manner import WORDS
 from euterpes.core.importers import partwise
 from euterpes.core.importers.title_looks import steps_of
+from euterpes.core.model import TextRun
 from euterpes.core.reading.page import Page, Word
 from euterpes.core.reading.phrases import POINT_MM, Phrase, alone, is_bar, phrases
+from euterpes.core.reading.pieces import pieces_of
 from euterpes.core.reading.staves import System, music_edges
 from euterpes.core.reading.titles import Titles, footer_top, level, whole_lines
 
@@ -277,7 +279,24 @@ def _as_set(place: _Laid, edge: str, line: Phrase, which: str) -> partwise.Margi
         steps_of(size / (WORDS * systems[0].space)),
         line.box.bottom - tail_of(line.text, size),
         line.box.left if apart > _LEVEL else None,
+        _runs(page, line, systems[0].space),
     )
+
+
+def _runs(page: Page, line: Phrase, space: float) -> tuple[TextRun, ...]:
+    """The pieces of a line where it is not set all alike, given how high a staff space is.
+
+    Empty as well when the words of the page are not just those of the line.
+    """
+    box = line.box.grown(0.1)
+    words = sorted(
+        (word for word in page.words if box.holds(word.box.middle_x, word.box.middle_y)),
+        key=lambda word: word.box.left,
+    )
+    if "".join(word.text for word in words) != line.text.replace(" ", ""):
+        return ()
+    runs = pieces_of(words, space)
+    return runs if len(runs) > 1 or runs[0].word_space else ()
 
 
 def _alike(one: partwise.MarginLine, other: partwise.MarginLine) -> bool:

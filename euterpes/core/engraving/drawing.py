@@ -21,6 +21,7 @@ from euterpes.core.engraving.analysis import (
     GRACE_ROOM,
     SIGN_GAP,
     Analysis,
+    Column,
     Placed,
     begins_again,
     clef_printed,
@@ -39,6 +40,7 @@ from euterpes.core.engraving.canvas import (
     Head,
     ink_box,
 )
+from euterpes.core.engraving.clef_changes import clef_left
 from euterpes.core.engraving.dots import DotDrawer
 from euterpes.core.engraving.long_rests import long_rest
 from euterpes.core.engraving.manner import HOUSE, WORDS
@@ -144,6 +146,7 @@ _DYNAMIC_ROOM = 6.0  # a dynamic's height, the marks on the notes and the air ar
 _MOST_ROOM = 14.0  # the staves are never pushed further apart than this for a dynamic
 _CROWDED_AIR = 0.4  # kept between two staves' ink where a first drawing had them touch
 _MOST_CROWDING = 8.0  # the most one staff is moved on for what it touches
+_BY_STAFF = 5.0  # how far over and under a staff its notes are looked for
 _STEM_ROOM = 3.0
 _STRETCH = 4.0
 """The width of the stretches heads are sorted into, wider than any head."""
@@ -691,9 +694,28 @@ class SystemDrawer:
                     column = columns.get(change.position)
                     if column is None or not bar.start < change.position < bar.end:
                         continue
+                    if self._canvas.manner.near:
+                        self._clef_inside(staff, column)
+                        continue
                     _glyph, small, line = CLEF_GLYPHS[change.clef]
                     x = self._plan.centres[change.position] - column.lead + 0.2
                     self._add(Glyph(x, y_of(line, self._top(staff)), small))
+
+    def _clef_inside(self, staff: Staff, column: Column) -> None:
+        """Such a clef as LilyPond sets it: beside the ink of the notes it governs."""
+        glyph = clef_printed(staff, column.onset)
+        if not glyph:
+            return
+        top, centre = self._top(staff), self._plan.centres[column.onset]
+        inks = [
+            box[:2]
+            for item in self._drawn.items
+            if (box := ink_box(item)) and box[3] > top - _BY_STAFF and box[2] < top + 4 + _BY_STAFF
+        ]
+        begins = centre - column.lead + column.clef + column.sign
+        width = metrics.box(glyph).width
+        left = clef_left(inks, begins, centre - column.head, width)
+        self._changed_clef(staff, column.onset, left, inked=True)
 
     def _inner_signs(self) -> None:
         """A repeat sign inside a bar, after any small clef and before the notes it opens."""

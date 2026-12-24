@@ -20,7 +20,7 @@ SETTINGS = [
     ("LyricText.font-series = #'bold", LyricLook(bold=True)),
     ("LyricText.font-series = #'medium", LyricLook()),
     (f"{UNDER}.basic-distance = #6.5", LyricLook(under=6.5)),
-    (f"{UNDER} = #'((basic-distance . 7) (padding . 1))", LyricLook(under=7.0)),
+    (f"{UNDER} = #'((basic-distance . 7) (padding . 1))", LyricLook(under=7.0, room=1.0)),
     (f"{APART}.minimum-distance = #3.2", LyricLook(apart=3.2)),
 ]
 
@@ -43,7 +43,11 @@ def test_the_settings_of_another_context_are_not_the_lyrics():
 
 @pytest.mark.parametrize(
     "look",
-    [LyricLook(), LyricLook(-1.0, italic=True, under=6.5), LyricLook(bold=True, apart=3.1)],
+    [
+        LyricLook(),
+        LyricLook(-1.0, italic=True, under=6.5),
+        LyricLook(bold=True, apart=3.1, room=0.9),
+    ],
 )
 def test_what_is_written_reads_back_the_same(look):
     text = write_score(replace(parse(f"<< {MUSIC} >>").score, lyric_look=look))

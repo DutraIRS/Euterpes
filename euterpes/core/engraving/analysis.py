@@ -559,8 +559,8 @@ def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
     clefs: dict[Fraction, float] = {}
     for onset in _clef_changes_inside(analysis.score, bar):
         if onset in leads:  # room for the small clef before the notes it applies to
-            leads[onset] += CLEF_CHANGE_ROOM
-            clefs[onset] = CLEF_CHANGE_ROOM
+            clefs[onset] = _clef_change_room(analysis, onset)
+            leads[onset] += clefs[onset]
     signs: dict[Fraction, float] = {}
     for onset, sign in analysis.score.inner_signs:
         if bar.start < onset < bar.end and onset in leads and analysis.score.bar_lines:
@@ -596,6 +596,8 @@ ARPEGGIO_ROOM = 0.9
 
 CLEF_CHANGE_ROOM = 2.2
 """The room a small clef takes when the clef changes inside a bar, with its gap."""
+_CLEF_AIR = 2.0
+"""The room before and after such a clef where the lines stand as LilyPond sets them."""
 
 SIGN_GAP = 0.6
 """The room between a repeat sign inside a bar and the notes after it."""
@@ -678,6 +680,15 @@ def key_before(staff: Staff, position: Fraction) -> Key:
     """The key in force just before a position."""
     earlier = bisect_left(staff.keys, position, key=lambda change: change.position)
     return staff.keys[earlier - 1].key if earlier else staff.key_at(position)
+
+
+def _clef_change_room(analysis: Analysis, position: Fraction) -> float:
+    """The room the clefs take that change at a position inside a bar."""
+    if not analysis.manner.near:
+        return CLEF_CHANGE_ROOM
+    glyphs = [clef_printed(staff, position) for staff in analysis.score.staves]
+    widest = max((metrics.box(glyph).width for glyph in glyphs if glyph), default=0.0)
+    return widest + _CLEF_AIR if widest else 0.0
 
 
 def _clef_changes_inside(score: Score, bar: Bar) -> set[Fraction]:

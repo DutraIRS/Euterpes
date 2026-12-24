@@ -2,7 +2,7 @@
 
 import pytest
 
-from euterpes.core.reading.lyric_lines import SungAt, read_lyric_lines
+from euterpes.core.reading.lyric_lines import SungAt, first_verses, read_lyric_lines
 from euterpes.core.reading.page import Box, Word
 from euterpes.core.reading.staves import Staff
 
@@ -63,3 +63,11 @@ def test_lines_over_the_staff_say_nothing_of_those_under_it():
 
 def test_a_piece_that_is_not_sung_says_nothing():
     assert read_lyric_lines([]) is None
+
+
+def test_the_first_verse_of_each_staff_of_a_line_of_music_is_told():
+    upper, lower = _line(8.5, text="la la joy"), _line(9.7, top=100)
+    second = _line(12.4, top=100, verse=2)
+    staves = [upper[0].staff, Staff((80, 81, 82, 83, 84), 20.0, 190.0), lower[0].staff]
+    found = first_verses([*upper, *lower, *second], staves)
+    assert found == {0: pytest.approx(8.5), 2: pytest.approx(9.7)}

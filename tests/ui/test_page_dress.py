@@ -5,7 +5,7 @@ import pytest
 pytest.importorskip("PySide6.QtWidgets")
 
 from euterpes import settings
-from euterpes.core.model import FooterLine
+from euterpes.core.model import FooterLine, TextRun
 from euterpes.ui.page_dress import PageDress
 
 
@@ -193,3 +193,70 @@ def test_a_laid_out_file_has_its_footer_on_the_margin_and_its_header_under_the_o
     assert foot[1] - foot[0] == pytest.approx(3 * 5.0, abs=0.01)
     assert foot[1] == pytest.approx(750.0, abs=0.3)
     assert 60 < top < 60 + 2 * 5.0
+
+
+def _set(qt, line, wide=600, dots=96):
+    """Each word a line of a footer draws: where it begins, how high its letters are, its style."""
+    from PySide6.QtGui import QImage, QPainter
+
+    from euterpes.core.engraving.margin_lines import set_lines
+    from euterpes.ui.score_painter import PRINT, ScorePainter
+
+    said = {}
+
+    class Painter(QPainter):
+        def drawText(self, at, words):
+            font = self.font()
+            said[words] = (at.x(), font.pointSizeF() * dots / 72, font.bold())
+
+    sheet = QImage(wide, 100, QImage.Format.Format_RGB32)
+    sheet.setDotsPerMeterY(round(dots / 0.0254))
+    painter = Painter(sheet)
+    (text,) = set_lines((line,), 0.0, 60.0).texts
+    ScorePainter("").primitive(painter, text, 10.0, PRINT)
+    painter.end()
+    return said
+
+
+def test_the_pieces_of_a_line_stand_one_after_another_each_in_its_own_size(qt):
+    from PySide6.QtGui import QFont, QFontMetricsF
+
+    from euterpes.ui.score_painter import TEXT_FAMILY
+
+    runs = (
+        TextRun("from ", -6),
+        TextRun("Name", 0, "bold"),
+        TextRun("small print", -6, gap=1.5, word_space=2.0),
+    )
+
+    def width(words, size, bold=False):
+        font = QFont(TEXT_FAMILY)
+        font.setPointSizeF(size * 72 / 96)
+        font.setBold(bold)
+        return QFontMetricsF(font).horizontalAdvance(words)
+
+    starts = {}
+    for side in ("left", "center", "right"):
+        said = _set(qt, FooterLine("from Name small print", side, runs=runs))
+        assert list(said) == ["from ", "Name", "small", "print"]
+        assert [(round(size, 1), bold) for _, size, bold in said.values()] == [
+            (11.0, False),
+            (22.0, True),
+            (11.0, False),
+            (11.0, False),
+        ]
+        starts[side] = [x for x, *_ in said.values()]
+    name = width("from ", 11)
+    small = name + width("Name", 22, True) + 15
+    last = small + width("small", 11) + 20
+    whole = last + width("print", 11)
+    assert starts["left"] == pytest.approx([0, name, small, last], abs=0.6)
+    for side, off in (("center", 300 - whole / 2), ("right", 600 - whole)):
+        assert starts[side] == pytest.approx([x + off for x in starts["left"]], abs=0.6)
+
+
+def test_words_are_drawn_at_their_very_size_however_fine_the_page(qt):
+    """Not at a whole number of dots, which made small print narrower than it is."""
+    for dots in (96, 1200):
+        ((_, size, _),) = _set(qt, FooterLine("print", size=-1), dots=dots).values()
+        assert size == pytest.approx(2.2 * 10 * 2 ** (-1 / 6), abs=0.01)

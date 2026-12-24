@@ -142,6 +142,25 @@ class Curve:
 
 
 @dataclass(frozen=True, slots=True)
+class Piece:
+    """A part of a line of words that is set in its own way; its measures are in staff spaces.
+
+    Attributes:
+        text: Its words.
+        size: How large they are.
+        style: How they are set.
+        gap: How far after the part before it stands.
+        apart: The room between its words; 0 for a space of the font.
+    """
+
+    text: str
+    size: float
+    style: TextStyle = TextStyle.REGULAR
+    gap: float = 0.0
+    apart: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
 class Text:
     """Words: a title, a bar number, a volta label. ``size`` is in staff spaces."""
 
@@ -166,6 +185,14 @@ class Text:
     def moved(self, dx: float, dy: float) -> Text:
         """The same text, moved."""
         return replace(self, x=self.x + dx, y=self.y + dy)
+
+
+@dataclass(frozen=True, slots=True)
+class MixedText(Text):
+    """Words that are not all set alike."""
+
+    pieces: tuple[Piece, ...] = ()
+    """The parts of the words, one after another."""
 
 
 UNDERLINE = "̲"

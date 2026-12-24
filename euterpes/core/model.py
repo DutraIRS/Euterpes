@@ -699,6 +699,8 @@ class LyricLook:
         under: How far below the middle of their staff the first verse stands where there is
             room, in staff spaces (``nonstaff-relatedstaff-spacing.basic-distance``).
         apart: From one verse to the next (``nonstaff-nonstaff-spacing.minimum-distance``).
+        room: How far at least they keep from what reaches below their staff
+            (``nonstaff-relatedstaff-spacing.padding``).
     """
 
     steps: float = 1.0
@@ -706,6 +708,7 @@ class LyricLook:
     italic: bool = False
     under: float = 5.5
     apart: float = 2.8
+    room: float = 0.5
 
 
 USUAL_LOOKS = {
@@ -715,6 +718,31 @@ USUAL_LOOKS = {
     "instrument": FieldLook(1.0, bold=True),
 }
 """How LilyPond sets the header fields it does not set as plain words."""
+
+
+@dataclass(frozen=True, slots=True)
+class TextRun:
+    r"""A piece of a line of words that is set in a way of its own.
+
+    Attributes:
+        text: Its words, with the spaces around them that belong to the line.
+        size: How much larger it is set, in LilyPond's steps.
+        style: ``bold``, ``italic``, both (``bold italic``) or empty.
+        gap: How far after the piece before it stands (``\hspace``), in staff spaces.
+        word_space: The room between its words (``word-space``), in staff spaces; 0 for the
+            font's own.
+    """
+
+    text: str
+    size: float = 0.0
+    style: str = ""
+    gap: float = 0.0
+    word_space: float = 0.0
+
+    @property
+    def scale(self) -> float:
+        """How many times as large as words of the plain size it is: 6 steps double them."""
+        return float(2 ** (self.size / 6))
 
 
 @dataclass(frozen=True, slots=True)
@@ -742,6 +770,8 @@ class FooterLine:
             (``baseline-skip``); 0 for LilyPond's own 3.
         pad: How much room the column it is in leaves around itself (``\pad-markup``), in staff
             spaces.
+        runs: Its pieces, where they are not all set alike; ``text`` is then all their words,
+            ``size`` that of the largest and ``style`` empty.
     """
 
     text: str
@@ -758,6 +788,7 @@ class FooterLine:
     last_only: bool = False
     gap: float = 0.0
     pad: float = 0.0
+    runs: tuple[TextRun, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

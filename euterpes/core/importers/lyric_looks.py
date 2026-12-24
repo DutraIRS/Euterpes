@@ -47,6 +47,15 @@ def with_lyric_look(score: Score, root: ElementTree.Element, space: float | None
     return replace(score, lyric_look=look)
 
 
+def sung_under(note: ElementTree.Element) -> float | None:
+    """How far under the middle of its staff the first verse of a note is, in staff spaces."""
+    lyric = next((each for each in note.iterfind("lyric") if each.get("number", "1") == "1"), None)
+    height = None if lyric is None else number_in(lyric.get("default-y"))
+    if lyric is None or height is None:
+        return None
+    return -(height + (number_in(lyric.get("relative-y")) or 0.0)) / 10 - _HALF_STAFF
+
+
 def _heights(root: ElementTree.Element) -> list[float]:
     """How far below its staff's top line each verse stands, in staff spaces: as most of it does.
 

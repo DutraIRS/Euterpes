@@ -515,7 +515,7 @@
    "euterpes/core/importers/abc.py:775",
    "euterpes/core/importers/mei.py:477",
    "euterpes/core/importers/midi.py:286",
-   "euterpes/core/importers/musicxml.py:1906"
+   "euterpes/core/importers/musicxml.py:1911"
   ]
  },
  "A tuplet needs a fraction such as 3/2": {
@@ -6978,7 +6978,7 @@
  "the file keeps time with {divisions} divisions": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:1402"
+   "euterpes/core/importers/musicxml.py:1407"
   ]
  },
  "the file or its folder is no longer there": {

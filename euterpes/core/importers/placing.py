@@ -19,7 +19,7 @@ at which something begins (``\euterpes-places``), so those of a moment are told 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from itertools import pairwise
 
@@ -29,6 +29,7 @@ from euterpes.core.engraving import LayoutOptions, layout_score, metrics
 from euterpes.core.engraving.analysis import analyse, barline_middle
 from euterpes.core.engraving.notation import notehead, rest_glyph
 from euterpes.core.engraving.planning import at_line_end
+from euterpes.core.importers.lyric_room import with_lyric_room
 from euterpes.core.importers.word_places import with_words_moved
 from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond import parse
@@ -56,10 +57,13 @@ class Printed:
             a line stands, by the position the line begins at.
         notes: How far from the left end of its line's staff lines the middle of a note's heads
             or of a rest is, in staff spaces, by the event's id.
+        sung: How far under the middle of its staff the first verse of a note stands, in staff
+            spaces, by the event's id.
     """
 
     staff_tops: Mapping[Fraction, float]
     notes: Mapping[int, float]
+    sung: Mapping[int, float] = field(default_factory=dict)
 
 
 def half_width(rest: bool, duration: Duration) -> float:
@@ -84,6 +88,8 @@ def placed_as_printed(score: Score, printed: Printed) -> Score:
     columns = _columns(score, written, printed.notes)
     score = _with_columns(score, columns)
     written = _on_the_lines_of(written, score)
+    score = with_lyric_room(score, written, printed.sung, line_width(score))
+    written = replace(written, lyric_look=score.lyric_look)
     layout = layout_score(written, LayoutOptions(width=line_width(score)))
     score = with_words_moved(score, written, layout)
     # A beam across two staves, its stems and marks do not count for where a line stands.

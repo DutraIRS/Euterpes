@@ -6,17 +6,16 @@ are read into the score, and written as the ``\paper`` settings LilyPond prints 
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import replace
 from itertools import groupby
 from xml.etree import ElementTree
 
-from euterpes.core.engraving.letters import tail_of
-from euterpes.core.engraving.manner import WORDS
-from euterpes.core.engraving.margin_lines import ROW, pages_of, set_lines
-from euterpes.core.engraving.primitives import magnified
+from euterpes.core.engraving.margin_lines import ROW, pages_of, set_lines, tail
 from euterpes.core.importers.title_looks import number_in
-from euterpes.core.model import FooterLine, Score
+from euterpes.core.lilypond.page_markup import text_of
+from euterpes.core.model import FooterLine, Score, TextRun
 from euterpes.core.musicxml_names import MARGIN_CREDITS, PAGE_NUMBER
 
 _SIDES = ("left", "center", "right")
@@ -29,6 +28,8 @@ _CONDITIONS = {
 _PAGE_MARGINS = "defaults/page-layout/page-margins"
 _ROW = 5.0
 """How far from one height the words of one line may stand, in tenths of a staff space."""
+_PLAIN = re.compile(r"[^\W\d_][\w.,;:!?'()/-]*$")
+"""A word that needs no quotes in a markup."""
 _LEVEL = 0.15
 """How near where LilyPond sets it a line is taken to stand there, in staff spaces."""
 
@@ -63,20 +64,21 @@ def _lines(
     left = number_in(root.findtext(f"{_PAGE_MARGINS}/left-margin")) or 0.0
     for credit in root.iterfind("credit"):
         kind = credit.findtext("credit-type") or ""
-        words = credit.find("credit-words")
-        if not kind.startswith(f"{MARGIN_CREDITS}{edge}-") or words is None or not words.text:
+        said = _runs(credit)
+        if not kind.startswith(f"{MARGIN_CREDITS}{edge}-") or not said:
             continue
+        words = next(each for each in credit.iterfind("credit-words") if each.text)
         side = words.get("justify", "left")
-        styles = {"bold": words.get("font-weight"), "italic": words.get("font-style")}
         line = FooterLine(
-            words.text,
+            text_of(said),
             side if side in _SIDES else "left",
             first_only=kind.endswith("-first"),
             later_only=kind.endswith("-later"),
             last_only=kind.endswith("-last"),
-            size=float(words.get("font-size", 0)),
+            size=max(run.size for run in said),
             indent=_indent(number_in(words.get("default-x")), left),
-            style=" ".join(name for name, value in styles.items() if value == name),
+            style=said[0].style if len(said) == 1 else "",
+            runs=said if len(said) > 1 or said[0].word_space else (),
         )
         height = number_in(words.get("default-y"))
         level = bool(found) and _is_level(heights[-1], height)
@@ -93,6 +95,39 @@ def _lines(
     return tuple(replace(line, pad=room[pages_of(line)]) for line in found)
 
 
+def _runs(credit: ElementTree.Element) -> tuple[TextRun, ...]:
+    """The pieces of a line, those set alike and as far apart as words of one line as one."""
+    found: list[TextRun] = []
+    for words in credit.iterfind("credit-words"):
+        if not words.text:
+            continue
+        run = _run(words)
+        room = round(run.gap, 2)
+        last = found[-1] if found else None
+        if (
+            last is not None
+            and room > 0
+            and " " not in run.text
+            and (last.size, last.style) == (run.size, run.style)
+            and abs((last.word_space if " " in last.text else room) - room) <= _LEVEL / 10
+        ):
+            found[-1] = replace(last, text=f"{last.text} {run.text}", word_space=room)
+        else:
+            found.append(run)
+    return tuple(found)
+
+
+def _run(words: ElementTree.Element) -> TextRun:
+    """A piece of a line, as it is set."""
+    styles = {"bold": words.get("font-weight"), "italic": words.get("font-style")}
+    return TextRun(
+        words.text or "",
+        float(words.get("font-size", 0)),
+        " ".join(name for name, value in styles.items() if value == name),
+        (number_in(words.get("relative-x")) or 0.0) / 10,
+    )
+
+
 def _indent(start: float | None, left: float) -> float:
     """How far from the left margin a line begins, in staff spaces; both are in tenths of one."""
     apart = round((start - left) / 10, 1) if start is not None else 0.0
@@ -106,11 +141,7 @@ def _is_level(over: float | None, height: float | None) -> bool:
 
 def _room_under(lines: Sequence[tuple[FooterLine, float | None]], margin: float) -> float:
     """How much higher than the bottom margin the letters of some lines end, in staff spaces."""
-    ends = [
-        height / 10 - tail_of(line.text, WORDS * magnified(line.size))
-        for line, height in lines
-        if height is not None
-    ]
+    ends = [height / 10 - tail(line) for line, height in lines if height is not None]
     room = round(min(ends) - margin / 10, 1) if ends else 0.0
     return room if room > _LEVEL else 0.0
 
@@ -237,7 +268,22 @@ def _column(rows: Sequence[tuple[float, str]], within: float = ROW) -> str:
 
 
 def _words(line: FooterLine) -> str:
-    escaped = line.text.replace("\\", "\\\\").replace('"', '\\"')
-    size = f"\\fontsize #{line.size:g} " if line.size else ""
-    words = size + "".join(f"\\{style} " for style in line.style.split()) + f'"{escaped}"'
+    runs = line.runs or (TextRun(line.text, line.size, line.style),)
+    gaps = [f"\\hspace #{run.gap:g} " if run.gap else "" for run in runs]
+    pieces = [gap + _piece(run) for gap, run in zip(gaps, runs, strict=True)]
+    words = pieces[0] if len(pieces) == 1 else f"\\concat {{ {' '.join(pieces)} }}"
     return f"\\line {{ \\hspace #{line.indent:g} {words} }}" if line.indent else words
+
+
+def _piece(run: TextRun) -> str:
+    size = f"\\fontsize #{run.size:g} " if run.size else ""
+    look = size + "".join(f"\\{style} " for style in run.style.split())
+    if not run.word_space:
+        return look + _quoted(run.text)
+    words = " ".join(word if _PLAIN.match(word) else _quoted(word) for word in run.text.split())
+    return f"{look}\\override #'(word-space . {run.word_space:g}) \\line {{ {words} }}"
+
+
+def _quoted(text: str) -> str:
+    escaped = text.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'

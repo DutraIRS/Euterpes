@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import math
+from collections.abc import Iterator, Sequence
 from dataclasses import replace
+from itertools import pairwise
 
 from euterpes.core.engraving.primitives import Curve
 
@@ -14,6 +16,8 @@ _STEP = 0.25
 _TRIES = 12
 _REACH = 4.0
 """An arc further inside than this is not one this arc runs around: it is on another staff."""
+_PIECE = 0.5
+"""How long the pieces are that a curve's ink is told by."""
 _ABUT = 0.3
 """Ends closer than this meet: an arc that starts where another stops is drawn a little apart."""
 
@@ -27,6 +31,14 @@ def along(curve: Curve, steps: int = 14) -> list[tuple[float, float]]:
         a, b, c, d = (1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t**3
         points.append((a * x0 + b * x1 + c * x2 + d * x3, a * y0 + b * y1 + c * y2 + d * y3))
     return points
+
+
+def boxes(curve: Curve) -> Iterator[tuple[float, float, float, float]]:
+    """The left, right, top and bottom of a curve's ink, a short piece of it at a time."""
+    half = curve.thickness / 2
+    steps = max(8, math.ceil(abs(curve.end[0] - curve.start[0]) / _PIECE))
+    for (x1, y1), (x2, y2) in pairwise(along(curve, steps)):
+        yield min(x1, x2), max(x1, x2), min(y1, y2) - half, max(y1, y2) + half
 
 
 def bulge(curve: Curve) -> float:

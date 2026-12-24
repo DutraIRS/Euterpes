@@ -25,6 +25,7 @@ class Manner:
         lyrics: The size of the syllables sung.
         verse: From one line of lyrics to the next.
         sung: How far below the middle of the staff the first of them stands.
+        sung_room: How far they keep from what reaches below their staff, near it.
         sung_style: How their letters are set.
         number: The size of a bar number.
         instrument: The size of an instrument's name before its staff.
@@ -37,6 +38,7 @@ class Manner:
     lyrics: float = 1.7
     verse: float = 2.3
     sung: float = 6.2
+    sung_room: float = 0.5
     sung_style: TextStyle = TextStyle.REGULAR
     number: float = 1.3
     instrument: float = 1.7
@@ -50,6 +52,7 @@ def _singing(manner: Manner, look: LyricLook) -> Manner:
         lyrics=WORDS * magnified(look.steps),
         verse=look.apart,
         sung=look.under,
+        sung_room=look.room,
         sung_style=text_style(look.bold, look.italic),
     )
 

@@ -38,7 +38,9 @@ from euterpes.ui.score_painter import (
     text_width,
 )
 
-PDF_DPI = 300
+PDF_DPI = 1200
+"""How finely a page is drawn. Letters are set in whole dots: at 300 a line of small print came out
+some millimetres too narrow or too wide."""
 MARGIN_MM = 20.0
 """The blank rim of a printed page, unless another is chosen."""
 LINE_SPACE = 6.0

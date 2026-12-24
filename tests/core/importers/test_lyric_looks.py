@@ -6,6 +6,7 @@ from xml.etree import ElementTree
 import pytest
 
 from euterpes.core.importers import partwise
+from euterpes.core.importers.lyric_looks import sung_under
 from euterpes.core.importers.musicxml import read_musicxml
 from euterpes.core.model import LyricLook
 from euterpes.core.pitch import Pitch
@@ -65,3 +66,32 @@ def test_a_verse_stands_where_the_most_of_its_syllables_do():
     for lyric, height in zip(root.iter("lyric"), ("-120", "-85", "-85"), strict=True):
         lyric.set("default-y", height)
     assert read_musicxml(ElementTree.tostring(root)).lyric_look == LyricLook(under=6.5)
+
+
+def test_a_line_of_words_out_of_its_place_says_how_far():
+    """A verse has one height; the lines that low notes push down are told beside it."""
+    said = ((1, "la", "single", False), (2, "lo", "single", False))
+    heights = (7.5, 8.7, None, 7.52)
+    notes = [
+        partwise.Sounding(Fraction(1), (Pitch(0, 0, 4),), lyrics=said, sung_under=under)
+        for under in heights
+    ]
+    part = partwise.Part(bars=[partwise.Bar({"1": [note]}, time=(4, 4, "")) for note in notes])
+    dress = partwise.Dress(lyrics=partwise.LyricLines(11.0, under=(7.5, 10.5)))
+    root = ElementTree.fromstring(partwise.to_musicxml([part], {}, None, dress))
+    assert [(each.get("default-y"), each.get("relative-y")) for each in root.iter("lyric")] == [
+        ("-75.0", None),
+        ("-105.0", None),
+        ("-75.0", "-12.0"),
+        ("-105.0", "-12.0"),
+        ("-75.0", None),
+        ("-105.0", None),
+        ("-75.0", None),
+        ("-105.0", None),
+    ]
+    assert [sung_under(note) for note in root.iter("note")] == pytest.approx([5.5, 6.7, 5.5, 5.5])
+    assert sung_under(ElementTree.fromstring("<note><lyric/></note>")) is None
+    assert (
+        sung_under(ElementTree.fromstring('<note><lyric number="2" default-y="-9"/></note>'))
+        is None
+    )

@@ -10,26 +10,18 @@ The numbers are LilyPond 2.26's, read from its PDF in staff spaces.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.canvas import Canvas
-from euterpes.core.engraving.manner import Manner
 from euterpes.core.engraving.notation import notehead
 from euterpes.core.engraving.primitives import Anchor, Line, Text
 from euterpes.core.lyrics import Sung
 from euterpes.core.model import Event, Staff
 
-LYRIC_GAP = 0.5
-"""The room lyrics keep from the staff and its ink."""
 LYRIC_UNDER = 1.55
 """The room they keep over the top line of the next staff, which draws them nearer their own."""
-LYRIC_CAP, LYRIC_LOW = 0.72, 0.47
-"""How far tall letters and low ones (``a``, ``n``) reach over their line, per unit of size."""
-_LOW_LETTERS = frozenset("acegmnopqrsuvwxyz.,")
-LYRIC_MOST = 8.0
-"""The furthest such lyrics go down to clear what is over them, in staff spaces."""
 
 HYPHEN, SHORTEST_HYPHEN = 0.66, 0.3
 """How long a hyphen is, and how short at least where there is less room; with less, none."""
@@ -65,10 +57,13 @@ class SungLines:
         """Draw them, line by line; ``following`` is the next staff of the line of music."""
         if not self._sung:
             return
-        first = self._first(following)
+        drawn: list[Text | Line] = []
         for verse in sorted({each.sung.syllable.verse for each in self._sung}):
             line = [each for each in self._sung if each.sung.syllable.verse == verse]
-            self._draw_line(line, first + verse * self._canvas.manner.verse)
+            drawn.extend(self._line(line, verse * self._canvas.manner.verse))
+        first = self._first(drawn, following)
+        for item in drawn:
+            self._canvas.add(item.moved(0.0, first))
 
     def _here(self, sung: Sung) -> bool:
         """Whether a syllable is sung on this line, or held on into it."""
@@ -89,8 +84,10 @@ class SungLines:
         left = middle - (_half(sung.event) if held else wide / 2)
         return _Set(sung, left, left + wide)
 
-    def _first(self, following: Staff | None) -> float:
+    def _first(self, drawn: Sequence[Text | Line], following: Staff | None) -> float:
         """The first line they can stand on under the staff, clear of all that reaches below it.
+
+        Their hyphens and held lines keep as clear of it as their letters.
 
         They keep to one distance from their staff, less where the next one is near.
         """
@@ -99,35 +96,31 @@ class SungLines:
         if following is not None:
             last = max(each.sung.syllable.verse for each in self._sung) * manner.verse
             nearest = min(nearest, canvas.tops[following.number] - LYRIC_UNDER - last)
-        spans = [
-            (each.left, each.right, each.sung.syllable.verse * manner.verse, _rise(each, manner))
-            for each in self._sung
-            if each.left is not None and each.right is not None
-        ]
-        for step in range(round(LYRIC_MOST * 10)):
-            y = nearest + step / 10
-            if not any(
-                canvas.ink_between(left, right, y + down - rise, y + down)
-                for left, right, down, rise in spans
-            ):
-                return y
-        return nearest
+        shape = [box for item in drawn for box in self._boxes(item)]
+        return canvas.nearest(shape, nearest, up=False, gap=manner.sung_room)
 
-    def _draw_line(self, line: Sequence[_Set], y: float) -> None:
+    def _boxes(self, item: Text | Line) -> list[metrics.Box]:
+        if isinstance(item, Line):
+            half = item.width / 2
+            return [metrics.Box(item.x1, item.y1 - half, item.x2, item.y1 + half)]
+        bold = item.style.bold
+        return [
+            box.moved(item.x, item.y) for box in self._canvas.outline(item.text, item.size, bold)
+        ]
+
+    def _line(self, line: Sequence[_Set], y: float) -> Iterator[Text | Line]:
+        """One line of words with its hyphens and held lines, on ``y``."""
         manner = self._canvas.manner
-        for each in line:
+        for each, after in zip(line, [*line[1:], None], strict=True):
             if each.left is not None:
                 words = each.sung.syllable.text
-                self._canvas.add(
-                    Text(each.left, y, words, manner.lyrics, Anchor.LEFT, manner.sung_style)
-                )
-        for each, after in zip(line, [*line[1:], None], strict=True):
+                yield Text(each.left, y, words, manner.lyrics, Anchor.LEFT, manner.sung_style)
             if each.sung.syllable.hyphen:
-                self._hyphens(each, after, y - HYPHEN_RISE)
+                yield from self._hyphens(each, after, y - HYPHEN_RISE)
             elif each.sung.syllable.extender:
-                self._held(each, after, y - HELD_RISE)
+                yield from self._held(each, after, y - HELD_RISE)
 
-    def _hyphens(self, each: _Set, after: _Set | None, y: float) -> None:
+    def _hyphens(self, each: _Set, after: _Set | None, y: float) -> Iterator[Line]:
         left = self._canvas.opened if each.right is None else each.right
         right = self._canvas.plan.right if after is None or after.left is None else after.left
         length = min(HYPHEN, right - left - 2 * HYPHEN_PAD)
@@ -137,9 +130,9 @@ class SungLines:
         first = (left + right - (count - 1) * HYPHEN_EACH) / 2
         for number in range(count):
             x = first + number * HYPHEN_EACH
-            self._canvas.add(Line(x - length / 2, y, x + length / 2, y, HYPHEN_WIDE))
+            yield Line(x - length / 2, y, x + length / 2, y, HYPHEN_WIDE)
 
-    def _held(self, each: _Set, after: _Set | None, y: float) -> None:
+    def _held(self, each: _Set, after: _Set | None, y: float) -> Iterator[Line]:
         """The line after a held syllable, to the end of its last note or to the next syllable."""
         plan = self._canvas.plan
         left = each.right
@@ -151,7 +144,7 @@ class SungLines:
         if last is not each.sung.event and self._begins_here(last):
             right = min(right, plan.centres[last.onset] + _half(last))
         if right > left + HELD_PAD:
-            self._canvas.add(Line(left + HELD_PAD, y, right, y, HELD_WIDE))
+            yield Line(left + HELD_PAD, y, right, y, HELD_WIDE)
 
     def _held_over(self, each: _Set) -> list[Event]:
         """The notes of this line that a syllable of one before is held over."""
@@ -160,9 +153,3 @@ class SungLines:
 
 def _half(event: Event) -> float:
     return metrics.box(notehead(event.duration)).width / 2
-
-
-def _rise(each: _Set, manner: Manner) -> float:
-    """How far over their line the letters of a syllable and the room over them reach."""
-    low = _LOW_LETTERS.issuperset(each.sung.syllable.text)
-    return LYRIC_GAP + manner.lyrics * (LYRIC_LOW if low else LYRIC_CAP)

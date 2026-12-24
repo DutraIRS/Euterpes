@@ -183,3 +183,12 @@ def test_two_texts_alike_on_the_first_page_are_not_of_every_page():
 def test_a_footer_begins_at_a_line_with_an_address_of_the_web(address):
     lines = _margins([TITLE, _word("See", 20, 276), _word(address, 40, 280), _word("too", 20, 284)])
     assert [line.text for line in lines.lines] == [address, "too"]
+
+
+def test_a_line_of_two_sizes_keeps_its_pieces():
+    large, small = _word("Typeset", 40, 280, size=11), _word("www.", 55, 280, size=6)
+    (line,) = _margins([TITLE, large, small]).lines
+    assert [run.text for run in line.runs] == ["Typeset", "www."]
+    assert line.runs[0].size > line.runs[1].size
+    (line,) = _margins([TITLE, large, _word("here", 53.4, 280)]).lines
+    assert line.runs == ()

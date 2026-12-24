@@ -100,6 +100,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDFs and scans: **the words of a song stand where the page has them**. The words under a staff keep
+  clear of slurs and low notes as one line, together with their hyphens, as LilyPond sets them, and
+  the room a page leaves there is read, written as LilyPond's own setting
+  (`nonstaff-relatedstaff-spacing.padding`) and kept.
+- PDFs and scans: header and footer lines whose parts differ in size, style or spacing keep them.
+- Exported PDFs draw words at their exact size: small print came out 1 to 3 % too wide or narrow.
+- In files with lines of their own, a clef that changes inside a bar stands a space before its notes.
 - **`\unfoldRepeats` writes out the repeats kept in a name**, too, or those of the kinds it names,
   so a score made to be heard has all its bars. `\volta 2 { ... }` and `\unfolded { ... }` stand
   in the passes they are for, and endings that name their passes (`\volta 1,3`) are played, and

@@ -18,7 +18,7 @@ from xml.etree import ElementTree
 from euterpes.core.duration import Duration
 from euterpes.core.importers.musicxml import PIECE
 from euterpes.core.importers.placing import half_width
-from euterpes.core.model import Clef
+from euterpes.core.model import Clef, TextRun
 from euterpes.core.musicxml_names import (
     BEAMS_MARKED,
     CREATORS,
@@ -190,6 +190,8 @@ class Sounding:
             the letters stand on under the staff's top line, in staff spaces; None if not known.
         hairpin_at: How far the hairpin's middle is printed under the staff's top line.
         lyrics: The syllables sung on it: (verse from 1, text, syllabic, extender).
+        sung_under: How far under the top line of its staff the first verse of its line of music
+            stands, in staff spaces; None where that is not known.
         hidden: It takes its time but is not printed: a rest, for a voice that enters later, or
             what a note has left when it goes on over a bar line.
         word_looks: For each of ``words``, how it is printed and where.
@@ -234,6 +236,7 @@ class Sounding:
     whole_bar: bool = False
     staff: int = 1
     lyrics: tuple[tuple[int, str, str, bool], ...] = ()
+    sung_under: float | None = None
     hidden: bool = False
     word_looks: tuple[WordLook, ...] = ()
     fingers: tuple[tuple[int, bool] | None, ...] = ()
@@ -505,6 +508,7 @@ class MarginLine:
             millimetres; None when that is not known.
         left: How far from the left of the page it begins, in millimetres, where it stands at
             neither edge of the music nor in the middle; None for one that does.
+        runs: Its pieces, where they are not all set alike; ``text`` is then all their words.
     """
 
     edge: str
@@ -516,6 +520,7 @@ class MarginLine:
     size: float = 0
     base: float | None = None
     left: float | None = None
+    runs: tuple[TextRun, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -703,8 +708,16 @@ def write_bar_numbers(measure: ElementTree.Element, numbers: BarNumbers) -> None
         said.set("default-y", f"{10 * numbers.over:.1f}")
 
 
+_LEVEL = 0.5
+"""How far a line of words is out of its place for the file to say so, in tenths of a space."""
+
+
 def write_lyric_lines(root: ElementTree.Element, lines: LyricLines) -> None:
-    """Say how the syllables of a score are set: once their letters, and each one's height."""
+    """Say how the syllables of a score are set: once their letters, and each one's height.
+
+    A verse stands at one height all through; a line of music whose words are lower, as low
+    notes push them, or higher says by how much.
+    """
     defaults = root.find("defaults")
     if defaults is not None:
         font = ElementTree.SubElement(defaults, "lyric-font")
@@ -712,8 +725,13 @@ def write_lyric_lines(root: ElementTree.Element, lines: LyricLines) -> None:
         _style(font, lines.bold, lines.italic)
     for lyric in root.iter("lyric"):
         verse = int(lyric.get("number", "1"))
-        if verse <= len(lines.under):
-            lyric.set("default-y", f"{-10 * lines.under[verse - 1]:.1f}")
+        own = lyric.attrib.pop("default-y", None)
+        if verse > len(lines.under):
+            continue
+        lyric.set("default-y", f"{-10 * lines.under[verse - 1]:.1f}")
+        higher = 0.0 if own is None else float(own) + 10 * lines.under[0]
+        if abs(higher) >= _LEVEL:
+            lyric.set("relative-y", f"{higher:.1f}")
 
 
 def _style(words: ElementTree.Element, bold: bool, italic: bool) -> None:
@@ -757,6 +775,8 @@ def write_margins(root: ElementTree.Element, margins: Margins, sheet: Sheet | No
         words = _credit(root, f"{MARGIN_CREDITS}{line.edge}-{line.pages}", line.text, line)
         words.set("justify", line.side)
         words.set("font-size", f"{line.size:g}")
+        if line.runs:
+            _write_runs(root[-1], words, line.runs)
         if sheet is not None and line.base is not None:
             words.set("default-y", _tenths(sheet, sheet.height - line.base))
         if sheet is not None and line.left is not None:
@@ -766,6 +786,27 @@ def write_margins(root: ElementTree.Element, margins: Margins, sheet: Sheet | No
         ElementTree.SubElement(
             fields, "miscellaneous-field", name=PAGE_NUMBER
         ).text = f"{margins.first} {margins.place} {'yes' if margins.on_first else 'no'}"
+
+
+def _write_runs(
+    credit: ElementTree.Element, first: ElementTree.Element, runs: Sequence[TextRun]
+) -> None:
+    """Say the pieces of a line one after another, each as it is set.
+
+    Words a room of their own apart are pieces too, each so far after the one before it.
+    """
+    apart = [
+        (word, run, run.word_space if number else run.gap)
+        for run in runs
+        for number, word in enumerate(run.text.split() if run.word_space else [run.text])
+    ]
+    for at, (text, run, room) in enumerate(apart):
+        words = ElementTree.SubElement(credit, "credit-words") if at else first
+        words.text = text
+        words.set("font-size", f"{run.size:g}")
+        _style(words, "bold" in run.style, "italic" in run.style)
+        if room:
+            words.set("relative-x", f"{10 * room:.2f}")
 
 
 def _header(
@@ -1366,6 +1407,8 @@ def _marked(notations: ElementTree.Element, marks: list[str], note: Sounding) ->
 def _lyrics(element: ElementTree.Element, note: Sounding) -> None:
     for verse, text, syllabic, extender in note.lyrics:
         lyric = ElementTree.SubElement(element, "lyric", number=str(verse))
+        if note.sung_under is not None:
+            lyric.set("default-y", f"{-10 * note.sung_under:.1f}")
         ElementTree.SubElement(lyric, "syllabic").text = syllabic
         ElementTree.SubElement(lyric, "text").text = text
         if extender:

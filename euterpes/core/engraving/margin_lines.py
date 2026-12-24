@@ -12,8 +12,16 @@ from dataclasses import dataclass, replace
 
 from euterpes.core.engraving.letters import rise_of, tail_of
 from euterpes.core.engraving.manner import WORDS
-from euterpes.core.engraving.primitives import Anchor, Text, magnified, text_style
-from euterpes.core.model import FooterLine
+from euterpes.core.engraving.primitives import (
+    Anchor,
+    MixedText,
+    Piece,
+    Text,
+    TextStyle,
+    magnified,
+    text_style,
+)
+from euterpes.core.model import FooterLine, TextRun
 
 ROW = 3.0
 """From one line to the next, in staff spaces, unless the file sets it."""
@@ -41,8 +49,7 @@ def set_lines(lines: Sequence[FooterLine], left: float = 0.0, right: float = 0.0
     y = foot = rise = 0.0
     rows = _rows(lines)
     for number, row in enumerate(rows):
-        size = [WORDS * magnified(line.size) for line in row]
-        over = max(rise_of(line.text, each) for line, each in zip(row, size, strict=True))
+        over = max(rise_of(run.text, _size(run)) for line in row for run in _runs(line))
         if not number or not _in_one_column(rows[number - 1], row):
             over += row[0].pad
         ends = number == len(rows) - 1 or not _in_one_column(row, rows[number + 1])
@@ -51,13 +58,53 @@ def set_lines(lines: Sequence[FooterLine], left: float = 0.0, right: float = 0.0
             y += max(row[0].gap or ROW, foot - y + over)
         else:
             rise = over
-        for line, each in zip(row, size, strict=True):
+        for line in row:
             x = {"left": left + line.indent, "center": (left + right) / 2, "right": right}
-            style = text_style("bold" in line.style, "italic" in line.style)
-            anchor = _ANCHORS[line.side]
-            texts.append(Text(x[line.side], y, line.text, each, anchor, style, justify=line.spread))
-            foot = max(foot, y + tail_of(line.text, each) + under)
+            text = Text(
+                x[line.side],
+                y,
+                line.text,
+                WORDS * magnified(line.size),
+                _ANCHORS[line.side],
+                _style(line.style),
+                justify=line.spread,
+            )
+            texts.append(_in_pieces(text, line) if line.runs else text)
+            foot = max(foot, y + tail(line) + under)
     return SetLines(tuple(texts), rise, foot)
+
+
+def tail(line: FooterLine) -> float:
+    """How far under where a line stands its letters reach, in staff spaces."""
+    return max(tail_of(run.text, _size(run)) for run in _runs(line))
+
+
+def _in_pieces(text: Text, line: FooterLine) -> MixedText:
+    return MixedText(
+        text.x,
+        text.y,
+        text.text,
+        text.size,
+        text.anchor,
+        text.style,
+        pieces=tuple(map(_piece, line.runs)),
+    )
+
+
+def _piece(run: TextRun) -> Piece:
+    return Piece(run.text, _size(run), _style(run.style), run.gap, run.word_space)
+
+
+def _runs(line: FooterLine) -> tuple[TextRun, ...]:
+    return line.runs or (TextRun(line.text, line.size, line.style),)
+
+
+def _size(run: TextRun) -> float:
+    return WORDS * run.scale
+
+
+def _style(written: str) -> TextStyle:
+    return text_style("bold" in written, "italic" in written)
 
 
 def _in_one_column(row: Sequence[FooterLine], below: Sequence[FooterLine]) -> bool:

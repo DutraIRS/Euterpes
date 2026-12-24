@@ -4,11 +4,12 @@ from fractions import Fraction
 
 import pytest
 
-from euterpes.core.engraving.margin_lines import ROW, set_lines
+from euterpes.core.engraving.margin_lines import ROW, set_lines, tail
 from euterpes.core.importers import partwise
 from euterpes.core.importers.musicxml import read_musicxml
 from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond.document import parse
+from euterpes.core.model import FooterLine, TextRun
 from euterpes.core.pitch import Pitch
 
 LINES = (
@@ -153,3 +154,36 @@ def test_texts_level_with_one_another_stand_each_at_its_own_place():
     drawn = set_lines(footer, 0.0, 100.0).texts
     assert [item.x for item in drawn] == [7.2, 16.2, 18.3, 100.0, 7.5]
     assert len({item.y for item in drawn[:4]}) == 1
+
+
+def test_the_pieces_of_a_line_come_through_as_they_are_set():
+    runs = (
+        TextRun("Sheet music from ", -1),
+        TextRun("www.", -3),
+        TextRun("Name", -1, "bold", gap=0.3),
+        TextRun('to "you" & 4 more', -3, "italic", gap=0.6, word_space=0.6),
+        TextRun("now", -3, gap=2.0),
+    )
+    said = 'Sheet music from www. Name to "you" & 4 more now'
+    footer, text = _on_a_page(_foot(said, 3.0, "center", size=-1, runs=runs))
+    assert [(line.text, line.size, line.style) for line in footer] == [(said, -1, "")]
+    assert footer[0].runs == runs
+    assert r"\override #'(word-space . 0.6) \line { to " in text
+
+
+def test_a_wide_gap_is_not_taken_for_the_room_between_words():
+    runs = (TextRun("Typeset"), TextRun("Number one", gap=1.9))
+    footer, _ = _on_a_page(_foot("Typeset Number one", 3.0, "center", runs=runs))
+    assert footer[0].runs == runs
+
+
+def test_a_line_all_alike_but_for_the_room_between_its_words():
+    runs = (TextRun("so little print", -3, word_space=0.6),)
+    footer, text = _on_a_page(_foot("so little print", 3.0, "center", size=-3, runs=runs))
+    assert footer[0].runs == runs
+    assert "\\concat" not in text
+
+
+def test_the_largest_piece_tells_how_deep_a_line_hangs():
+    small = (TextRun("a", 0), TextRun("g", -6))
+    assert tail(FooterLine("ag", runs=small)) == pytest.approx(tail(FooterLine("g")) / 2)

@@ -34,9 +34,13 @@ def with_settings(look: LyricLook, written: str) -> LyricLook:
             look = replace(look, bold=value.startswith("bold"))
         elif not value.isalpha():
             look = replace(look, steps=float(value))
-    under = spacing(written, _UNDER).get("basic-distance", look.under)
-    apart = spacing(written, _APART).get("minimum-distance", look.apart)
-    return replace(look, under=under, apart=apart)
+    staff = spacing(written, _UNDER)
+    return replace(
+        look,
+        under=staff.get("basic-distance", look.under),
+        room=staff.get("padding", look.room),
+        apart=spacing(written, _APART).get("minimum-distance", look.apart),
+    )
 
 
 def settings(look: LyricLook) -> list[str]:
@@ -48,6 +52,7 @@ def settings(look: LyricLook) -> list[str]:
         ("LyricText.font-shape", look.italic, "#'italic"),
         ("LyricText.font-series", look.bold, "#'bold"),
         (f"{group}{_UNDER}.basic-distance", look.under != usual.under, f"#{look.under:g}"),
+        (f"{group}{_UNDER}.padding", look.room != usual.room, f"#{look.room:g}"),
         (f"{group}{_APART}.minimum-distance", look.apart != usual.apart, f"#{look.apart:g}"),
     ]
     return [f"\\override {name} = {value}" for name, said, value in asked if said]

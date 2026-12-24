@@ -46,6 +46,8 @@ from euterpes.core.engraving.primitives import (
     CURVE_ENDS,
     RAISED_LIFT,
     UNDERLINE,
+    MixedText,
+    TextStyle,
     raised,
     underlined_runs,
 )
@@ -57,6 +59,9 @@ scores' folder is looked in after these."""
 
 PICTURES_KEPT = 8
 """How many pictures named in scores are kept in memory, the latest drawn."""
+
+PICTURE_DPI = 300
+"""How finely a picture named in a score is drawn on a page at the most."""
 
 FONT_PIXELS = 100
 """The size the music font is drawn at before scaling."""
@@ -313,7 +318,7 @@ class ScorePainter:
 
     def _spread(self, painter: QPainter, text: Text, zoom: float) -> None:
         """Set a justified line: its words spread so that it fills its width exactly."""
-        metrics = painter.fontMetrics()
+        metrics = _measure(painter)
         words = text.text.split()
         widths = [metrics.horizontalAdvance(underlined_runs(word)[0]) for word in words]
         room = text.justify * zoom - sum(widths)
@@ -340,7 +345,8 @@ class ScorePainter:
         area = QRectF(left, picture.y * zoom, width, height)
         # Scaled once to the pixels it covers: line art drawn far smaller in one step aliases.
         scale = painter.transform().m22() * painter.device().devicePixelRatioF()
-        pixels = max(1, round(height * abs(scale)))
+        finer = max(1.0, painter.device().logicalDpiY() / PICTURE_DPI)  # than a picture need be
+        pixels = max(1, round(height * abs(scale) / finer))
         # Or every zoom passed through would be kept, and the pictures of every score opened.
         if self._scaled_at != (zoom, scale) or len(self._scaled) >= PICTURES_KEPT:
             self._scaled.clear()
@@ -386,18 +392,35 @@ class ScorePainter:
         painter.setBrush(QBrush(colour))
         painter.drawPath(path)
 
+    def _pieces(self, painter: QPainter, text: MixedText, zoom: float) -> None:
+        """Set words whose parts have each their own size and style, one after another."""
+        parts: list[tuple[QFont, str, float]] = []
+        x = 0.0
+        for piece in text.pieces:
+            font = _text_font(painter, piece.size * zoom, piece.style)
+            measure = QFontMetricsF(font, painter.device())
+            x += piece.gap * zoom
+            for number, word in enumerate(piece.text.split() if piece.apart else [piece.text]):
+                x += piece.apart * zoom if number else 0.0
+                parts.append((font, word, x))
+                x += measure.horizontalAdvance(word)
+        before = {Anchor.LEFT: 0.0, Anchor.CENTRE: 0.5, Anchor.RIGHT: 1.0}[text.anchor]
+        for font, word, at in parts:
+            painter.setFont(font)
+            self._word(painter, QPointF(text.x * zoom + at - before * x, text.y * zoom), word)
+
     def _text(self, painter: QPainter, text: Text, zoom: float, colour: QColor) -> None:
-        font = QFont(TEXT_FAMILY)
-        font.setPixelSize(max(int(text.size * zoom), 6))
-        font.setBold(text.style.bold)
-        font.setItalic(text.style.italic)
+        font = _text_font(painter, text.size * zoom, text.style)
         font.setUnderline(bool(text.url))  # a link reads as one
         painter.setFont(font)
         painter.setPen(colour)
+        if isinstance(text, MixedText):
+            self._pieces(painter, text, zoom)
+            return
         if text.justify > 0 and " " in text.text.strip():
             self._spread(painter, text, zoom)
             return
-        width = painter.fontMetrics().horizontalAdvance(underlined_runs(text.text)[0])
+        width = _measure(painter).horizontalAdvance(underlined_runs(text.text)[0])
         x = text.x * zoom
         if text.anchor is Anchor.CENTRE:
             x -= width / 2
@@ -407,7 +430,7 @@ class ScorePainter:
             _draw_link(painter, text, QPointF(x, text.y * zoom))
             return
         if text.angle:  # turned about the middle of its letters; the page's y goes down
-            middle = QPointF(x + width / 2, text.y * zoom - painter.fontMetrics().capHeight() / 2)
+            middle = QPointF(x + width / 2, text.y * zoom - _measure(painter).capHeight() / 2)
             painter.save()
             painter.translate(middle)
             painter.rotate(-text.angle)
@@ -426,7 +449,7 @@ class ScorePainter:
         """
         if UNDERLINE in word:
             plain, runs = underlined_runs(word)
-            metrics = painter.fontMetrics()
+            metrics = _measure(painter)
             y = at.y() + metrics.underlinePos()
             for start, end in runs:
                 left = at.x() + metrics.horizontalAdvance(plain[:start])
@@ -443,6 +466,24 @@ class ScorePainter:
             return
         painter.setBrush(painter.pen().color())
         painter.drawPath(_text_outline(painter.font(), word, at))
+
+
+def _text_font(painter: QPainter, pixels: float, style: TextStyle) -> QFont:
+    """The font for words so high on what is painted, never too small to read.
+
+    Its size is set in points, since one in pixels is a whole number of them: on a PDF's page that
+    would draw a line of small print some millimetres too narrow.
+    """
+    font = QFont(TEXT_FAMILY)
+    font.setPointSizeF(max(pixels, 6) * 72 / painter.device().logicalDpiY())
+    font.setBold(style.bold)
+    font.setItalic(style.italic)
+    return font
+
+
+def _measure(painter: QPainter) -> QFontMetricsF:
+    """How wide and high the painter's letters are on what it paints, to the part of a pixel."""
+    return QFontMetricsF(painter.font(), painter.device())
 
 
 def _text_outline(font: QFont, word: str, at: QPointF | None = None) -> QPainterPath:

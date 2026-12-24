@@ -8,6 +8,7 @@ from fractions import Fraction
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, Placed
+from euterpes.core.engraving.arcs import boxes
 from euterpes.core.engraving.letters import outline_of
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.planning import Plan
@@ -15,6 +16,7 @@ from euterpes.core.engraving.primitives import (
     BOLD_WIDTH,
     UNDERLINE,
     Anchor,
+    Curve,
     Glyph,
     Line,
     Polygon,
@@ -107,6 +109,8 @@ class Drawn:
 
 _FURTHEST = 14.0
 """How far words are moved at most to keep off the ink, in staff spaces."""
+_CLEF_TAIL, _CLEF_CURL = (0.4, 2.2), 1.0
+"""From where to where a treble clef reaches under its curl, and how low the curl does."""
 _TOUCH = 0.005
 """How much of the room between two things may be wanting: they are reckoned that finely."""
 
@@ -290,10 +294,21 @@ class Canvas:
         self._indexed = len(items)
 
     def _inks_of(self, item: Primitive) -> Iterator[tuple[float, float, float, float]]:
-        """The bounds of the ink of one thing: of words as near as LilyPond's, by their letters."""
+        """The bounds of the ink of one thing.
+
+        In a file that places its lines, words count by their letters and slurs by their arch,
+        as in LilyPond; elsewhere things cross a slur.
+        """
         if self.manner.near and isinstance(item, Text) and item.anchor is Anchor.LEFT:
             for box in self.outline(item.text, item.size, item.style.bold):
                 yield item.x + box.left, item.x + box.right, item.y + box.top, item.y + box.bottom
+        elif self.manner.near and isinstance(item, Curve):
+            yield from boxes(item)
+        elif self.manner.near and isinstance(item, Glyph) and item.name == "gClef":
+            clef = metrics.box(item.name).moved(item.x, item.y)
+            left, right = (item.x + each for each in _CLEF_TAIL)
+            yield clef.left, clef.right, clef.top, item.y + _CLEF_CURL
+            yield left, right, item.y + _CLEF_CURL, clef.bottom
         elif (whole := ink_box(item)) is not None:
             half = item.width / 2 if self.manner.near and isinstance(item, Line) else 0.0
             yield whole[0] - half, whole[1] + half, whole[2], whole[3]
@@ -306,30 +321,32 @@ class Canvas:
             for left, right, rise, tail in outline_of(words, size, width)
         ]
 
-    def nearest(self, shape: Sequence[Box], baseline: float, up: bool) -> float:
+    def nearest(
+        self, shape: Sequence[Box], baseline: float, up: bool, gap: float = OUTSIDE_GAP
+    ) -> float:
         """The nearest place at ``baseline`` or past it where a shape keeps off all ink.
 
         The boxes of the shape are about its own 0; it is moved up, or down, by what is left to
-        :data:`OUTSIDE_GAP` between it and what it runs into there, until nothing is.
+        ``gap`` between it and what it runs into there, until nothing is.
         """
         self._index_ink()
         y, last = baseline, baseline + (-_FURTHEST if up else _FURTHEST)
         while (y > last) if up else (y < last):
             moved = y
             for box in shape:
-                for top, bottom in self._in_the_way(box, y):
+                for top, bottom in self._in_the_way(box, y, gap):
                     if up:
-                        moved = min(moved, top - OUTSIDE_GAP - box.bottom)
+                        moved = min(moved, top - gap - box.bottom)
                     else:
-                        moved = max(moved, bottom + OUTSIDE_GAP - box.top)
+                        moved = max(moved, bottom + gap - box.top)
             if moved == y:
                 return y
             y = moved
         return baseline
 
-    def _in_the_way(self, box: Box, y: float) -> Iterator[tuple[float, float]]:
-        """The top and the bottom of the ink nearer than :data:`OUTSIDE_GAP` to a box set at y."""
-        top, bottom = y + box.top - OUTSIDE_GAP + _TOUCH, y + box.bottom + OUTSIDE_GAP - _TOUCH
+    def _in_the_way(self, box: Box, y: float, gap: float) -> Iterator[tuple[float, float]]:
+        """The top and the bottom of the ink nearer than ``gap`` to a box set at y."""
+        top, bottom = y + box.top - gap + _TOUCH, y + box.bottom + gap - _TOUCH
         near: set[int] = set()
         for column in range(int(box.left // INK_COLUMN), int(box.right // INK_COLUMN) + 1):
             near.update(self._columns.get(column, ()))

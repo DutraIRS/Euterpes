@@ -43,7 +43,7 @@ from euterpes.core.importers.long_rests import (
     joined_rests,
     long_rest_of,
 )
-from euterpes.core.importers.lyric_looks import with_lyric_look
+from euterpes.core.importers.lyric_looks import sung_under, with_lyric_look
 from euterpes.core.importers.margins import with_margins
 from euterpes.core.importers.mark_places import Spot, dynamic_spot, hairpin_spot
 from euterpes.core.importers.notate import silences
@@ -1057,6 +1057,8 @@ class _Reader:
         """The measure each event is printed in, by where it begins, and how far the middle of
         its heads is from the measure's left, in staff spaces."""
         """The width a program's layout gives the measure beginning at a position, in tenths."""
+        self._sung: dict[int, float] = {}
+        """How far under the middle of its staff the first verse of each event is printed."""
         self._pickup: Fraction | None = None
         self._measures: list[tuple[Fraction, Fraction]] = []
         """Where each measure of the first part begins and ends, as the file wrote them."""
@@ -1280,6 +1282,9 @@ class _Reader:
             rest_pitch=_height(element),
         )
         self._across[event.id] = (measure, middle)
+        under = sung_under(element)
+        if under is not None:
+            self._sung[event.id] = under
 
     def _system_places(self, bars: Sequence[Bar]) -> tuple[tuple[SystemPlace, ...], Printed]:
         """Where each line a program's layout places stands, and what it says to place it by.
@@ -1329,7 +1334,7 @@ class _Reader:
             for event, (measure, middle) in self._across.items()
             if measure in lefts
         }
-        return tuple(places), Printed(tops, notes)
+        return tuple(places), Printed(tops, notes, self._sung)
 
     def _measures_from(self, at: Fraction, until: Fraction | None) -> int:
         """How many measures of the first part begin from a position before another."""

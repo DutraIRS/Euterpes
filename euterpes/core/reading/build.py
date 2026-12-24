@@ -36,7 +36,7 @@ from euterpes.core.reading.lanes import Gap, Lane
 from euterpes.core.reading.lettered import has_lettered_heads, with_lettered_heads
 from euterpes.core.reading.level_lines import without_frets
 from euterpes.core.reading.long_rests import bars_rested, has_thick_bar, rests_kept
-from euterpes.core.reading.lyric_lines import SungAt, read_lyric_lines
+from euterpes.core.reading.lyric_lines import SungAt, first_verses, read_lyric_lines
 from euterpes.core.reading.margins import read_margins
 from euterpes.core.reading.marks import Marks, read_marks
 from euterpes.core.reading.metre import common_length, cuts
@@ -429,11 +429,13 @@ def _read_system(
     known = held, state.sung, places, outlines, bare, state.last, state.worded
     words = read_words(page, systems, index, found, taken, *known)
     state.sung_words, state.worded = words.sung, words.lines.unfinished
-    state.lyrics += [
+    sung = [
         SungAt(each.word, each.verse, system.staves[found.chords[each.chord].staff], page.number)
         for each in words.syllables
     ]
+    state.lyrics += sung
     extras = _extras(state, (joins, numbers, marks, words), found)
+    extras.first_verses.update(first_verses(sung, system.staves))
     spans = regions(system, found) or _with_empty_bars(page, system, signs, found, [])
     if not spans:
         return
@@ -654,6 +656,8 @@ class _Extras:
     before: int = 0
     """How many chords the lines before hold."""
     figures: list[Figure] = field(default_factory=list)
+    first_verses: dict[int, float] = field(default_factory=dict)
+    """How far under the top line of a staff, by its number, its first verse stands."""
     reminders: set[tuple[int, int]] = field(default_factory=set)
     """The heads, by chord and place in it, with a sign that the key and the bar already say."""
 
@@ -1364,6 +1368,7 @@ def _sounding(
         ),
         word_looks=tuple(look for n, _text, _below, look in extras.words.at_notes if n == number),
         lyrics=extras.lyrics.get(number, ()),
+        sung_under=extras.first_verses.get(chord.staff),
         octave=extras.shifts.get(number, 0),
         strokes=chord.strokes,
         tremolo_pair=chord.pair,

@@ -94,10 +94,9 @@ def test_a_file_that_leaves_its_lines_to_the_program_has_syllables_in_the_middle
     ],
 )
 def test_hyphens_are_centred_and_more_where_there_is_room(room, hyphens):
-    drawn = []
-    canvas = SimpleNamespace(analysis=SimpleNamespace(sung=lambda _staff: []), add=drawn.append)
+    canvas = SimpleNamespace(analysis=SimpleNamespace(sung=lambda _staff: []))
     before, after = _Set(None, -WIDE, 0.0), _Set(None, room, room + WIDE)
-    SungLines(canvas, None)._hyphens(before, after, 7.0)
+    drawn = list(SungLines(canvas, None)._hyphens(before, after, 7.0))
     assert [value for line in drawn for value in (line.x1, line.x2)] == pytest.approx(
         [value for each in hyphens for value in each], abs=0.02
     )
@@ -155,3 +154,63 @@ def test_a_held_syllable_takes_its_room_after_its_note():
     )
     assert held[1][0] - held[0][0] < alone[1][0] - alone[0][0]
     assert held[2][0] - held[1][0] > alone[2][0] - alone[1][0]
+
+
+def _under(line, word):
+    """How far under the middle of its staff a syllable stands."""
+    return _syllables(line)[word].y - line.staff_tops[0] - 2.0
+
+
+def test_a_slur_under_the_staff_moves_the_whole_line_of_words():
+    (line,) = _lines("e'2 g' | e'1( | f'2 g') | g'1", "one two three four")
+    heights = {round(_under(line, word), 3) for word in ("one", "two", "three", "four")}
+    assert len(heights) == 1 and heights.pop() > 5.6
+    (line,) = _lines("e'2 g' | e'1 | g'1", "one two three four")
+    assert _under(line, "three") == pytest.approx(5.5)
+
+
+@pytest.mark.parametrize("sign", ["--", "__"])
+def test_hyphens_and_held_lines_keep_clear_of_low_notes_too(sign):
+    held = r"\slurUp g'1( | c'4 g c' g) | g'1"
+    (plain,) = _lines(held, "one two")
+    (line,) = _lines(held, f"one {sign} two")
+    assert _under(plain, "one") == pytest.approx(5.5)
+    assert _under(line, "one") > 5.55
+    low = max(
+        item.y + metrics.box(item.name).bottom
+        for item in line.items
+        if isinstance(item, Glyph) and item.name.startswith("notehead")
+    )
+    signs = [
+        i.y1 - i.width / 2 for i in line.items if isinstance(i, Line) and i.width in (0.13, 0.08)
+    ]
+    assert min(y for y in signs if y > low) == pytest.approx(low + 0.5, abs=0.02)
+
+
+def test_the_room_a_file_asks_for_is_kept_from_low_notes():
+    layout = (
+        r"\layout { \context { \Lyrics "
+        r"\override VerticalAxisGroup.nonstaff-relatedstaff-spacing.padding = #1.2 } }"
+    )
+    text = (
+        rf"\score {{ << \new Staff {{ \new Voice = v {{ \time 4/4 {PLACED} g1 }} }} "
+        rf"\new Lyrics \lyricsto v {{ one }} >> {{}} }}"
+    )
+    options = LayoutOptions(width=60.0, title=False, text_width=lambda _words, _size: WIDE)
+    usual, asked = (
+        layout_score(parse(text.replace("{}", more)).score, options).systems[0]
+        for more in ("", layout)
+    )
+    assert _under(asked, "one") - _under(usual, "one") == pytest.approx(0.7)
+
+
+def test_a_wide_first_syllable_passes_beside_the_tail_of_the_clef():
+    """The clef reaches far down only on its left: words beside its tail stay where they are."""
+    text = (
+        rf"<< \new Staff {{ \new Voice = v {{ {PLACED} g'1 }} }} "
+        rf"\new Lyrics \lyricsto v {{ bb }} >>"
+    )
+    for wide, moved in ((12.4, False), (14.0, True)):
+        options = LayoutOptions(width=60, title=False, text_width=lambda _words, _size, w=wide: w)
+        (line,) = layout_score(parse(text).score, options).systems
+        assert (_under(line, "bb") > 5.6) is moved, wide

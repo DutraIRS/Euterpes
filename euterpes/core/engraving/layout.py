@@ -616,8 +616,8 @@ def _drawn(
 def _finished(analysis: Analysis, drawers: Sequence[SystemDrawer]) -> list[Drawn]:
     """The lines with their ties and slurs, and with what clears those.
 
-    A slur may run from one line into the next. The words are moved off them first; what stands
-    outside a line comes last.
+    A slur may run from one line into the next. The words are moved off them first, or drawn
+    clear of them where they stand as LilyPond's do; what stands outside a line comes last.
     """
     drawn = [drawer.drawn for drawer in drawers]
     draw_ties(analysis, drawn)
@@ -631,7 +631,8 @@ def _finished(analysis: Analysis, drawers: Sequence[SystemDrawer]) -> list[Drawn
     if analysis.manner.near:
         for drawer in drawers:
             drawer.draw_around()
-    _clear_words(drawn)
+    else:
+        _clear_words(drawn)
     for drawer in drawers:
         drawer.draw_outside()
     return drawn

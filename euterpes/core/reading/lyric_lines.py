@@ -60,6 +60,15 @@ def read_lyric_lines(sung: Sequence[SungAt]) -> partwise.LyricLines | None:
     )
 
 
+def first_verses(sung: Sequence[SungAt], staves: Sequence[Staff]) -> dict[int, float]:
+    """How far under the top line of each staff of a line of music, by its number, verse 1 is."""
+    heights = {
+        number: [each.under for each in sung if each.staff == staff and each.verse == 1]
+        for number, staff in enumerate(staves)
+    }
+    return {number: median(own) for number, own in heights.items() if own}
+
+
 def most_common(heights: Iterable[float]) -> float:
     """Where the most of some lines are, those as good as level taken as one."""
     every = sorted(heights)
