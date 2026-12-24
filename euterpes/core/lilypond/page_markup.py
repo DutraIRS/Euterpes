@@ -88,6 +88,8 @@ class MarkupLine:
         items: For a ``\fill-line``, each word's own size and style, as the commands
             written just before it ask.
         later_only: Whether every page but the first prints it.
+        style: How the words of a line that is not a ``\fill-line`` are set: ``bold``,
+            ``italic``, both or empty.
     """
 
     words: list[str]
@@ -99,6 +101,7 @@ class MarkupLine:
     part_first: bool = False
     items: tuple[tuple[float, str], ...] = ()
     later_only: bool = False
+    style: str = ""
 
 
 SPREAD = re.compile(r"line-width\s*\.\s*(\d+(?:\.\d+)?)\s*\)")
@@ -202,10 +205,17 @@ def _column_line(column: _Frame, words: str, pending: str) -> MarkupLine:
     )
 
 
-def _loose(outer: _Frame) -> list[MarkupLine]:
-    """The line of the words outside any braces, if there are any."""
+def _loose(outer: _Frame, tokens: Sequence[Token], pages: str) -> list[MarkupLine]:
+    """The line of the words outside any braces, if there are any, set as the first is.
+
+    ``pages`` says which pages they are for, as a condition before them does.
+    """
     words = [word for word in outer.words if word]
-    return [MarkupLine(words, False, False)] if words else []
+    if not words:
+        return []
+    before = tokens[: outer.places[0]]
+    line = replace(_column_line(outer, "", pages), words=words, size=_setting(before)[0])
+    return [replace(line, style=_style(before))]
 
 
 def markup_lines(tokens: Sequence[Token]) -> list[MarkupLine]:
@@ -247,7 +257,7 @@ def markup_lines(tokens: Sequence[Token]) -> list[MarkupLine]:
         elif PAGE_NUMBER in token.text:
             stack[-1].words.append(_NUMBER)
             stack[-1].places.append(at)
-    return lines + _loose(stack[0])
+    return lines + _loose(stack[0], joined, pending_first)
 
 
 def page_number_side(tokens: Sequence[Token]) -> str | None:
@@ -300,6 +310,7 @@ def footer_lines(tokens: Sequence[Token]) -> tuple[FooterLine, ...]:
                     spread=line.spread,
                     indent=line.indent,
                     part_first=line.part_first,
+                    style=line.style,
                     later_only=line.later_only,
                 )
             )

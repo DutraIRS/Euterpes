@@ -1,0 +1,199 @@
+r"""The titles of a file that places its own lines, as LilyPond's ``bookTitleMarkup`` sets them.
+
+The numbers are LilyPond 2.26's, read from its PDF in staff spaces under the top margin.
+"""
+
+import pytest
+
+from euterpes.core.engraving import LayoutOptions, Text, TextStyle, layout_score
+from euterpes.core.importers.writing import write_score
+from euterpes.core.lilypond import parse
+from euterpes.core.model import FieldLook
+
+PLACED = (
+    r"\once \override Score.NonMusicalPaperColumn.line-break-system-details = #'((Y-offset . 30))"
+)
+WIDTH = 100.0
+
+
+def _score(header: str, paper: str = ""):
+    read = parse(
+        f"\\version \"2.26.0\"\n\\paper {{ {paper} }}\n\\header {{ {header} }}\n{{ {PLACED} c''1 }}"
+    )
+    assert not [d for d in read.diagnostics if d.severity.value == "error"]
+    return read.score
+
+
+def _titles(header: str, paper: str = "") -> dict[str, Text]:
+    layout = layout_score(_score(header, paper), LayoutOptions(width=WIDTH))
+    return {item.text: item for item in layout.header if isinstance(item, Text)}
+
+
+def _lines(header: str, paper: str = "") -> dict[str, float]:
+    return {words: round(text.y, 2) for words, text in _titles(header, paper).items()}
+
+
+ALL = " ".join(
+    f'{name} = "{words}"'
+    for name, words in {
+        "dedication": "Dedxgn",
+        "title": "Titlxgn",
+        "subtitle": "Subxgn",
+        "subsubtitle": "Susxgn",
+        "poet": "Poexgn",
+        "instrument": "Insxgn",
+        "composer": "Comxgn",
+        "meter": "Metxgn",
+        "arranger": "Arrxgn",
+        "piece": "Piexgn",
+        "opus": "Opuxgn",
+    }.items()
+)
+
+
+def test_every_row_stands_where_lilypond_puts_it():
+    expected = {
+        "Dedxgn": 5.62,
+        "Titlxgn": 9.12,
+        "Subxgn": 12.62,
+        "Susxgn": 16.12,
+        **dict.fromkeys(("Poexgn", "Insxgn", "Comxgn"), 19.62),
+        **dict.fromkeys(("Metxgn", "Arrxgn"), 23.12),
+        **dict.fromkeys(("Piexgn", "Opuxgn"), 25.69),
+    }
+    assert _lines(ALL) == pytest.approx(expected, abs=0.05)
+
+
+def test_their_sizes_and_weights_are_lilyponds():
+    set_as = {words: (round(t.size, 2), t.style) for words, t in _titles(ALL).items()}
+    bold, plain = TextStyle.BOLD, TextStyle.REGULAR
+    assert set_as["Titlxgn"] == (3.49, bold)
+    assert set_as["Subxgn"] == set_as["Insxgn"] == (2.47, bold)
+    assert set_as["Susxgn"] == (1.96, bold)
+    others = set(set_as) - {"Titlxgn", "Subxgn", "Insxgn", "Susxgn"}
+    assert {set_as[words] for words in others} == {(2.2, plain)}
+
+
+def test_they_stand_at_the_edges_and_in_the_middle_of_the_lines_of_music():
+    titles = _titles(ALL)
+    left, right = titles["Poexgn"].x, titles["Comxgn"].x
+    assert right - left == WIDTH
+    assert titles["Titlxgn"].x == titles["Insxgn"].x == (left + right) / 2
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [
+        ('title = "Titlxgn" composer = "Comxgn"', {"Titlxgn": 6.57, "Comxgn": 10.07}),
+        ('subtitle = "Subxgn" composer = "Comxgn"', {"Subxgn": 5.82, "Comxgn": 9.32}),
+        ('title = "Titlxgn" opus = "Opuxgn"', {"Titlxgn": 6.57, "Opuxgn": 9.40}),
+        ('title = "aces" composer = "nnn"', {"aces": 5.70, "nnn": 9.20}),  # by their own letters
+        (
+            r'title = \markup \normal-weight \fontsize #2 "Titlxgn" composer = "Comxgn"',
+            {"Titlxgn": 7.24, "Comxgn": 10.74},
+        ),
+        (
+            r'title = "Titlxgn" composer = \markup \raise #-1.2 \fontsize #1 "Comxgn" '
+            r'arranger = "Arrxgn"',
+            {"Titlxgn": 6.57, "Comxgn": 11.27, "Arrxgn": 13.57},
+        ),
+        (  # so low that the row under it makes room
+            r'title = \markup \raise #-2 "Titlxgn" composer = "Comxgn"',
+            {"Titlxgn": 6.57, "Comxgn": 8.90},
+        ),
+    ],
+)
+def test_the_rows_there_are_stand_one_under_another(header, expected):
+    assert _lines(header) == pytest.approx(expected, abs=0.05)
+
+
+def test_the_file_says_how_far_under_the_top_they_begin():
+    paper = "top-markup-spacing.basic-distance = #7.5"
+    assert _lines('title = "Titlxgn"', paper) == pytest.approx({"Titlxgn": 10.07}, abs=0.03)
+
+
+@pytest.mark.parametrize(
+    ("head", "line"),
+    [
+        (r'\markup "Abc"', 6.57),
+        (r'\markup \fontsize #6 "Abc"', 6.88),
+        (r'\markup \column { "Abc" "Def" }', 8.23),
+        (r'\markup \fill-line { "Abc" "Def" }', 6.57),
+        (r'\markup \unless \on-first-page \fontsize #6 "Abc"', 6.57),
+    ],
+)
+def test_they_stand_clear_of_the_pages_header(head, line):
+    lines = _lines('title = "Titlxgn"', f"oddHeaderMarkup = {head}")
+    assert lines == pytest.approx({"Titlxgn": line}, abs=0.06)
+
+
+def test_a_file_that_leaves_its_lines_to_the_program_keeps_the_programs_titles():
+    read = parse('\\header { title = "Titlxgn" } { c1 }').score
+    layout = layout_score(read, LayoutOptions(width=WIDTH))
+    (title,) = (item for item in layout.header if isinstance(item, Text))
+    assert title.size == 3.0
+
+
+class TestLooks:
+    """How a field's own markup sets it, against LilyPond's usual look."""
+
+    @pytest.mark.parametrize(
+        ("markup", "look"),
+        [
+            (r'"Words"', FieldLook(4.0, bold=True)),
+            (r'\markup "Words"', FieldLook(4.0, bold=True)),
+            (r'\markup \normal-weight "Words"', FieldLook(4.0)),
+            (r'\markup \medium "Words"', FieldLook(4.0)),  # its name before 2.24
+            (r'\markup \normal-text \italic "Words"', FieldLook(4.0, italic=True)),
+            (r'\markup \bold "Words"', FieldLook(4.0, bold=True)),
+            (r'\markup \fontsize #-1.5 "Words"', FieldLook(2.5, bold=True)),
+            (r'\markup \large "Words"', FieldLook(1.0, bold=True)),  # whatever it stands in
+            (r'\markup \raise #-1.2 "Words"', FieldLook(4.0, bold=True, lower=1.2)),
+            (r'\markup \lower #1.2 "Words"', FieldLook(4.0, bold=True, lower=1.2)),
+        ],
+    )
+    def test_it_is_read_and_written_back(self, markup, look):
+        score = _score(f"title = {markup}")
+        assert score.title == "Words"
+        assert score.header_look("title") == look
+        again = parse(write_score(score)).score
+        assert again.title == "Words"
+        assert again.header_look("title") == look
+
+    def test_a_field_set_as_plain_words_is_read_from_their_size(self):
+        score = _score(r'composer = \markup \bold \fontsize #2 "Words"')
+        assert score.header_look("composer") == FieldLook(2.0, bold=True)
+        assert r'composer = \markup \bold \fontsize #2 "Words"' in write_score(score)
+
+    def test_the_nearest_header_sets_a_field_whole(self):
+        r"""A plain string in a score's own ``\header`` is not set as the file's markup was."""
+        read = parse(
+            r'\header { title = \markup \italic "File" composer = \markup \italic "Who" }'
+            r'\score { { c1 } \header { title = "Own" } }'
+        ).score
+        assert (read.title, read.header_look("title")) == ("Own", FieldLook(4.0, bold=True))
+        assert read.header_look("composer") == FieldLook(italic=True)
+
+    def test_raising_a_field_is_not_reported_as_left_out(self):
+        read = parse(r'\header { title = \markup \raise #1 "Words" } { c1 }')
+        assert not read.diagnostics
+        assert parse(r"{ c1^\markup \raise #1 Words }").diagnostics
+
+    def test_a_field_without_a_look_is_written_as_a_string(self):
+        assert 'title = "Words"' in write_score(_score(r'title = \markup "Words"'))
+
+    def test_the_room_over_the_titles_is_written_back(self):
+        score = _score('title = "Words"', "top-markup-spacing.basic-distance = #7.5")
+        assert score.title_top == 7.5
+        assert "top-markup-spacing.basic-distance = #7.5" in write_score(score)
+
+
+@pytest.mark.parametrize("command", ["bold", "italic"])
+def test_a_line_of_the_header_without_braces_keeps_how_it_is_set(command):
+    (line,) = _score("", rf'oddHeaderMarkup = \markup \{command} \fontsize #-1 "Abc"').head
+    assert (line.style, line.size) == (command, -1.0)
+
+
+def test_titles_with_a_picture_are_set_by_the_program():
+    titles = _titles(r'title = "Titlxgn" dedication = \markup \image #Y #6 "x.png"')
+    assert titles["Titlxgn"].size == 3.0

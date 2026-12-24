@@ -21,6 +21,7 @@ from euterpes.core.general_midi import program_of
 from euterpes.core.jumps import find_jump, is_jump, with_jump
 from euterpes.core.lilypond.chord_names import NO_CHORD, chord_name
 from euterpes.core.lilypond.extensions import BARS, PLACES, numbers, numbers_by_bar
+from euterpes.core.lilypond.header_fields import usual_look
 from euterpes.core.lilypond.mark_names import DEFAULT_FORMATTER, looked, names_of, with_name
 from euterpes.core.lilypond.mark_reader import DYNAMICS
 from euterpes.core.lilypond.markup_reader import finger_row
@@ -182,6 +183,10 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
         staff_spacing=parsed.staff_spacing,
         page_number_place=parsed.page_number_place if parsed.pages_numbered else "off",
         page_number_drop=parsed.page_number_drop,
+        header_looks=tuple(
+            (name, look) for name, look in parsed.header_looks.items() if look != usual_look(name)
+        ),
+        title_top=parsed.title_top,
         head=parsed.head,
         footer=parsed.footer,
         first_page=parsed.first_page,

@@ -23,6 +23,7 @@ from pathlib import Path
 
 from euterpes.core.lilypond.beat_settings import beats_of, metre_of_parts, structure_of
 from euterpes.core.lilypond.extensions import COMMANDS, SPACE, numbers
+from euterpes.core.lilypond.header_fields import MOVES, HeaderBlock, look_of, usual_look
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 from euterpes.core.lilypond.lyric_reader import LyricReader
 from euterpes.core.lilypond.mark_names import is_formatter
@@ -598,8 +599,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         self._scores_read = {0: replace(self.result)}
         """A reading for each score asked for, by its place: the settings of the whole file and
         its own. The one at :attr:`_offered` is of the score still to come."""
-        self._score_headers: dict[int, dict[str, str]] = {}
-        self._part_headers: dict[int, dict[str, str]] = {}
+        self._file_header = HeaderBlock(self.result.header, self.result.header_looks)
+        self._score_headers: dict[int, HeaderBlock] = {}
+        self._part_headers: dict[int, HeaderBlock] = {}
         r"""The fields each ``\bookpart`` says for itself, by its number."""
         self._score_papers: list[tuple[str, Sequence[Token]]] = []
         r"""The ``\paper`` blocks written inside the score to come, in a ``\bookpart``."""
@@ -673,8 +675,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return next((index for index in printed if index >= before), after)
 
         for index, reading in self._scores_read.items():
-            own = self._part_headers.get(reading.part, {})
-            reading.header = {**self.result.header, **own, **self._score_headers.get(index, {})}
+            part, own = self._part_headers.get(reading.part), self._score_headers.get(index)
+            blocks = [self._file_header, *(block for block in (part, own) if block is not None)]
+            reading.header = {k: v for block in blocks for k, v in block.fields.items()}
+            reading.header_looks = {k: v for block in blocks for k, v in block.looks.items()}
             reading.language = self._language
             reading.scores = self._offered
             reading.paragraphs = [
@@ -955,21 +959,23 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         here = self._index
         self._tokens = (*self._tokens[:here], *tokens, *self._tokens[here:])
 
-    def _header(self, into: dict[str, str] | None = None) -> None:
+    def _header(self, into: HeaderBlock | None = None) -> None:
         self._take()
-        target = self.result.header if into is None else into
+        target = self._file_header if into is None else into
         if into is None and self._part:
-            target = self._part_headers.setdefault(self._part, {})
+            target = self._part_headers.setdefault(self._part, HeaderBlock())
         if not self._accept(TokenKind.OPEN_BRACE):
             return
         while self._peek() is not None and not self._accept(TokenKind.CLOSE_BRACE):
             self._header_field(target)
 
-    def _header_field(self, target: dict[str, str]) -> None:
+    def _header_field(self, header: HeaderBlock) -> None:
         name = self._joined_word()
         if name is None or not self._accept(TokenKind.PUNCTUATION, "="):
             self._unexpected()
             return
+        target = header.fields
+        header.looks[name] = usual = usual_look(name)
         value = self._accept(TokenKind.STRING)
         if value is not None:
             target[name] = unquoted(value.text) + self._joined_strings(target)
@@ -982,9 +988,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             if image:
                 target[IMAGE_FIELD + name] = image
             self._index = start  # read it again for its words: "Seikilos" under a picture
-            found = self._markup_words()
+            self._undrawn |= {t.start for t in self._tokens[start:end] if t.text in MOVES}
+            found = self._markup_words(usual.steps)
             self._index = end
             if found is not None:
+                header.looks[name] = look_of(name, found)
                 mutopia = copyright_lines(
                     found.text, target.get("maintainer", ""), target.get("footer", "")
                 )
@@ -1107,6 +1115,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         counted = numbers_pages(words)
         if counted is not None:
             result.pages_numbered = counted
+        result.title_top = spacing(words, "top-markup-spacing").get(
+            "basic-distance", result.title_top
+        )
         between = spacing(words, "system-system-spacing")
         if "basic-distance" in between or "padding" in between:
             basic, padding = result.system_spacing or (SYSTEM_DISTANCE, SYSTEM_PADDING)
@@ -1148,7 +1159,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return
         music: Node | None = None
         asked = self._offered in self._scores_read
-        header = self._score_headers.setdefault(self._offered, {}) if asked else {}
+        header = HeaderBlock()
+        if asked:
+            header = self._score_headers.setdefault(self._offered, header)
         blocks: set[str] = set()
         self._in_score = False
         begin = self._index

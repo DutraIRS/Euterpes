@@ -132,6 +132,10 @@ X11_NOT_CSS |= {"maroon": "#b03060", "purple": "#a020f0"}
 r"""The X11 colours (``#(x11-color 'Name)``) a CSS name of the same spelling would change."""
 
 
+PLAIN_WEIGHT = frozenset({"normal-text", "normal-weight", "medium"})
+r"""The markup commands that ask for letters that are not bold; ``\medium`` is what LilyPond
+called ``\normal-weight`` before 2.24."""
+
 DRAWN_MARKUP = frozenset(
     {"markup", "etc", "italic", "bold", "box", "circle", "with-color"}
     | {"with-url"}
@@ -141,10 +145,14 @@ DRAWN_MARKUP = frozenset(
     | {"flat", "sharp", "natural", "doubleflat", "doublesharp", "image", "super", "underline"}
     | {"whiteout", "rotate", "finger", "transparent"}
     # The plain letters, which the words already have.
-    | {"normal-text", "roman", "upright", "medium", "serif"}
+    | {"roman", "upright", "serif"}
+    | PLAIN_WEIGHT
 )
 r"""The markup commands whose effect the score shows. Any other is kept and noted for
 ``check --left-out``: ``\hspace``, ``\raise``, a command made in Scheme."""
+
+_RAISING = {"raise": 1.0, "lower": -1.0}
+"""The markup commands that move words up or down, and the sign of their number."""
 
 GLUE = "\x02"
 r"""Marks a word that joins the one before it, as in a ``\concat``."""
@@ -180,6 +188,7 @@ class _Shaping:
     r"""The ``\concat`` levels whose first word is read: the words after it join it."""
     marks: list[str] = field(default_factory=list)
     r"""How the next word is set: ``super`` (raised) and ``underline``, as read."""
+    raised: float = 0.0
 
     def add(self, word: str) -> None:
         """Take a word, set as the commands before it ask, joined to the last in a concat."""
@@ -194,6 +203,16 @@ class _Shaping:
         if inner is not None:
             self.started.add(inner)
         self.words.append(word)
+
+    def set(self, command: str, argument: str) -> None:
+        """Take what a command says of the words' size, colour, angle and height."""
+        self.size = font_size(command, argument, self.size)
+        if command == "with-color":
+            self.colour = colour_of(argument) or self.colour
+        elif command == "rotate":
+            self.angle = _number(argument, self.angle)
+        elif command in _RAISING:
+            self.raised += _RAISING[command] * _number(argument, 0.0)
 
     def result(self) -> MarkupText | None:
         """The words and their setting; None when there are no words."""
@@ -215,9 +234,10 @@ class _Shaping:
             "circle" in styles,
             self.size,
             self.colour,
-            bool(styles & {"normal-text", "medium"}),
+            not styles.isdisjoint(PLAIN_WEIGHT),
             whiteout="whiteout" in styles,
             angle=self.angle,
+            raised=self.raised,
         )
 
 
@@ -235,7 +255,8 @@ class MarkupText:
     colour: str = ""
     """As ``#rrggbb`` or a CSS name; empty for black."""
     plain: bool = False
-    r"""Asked not to be bold (``\normal-text``, ``\medium``), as a tempo's words otherwise are."""
+    r"""Asked not to be bold (``\normal-text``, ``\normal-weight``), as a tempo's words
+    otherwise are."""
     shift: tuple[float, float] = (0.0, 0.0)
     r"""How far it is moved, right and down, in staff spaces (``\translate``)."""
     hangs: bool = False
@@ -247,6 +268,9 @@ class MarkupText:
     r"""``centre`` or ``right`` for the lines of a ``\center-column`` or ``\right-column``."""
     angle: float = 0.0
     r"""How far it is turned, in degrees, anticlockwise (``\rotate``)."""
+    raised: float = 0.0
+    r"""How far a ``\raise`` or ``\lower`` moves it up, in staff spaces. Only a header field is
+    drawn so: a mark's ink stands where there is room for it, raised or not."""
 
 
 def _number(argument: str, otherwise: float) -> float:
@@ -442,14 +466,14 @@ class MarkupReader(TokenReader):
             and following.kind in _WORD_PIECES
         )
 
-    def _markup_words(self) -> MarkupText | None:
+    def _markup_words(self, size: float = 0.0) -> MarkupText | None:
         """Read a markup for its words, and how it sets them: italics, bold, a box, size, colour.
 
         The shaping commands are noted for the whole markup, not drawn word by word as they
         would be; words in nested blocks are joined with spaces. None for a markup with no
-        words, such as one built by Scheme.
+        words, such as one built by Scheme. ``size`` is what its place sets it at.
         """
-        shaping = _Shaping()
+        shaping = _Shaping(size=size)
         self._read_shaping(shaping)
         return shaping.result()
 
@@ -523,11 +547,7 @@ class MarkupReader(TokenReader):
         shaping.styles.add(name)
         arguments = self._command_arguments(name)
         if not any(shaping.words):  # one setting for all the words: that of the first
-            shaping.size = font_size(name, arguments[0] if arguments else "", shaping.size)
-            if name == "with-color" and arguments:
-                shaping.colour = colour_of(arguments[0]) or shaping.colour
-            if name == "rotate" and arguments:
-                shaping.angle = _number(arguments[0], shaping.angle)
+            shaping.set(name, arguments[0] if arguments else "")
         shaping.words.extend(_note_sign(name, arguments))
         return name in MARKUP_WHOLE
 

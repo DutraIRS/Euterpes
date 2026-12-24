@@ -47,7 +47,8 @@ _ARGUMENT = frozenset(
         "\\with-url",
     }
 )
-_PLAIN = {"\\upright": ("italic",), "\\medium": ("bold",), "\\normal-text": ("bold", "italic")}
+_PLAIN = {"\\upright": ("italic",), "\\normal-text": ("bold", "italic")}
+_PLAIN |= {"\\medium": ("bold",), "\\normal-weight": ("bold",)}
 _DRAWN = frozenset(  # a markup of these alone loses nothing when read as boxes
     {*_ROWS, *_COLUMNS, *_ARGUMENT, *_PLAIN, "\\roman", "\\serif", "\\markup"}
     | {"\\justify-line", "\\box", "\\null", "\\bold", "\\italic", "\\underline", "\\super"}

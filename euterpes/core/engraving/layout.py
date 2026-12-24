@@ -15,7 +15,7 @@ from fractions import Fraction
 from itertools import pairwise
 
 from euterpes.core.bars import folded
-from euterpes.core.engraving import metrics
+from euterpes.core.engraving import metrics, title_block
 from euterpes.core.engraving.analysis import Analysis, analyse, positions_kept
 from euterpes.core.engraving.arcs import along, bulge, outside, width
 from euterpes.core.engraving.canvas import TEXT_SIZE, Drawn, Head, ink_box, text_width
@@ -468,13 +468,14 @@ def layout_score(
     by_time = options.spacing is Spacing.CONSTANT_SPEED
     if by_time and seconds_at is None:
         raise ValueError("constant-speed spacing needs the seconds of each position")
-    header = _header(score, options) if options.title else []
+    manner = _manner(score, options)
+    header = _header(score, options, manner) if options.title else []
     printed = None
     if not by_time and not options.single_line:
         score, printed = folded(score)
     margin = GROUP_MARGIN if score.groups else LEFT_MARGIN
     if not score.bars or not score.staves:  # words alone are set as they are over music
-        header, _foot, leaves = _above_music(score, options, header, margin)
+        header, _foot, leaves = _above_music(score, options, header, margin, manner)
         height = _extent(header)[1] + TOP_MARGIN if header else 0.0
         return Layout(
             options.width + 2 * margin,
@@ -484,7 +485,7 @@ def layout_score(
             header=tuple(header),
             leaves=leaves,
         )
-    analysis = analyse(score, _manner(score, options))
+    analysis = analyse(score, manner)
     names = [] if options.single_line else instrument_names(score, options)
     short_names = [] if options.single_line else instrument_names(score, options, short=True)
     plans, rough, first, later, gap = _set_lines(
@@ -495,7 +496,7 @@ def layout_score(
         for number, (plan, line) in enumerate(zip(plans, rough, strict=True))
     ]
     drawn = _finished(analysis, drawers)
-    header, y, leaves = _above_music(score, options, header, margin)
+    header, y, leaves = _above_music(score, options, header, margin, manner)
     under = _extent(header)[1] if header else 0.0  # where what stands above the music ends
     systems = []
     targets: list[tuple[Box, int, int | None]] = []
@@ -927,9 +928,17 @@ def _system(
     )
 
 
-def _header(score: Score, options: LayoutOptions) -> list[Primitive]:
+def _as_lilypond(score: Score, manner: Manner) -> bool:
+    """Whether the titles stand as LilyPond's: in a file that places its lines, without pictures."""
+    return manner.near and not any(name.startswith("image:") for name, _value in score.header)
+
+
+def _header(score: Score, options: LayoutOptions, manner: Manner) -> list[Primitive]:
     """A dedication's picture or words on top, the title centred, the composer on the right."""
-    middle = options.width / 2 + (GROUP_MARGIN if score.groups else LEFT_MARGIN)
+    margin = GROUP_MARGIN if score.groups else LEFT_MARGIN
+    if _as_lilypond(score, manner):
+        return [*title_block.titles(score, margin, margin + options.width)]
+    middle = options.width / 2 + margin
     picture = _dedication_picture(score, middle)
     items = _titles(score, options, middle)
     if picture is None:
@@ -1085,13 +1094,14 @@ def _side_by_side(texts: Sequence[Text], options: LayoutOptions) -> bool:
 
 
 def _above_music(
-    score: Score, options: LayoutOptions, header: list[Primitive], margin: float
+    score: Score, options: LayoutOptions, header: list[Primitive], margin: float, manner: Manner
 ) -> tuple[list[Primitive], float, tuple[Leaf, ...]]:
     """The header with the words written before the music and the piece's name under it.
 
     Returns it and where the first line of music begins.
     """
-    if options.title and any(not line.later_only for line in score.head):
+    near = _as_lilypond(score, manner)
+    if options.title and not near and any(not line.later_only for line in score.head):
         header = [item.moved(0.0, HEAD_ROOM) for item in header]
     y = (_extent(header)[1] + 2.0) if header else TOP_MARGIN
     if not options.title:
@@ -1122,7 +1132,11 @@ def _above_music(
         )
         header = [*header, *words]
         y = foot + 2.0
-    piece = _piece(score, header, margin, foot)
+    if near:
+        end = title_block.foot_of(header) if foot is None else foot
+        piece = title_block.piece(score, margin, margin + options.width, end)
+    else:
+        piece = _piece(score, header, margin, foot)
     if piece:
         header = [*header, *piece]
         y = max(y, _extent(header)[1] + 2.0)

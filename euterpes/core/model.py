@@ -644,6 +644,33 @@ class TimeChange:
 
 
 @dataclass(frozen=True, slots=True)
+class FieldLook:
+    r"""How the words of a header field are set, in a file whose titles stand as LilyPond's.
+
+    Attributes:
+        steps: How much larger than plain words, in LilyPond's steps: 6 double the size.
+        bold: Whether they are bold.
+        italic: Whether they are in italics.
+        lower: How far under the line of their row they stand, in staff spaces
+            (``\raise #-1``: 1).
+    """
+
+    steps: float = 0.0
+    bold: bool = False
+    italic: bool = False
+    lower: float = 0.0
+
+
+USUAL_LOOKS = {
+    "title": FieldLook(4.0, bold=True),
+    "subtitle": FieldLook(1.0, bold=True),
+    "subsubtitle": FieldLook(-1.0, bold=True),
+    "instrument": FieldLook(1.0, bold=True),
+}
+"""How LilyPond sets the header fields it does not set as plain words."""
+
+
+@dataclass(frozen=True, slots=True)
 class FooterLine:
     r"""A line a file's page header or footer prints (``oddHeaderMarkup``, ``oddFooterMarkup``).
 
@@ -915,6 +942,11 @@ class Score:
     voltas: tuple[Volta, ...] = ()
     inner_signs: tuple[tuple[Fraction, Barline], ...] = ()
     header: tuple[tuple[str, str], ...] = ()
+    header_looks: tuple[tuple[str, FieldLook], ...] = ()
+    """How the file sets the header fields it does not leave as LilyPond sets them, by name."""
+    title_top: float | None = None
+    r"""How far under the top margin the titles begin (``top-markup-spacing.basic-distance``),
+    in staff spaces; None for the reader's choice."""
     lyrics: tuple[LyricLine, ...] = ()
     paragraphs: tuple[Paragraph, ...] = ()
     """Words set apart from the music, in text order: above it those written before it."""
@@ -1046,6 +1078,11 @@ class Score:
     def header_field(self, name: str) -> str:
         """A header field by name, or an empty string when it is absent."""
         return next((value for key, value in self.header if key == name), "")
+
+    def header_look(self, name: str) -> FieldLook:
+        """How a header field is set: as the file asks, or as LilyPond sets that field."""
+        usual = USUAL_LOOKS.get(name, FieldLook())
+        return next((look for key, look in self.header_looks if key == name), usual)
 
     def events(self) -> Iterator[Event]:
         """Every event of every voice, staff by staff. Not sorted across voices."""

@@ -533,7 +533,6 @@ def test_f312_a_column_after_bold_text_does_not_overlap_it():
 # F320 -------------------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason="F320")
 def test_f320_an_if_on_first_page_before_an_unbraced_markup_prints_on_the_first_page_only():
     (line,) = parse(_source("F320")).score.footer
     assert line.first_only

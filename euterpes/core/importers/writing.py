@@ -24,6 +24,7 @@ from euterpes.core.importers.margins import paper_settings
 from euterpes.core.importers.notate import silences
 from euterpes.core.importers.slurs import with_ended_slurs, with_sung_slurs
 from euterpes.core.lilypond.extensions import BARS, PLACES, block_text
+from euterpes.core.lilypond.header_fields import look_commands
 from euterpes.core.lilypond.mark_reader import DYNAMICS
 from euterpes.core.lilypond.words import (
     CLEF_WORDS,
@@ -113,11 +114,17 @@ def write_book(scores: Sequence[Score]) -> str:
     fields = [(name, value) for name, value in first.header if value and ":" not in name]
     if fields:
         lines.append("\\header {")
-        lines.extend(f'  {name} = "{_escape(value)}"' for name, value in fields)
+        lines.extend(f"  {name} = {_header_words(first, name, value)}" for name, value in fields)
         lines += ["}", ""]
     for score in scores:
         lines += _score_lines(score, first)
     return "\n".join(lines)
+
+
+def _header_words(score: Score, name: str, value: str) -> str:
+    """A header field's words: a string, or a markup where they are not set as usual."""
+    commands = look_commands(name, score.header_look(name))
+    return ("\\markup " + commands if commands else "") + f'"{_escape(value)}"'
 
 
 def _score_lines(score: Score, first: Score) -> list[str]:
@@ -186,6 +193,8 @@ def _paper_lines(score: Score) -> list[str]:
         settings.append(f"indent = {first:g}\\mm")
     if later is not None:
         settings.append(f"short-indent = {later:g}\\mm")
+    if score.title_top is not None:
+        settings.append(f"top-markup-spacing.basic-distance = #{score.title_top:g}")
     return [f"  {setting}" for setting in settings]
 
 

@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.names import DUTCH
 from euterpes.core.lilypond.syntax import Diagnostic, Node, Severity
-from euterpes.core.model import FooterLine, Paragraph, Span
+from euterpes.core.model import FieldLook, FooterLine, Paragraph, Span
 from euterpes.core.text import N_
 
 
@@ -27,6 +27,10 @@ class ParsedFile:
 
     music: Node | None = None
     header: dict[str, str] = field(default_factory=dict)
+    header_looks: dict[str, FieldLook] = field(default_factory=dict)
+    r"""How the ``\markup`` of each header field sets it, by name; every field read is here."""
+    title_top: float | None = None
+    r"""The ``top-markup-spacing.basic-distance`` of the file's ``\paper``, in staff spaces."""
     diagnostics: list[Diagnostic] = field(default_factory=list)
     paragraphs: list[Paragraph] = field(default_factory=list)
     r"""The ``\markup`` blocks written outside the music, as words set under or over it."""

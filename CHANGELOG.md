@@ -100,6 +100,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Engraving: in a file that places its own lines, **the titles stand as LilyPond sets them**: the
+  sizes and weights of the title, the subtitles and the names, their rows, and the piece's name
+  and opus over the music. What a field's own markup asks is drawn and kept: `\fontsize`, `\bold`,
+  `\normal-weight`, `\italic`, `\raise`; and `top-markup-spacing`. A line of a page's header or
+  footer written without braces keeps its size, its weight and the pages it is for.
 - Engraving: **the brackets of first and second endings are drawn as LilyPond draws them**: their
   numbers in the music's own figures, clear of the notes, slurs and words under them, one height
   for endings that follow each other, open where the piece goes on. A tempo mark is as large as

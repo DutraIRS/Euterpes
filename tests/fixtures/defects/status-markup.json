@@ -323,7 +323,7 @@
   },
   {
     "id": "F320",
-    "status": "open",
+    "status": "fixed",
     "how": "F320.ly: parsed footer; LilyPond 2.26 compiled",
     "expected": "\\if \\on-first-page prints the footer on the first page only",
     "seen": "the footer line has first_only false: it prints on every page"
