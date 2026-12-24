@@ -42,6 +42,13 @@ abstract class SoundStream {
 
     val playing: Boolean get() = run?.on == true
 
+    /**
+     * Whether nothing sounds now. A stream silent for [IDLE_SECONDS] ends by itself, as an open
+     * one keeps the phone's audio awake; the next sound opens it again. What ends the silence is
+     * changed under this stream's lock, before [open], so no sound falls between the two.
+     */
+    protected open val silent: Boolean get() = false
+
     protected fun open() {
         if (playing) return
         val size = AudioTrack.getMinBufferSize(
@@ -79,6 +86,7 @@ abstract class SoundStream {
         val block = FloatArray(BLOCK)
         val samples = ShortArray(BLOCK)
         var frame = 0L
+        var quiet = 0 // frames in a row with nothing to sound
         while (mine.on) {
             render(block, frame)
             val gain = if (muted) 0f else 1f
@@ -87,6 +95,8 @@ abstract class SoundStream {
             }
             if (made.write(samples, 0, BLOCK) < 0) mine.on = false // the track is gone
             frame += BLOCK
+            quiet = if (silent) quiet + BLOCK else 0
+            if (quiet >= IDLE_SECONDS * SAMPLE_RATE) synchronized(this) { if (silent) mine.on = false }
         }
         made.stop()
         made.release()
@@ -104,6 +114,9 @@ abstract class SoundStream {
 
     companion object {
         const val BLOCK = 512
+
+        /** How long a stream with nothing to sound stays open. */
+        private const val IDLE_SECONDS = 5
 
         @Volatile var muted = false
     }
@@ -307,9 +320,12 @@ class Voices : SoundStream() {
     fun noteOn(pitch: Int) {
         noteOff(pitch)
         val hertz = 440.0 * 2.0.pow((pitch - 69) / 12.0)
-        sounding += Voice(pitch, 2 * PI * hertz / SAMPLE_RATE, KeySounds.bank)
+        val voice = Voice(pitch, 2 * PI * hertz / SAMPLE_RATE, KeySounds.bank)
+        synchronized(this) { sounding += voice }
         open()
     }
+
+    override val silent: Boolean get() = sounding.isEmpty()
 
     fun noteOff(pitch: Int) {
         for (voice in sounding) if (voice.pitch == pitch) voice.released = true
@@ -387,18 +403,22 @@ class ReferenceTone : SoundStream() {
 
     /** Sound a frequency until [stop], or move a sounding tone to it. */
     fun play(hertz: Double) {
-        frequency = hertz
-        decay = 1.0
-        target = LEVEL
+        synchronized(this) {
+            frequency = hertz
+            decay = 1.0
+            target = LEVEL
+        }
         open()
     }
 
     /** Sound a frequency once, dying away as a plucked string does. */
     fun strike(hertz: Double) {
-        frequency = hertz
-        gain = LEVEL
-        target = LEVEL
-        decay = SILENT.pow(1.0 / (STRIKE_SECONDS * SAMPLE_RATE))
+        synchronized(this) {
+            frequency = hertz
+            gain = LEVEL
+            target = LEVEL
+            decay = SILENT.pow(1.0 / (STRIKE_SECONDS * SAMPLE_RATE))
+        }
         open()
     }
 
@@ -430,13 +450,16 @@ class ReferenceTone : SoundStream() {
     }
 
     /** Whether a held tone sounds (or is fading out). */
-    val sounding: Boolean get() = playing && (target > 0.0 || gain > 1e-4)
+    val sounding: Boolean get() = playing && (target > 0.0 || gain > INAUDIBLE)
+
+    override val silent: Boolean get() = target <= INAUDIBLE && gain <= INAUDIBLE
 
     private companion object {
         const val LEVEL = 0.25
         const val FADE_SECONDS = 0.03
         const val STRIKE_SECONDS = 2.5
         const val SILENT = 1e-3
+        const val INAUDIBLE = 1e-4
         val PARTIALS = listOf(1.0, 0.45, 0.25, 0.12)
     }
 }
