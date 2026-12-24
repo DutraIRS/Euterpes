@@ -113,6 +113,23 @@ def test_the_file_says_how_far_under_the_top_they_begin():
 
 
 @pytest.mark.parametrize(
+    ("padding", "line"), [("#1", 5.23), ("#0", 4.23), ("#-1.5", 2.73), ("#-9", 2.57)]
+)
+def test_the_file_says_how_near_the_header_they_may_stand(padding, line):
+    paper = "top-markup-spacing.basic-distance = #0 top-markup-spacing.padding = " + padding
+    lines = _lines('title = "Titlxgn"', paper + r' oddHeaderMarkup = \markup "Abc"')
+    assert lines == pytest.approx({"Titlxgn": line}, abs=0.03)
+
+
+@pytest.mark.parametrize(("padding", "line"), [("#3", 15.14), ("#-1", 11.14)])
+def test_the_file_says_how_far_under_them_the_piece_stands(padding, line):
+    paper = "markup-markup-spacing.padding = " + padding
+    header = r'title = "Titlxgn" composer = "Comxgn" piece = "Piexgn" opus = \markup \raise #-2 "O"'
+    lines = _lines(header, paper)
+    assert (lines["Piexgn"], lines["O"]) == pytest.approx((line, line + 2), abs=0.05)
+
+
+@pytest.mark.parametrize(
     ("head", "line"),
     [
         (r'\markup "Abc"', 6.57),
@@ -182,10 +199,16 @@ class TestLooks:
     def test_a_field_without_a_look_is_written_as_a_string(self):
         assert 'title = "Words"' in write_score(_score(r'title = \markup "Words"'))
 
-    def test_the_room_over_the_titles_is_written_back(self):
-        score = _score('title = "Words"', "top-markup-spacing.basic-distance = #7.5")
-        assert score.title_top == 7.5
-        assert "top-markup-spacing.basic-distance = #7.5" in write_score(score)
+    def test_the_room_about_the_titles_is_written_back(self):
+        settings = [
+            "top-markup-spacing.basic-distance = #7.5",
+            "top-markup-spacing.padding = #-0.5",
+            "markup-markup-spacing.padding = #3",
+        ]
+        score = _score('title = "Words"', " ".join(settings))
+        assert (score.title_top, score.title_padding, score.paragraph_padding) == (7.5, -0.5, 3)
+        written = write_score(score)
+        assert all(setting in written for setting in settings)
 
 
 @pytest.mark.parametrize("command", ["bold", "italic"])

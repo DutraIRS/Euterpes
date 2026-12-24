@@ -40,6 +40,13 @@ def _read(*words, number=0):
 TITLE = _middle("Song", 20, 17.4, bold=True)
 
 
+def test_each_field_keeps_its_first_line_as_printed():
+    read = _read(TITLE, _right("Composer", 36, italic=True), _right("(1797-1828)", 42))
+    assert read.fields["composer"] == "Composer (1797-1828)"
+    lines = {name: (line.text, line.size, line.italic) for name, line in read.lines.items()}
+    assert lines == {"title": ("Song", 17.4, False), "composer": ("Composer", 11.0, True)}
+
+
 def test_the_lines_beside_the_titles_are_known_by_their_row_and_side():
     read = _read(
         _middle("Dedicated", 12),

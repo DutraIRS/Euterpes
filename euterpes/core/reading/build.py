@@ -13,6 +13,7 @@ from fractions import Fraction
 from itertools import pairwise
 
 from euterpes.core.duration import Duration
+from euterpes.core.engraving.title_block import tail_of
 from euterpes.core.importers import partwise
 from euterpes.core.model import Clef
 from euterpes.core.pitch import Key, Pitch
@@ -37,6 +38,7 @@ from euterpes.core.reading.notes import read_chords as _read_chords
 from euterpes.core.reading.outlines import Outlines
 from euterpes.core.reading.overrun import Overrun, missing_lines, overrun
 from euterpes.core.reading.page import Page, Word
+from euterpes.core.reading.phrases import POINT_MM, Phrase
 from euterpes.core.reading.prefatory import without_prefaces
 from euterpes.core.reading.signatures import (
     ClefSign,
@@ -158,9 +160,16 @@ def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
     if metre is not None:
         state = _read_pages(pages, _State(running=Running(time=metre), shown=True))
     titles = state.titles
-    dress = partwise.Dress(titles.texts, state.margins)
+    lines = {name: _as_set(line) for name, line in titles.lines.items()}
+    dress = partwise.Dress(titles.texts, state.margins, lines)
     written = partwise.to_musicxml([state.part], titles.fields, state.sheet, dress)
     return written, tuple(state.unsolved)
+
+
+def _as_set(line: Phrase) -> partwise.TitleLine:
+    """A line of the titles as it is printed, its letters over the line they stand on."""
+    base = line.box.bottom - tail_of(line.text, line.size * POINT_MM)
+    return partwise.TitleLine(line.size, base, line.bold, line.italic)
 
 
 def _shown_metre(state: _State) -> tuple[int, int, str] | None:

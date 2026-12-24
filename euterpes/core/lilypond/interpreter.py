@@ -187,6 +187,7 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
             (name, look) for name, look in parsed.header_looks.items() if look != usual_look(name)
         ),
         title_top=parsed.title_top,
+        title_padding=parsed.title_padding,
         head=parsed.head,
         footer=parsed.footer,
         first_page=parsed.first_page,

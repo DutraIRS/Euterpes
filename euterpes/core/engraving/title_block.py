@@ -8,7 +8,7 @@ header. Under them all, before the music, stand the piece's name and its opus.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
 from euterpes.core.engraving.manner import WORDS
@@ -29,11 +29,11 @@ HEAD_ROW = 3.0
 UNDER_TOP = 4.0
 """How far under the top margin the first row's letters begin, where the header leaves room."""
 UNDER_HEAD = 1.0
-"""The least room between the header and the titles."""
+"""The least room between the header and the titles, unless the file sets it."""
 BEFORE_PIECE = 0.5
-"""The room between the titles and the piece's name."""
+"""The room between the titles and the piece's name, unless the file sets it."""
 
-_ROWS = (
+ROWS = (
     ("", "dedication", ""),
     ("", "title", ""),
     ("", "subtitle", ""),
@@ -41,6 +41,9 @@ _ROWS = (
     ("poet", "instrument", "composer"),
     ("meter", "", "arranger"),
 )
+"""The fields of each row of the titles: at the left, in the middle and at the right."""
+LAST_ROW = ("piece", "", "opus")
+"""Those of the row right over the music, under all other words."""
 _SIDES = (Anchor.LEFT, Anchor.CENTRE, Anchor.RIGHT)
 
 
@@ -77,24 +80,39 @@ class _Row:
 
 def titles(score: Score, left: float, right: float) -> list[Text]:
     """The titles and the names under them, between the edges of the page's lines."""
-    rows = [row for names in _ROWS if (row := _row(score, names, left, right)) is not None]
-    top = UNDER_TOP if score.title_top is None else score.title_top
-    placed: list[Text] = []
+    return [text for _names, line, row in _rows(score, left, right) for text in row.at(line)]
+
+
+def row_lines(score: Score) -> dict[str, float]:
+    """How far under the top margin the line of each row of the titles is, by its fields."""
+    return {name: line for names, line, _row in _rows(score, 0.0, 0.0) for name in names if name}
+
+
+def _rows(
+    score: Score, left: float, right: float
+) -> Iterator[tuple[tuple[str, str, str], float, _Row]]:
+    """The rows of the titles that say something: their fields, their line and their words."""
     line = bottom = 0.0
-    for number, row in enumerate(rows):
-        if number:
-            line += max(ROW, bottom + row.top)
+    first = True
+    for names in ROWS:
+        row = _row(score, names, left, right)
+        if row is None:
+            continue
+        if first:
+            top = UNDER_TOP if score.title_top is None else score.title_top
+            padding = UNDER_HEAD if score.title_padding is None else score.title_padding
+            line = max(top, head_foot(score.head) + padding) + row.top
         else:
-            line = max(top, _head_foot(score.head) + UNDER_HEAD) + row.top
-        placed += row.at(line)
-        bottom = row.bottom
-    return placed
+            line += max(ROW, bottom + row.top)
+        yield names, line, row
+        first, bottom = False, row.bottom
 
 
 def piece(score: Score, left: float, right: float, foot: float) -> list[Text]:
     """The piece's name and its opus, right over the music; ``foot`` is where the titles end."""
-    row = _row(score, ("piece", "", "opus"), left, right)
-    return [] if row is None else row.at(foot + BEFORE_PIECE + row.top)
+    row = _row(score, LAST_ROW, left, right)
+    room = BEFORE_PIECE if score.paragraph_padding is None else score.paragraph_padding
+    return [] if row is None else row.at(foot + room + row.top)
 
 
 def foot_of(header: Sequence[Primitive]) -> float:
@@ -114,7 +132,7 @@ def _row(score: Score, names: Sequence[str], left: float, right: float) -> _Row 
     return _Row(tuple(words)) if words else None
 
 
-def _head_foot(head: Sequence[FooterLine]) -> float:
+def head_foot(head: Sequence[FooterLine]) -> float:
     """How low the lines reach that the first page's header prints."""
     line = foot = 0.0
     number = 0

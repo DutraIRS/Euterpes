@@ -9,6 +9,7 @@ for marks no note takes, and the score model itself.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from fractions import Fraction
 from xml.etree import ElementTree
@@ -306,6 +307,23 @@ class Text:
 
 
 @dataclass(frozen=True, slots=True)
+class TitleLine:
+    """How a line of the titles is printed.
+
+    Attributes:
+        size: Its size in points.
+        base: How far under the top of the page the line its letters stand on is, in millimetres.
+        bold: Whether it is bold.
+        italic: Whether it is italic.
+    """
+
+    size: float
+    base: float
+    bold: bool = False
+    italic: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class MarginLine:
     """A line printed in the margin of the pages.
 
@@ -347,10 +365,17 @@ class Margins:
 
 @dataclass(frozen=True, slots=True)
 class Dress:
-    """What a score's pages say around the music: texts over it, and the margins."""
+    """What a score's pages say around the music.
+
+    Attributes:
+        texts: The texts printed over it.
+        margins: What stands in the pages' margins.
+        titles: How the fields of the header are printed, by name.
+    """
 
     texts: tuple[Text, ...] = ()
     margins: Margins | None = None
+    titles: Mapping[str, TitleLine] = field(default_factory=dict)
 
 
 def to_musicxml(
@@ -369,6 +394,9 @@ def to_musicxml(
     notes = (n for part in parts for bar in part.bars for v in bar.voices.values() for n in v)
     beamed = any(note.beam for note in notes)
     _header(root, header, sheet, beamed)
+    if sheet is not None:
+        for name, line in dress.titles.items():
+            _title_credit(root, name, header[name], line, sheet)
     for text in dress.texts:
         words = _credit(root, TEXT_CREDIT, "\n".join(text.lines), text)
         if text.centred:
@@ -405,8 +433,9 @@ def _defaults(root: ElementTree.Element, sheet: Sheet) -> None:
 
 
 def _credit(
-    root: ElementTree.Element, kind: str, text: str, style: Text | MarginLine
+    root: ElementTree.Element, kind: str, text: str, style: Text | MarginLine | TitleLine
 ) -> ElementTree.Element:
+    """Add words of a type to the first page, in their style."""
     credit = ElementTree.SubElement(root, "credit", page="1")
     ElementTree.SubElement(credit, "credit-type").text = kind
     words = ElementTree.SubElement(credit, "credit-words")
@@ -418,6 +447,15 @@ def _credit(
     return words
 
 
+def _title_credit(
+    root: ElementTree.Element, name: str, text: str, line: TitleLine, sheet: Sheet
+) -> None:
+    """Say how a field of the header is printed, on a credit of its own."""
+    words = _credit(root, name, text, line)
+    words.set("font-size", f"{line.size:g}")
+    words.set("default-y", _tenths(sheet, sheet.height - line.base))
+
+
 def _margins(root: ElementTree.Element, margins: Margins) -> None:
     """The lines of the pages' margins, and where their number stands."""
     for line in margins.lines:
@@ -426,9 +464,9 @@ def _margins(root: ElementTree.Element, margins: Margins) -> None:
         words.set("font-size", str(line.size))
     fields = root.find("identification/miscellaneous")
     if margins.first is not None and fields is not None:
-        ElementTree.SubElement(fields, "miscellaneous-field", name=PAGE_NUMBER).text = (
-            f"{margins.first} {margins.place} {'yes' if margins.on_first else 'no'}"
-        )
+        ElementTree.SubElement(
+            fields, "miscellaneous-field", name=PAGE_NUMBER
+        ).text = f"{margins.first} {margins.place} {'yes' if margins.on_first else 'no'}"
 
 
 def _header(

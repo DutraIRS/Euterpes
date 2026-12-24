@@ -947,6 +947,9 @@ class Score:
     title_top: float | None = None
     r"""How far under the top margin the titles begin (``top-markup-spacing.basic-distance``),
     in staff spaces; None for the reader's choice."""
+    title_padding: float | None = None
+    r"""The least room between the page's header and the titles (``top-markup-spacing.padding``),
+    in staff spaces, less than none where they stand beside it; None for LilyPond's own."""
     lyrics: tuple[LyricLine, ...] = ()
     paragraphs: tuple[Paragraph, ...] = ()
     """Words set apart from the music, in text order: above it those written before it."""

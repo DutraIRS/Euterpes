@@ -193,8 +193,15 @@ def _paper_lines(score: Score) -> list[str]:
         settings.append(f"indent = {first:g}\\mm")
     if later is not None:
         settings.append(f"short-indent = {later:g}\\mm")
-    if score.title_top is not None:
-        settings.append(f"top-markup-spacing.basic-distance = #{score.title_top:g}")
+    settings += [
+        f"{name} = #{spaces:g}"
+        for name, spaces in (
+            ("top-markup-spacing.basic-distance", score.title_top),
+            ("top-markup-spacing.padding", score.title_padding),
+            ("markup-markup-spacing.padding", score.paragraph_padding),
+        )
+        if spaces is not None
+    ]
     return [f"  {setting}" for setting in settings]
 
 

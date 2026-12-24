@@ -46,6 +46,7 @@ from euterpes.core.importers.notate import silences
 from euterpes.core.importers.placing import Printed, half_width, placed_as_printed
 from euterpes.core.importers.slurs import SlurMark, settle, slur_marks
 from euterpes.core.importers.tempo_text import metronome_words
+from euterpes.core.importers.title_looks import with_title_looks
 from euterpes.core.importers.untrusted import MOST_BARS, parse_xml, too_long
 from euterpes.core.lilypond.mark_reader import ARTICULATIONS, DYNAMICS
 from euterpes.core.model import (
@@ -374,8 +375,13 @@ def _read(root: ElementTree.Element, fit_bars: bool) -> tuple[Score, Printed]:
     score, printed = reader.score(header, _texts(root) + _footnotes(root), _defaults(root))
     fields = root.iterfind("identification/miscellaneous/miscellaneous-field")
     if any(entry.get("name") == UNNUMBERED for entry in fields):
-        return replace(score, first_page_numbered=False), printed
-    return with_margins(score, root), printed
+        score = replace(score, first_page_numbered=False)
+    else:
+        score = with_margins(score, root)
+    page = _defaults(root)
+    if printed.staff_tops and page is not None:  # its lines are placed: so are its titles
+        score = with_title_looks(score, root, 10 * page.tenth_mm)
+    return score, printed
 
 
 STAFF_TENTHS = 40.0
@@ -573,7 +579,9 @@ _CREATOR_FIELDS = {
     "poet": "poet",
     "arranger": "arranger",
 }
-_OWN_FIELDS = frozenset({UNNUMBERED, xml_names.GRACE_SLURS, xml_names.PAGE_NUMBER})
+_OWN_FIELDS = frozenset(
+    {UNNUMBERED, xml_names.GRACE_SLURS, xml_names.BEAMS_MARKED, xml_names.PAGE_NUMBER}
+)
 """What Euterpes' readers say of a file, and is no field of its header."""
 _FIELD_NAME = re.compile(r"[A-Za-z][A-Za-z0-9-]*")
 """A header field name LilyPond can take back."""

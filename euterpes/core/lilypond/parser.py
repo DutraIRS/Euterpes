@@ -1115,9 +1115,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         counted = numbers_pages(words)
         if counted is not None:
             result.pages_numbered = counted
-        result.title_top = spacing(words, "top-markup-spacing").get(
-            "basic-distance", result.title_top
-        )
+        over = spacing(words, "top-markup-spacing")
+        result.title_top = over.get("basic-distance", result.title_top)
+        result.title_padding = over.get("padding", result.title_padding)
         between = spacing(words, "system-system-spacing")
         if "basic-distance" in between or "padding" in between:
             basic, padding = result.system_spacing or (SYSTEM_DISTANCE, SYSTEM_PADDING)

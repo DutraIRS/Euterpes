@@ -100,6 +100,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Imports from PDFs: **the title, the composer and the other lines over the music come out as
+  printed**, in their own size, weight, italics and height on the page, as plain LilyPond markup
+  that LilyPond itself draws the same way. What is printed as LilyPond prints it is written plain.
+  MusicXML files that say how their titles are set (MuseScore's do) are read so too.
 - Engraving: in a file that places its own lines, **the titles stand as LilyPond sets them**: the
   sizes and weights of the title, the subtitles and the names, their rows, and the piece's name
   and opus over the music. What a field's own markup asks is drawn and kept: `\fontsize`, `\bold`,

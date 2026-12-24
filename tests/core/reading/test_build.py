@@ -6,6 +6,7 @@ from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
 from types import SimpleNamespace
+from xml.etree import ElementTree
 
 import pytest
 
@@ -33,7 +34,7 @@ from euterpes.core.reading.notes import Chord, Head
 from euterpes.core.reading.outlines import Outlines
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
 from euterpes.core.reading.signatures import ClefSign, Signs, TimeSign
-from euterpes.core.reading.staves import Staff, System
+from euterpes.core.reading.staves import Staff, System, find_systems
 from euterpes.core.reading.timing import FLAGGED
 from euterpes.core.reading.timing import Bar as TimedBar
 from euterpes.core.reading.words import SystemWords
@@ -91,6 +92,20 @@ def test_key_time_and_clefs_are_written():
     assert score.times[0].time.numerator == 3
     assert score.staves[0].keys[0].key.fifths == -1
     assert score.staves[1].clefs[0].clef.value == "bass"
+
+
+def test_the_titles_are_written_with_their_size_and_the_line_they_stand_on():
+    base, size = 15.0, 24.0
+    foot = base + 0.2 * size * 25.4 / 72  # its g hangs under the line
+    title = Word("Song", Box(90, 9, 120, foot), size, "C059-Italic", italic=True)
+    page = replace(_page("piano"), words=(title,))
+    data, _unsolved = read_score([page])
+    (credit,) = ElementTree.fromstring(data).iterfind("credit/credit-words")
+    said = {name: credit.get(name) for name in ("font-size", "font-weight", "font-style")}
+    assert credit.text == "Song"
+    assert said == {"font-size": "24", "font-weight": None, "font-style": "italic"}
+    space = find_systems(page)[0].space
+    assert float(credit.get("default-y")) == pytest.approx((page.height - base) / space * 10, abs=1)
 
 
 def test_the_final_bar_line_is_written():

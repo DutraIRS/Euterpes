@@ -31,6 +31,8 @@ class ParsedFile:
     r"""How the ``\markup`` of each header field sets it, by name; every field read is here."""
     title_top: float | None = None
     r"""The ``top-markup-spacing.basic-distance`` of the file's ``\paper``, in staff spaces."""
+    title_padding: float | None = None
+    r"""Its ``top-markup-spacing.padding``, in staff spaces."""
     diagnostics: list[Diagnostic] = field(default_factory=list)
     paragraphs: list[Paragraph] = field(default_factory=list)
     r"""The ``\markup`` blocks written outside the music, as words set under or over it."""
