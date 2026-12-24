@@ -1,6 +1,9 @@
 """The command line: check, convert, export and render, without a window."""
 
 import json
+import os
+import subprocess
+import sys
 import wave
 from pathlib import Path
 
@@ -316,3 +319,57 @@ def test_check_lists_what_is_kept_but_not_shown_only_when_asked(tmp_path, capsys
     assert "no problems" in capsys.readouterr().out
     assert cli.main(["check", "--left-out", str(kept)]) == 0, "a note is not a failure"
     assert "Kept as written but not shown" in capsys.readouterr().out
+
+
+def test_what_is_written_to_a_file_or_a_pipe_is_utf_8(tmp_path):
+    """Windows gives them its own few letters: a title beyond those ended the command."""
+    score = tmp_path / "Dvořák.ly"
+    score.write_text(r'\header { title = "Дума ♯1" } { c4 }', encoding="utf-8")
+    narrow = os.environ | {"PYTHONIOENCODING": "ascii", "PYTHONUTF8": "0"}
+    for command in (["info"], ["transpose", "--to", "D"]):
+        done = subprocess.run(
+            [sys.executable, "-m", "euterpes.cli", *command, str(score)],
+            capture_output=True,
+            env=narrow,
+            check=False,
+        )
+        assert done.returncode == 0, done.stderr
+        assert "Дума ♯1" in done.stdout.decode("utf-8")
+
+
+def test_check_takes_a_pattern_as_windows_leaves_it(tmp_path, capsys):
+    for name in ("b.ly", "a.ly", "a [draft].ly"):
+        (tmp_path / name).write_text(MELODY, encoding="utf-8")
+    assert cli.main(["--json", "check", str(tmp_path / "*.ly")]) == 0
+    found = [Path(name).name for name in json.loads(capsys.readouterr().out)]
+    assert found == ["a [draft].ly", "a.ly", "b.ly"]
+    assert cli.main(["--json", "check", str(tmp_path / "a [draft].ly")]) == 0
+    capsys.readouterr()
+    assert cli.main(["check", str(tmp_path / "*.xyz")]) == 1
+    assert "no such file" in capsys.readouterr().err
+
+
+def test_a_score_not_in_utf_8_is_told_and_the_others_are_checked(score, tmp_path, capsys):
+    old = tmp_path / "old.ly"
+    old.write_bytes(b"{ c4 } % \xe9tude")
+    assert cli.main(["--json", "check", str(old), str(score)]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert "UTF-8" in report[str(old)][0]["message"]
+    assert report[str(score)] == []
+    for command in (["info", str(old)], ["render", str(old), "-o", str(tmp_path / "a.wav")]):
+        assert cli.main(["--json", *command]) == 1
+        said = json.loads(capsys.readouterr().out)
+        assert not said["ok"] and "UTF-8" in said["error"]
+
+
+def test_a_folder_that_is_not_there_is_told(tmp_path, capsys):
+    source = str(FIXTURES / "musicxml" / "minuet.musicxml")
+    assert cli.main(["--json", "convert", source, "-o", str(tmp_path / "none" / "a.ly")]) == 1
+    assert "could not write" in json.loads(capsys.readouterr().out)["error"]
+
+
+def test_render_refuses_a_suffix_that_is_no_sound(score, tmp_path, capsys):
+    output = tmp_path / "melody.mid"
+    assert cli.main(["render", str(score), "-o", str(output)]) == 1
+    assert "cannot render to .mid" in capsys.readouterr().err
+    assert not output.exists()

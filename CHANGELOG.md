@@ -584,6 +584,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Command line on Windows: what it writes to a file or a pipe is UTF-8, where a title with letters
+  or signs beyond Western Europe's ended the command with an error; and `check *.ly` works from
+  Command Prompt and PowerShell too. A score that is not in UTF-8, a folder that is not there and a
+  `render` to a kind of file that is no sound are told in words.
 - Android: going on to Dictation while another game was still getting ready no longer says that
   something went wrong.
 - Android: a tap on Donate on a device without a browser no longer closes the app.

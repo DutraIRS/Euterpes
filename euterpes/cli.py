@@ -19,18 +19,26 @@ for wrong arguments.
 from __future__ import annotations
 
 import argparse
+import glob
+import io
 import json
 import sys
 import tempfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from euterpes import APP_NAME, __version__, cli_tools
+from euterpes.cli_tools import done, fail
 from euterpes.core.lilypond import Document, Severity
 
 if TYPE_CHECKING:
+    import numpy as np
+
     from euterpes.services.importing import Imported
+
+SOUNDS = (".wav", ".flac", ".mp3", ".ogg")
+"""The suffixes ``render`` can write."""
 
 EXPORTS = (
     ".pdf",
@@ -40,10 +48,7 @@ EXPORTS = (
     ".svg",
     ".mid",
     ".midi",
-    ".wav",
-    ".flac",
-    ".mp3",
-    ".ogg",
+    *SOUNDS,
     ".musicxml",
     ".xml",
     ".ly",
@@ -87,13 +92,22 @@ def _problems(document: Document, left_out: bool = False) -> list[dict[str, Any]
     return found
 
 
+def _checked(path: Path, left_out: bool) -> list[dict[str, Any]]:
+    """What is wrong with the score of a file; one that cannot be read has that for its error."""
+    try:
+        document = cli_tools.read_score(path)
+    except OSError as error:
+        return [{"severity": "error", "line": 1, "column": 1, "message": str(error)}]
+    return _problems(document, left_out)
+
+
 def check(paths: Sequence[Path], as_json: bool, left_out: bool = False) -> int:
     """Report the problems of each score. 1 if any score has an error or a warning.
 
     With ``left_out`` it also lists, as notes that do not fail the check, what is kept in the
     text without being shown or played.
     """
-    report = {str(path): _problems(cli_tools.read_score(path), left_out) for path in paths}
+    report = {str(path): _checked(path, left_out) for path in paths}
     if as_json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
@@ -119,9 +133,9 @@ def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int
         else:
             imported = cli_tools.importer().read(source)
     except (ImportFailedError, OSError) as error:
-        return _fail(f"could not convert {source}: {error}", as_json)
+        return fail(f"could not convert {source}: {error}", as_json)
     if not 1 <= piece <= len(imported.texts):
-        return _fail(
+        return fail(
             f"{source} holds {len(imported.texts)} pieces; there is no piece {piece}", as_json
         )
     text = imported.texts[piece - 1]
@@ -131,21 +145,17 @@ def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int
     if imported.unread and not as_json:
         pages = ", ".join(str(page) for page in imported.unread)
         print(f"{source.name}: no music was read from these pages: {pages}", file=sys.stderr)
-    if output is None:
-        sys.stdout.write(text)
-        return 0
-    if output.suffix.lower() not in (".ly", ""):
+    if output is not None and output.suffix.lower() not in (".ly", ""):
         with tempfile.TemporaryDirectory(prefix="euterpes-convert-") as folder:
             score = Path(folder) / (source.stem + ".ly")
             score.write_text(text, encoding="utf-8", newline="")
             return export(score, output, as_json)
-    output.write_text(text, encoding="utf-8", newline="")
-    told: dict[str, Any] = {"written": str(output), "pieces": len(imported.texts)}
+    told: dict[str, Any] = {"pieces": len(imported.texts)}
     if imported.doubtful:
         told["doubtful_bars"] = list(imported.doubtful)
     if imported.unread:
         told["unread_pages"] = list(imported.unread)
-    return _done(told, as_json)
+    return cli_tools.write(text, output, as_json, **told)
 
 
 def _read_drawing(source: Path) -> Imported:
@@ -186,10 +196,10 @@ def _engrave_with_lilypond(
 
     form = output.suffix.lower().lstrip(".")
     if form not in ("pdf", "png", "svg"):
-        return _fail("--engraver lilypond writes .pdf, .png or .svg files", as_json)
+        return fail("--engraver lilypond writes .pdf, .png or .svg files", as_json)
     engraver = LilyPondAdapter(program)
     if not engraver.available():
-        return _fail("LilyPond was not found: install it or give --lilypond", as_json)
+        return fail("LilyPond was not found: install it or give --lilypond", as_json)
     try:
         pages = engraver.engrave(document.text, form, folders=folders)
         names = [output]
@@ -201,10 +211,10 @@ def _engrave_with_lilypond(
         for name, page in zip(names, pages, strict=True):
             name.write_bytes(page)
     except EngravingError as error:
-        return _fail(f"LilyPond could not engrave {output.name}:\n{error.output}", as_json)
+        return fail(f"LilyPond could not engrave {output.name}:\n{error.output}", as_json)
     except OSError as error:
-        return _fail(f"could not write {output}: {error}", as_json)
-    return _done({"written": str(names[0]), "pages": len(pages)}, as_json)
+        return fail(f"could not write {output}: {error}", as_json)
+    return done({"written": str(names[0]), "pages": len(pages)}, as_json)
 
 
 def export(
@@ -222,25 +232,25 @@ def export(
     """
     suffix = output.suffix.lower()
     if suffix not in EXPORTS:
-        return _fail(f"cannot export to {suffix or 'a file without a suffix'}", as_json)
+        return fail(f"cannot export to {suffix or 'a file without a suffix'}", as_json)
     document = cli_tools.read_score(source)
     _tell_losses(document, suffix, as_json)
     if engraver == "lilypond":
-        done = _engrave_with_lilypond(document, output, lilypond, as_json, (source.parent,))
-    elif suffix in (".wav", ".flac", ".mp3", ".ogg"):
-        done = render(source, output, as_json)
+        code = _engrave_with_lilypond(document, output, lilypond, as_json, (source.parent,))
+    elif suffix in SOUNDS:
+        code = render(source, output, as_json)
     else:
         try:
             _write(document, output, suffix, source.parent)
         except OSError as error:
-            return _fail(f"could not write {output}: {error}", as_json)
-        done = _done({"written": str(output), "loses": _losses(document, suffix)}, as_json)
-    if done == 0 and copy and suffix != ".ly":
+            return fail(f"could not write {output}: {error}", as_json)
+        code = done({"written": str(output), "loses": _losses(document, suffix)}, as_json)
+    if code == 0 and copy and suffix != ".ly":
         try:
             _carry(output, document.text)
         except OSError as error:  # the file is written; only the copy inside it is missing
             print(f"note: no copy of the score kept in {output.name}: {error}", file=sys.stderr)
-    return done
+    return code
 
 
 def _write(document: Document, output: Path, suffix: str, folder: Path) -> None:
@@ -318,6 +328,41 @@ def _soundfont_factory(path: Path, preset: str | None):  # type: ignore[no-untyp
     return lambda rate: SoundfontSynth(font, chosen, rate)
 
 
+def _cannot_render(suffix: str) -> str:
+    """Why sound cannot be written to a file of this suffix, or nothing when it can."""
+    if suffix not in SOUNDS:
+        return f"cannot render to {suffix or 'a file without a suffix'}"
+    if suffix == ".mp3":
+        from euterpes.adapters.mp3 import MISSING, LameEncoder
+
+        return "" if LameEncoder().available() else f"cannot write MP3: {MISSING}"
+    if suffix == ".ogg":
+        from euterpes.adapters import ogg
+
+        return "" if ogg.available() else f"cannot write Ogg: {ogg.OGG_MISSING}"
+    return ""
+
+
+def _write_sound(samples: np.ndarray, output: Path, suffix: str) -> None:
+    """Write samples at 44.1 kHz as the suffix says."""
+    if suffix == ".mp3":
+        from euterpes.adapters.mp3 import LameEncoder
+
+        output.write_bytes(LameEncoder().encode(samples, 44100))
+    elif suffix == ".ogg":
+        from euterpes.adapters.ogg import encode_ogg
+
+        output.write_bytes(encode_ogg(samples, 44100))
+    elif suffix == ".flac":
+        from euterpes.dsp.flac import encode_flac
+
+        output.write_bytes(encode_flac(samples, 44100))
+    else:
+        from euterpes.dsp.offline import write_wav
+
+        write_wav(output, samples)
+
+
 def render(
     source: Path,
     output: Path,
@@ -329,39 +374,24 @@ def render(
 
     FLAC keeps the WAV's samples exactly, in about half the room.
     """
-    from euterpes.adapters import ogg
-    from euterpes.dsp.flac import encode_flac
-    from euterpes.dsp.offline import render_score, write_wav
+    from euterpes.dsp.offline import render_score
 
+    suffix = output.suffix.lower()
+    reason = _cannot_render(suffix)
+    if reason:
+        return fail(reason, as_json)
     factory = None
     if soundfont is not None:
         try:
             factory = _soundfont_factory(soundfont, preset)
         except ValueError as error:  # SoundfontError is one
-            return _fail(str(error), as_json)
-    mp3 = output.suffix.lower() == ".mp3"
-    if mp3:
-        from euterpes.adapters.mp3 import MISSING, LameEncoder
-
-        encoder = LameEncoder()
-        if not encoder.available():
-            return _fail(f"cannot write MP3: {MISSING}", as_json)
-    vorbis = output.suffix.lower() == ".ogg"
-    if vorbis and not ogg.available():
-        return _fail(f"cannot write Ogg: {ogg.OGG_MISSING}", as_json)
+            return fail(str(error), as_json)
     samples = render_score(cli_tools.read_score(source).score, synth_factory=factory)
     try:
-        if mp3:
-            output.write_bytes(encoder.encode(samples, 44100))
-        elif output.suffix.lower() == ".flac":
-            output.write_bytes(encode_flac(samples, 44100))
-        elif vorbis:
-            output.write_bytes(ogg.encode_ogg(samples, 44100))
-        else:
-            write_wav(output, samples)
+        _write_sound(samples, output, suffix)
     except OSError as error:
-        return _fail(f"could not write {output}: {error}", as_json)
-    return _done({"written": str(output), "seconds": round(len(samples) / 44100, 2)}, as_json)
+        return fail(f"could not write {output}: {error}", as_json)
+    return done({"written": str(output), "seconds": round(len(samples) / 44100, 2)}, as_json)
 
 
 def _midi(document: Document, output: Path) -> None:
@@ -406,22 +436,6 @@ def _picture(document: Document, output: Path, suffix: str, folder: Path) -> Non
         ".svg": export_svg,
     }[suffix]
     writer(output, document.score, load_music_font())
-
-
-def _done(result: dict[str, Any], as_json: bool) -> int:
-    if as_json:
-        print(json.dumps({"ok": True, **result}, ensure_ascii=False))
-    else:
-        print(f"wrote {result['written']}")
-    return 0
-
-
-def _fail(message: str, as_json: bool) -> int:
-    if as_json:
-        print(json.dumps({"ok": False, "error": message}, ensure_ascii=False))
-    else:
-        print(f"{APP_NAME}: {message}", file=sys.stderr)
-    return 1
 
 
 def parser() -> argparse.ArgumentParser:
@@ -482,13 +496,40 @@ def parser() -> argparse.ArgumentParser:
     return found
 
 
+def _write_utf_8() -> None:
+    """Write UTF-8 wherever the output goes: Windows gives a file or a pipe its own few letters."""
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+
+
+def _named(paths: Iterable[Path]) -> list[Path]:
+    """The files named, patterns such as ``*.ly`` filled in, as Windows' shells leave them."""
+    found: list[Path] = []
+    for path in paths:
+        matching = [] if path.exists() else sorted(glob.glob(str(path)))
+        found += [Path(name) for name in matching] or [path]
+    return found
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run one command. Returns the exit code."""
+    _write_utf_8()
     arguments = parser().parse_args(argv)
+    if arguments.command == "check":
+        arguments.scores = _named(arguments.scores)
     source = getattr(arguments, "score", None) or getattr(arguments, "source", None)
     for path in [*getattr(arguments, "scores", []), *([source] if source else [])]:
         if not path.is_file():
-            return _fail(f"no such file: {path}", arguments.json)
+            return fail(f"no such file: {path}", arguments.json)
+    try:
+        return _run(arguments)
+    except OSError as error:  # what is written is told where it is written: this is the source
+        return fail(f"could not read {source}: {error}", arguments.json)
+
+
+def _run(arguments: argparse.Namespace) -> int:
+    """Run the command given, its files known to be there."""
     if arguments.command == "check":
         return check(arguments.scores, arguments.json, arguments.left_out)
     handled = cli_tools.run(arguments)
