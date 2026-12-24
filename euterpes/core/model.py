@@ -460,6 +460,9 @@ class Event:
     stem: int = 0
     r"""The stem direction the text asks for: 1 for ``\stemUp``, -1 for ``\stemDown``, 0 to
     let the voice and the pitch decide."""
+    voice_number: int | None = None
+    r"""The number its voice has here, where it is not :attr:`Voice.number`: 0 in the bars a voice
+    is written to have the staff to itself (``\oneVoice``)."""
     hidden: bool = False
 
     def __post_init__(self) -> None:
@@ -496,12 +499,17 @@ class Voice:
     Attributes:
         number: 0 for the only voice of a passage, whose stems follow the pitch. In a passage
             with several voices, 1 and 3 point their stems up and 2 and 4 down, like LilyPond's
-            ``\voiceOne`` to ``\voiceFour``.
+            ``\voiceOne`` to ``\voiceFour``. An event may have another of its own
+            (:attr:`Event.voice_number`).
         events: The events in order of onset. They do not overlap.
     """
 
     number: int
     events: tuple[Event, ...]
+
+    def number_at(self, event: Event) -> int:
+        """The number the voice has at one of its events."""
+        return self.number if event.voice_number is None else event.voice_number
 
 
 def slur_pairs(events: Sequence[Event]) -> Iterator[tuple[Event, Event, bool]]:

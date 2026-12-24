@@ -10,7 +10,8 @@ are written too, so what an importer reads is all kept.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Mapping, Sequence
+from bisect import bisect_left, bisect_right
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from fractions import Fraction
 from itertools import groupby, pairwise
@@ -300,13 +301,11 @@ def _staff_text(score: Score, staff: Staff, guests: Mapping[int, int]) -> list[s
         return [f"\\new {kind}{name} \\fixed c' {{", *("  " + line for line in body), "}", *added]
     lines = [f"\\new {kind}{name} \\fixed c' <<"]
     lyrics = _lyrics_of_voices(staff.number + 1, voices)
-    played = [voice for voice in voices if not _spacers_only(voice)]
+    sides = _sides(score, voices)
     for index, voice in enumerate(voices):
-        number = voice.number or index + 1
         writer = _VoiceWriter(score, staff, voice, index == 0, first and index == 0, guests)
-        command = ""  # one voice beside spacers keeps its stems as they fall
-        if len(played) > 1 and not _spacers_only(voice):
-            command = " " + _VOICE_COMMANDS[min(number, 4) - 1]
+        command = "".join(f" {name}" for at, name in sides[index] if at == 0)
+        writer.add_marks((at, 5, name) for at, name in sides[index] if at > 0)
         voice_name = f"staff{staff.number + 1}voice{index + 1}"
         named = f' = "{voice_name}"' if any(f'"{voice_name}"' in line for line in lyrics) else ""
         lines.append(f"  \\new Voice{named} {{{command}")
@@ -317,6 +316,44 @@ def _staff_text(score: Score, staff: Staff, guests: Mapping[int, int]) -> list[s
 
 
 _VOICE_COMMANDS = ("\\voiceOne", "\\voiceTwo", "\\voiceThree", "\\voiceFour")
+_ONE_VOICE = "\\oneVoice"
+
+
+def _sides(score: Score, voices: Sequence[Voice]) -> list[list[tuple[Fraction, str]]]:
+    r"""Where each of a staff's voices turns its stems its own way, and where as the notes fall.
+
+    A voice that has the staff to itself through a bar is written there as the only one
+    (``\oneVoice``), as editions set it: its stems follow the pitch and its rests stand in the
+    middle. Nothing is said of a bar where the voice is silent, or of what holds already.
+    """
+    heard = [_bars_heard(score, voice) for voice in voices]
+    found = []
+    for index, voice in enumerate(voices):
+        own: list[tuple[Fraction, str]] = []
+        last = _ONE_VOICE
+        for bar in sorted(heard[index]):
+            alone = not any(bar in bars for other, bars in enumerate(heard) if other != index)
+            name = _VOICE_COMMANDS[min(voice.number or index + 1, 4) - 1]
+            if alone:
+                name = _ONE_VOICE
+            if name != last:
+                own.append((score.bars[bar].start, name))
+            last = name
+        found.append(own)
+    return found
+
+
+def _bars_heard(score: Score, voice: Voice) -> set[int]:
+    """The bars in which a voice has a note or a rest on the page."""
+    starts = [bar.start for bar in score.bars]
+    return {
+        bar
+        for event in voice.events
+        if event.kind is not EventKind.SKIP
+        for bar in range(
+            max(bisect_right(starts, event.onset) - 1, 0), bisect_left(starts, event.end)
+        )
+    }
 
 
 def _spacers_only(voice: Voice) -> bool:
@@ -453,6 +490,10 @@ class _VoiceWriter:
             if event.kind is not EventKind.SKIP
         ]
         """When the staff's other voices have notes or rests."""
+
+    def add_marks(self, marks: Iterable[tuple[Fraction, int, str]]) -> None:
+        """More to write: each where it stands, and its order among those of one place."""
+        self._pending = sorted([*self._pending, *marks])
 
     def lines(self) -> list[str]:
         """The text of the voice."""

@@ -138,6 +138,36 @@ def test_two_voices_on_a_staff_are_written_as_voices():
     assert sorted(v.number for v in document.score.staves[0].voices) == [1, 2]
 
 
+def _voice_words(text):
+    """The voices written, each with its bars and what is said of its number between them."""
+    voices = re.findall(r"\\new Voice \{(.*?)\n  *\}", text, re.DOTALL)
+    return [re.findall(r"\\(?:one|voice)\w+|\|", voice) for voice in voices]
+
+
+def test_a_voice_alone_on_the_staff_through_a_bar_is_written_there_as_the_only_one():
+    """Its stems follow the pitch there, and its rests stand in the middle of the staff."""
+    upper = melody("E5:1 r:1/2 F5:1/2 E5:1 E5:1", voice=1)
+    lower = melody("C4:1 s:1 s:1 C4:1", voice=2)
+    text = write_score(score(staff(upper, lower)))
+    one, two = _voice_words(text)
+    assert one == ["\\voiceOne", "|", "\\oneVoice", "|", "|", "\\voiceOne", "|"]
+    assert two == ["\\voiceTwo", "|", "|", "|", "|"], "nothing is said where it is silent"
+    read = parse(text).score.staves[0].voices[0]
+    assert [read.number_at(event) for event in read.events] == [1, 0, 0, 0, 1]
+
+
+def test_a_voice_that_begins_alone_is_not_numbered_until_another_joins_it():
+    upper = melody("E5:1 E5:1", voice=1)
+    text = write_score(score(staff(upper, melody("s:1 C4:1", voice=2))))
+    assert _voice_words(text) == [["|", "\\voiceOne", "|"], ["|", "\\voiceTwo", "|"]]
+    # A rest that is printed is another voice's as much as a note is.
+    text = write_score(score(staff(upper, melody("r:1 C4:1", voice=2))))
+    assert _voice_words(text) == [["\\voiceOne", "|", "|"], ["\\voiceTwo", "|", "|"]]
+    # And a note that sounds on from the bar before is heard in this one.
+    text = write_score(score(staff(upper, melody("C4:2", voice=2))))
+    assert _voice_words(text)[0] == ["\\voiceOne", "|", "|"]
+
+
 def test_writing_a_long_score_does_not_look_through_every_bar_line_for_every_note(monkeypatch):
     """Comparisons, not seconds, are counted: twice the bars should cost about twice as many."""
     equal = Fraction.__eq__

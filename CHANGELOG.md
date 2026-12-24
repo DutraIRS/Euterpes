@@ -100,6 +100,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **A voice that has the staff to itself in some bars** is one voice. Written with `\voiceOne` and
+  `\oneVoice` by turns, as many files are, it was read as two, and a tie from one to the other was
+  neither drawn nor held. Each note now keeps the number the voice has there.
+- Scans, PDFs and MusicXML: a staff with a second voice in some bars is written with `\oneVoice` in
+  the others, so there the stems follow the pitch, the rests stand in the middle and the slurs and
+  marks go to their usual side. On twenty scans 96 % of the stems point as printed, where 80 % did.
 - Scans: **the words sung find their notes more often**: a word that was read as one while its
   parts stand under several notes is parted among them, vowels sung on one note stay together,
   and a verse as evenly spaced as a sentence is told by how many notes it stands under.

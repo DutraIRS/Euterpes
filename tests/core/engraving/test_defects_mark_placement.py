@@ -247,7 +247,6 @@ def test_f329_after_grace_notes_stand_before_the_bar_line() -> None:
     assert max(x for beam in grace_beams for x, _y in beam.points) < _bar_lines(system)[0]
 
 
-@pytest.mark.xfail(strict=True, reason="F330")
 def test_f330_a_hairpin_ended_inside_simultaneous_music_stops_in_the_second_bar() -> None:
     system = _layout("F330").systems[0]
     assert _hairpin_end(system) < _bar_lines(system)[1]

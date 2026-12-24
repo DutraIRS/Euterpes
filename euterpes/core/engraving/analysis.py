@@ -124,6 +124,11 @@ class Placed:
     voice: Voice
     index: int
 
+    @property
+    def number(self) -> int:
+        """The number of its voice there: 0 where the voice has the staff to itself."""
+        return self.voice.number_at(self.event)
+
 
 @dataclass
 class Analysis:
@@ -368,7 +373,7 @@ def _accidentals(analysis: Analysis, staff: Staff) -> None:
             for item in analysis.placed
             if item.staff is staff and item.event.kind is EventKind.NOTE
         ),
-        key=lambda item: (item.event.onset, not item.event.grace, item.voice.number),
+        key=lambda item: (item.event.onset, not item.event.grace, item.number),
     )
     rule = Accidentals(staff.key_at(Fraction(0)))
     bars = iter(analysis.score.bars)
@@ -398,7 +403,7 @@ def _cross_staff_beams(analysis: Analysis) -> None:
     lanes: dict[tuple[int, int], list[Placed]] = {}
     for item in analysis.placed:
         if item.event.slur_voice:
-            lanes.setdefault((item.event.slur_voice, item.voice.number), []).append(item)
+            lanes.setdefault((item.event.slur_voice, item.number), []).append(item)
     for items in lanes.values():
         if len({item.staff.number for item in items}) < 2:
             continue
@@ -435,20 +440,22 @@ def _stems(analysis: Analysis, staff: Staff) -> None:
             up = (
                 asked.pop() > 0
                 if len(asked) == 1 and 0 not in asked
-                else stem_up(every, voice.number)
+                else stem_up(every, voice.number_at(group[0]))
             )
             analysis.beams.append((staff, group))
             for event in group:
                 analysis.up[event.id] = up
                 analysis.beamed.add(event.id)
         for event in voice.events:
-            if event.kind is EventKind.NOTE and event.grace and event.id not in analysis.up:
-                # Grace notes point up, wherever they sit, unless they are a lower voice's.
-                analysis.up[event.id] = voice.number == 0 or voice.number % 2 == 1
-            elif event.kind is EventKind.NOTE and event.id not in analysis.up:
-                analysis.up[event.id] = (
-                    event.stem > 0 if event.stem else stem_up(positions(event, staff), voice.number)
-                )
+            if event.kind is not EventKind.NOTE or event.id in analysis.up:
+                continue
+            number = voice.number_at(event)
+            if event.grace:  # up, wherever it sits, unless it is a lower voice's
+                analysis.up[event.id] = number == 0 or number % 2 == 1
+            elif event.stem:
+                analysis.up[event.id] = event.stem > 0
+            else:
+                analysis.up[event.id] = stem_up(positions(event, staff), number)
 
 
 def grace_room(analysis: Analysis, event: Event) -> float:

@@ -34,6 +34,16 @@ def test_a_beam_begun_on_one_staff_ends_on_the_other():
     assert _groups(MOVING) == [["A3", "C4", "D4", "E4", "F4", "E4", "D4", "C4"]]
 
 
+def test_a_beam_across_staves_is_one_after_the_voice_had_another_number():
+    """The staff the voice goes to knows it by the number it has when it goes there."""
+    moved = r"""c''8[ d'' \change Staff = "lower" c' d']"""
+    before = r"\voiceTwo c''4 c'' \oneVoice "
+    alone = _groups(_piano(moved, time="4/4"))
+    assert [group for group in _groups(_piano(before + moved, time="4/4")) if len(group) == 4] == (
+        alone
+    )
+
+
 def test_the_stems_of_a_beam_across_staves_go_the_way_the_voice_asks():
     document = parse(MOVING)
     analysis = analyse(document.score)
@@ -47,9 +57,7 @@ def test_the_stems_of_a_beam_across_staves_go_the_way_the_voice_asks():
 
 def test_a_beam_across_staves_with_no_stem_asked_lies_between_them():
     lower, upper = r'\change Staff = "lower"', r'\change Staff = "upper"'
-    text = _piano(
-        f"r8 {lower} g8[ {upper} g'' {lower} g {upper} g'']", r"\clef bass s2 s8", "5/8"
-    )
+    text = _piano(f"r8 {lower} g8[ {upper} g'' {lower} g {upper} g'']", r"\clef bass s2 s8", "5/8")
     document = parse(text)
     analysis = analyse(document.score)
     ((_staff, group),) = analysis.beams
@@ -91,8 +99,10 @@ def test_a_beam_between_the_staves_leaves_them_their_usual_distance():
 
 def test_notes_of_one_staff_after_a_moved_beam_are_beamed_as_before():
     moving = (
-        r"r16 \change Staff = 'lower' \stemUp a16[ c' \change Staff = 'upper' d' e' f' e' d' c']"
-    ).replace("'lower'", '"lower"').replace("'upper'", '"upper"')
+        (r"r16 \change Staff = 'lower' \stemUp a16[ c' \change Staff = 'upper' d' e' f' e' d' c']")
+        .replace("'lower'", '"lower"')
+        .replace("'upper'", '"upper"')
+    )
     text = _piano(
         moving + r" | \time 2/4 c''16[ d'' e'' f''] g''[ f'' e'' d'']",
         r"\clef bass s2 s16 | \time 2/4 s2",
@@ -145,4 +155,3 @@ def test_a_beam_across_staves_with_one_low_note_keeps_the_slope_lilypond_gives_i
     left, right = _beam_ends(text)
     # measured in LilyPond: (0.0, 2.19)
     assert abs(left - 0.0) < 0.3 and abs(right - 2.19) < 0.3
-

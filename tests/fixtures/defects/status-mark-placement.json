@@ -32,6 +32,6 @@
   {"id": "F306", "status": "fixed", "how": "layout of F306.ly", "expected": "A dynamic on the first note of a slur below the notes stands under the slur, as in LilyPond.", "seen": "Under the slur, clear of it."},
   {"id": "F313", "status": "not-engraver", "how": "F313.ly measured against LilyPond", "expected": "Bow signs stand just above the staff.", "seen": "About as LilyPond. The record compares with the printed scan."},
   {"id": "F329", "status": "open", "how": "layout of F329.ly", "expected": "The small notes of an after-grace are drawn after the main note, before the bar line.", "seen": "They are drawn after the bar line, in front of the next note."},
-  {"id": "F330", "status": "open", "how": "layout of F330.ly", "expected": "A hairpin ended by an end sign inside simultaneous music stops at that sign, at the start of the second bar.", "seen": "It runs on to the third bar."},
+  {"id": "F330", "status": "fixed", "how": "layout of F330.ly", "expected": "A hairpin ended by an end sign inside simultaneous music stops at that sign, at the start of the second bar.", "seen": "It stops at that sign: a voice whose number changes stays one voice."},
   {"id": "F336", "status": "open", "how": "layout of F336.ly", "expected": "The slash of an acciaccatura crosses the stem near its flag, in the upper half.", "seen": "The slash is at the stem's foot, through the head's level."}
 ]

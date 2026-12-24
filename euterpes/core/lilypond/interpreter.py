@@ -297,50 +297,63 @@ class _Voice:
         r"""How far ``\override X.extra-offset`` moves each kind of mark, right and down."""
         self.next_offsets: dict[str, tuple[float, float]] = {}
         r"""What ``\once \override X.extra-offset`` moves on the next event only."""
-        self._lanes: dict[int, list[list[Event]]] = {}
+        self._lanes: list[list[Event]] = []
+        self._numbers: dict[int, int] = {}
+        r"""The number the voice had at each event (``\voiceOne``), by the event's id."""
 
     def add(self, event: Event) -> int:
         """Add an event. Returns the id of the event holding it: its own, or the chord's."""
-        lanes = self._lanes.setdefault(self.number, [])
-        for lane in lanes:
-            placed = _place(lane, event)
+        self._numbers[event.id] = self.number
+        for lane in self._lanes:
+            placed = self._place(lane, event)
             if placed is not None:
                 return placed
-        lanes.append([event])
+        self._lanes.append([event])
         return event.id
 
+    def _place(self, lane: list[Event], event: Event) -> int | None:
+        """Put an event in a lane; the id of the event holding it, or None if it does not fit."""
+        if not lane or lane[-1].end <= event.onset:
+            lane.append(event)
+            return event.id
+        for index in range(len(lane) - 1, -1, -1):
+            existing = lane[index]
+            if existing.onset < event.onset:
+                break
+            alike = self._numbers[existing.id] == self.number and _mergeable(existing, event)
+            if existing.onset == event.onset and alike:
+                lane[index] = _as_chord(existing, event)
+                return existing.id
+        return None
+
     def build(self) -> Iterator[Voice]:
-        """The model voices of this context: one per number and lane."""
-        for number, lanes in self._lanes.items():
-            _rejoin_graces(lanes)
-            for lane in lanes:
-                if lane:
-                    yield Voice(number, tuple(lane))
+        """The model voices of this context, one per lane.
+
+        A voice's number is the first of several it is given; where it has another, the event says.
+        """
+        _rejoin_graces(self._lanes)
+        for lane in self._lanes:
+            if not lane:
+                continue
+            given = [self._numbers[event.id] for event in lane]
+            number = next(filter(None, given), 0)
+            yield Voice(
+                number,
+                tuple(
+                    event if own == number else replace(event, voice_number=own)
+                    for event, own in zip(lane, given, strict=True)
+                ),
+            )
 
     @property
     def empty(self) -> bool:
         """Whether nothing was written into this voice."""
-        return not any(self._lanes.values())
+        return not any(self._lanes)
 
     def event_ids(self) -> list[int]:
         """The ids of every event of this voice, in time order."""
-        events = [event for lanes in self._lanes.values() for lane in lanes for event in lane]
+        events = [event for lane in self._lanes for event in lane]
         return [event.id for event in sorted(events, key=lambda event: (event.onset, event.id))]
-
-
-def _place(lane: list[Event], event: Event) -> int | None:
-    """Put an event in a lane; the id of the event holding it, or None if it does not fit."""
-    if not lane or lane[-1].end <= event.onset:
-        lane.append(event)
-        return event.id
-    for index in range(len(lane) - 1, -1, -1):
-        existing = lane[index]
-        if existing.onset < event.onset:
-            break
-        if existing.onset == event.onset and _mergeable(existing, event):
-            lane[index] = _as_chord(existing, event)
-            return existing.id
-    return None
 
 
 _LISTS = ("texts", "pedal", "trill_span", "text_span")
@@ -508,19 +521,18 @@ class _Staff:
     ) -> bool:
         """Add a mark to the final note ending by a position."""
         candidates = [
-            (event.end, event.onset, voice, lanes, index, event)
+            (event.end, event.onset, voice, lane, index, event)
             for voice in self.voices
-            for voice_lanes in voice._lanes.values()
-            for lanes in voice_lanes
-            for index, event in enumerate(lanes)
+            for lane in voice._lanes
+            for index, event in enumerate(lane)
             if event.kind is EventKind.NOTE and event.end <= position
         ]
         if not candidates:
             return False
-        _end, _onset, _voice, lanes, index, event = max(
+        _end, _onset, _voice, lane, index, event = max(
             candidates, key=lambda item: (item[0] == position, item[0], item[1])
         )
-        lanes[index] = replace(
+        lane[index] = replace(
             event,
             articulations=event.articulations + articulations,
             texts=event.texts + texts,

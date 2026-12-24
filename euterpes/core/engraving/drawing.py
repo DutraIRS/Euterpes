@@ -754,7 +754,7 @@ class SystemDrawer:
             self._canvas.record(event, metrics.box(head).moved(x, y), index)
             # Ties and slurs go opposite the stem; among several voices, on the stem's side,
             # each voice's out of the others' way, as LilyPond's \voiceOne to \voiceFour set.
-            below = up if item.voice.number == 0 else not up
+            below = up if item.number == 0 else not up
             stem = (1 if up else -1) if has_stem(event.duration) else 0
             self._drawn.heads[(event.id, index)] = Head(x, x + width, y, below, stem)
             rights.append(x + width)
@@ -883,7 +883,7 @@ class SystemDrawer:
         self._dot_columns = columns  # where the fingers set right of a chord must stand past
         for item, places, _right in self._dotted:
             event = item.event
-            lower = item.voice.number != 0 and not self._analysis.up[event.id]
+            lower = item.number != 0 and not self._analysis.up[event.id]
             right = columns[(item.staff.number, event.onset)]
             self._dots(event, places, right, self._top(item.staff), -1 if lower else 1)
 
@@ -1047,7 +1047,7 @@ class SystemDrawer:
     # Rests ------------------------------------------------------------------------------------
 
     def _rest(self, item: Placed, centre: float, glyph: str, position: int) -> None:
-        number = item.voice.number
+        number = item.number
         shift = 0 if number == 0 else (REST_SHIFT if number % 2 else -REST_SHIFT)
         shift = self._rest_clear_of_notes(item, glyph, position, shift)
         box = metrics.box(glyph)
