@@ -10,6 +10,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import ctypes
 import json
 import os
 import sys
@@ -44,20 +45,22 @@ class BenchmarkResult:
     soundfont_load_seconds: float
 
 
-def _set_one_core_affinity() -> bool:
-    """Try to restrict the current process to a single CPU core."""
-    try:
-        if hasattr(os, "sched_setaffinity"):
-            os.sched_setaffinity(0, {0})
-            return True
-        import win32api
-        import win32process
+def keep_to_one_core() -> None:
+    """Run this program on its first CPU core alone from now on.
 
-        handle = win32api.GetCurrentProcess()
-        win32process.SetProcessAffinityMask(handle, 1)
-        return True
-    except Exception:
-        return False
+    Raises:
+        OSError: If the system does not let a program choose its cores.
+    """
+    if sys.platform == "win32":
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel.SetProcessAffinityMask.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+        if not kernel.SetProcessAffinityMask(kernel.GetCurrentProcess(), 1):
+            raise ctypes.WinError(ctypes.get_last_error())
+    elif hasattr(os, "sched_setaffinity"):
+        os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
+    else:
+        raise OSError("this system does not let a program choose its cores")
 
 
 def benchmark_piece(
@@ -71,10 +74,11 @@ def benchmark_piece(
     text = path.read_text(encoding="utf-8")
     score = parse(text).score
 
-    tracemalloc.start()
     t0 = time.perf_counter()
     samples = render_score(score, synth_factory=synth_factory)
     render_time = time.perf_counter() - t0
+    tracemalloc.start()  # in a render of its own: following the memory takes half as long again
+    render_score(score, synth_factory=synth_factory)
     _current, peak_bytes = tracemalloc.get_traced_memory()
     tracemalloc.stop()
 
@@ -101,13 +105,9 @@ def benchmark_piece(
 
 def run_benchmark(
     soundfont_path: Path | None = None,
-    one_core: bool = False,
     tempo_pct: int = 100,
 ) -> list[BenchmarkResult]:
     """Run benchmark over all golden seed pieces."""
-    if one_core:
-        _set_one_core_affinity()
-
     synth_factory = None
     sf_load_time = 0.0
     if soundfont_path is not None and soundfont_path.exists():
@@ -167,11 +167,9 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
 
-    results = run_benchmark(
-        soundfont_path=args.soundfont,
-        one_core=args.one_core,
-        tempo_pct=args.tempo,
-    )
+    if args.one_core:
+        keep_to_one_core()
+    results = run_benchmark(soundfont_path=args.soundfont, tempo_pct=args.tempo)
 
     if args.json:
         print(json.dumps([asdict(r) for r in results], indent=2))

@@ -142,11 +142,12 @@ def test_offscreen_qt_on_windows_is_told_where_the_fonts_are(monkeypatch):
     assert Path(os.environ["QT_QPA_FONTDIR"]) == Path("D:/Win") / "Fonts"
 
 
-def test_bench_render_tool_runs_and_outputs_json():
+def test_bench_render_tool_runs_and_outputs_json(monkeypatch, capsys):
     """PL1: The benchmark script runs and outputs valid JSON."""
     from tools import bench_render
 
-    results = bench_render.run_benchmark(one_core=True)
-    assert len(results) > 0
-    assert results[0].audio_seconds > 0
-    assert results[0].speed_ratio > 0
+    monkeypatch.setattr(bench_render, "GOLDEN_PIECES", bench_render.GOLDEN_PIECES[:1])
+    assert bench_render.main(["--json"]) == 0
+    (result,) = json.loads(capsys.readouterr().out)
+    assert result["audio_seconds"] > 0
+    assert result["speed_ratio"] > 0
