@@ -144,8 +144,8 @@ def parse(text: str) -> Document:
 
 
 SCORE_TITLES = ("piece", "opus")
-"""The header fields LilyPond prints over each score of a book after the first: the book's
-title is printed once, at its head."""
+r"""The header fields LilyPond prints over each score of a book after the first: the book's
+title is printed once, at its head, and again over each ``\bookpart`` with the part's own fields."""
 
 
 def book(text: str) -> tuple[Score, ...]:
@@ -153,18 +153,18 @@ def book(text: str) -> tuple[Score, ...]:
 
     A file with one score gives it as :func:`parse` reads it. With several, each comes with
     the words written between it and the score before (the last also with those after it),
-    and each after the first with only its own piece and opus over it. A score for MIDI alone
-    is not printed.
+    and each after the first of its ``\bookpart`` with only its own piece and opus over it. A
+    score for MIDI alone is not printed.
     """
     first = parse(text).score
     readings = parse_scores(significant(tokenize(text)), _INCLUDES.folder)
     printed = readings[0].printed
     if printed in ([], [0]):
         return (first,)
-    scores = []
-    for place, index in enumerate(printed):
+    scores: list[Score] = []
+    for index in printed:
         score, _syntax = interpret(readings[index])
-        if place:
+        if scores and scores[-1].part == score.part:
             titles = tuple((name, value) for name, value in score.header if name in SCORE_TITLES)
             score = replace(score, header=titles)
         scores.append(score)

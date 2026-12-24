@@ -100,6 +100,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Each `\bookpart` has its own titles**, over the first of its scores, as LilyPond prints them:
+  the file's header with the part's own fields in their place. The last part's title stood over the
+  first part, and over the others none.
 - Words in a file that places its own lines of music, as every scan does, are set as LilyPond sets
   them: lyrics, tempo marks, bar numbers, instrument names and words at notes have its sizes and
   its distances from the staff, and lyrics come nearer where the next staff is near. A line the

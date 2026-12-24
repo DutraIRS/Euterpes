@@ -318,3 +318,28 @@ def test_a_boxed_column_justifies_its_lines_and_is_framed() -> None:
     a, b = sorted((i for i in header if isinstance(i, Text) and i.text in "ab"), key=lambda i: i.x)
     assert b.x - a.x > 50
     assert sum(isinstance(item, Line) for item in header) == 4
+
+
+def test_each_book_part_has_the_files_titles_with_its_own_in_their_place():
+    """As LilyPond prints them, over the first score of each part."""
+    source = r"""\header { title = "File" composer = "R" opus = "Op. 1" }
+    \score { { c'1 } }
+    \bookpart { \score { \header { piece = "two" } { d'1 } } }
+    \bookpart {
+      \header { title = "Own" opus = ##f }
+      \score { { e'1 } }
+      \score { \header { piece = "four" } { f'1 } }
+    }"""
+    fields = [{name: value for name, value in score.header if value} for score in book(source)]
+    assert fields == [
+        {"title": "File", "composer": "R", "opus": "Op. 1"},
+        {"title": "File", "composer": "R", "opus": "Op. 1", "piece": "two"},
+        {"title": "Own", "composer": "R"},
+        {"piece": "four"},
+    ]
+
+
+def test_the_title_of_a_file_whose_parts_have_their_own_is_the_firsts():
+    source = r"""\bookpart { \header { title = "First" } \score { { d'1 } } }
+    \bookpart { \header { title = "Second" } \score { { e'1 } } }"""
+    assert parse(source).score.title == "First"

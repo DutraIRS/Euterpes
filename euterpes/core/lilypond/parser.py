@@ -553,6 +553,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         """A reading for each score asked for, by its place: the settings of the whole file and
         its own. The one at :attr:`_offered` is of the score still to come."""
         self._score_headers: dict[int, dict[str, str]] = {}
+        self._part_headers: dict[int, dict[str, str]] = {}
+        r"""The fields each ``\bookpart`` says for itself, by its number."""
         self._score_papers: list[tuple[str, Sequence[Token]]] = []
         r"""The ``\paper`` blocks written inside the score to come, in a ``\bookpart``."""
         self._page_next = False
@@ -625,7 +627,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return next((index for index in printed if index >= before), after)
 
         for index, reading in self._scores_read.items():
-            reading.header = {**self.result.header, **self._score_headers.get(index, {})}
+            own = self._part_headers.get(reading.part, {})
+            reading.header = {**self.result.header, **own, **self._score_headers.get(index, {})}
             reading.language = self._language
             reading.scores = self._offered
             reading.paragraphs = [
@@ -909,6 +912,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _header(self, into: dict[str, str] | None = None) -> None:
         self._take()
         target = self.result.header if into is None else into
+        if into is None and self._part:
+            target = self._part_headers.setdefault(self._part, {})
         if not self._accept(TokenKind.OPEN_BRACE):
             return
         while self._peek() is not None and not self._accept(TokenKind.CLOSE_BRACE):
@@ -938,8 +943,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                     found.text, target.get("maintainer", ""), target.get("footer", "")
                 )
                 target[name] = mutopia or found.text
-        elif self._peek() is not None:
-            self._take()
+        elif self._peek() is not None and self._take().text == "##f":
+            target[name] = ""  # none here, whatever the header around this one says
 
     def _joined_strings(self, target: dict[str, str]) -> str:
         r"""The rest of ``"words" + \footer + "more"``: strings joined, a field by its value."""
