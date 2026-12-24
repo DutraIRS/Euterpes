@@ -566,6 +566,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A preferences file with a folder's name that has a comma and no quotes, or a number that is none,
+  is read as if nothing was stored there.
 - MusicXML keeps the voices together where notes run past a bar line one after another: the first
   made its measure longer, those that began in the added part made theirs longer still, and in
   other programs everything after stood late in one voice.

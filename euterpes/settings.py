@@ -10,6 +10,7 @@ files both return text for numbers and booleans.
 
 from __future__ import annotations
 
+import math
 import os
 from collections.abc import Callable
 from typing import Any
@@ -273,16 +274,23 @@ def _value(key: str, fallback: Any) -> Any:
 
 
 def get(key: str) -> Any:
-    """The value of a preference, as the type of its default."""
+    """The value of a preference, as the type of its default.
+
+    The default itself when what is stored is none: settings files are also written by hand,
+    where a comma without quotes makes a list of a folder's name.
+    """
     fallback = DEFAULTS.get(key)
     value = _value(key, fallback)
     if isinstance(fallback, bool):
         return value in _TRUE
     if isinstance(fallback, int | float):
         try:
-            return type(fallback)(value)
+            number = type(fallback)(value)
         except (TypeError, ValueError):
             return fallback
+        return number if math.isfinite(number) else fallback
+    if isinstance(fallback, str) and not isinstance(value, str):
+        return fallback
     return value
 
 
