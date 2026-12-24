@@ -10,6 +10,7 @@ The numbers are LilyPond 2.26's, read from its PDF in staff spaces.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
@@ -20,8 +21,10 @@ from euterpes.core.engraving.primitives import Anchor, Line, Text
 from euterpes.core.lyrics import Sung
 from euterpes.core.model import Event, Staff
 
-LYRIC_UNDER = 1.55
-"""The room they keep over the top line of the next staff, which draws them nearer their own."""
+ROUND = 0.03
+"""How far round letters reach under the line of the others."""
+STAFF_EDGE = 0.05
+"""Half of a staff line's thickness."""
 
 HYPHEN, SHORTEST_HYPHEN = 0.66, 0.3
 """How long a hyphen is, and how short at least where there is less room; with less, none."""
@@ -85,19 +88,25 @@ class SungLines:
         return _Set(sung, left, left + wide)
 
     def _first(self, drawn: Sequence[Text | Line], following: Staff | None) -> float:
-        """The first line they can stand on under the staff, clear of all that reaches below it.
+        """How low the first line of them stands under the staff.
 
-        Their hyphens and held lines keep as clear of it as their letters.
-
-        They keep to one distance from their staff, less where the next one is near.
+        They keep to one distance from their staff. Where the next one or its notes come near
+        they stand nearer, but always clear of all that reaches below their own, however little
+        room is left. Their hyphens and held lines keep as clear of it as their letters.
         """
-        canvas, manner = self._canvas, self._canvas.manner
-        nearest = canvas.tops[self._staff.number] + 2 + manner.sung
-        if following is not None:
-            last = max(each.sung.syllable.verse for each in self._sung) * manner.verse
-            nearest = min(nearest, canvas.tops[following.number] - LYRIC_UNDER - last)
+        canvas, own = self._canvas, self._staff.number
         shape = [box for item in drawn for box in canvas.boxes(item)]
-        return canvas.nearest(shape, nearest, up=False, gap=manner.sung_room)
+        lowest, highest = canvas.tops[own] + 2 + canvas.manner.sung, -math.inf
+        if following is not None:
+            for box in shape:
+                over = [top for top, _bottom in canvas.ink_on(following.number, box)]
+                edge = min([canvas.tops[following.number] - STAFF_EDGE, *over])
+                lowest = min(lowest, edge - canvas.manner.sung_over - ROUND - box.bottom)
+        for box in shape:
+            feet = [bottom for _top, bottom in canvas.ink_on(own, box)]
+            edge = max([canvas.tops[own] + 4 + STAFF_EDGE, *feet])
+            highest = max(highest, edge + canvas.manner.sung_room - box.top)
+        return max(highest, lowest)
 
     def _line(self, line: Sequence[_Set], y: float) -> Iterator[Text | Line]:
         """One line of words with its hyphens and held lines, on ``y``."""

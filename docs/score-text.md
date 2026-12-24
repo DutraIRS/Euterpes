@@ -66,7 +66,8 @@ Euterpes reads the common part of LilyPond, including the ten pieces of the libr
   a line, and `\if \on-first-page`, `\unless \on-first-page` or `\if \on-last-page`,
 - how the lyrics look, in `\context { \Lyrics … }`: `\override LyricText` with `font-size`,
   `font-series` and `font-shape`, and `\override VerticalAxisGroup` with
-  `nonstaff-relatedstaff-spacing.basic-distance` (from the staff to the first verse) and
+  `nonstaff-relatedstaff-spacing.basic-distance` (from the staff to the first verse),
+  `nonstaff-unrelatedstaff-spacing.padding` (the room to the staff below the words) and
   `nonstaff-nonstaff-spacing.minimum-distance` (from verse to verse),
 - where a line of dynamics and hairpins stands, from the middle of the staff:
   `\once \override DynamicLineSpanner.Y-offset = #-6`, and a dynamic moved from its note:

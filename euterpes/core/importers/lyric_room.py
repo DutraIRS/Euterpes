@@ -1,13 +1,15 @@
-"""How much room a page leaves between the lowest notes of a staff and the words sung under them.
+"""How much room a page leaves between the words sung under a staff and the notes about them.
 
 The words under a line of music stand at one distance from their staff, and lower where a note, a
-slur or a hyphen's own note would come too near. How near that is, is a habit of the edition. A
-page tells how low each line of words stands; once the score is engraved with its words against
-the notes, the room that puts most of them where they are printed is the page's.
+slur or a hyphen's own note would come too near. Where the next staff or its notes would, they
+stand higher. How near that is, is a habit of the edition. A page tells how low each line of words
+stands; once the score is engraved with its words against the notes, the room that puts most of
+them where they are printed is the page's.
 """
 
 from __future__ import annotations
 
+import math
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -22,6 +24,8 @@ _LEVEL = 0.15
 """How near one another two heights are taken to be one, in staff spaces."""
 _AGAINST = 3.0
 """How far under the middle of its staff a line of words is set for the notes to push it."""
+_UNTIL = 40.0
+"""The same for the next staff to stop it."""
 _FAR = 1.0
 """A line of words further than this from its place says no more than that it is out of it."""
 
@@ -48,13 +52,44 @@ def with_lyric_room(score: Score, written: Score, sung: Mapping[int, float], wid
         width: The room for a line of music, in staff spaces.
     """
     look = score.lyric_look
-    rows = {row: told for row, told in _rows(score, sung).items() if told.under > look.under}
-    if not any(told.under > look.under + _LEVEL for told in rows.values()):
-        return score
-    against = replace(look, under=_AGAINST, room=0.0)
-    layout = layout_score(replace(written, lyric_look=against), LayoutOptions(width=width))
-    pairs = [(told.under, at) for row, told in rows.items() if (at := _foot(layout, row, told))]
-    return replace(score, lyric_look=replace(look, room=_fitted(look, pairs)))
+    rows = _rows(score, sung)
+    if any(told.under > look.under + _LEVEL for told in rows.values()):
+        against = _feet(written, replace(look, under=_AGAINST, room=0.0), rows, width)
+        pairs = [(rows[row].under, at) for row, at in against.items()]
+        look = replace(look, room=_fitted(look, pairs))
+    if rows and len(score.staves) > 1:
+        look = replace(look, next_room=_next_room(written, look, rows, width))
+    return replace(score, lyric_look=look)
+
+
+def _next_room(written: Score, look: LyricLook, rows: Mapping[_Row, _Told], width: float) -> float:
+    """The room to the next staff that puts most lines of words where they are printed.
+
+    It is LilyPond's own, or less where the page has words nearer to that staff than it would.
+    """
+    usual = _feet(written, look, rows, width)
+    if not any(at < rows[row].under - _LEVEL for row, at in usual.items()):
+        return look.next_room
+    nearest = _feet(written, replace(look, under=_UNTIL, next_room=0.0), rows, width)
+
+    def off(room: float) -> float:
+        return sum(
+            min(abs(max(at, min(look.under, nearest[row] - room)) - rows[row].under), _FAR)
+            for row, at in usual.items()
+        )
+
+    asked = {math.floor((nearest[row] - rows[row].under) * 10) / 10 for row in usual}
+    less = sorted((room for room in asked if 0 <= room < look.next_room), reverse=True)
+    return min([look.next_room, *less], key=off)
+
+
+def _feet(
+    written: Score, look: LyricLook, rows: Mapping[_Row, _Told], width: float
+) -> dict[_Row, float]:
+    """How far under the middle of its staff each line of words is engraved with such a look."""
+    layout = layout_score(replace(written, lyric_look=look), LayoutOptions(width=width))
+    feet = {row: _foot(layout, row, told) for row, told in rows.items()}
+    return {row: at for row, at in feet.items() if at is not None}
 
 
 def _rows(score: Score, sung: Mapping[int, float]) -> dict[_Row, _Told]:

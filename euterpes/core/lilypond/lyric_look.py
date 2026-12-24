@@ -14,6 +14,7 @@ _FONT = re.compile(
     r"LyricText\.(?P<what>font-size|font-shape|font-series)=#?'?(?P<value>[-+]?\d*\.?\d+|[a-zA-Z]+)"
 )
 _UNDER = "nonstaff-relatedstaff-spacing"
+_NEXT = "nonstaff-unrelatedstaff-spacing"
 _APART = "nonstaff-nonstaff-spacing"
 
 
@@ -39,6 +40,7 @@ def with_settings(look: LyricLook, written: str) -> LyricLook:
         look,
         under=staff.get("basic-distance", look.under),
         room=staff.get("padding", look.room),
+        next_room=spacing(written, _NEXT).get("padding", look.next_room),
         apart=spacing(written, _APART).get("minimum-distance", look.apart),
     )
 
@@ -53,6 +55,7 @@ def settings(look: LyricLook) -> list[str]:
         ("LyricText.font-series", look.bold, "#'bold"),
         (f"{group}{_UNDER}.basic-distance", look.under != usual.under, f"#{look.under:g}"),
         (f"{group}{_UNDER}.padding", look.room != usual.room, f"#{look.room:g}"),
+        (f"{group}{_NEXT}.padding", look.next_room != usual.next_room, f"#{look.next_room:g}"),
         (f"{group}{_APART}.minimum-distance", look.apart != usual.apart, f"#{look.apart:g}"),
     ]
     return [f"\\override {name} = {value}" for name, said, value in asked if said]

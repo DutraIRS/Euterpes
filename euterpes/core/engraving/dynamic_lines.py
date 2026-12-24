@@ -246,19 +246,13 @@ class _Outline:
         self._canvas = canvas
         self._ink: dict[tuple[int, bool], dict[int, Skyline]] = {}
         """By staff and side, the ink of each voice's notes, and under 0 all the rest."""
-        crossing = canvas.drawn.cross_staff
         for item in canvas.drawn.items:
             event_id = getattr(item, "event_id", None)
-            if isinstance(item, Line | Polygon) and (event_id is None or event_id in crossing):
-                continue  # the lines of the staves; and what crosses them counts for neither
-            staff, voice = owner.get(event_id or 0, (0, 0))
-            if event_id not in owner:
-                staff = self._nearest_staff(item)
-            self._add(staff, voice if _is_note(item) else 0, item)
-
-    def _nearest_staff(self, item: Primitive) -> int:
-        y, tops = _height(item), self._canvas.tops
-        return min(tops, key=lambda number: abs(tops[number] + 2 - y))
+            if isinstance(item, Line | Polygon) and event_id is None:
+                continue  # the lines of the staves
+            if (staff := canvas.staff_of(item)) is not None:
+                _staff, voice = owner.get(event_id or 0, (0, 0))
+                self._add(staff, voice if _is_note(item) else 0, item)
 
     def _add(self, staff: int, voice: int, item: Primitive) -> None:
         for above in (False, True):
@@ -299,14 +293,6 @@ class _Outline:
             for left, right, reach in sign.tops if line.above else sign.feet:
                 rest.add_edge((left, right, y + reach))
         return y
-
-
-def _height(item: Primitive) -> float:
-    if isinstance(item, Line):
-        return item.y1
-    if isinstance(item, Curve):
-        return item.start[1]
-    return item.points[0][1] if isinstance(item, Polygon) else item.y
 
 
 def _along_curve(curve: Curve, above: bool) -> Iterator[Roof]:

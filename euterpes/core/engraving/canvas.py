@@ -121,6 +121,15 @@ INK_COLUMN = 8.0
 """The width of the columns ink is sorted into to find what is near a place, in staff spaces."""
 
 
+def height_of(item: Primitive) -> float:
+    """The y a drawn thing stands on, or begins at."""
+    if isinstance(item, Line):
+        return item.y1
+    if isinstance(item, Curve):
+        return item.start[1]
+    return item.points[0][1] if isinstance(item, Polygon) else item.y
+
+
 def ink_box(item: Primitive) -> tuple[float, float, float, float] | None:
     """Return the bounds of the ink a primitive draws, or None for non-ink.
 
@@ -209,9 +218,15 @@ class Canvas:
         """The ink by the columns of the line it reaches into: indexes into ``_inks``."""
         self._indexed = 0
         """How many of the drawn items are in ``_inks``."""
+        self._sources: list[int] = []
+        """Which of the drawn items each of ``_inks`` is of."""
+        self._ledgers: set[int] = set()
+        """Which of the drawn items are ledger lines."""
         self._lanes: dict[tuple[int, bool], list[tuple[float, float, int]]] = {}
         """Words placed so far in this line, by staff and side: (left, right, line)."""
         self._placed: list[Placed] | None = None
+        self._staves_of: dict[int, int] | None = None
+        """The staff of each event of the line, by its id."""
         self._by_staff: dict[int, list[Placed]] | None = None
         self._notes_begun: dict[tuple[int, Fraction], list[tuple[object, Event]]] | None = None
         """The notes of the line that begin at each moment, each with its voice, by staff."""
@@ -230,6 +245,11 @@ class Canvas:
         """Draw one more thing."""
         self.drawn.items.append(item)
         self.sky.add(item)
+
+    def add_ledger(self, line: Line) -> None:
+        """Draw a ledger line."""
+        self._ledgers.add(len(self.drawn.items))
+        self.add(line)
 
     def close(self) -> None:
         """Take the line as it now is, slurs and all, for what is set outside it."""
@@ -272,11 +292,8 @@ class Canvas:
     def ink_hits(self, left: float, right: float, top: float, bottom: float) -> int:
         """How many things drawn so far between two x reach between two y."""
         self._index_ink()
-        near: set[int] = set()
-        for column in range(int(left // INK_COLUMN), int(right // INK_COLUMN) + 1):
-            near.update(self._columns.get(column, ()))
         hits = 0
-        for index in near:
+        for index in self._near(left, right):
             x1, x2, y1, y2 = self._inks[index]
             if x2 > left and x1 < right and y2 > top and y1 < bottom:
                 hits += 1
@@ -292,6 +309,7 @@ class Canvas:
         for number in range(self._indexed, len(items)):
             for box in self._inks_of(items[number]):
                 self._inks.append(box)
+                self._sources.append(number)
                 for column in range(int(box[0] // INK_COLUMN), int(box[1] // INK_COLUMN) + 1):
                     self._columns.setdefault(column, []).append(len(self._inks) - 1)
         self._indexed = len(items)
@@ -360,13 +378,47 @@ class Canvas:
             y = moved
         return baseline
 
+    def ink_on(self, staff: int, box: Box) -> Iterator[tuple[float, float]]:
+        """The top and the bottom of each thing a staff has over a box, at it or under it.
+
+        What crosses from one staff to another is of neither, and a note's head reaches past
+        its ledger lines.
+        """
+        self._index_ink()
+        for index in self._near(box.left, box.right):
+            (left, right, top, bottom), source = self._inks[index], self._sources[index]
+            beside = right <= box.left + _TOUCH or left >= box.right - _TOUCH
+            if beside or source in self._ledgers:
+                continue
+            if self.staff_of(self.drawn.items[source]) == staff:
+                yield top, bottom
+
+    def staff_of(self, item: Primitive) -> int | None:
+        """The staff a drawn thing is of: that of its note, or else the nearest to it.
+
+        The stems and the beams of notes that cross from one staff to another are of none.
+        """
+        event_id = getattr(item, "event_id", None)
+        if event_id in self.drawn.cross_staff and isinstance(item, Line | Polygon):
+            return None
+        if self._staves_of is None:
+            self._staves_of = {each.event.id: each.staff.number for each in self.placed()}
+        if event_id in self._staves_of:
+            return self._staves_of[event_id]
+        y = height_of(item)
+        return min(self.tops, key=lambda number: abs(self.tops[number] + 2 - y))
+
+    def _near(self, left: float, right: float) -> set[int]:
+        """The ink in the columns between two x, and more beside them."""
+        near: set[int] = set()
+        for column in range(int(left // INK_COLUMN), int(right // INK_COLUMN) + 1):
+            near.update(self._columns.get(column, ()))
+        return near
+
     def _in_the_way(self, box: Box, y: float, gap: float) -> Iterator[tuple[float, float]]:
         """The top and the bottom of the ink nearer than ``gap`` to a box set at y."""
         top, bottom = y + box.top - gap + _TOUCH, y + box.bottom + gap - _TOUCH
-        near: set[int] = set()
-        for column in range(int(box.left // INK_COLUMN), int(box.right // INK_COLUMN) + 1):
-            near.update(self._columns.get(column, ()))
-        for index in near:
+        for index in self._near(box.left, box.right):
             x1, x2, y1, y2 = self._inks[index]
             if x2 > box.left + _TOUCH and x1 < box.right - _TOUCH and y2 > top and y1 < bottom:
                 yield y1, y2

@@ -701,6 +701,8 @@ class LyricLook:
         apart: From one verse to the next (``nonstaff-nonstaff-spacing.minimum-distance``).
         room: How far at least they keep from what reaches below their staff
             (``nonstaff-relatedstaff-spacing.padding``).
+        next_room: How far they keep from the next staff and its notes, where there is room for
+            that (``nonstaff-unrelatedstaff-spacing.padding``).
     """
 
     steps: float = 1.0
@@ -709,6 +711,7 @@ class LyricLook:
     under: float = 5.5
     apart: float = 2.8
     room: float = 0.5
+    next_room: float = 1.5
 
 
 USUAL_LOOKS = {

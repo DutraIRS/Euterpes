@@ -860,7 +860,7 @@ class SystemDrawer:
                 self._head_boxes.setdefault(int(x // _STRETCH), []).append(box)
                 for ledger in ledger_positions(position):
                     line_y = y_of(ledger, top)
-                    self._add(
+                    self._canvas.add_ledger(
                         Line(
                             x - _LEDGER_EXTENSION,
                             line_y,

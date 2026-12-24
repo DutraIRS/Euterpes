@@ -21,6 +21,7 @@ SETTINGS = [
     ("LyricText.font-series = #'medium", LyricLook()),
     (f"{UNDER}.basic-distance = #6.5", LyricLook(under=6.5)),
     (f"{UNDER} = #'((basic-distance . 7) (padding . 1))", LyricLook(under=7.0, room=1.0)),
+    (f"{UNDER.replace('related', 'unrelated')}.padding = #0.5", LyricLook(next_room=0.5)),
     (f"{APART}.minimum-distance = #3.2", LyricLook(apart=3.2)),
 ]
 
@@ -46,7 +47,7 @@ def test_the_settings_of_another_context_are_not_the_lyrics():
     [
         LyricLook(),
         LyricLook(-1.0, italic=True, under=6.5),
-        LyricLook(bold=True, apart=3.1, room=0.9),
+        LyricLook(bold=True, apart=3.1, room=0.9, next_room=0.0),
     ],
 )
 def test_what_is_written_reads_back_the_same(look):

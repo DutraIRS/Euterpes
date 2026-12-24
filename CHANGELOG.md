@@ -100,6 +100,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Sung words between two staves stand where LilyPond sets them, in files that place their own
+  lines: as near their notes as the ink allows, and never pushed past the staff below them.
+- PDFs and scans: words are read with the room their page leaves them, to their own notes and to
+  the next staff, from every line of the song and not only its quietest.
 - **Slurs and ties curve to the side the page prints them.** PDFs and scans are read with the side
   of each, also from `placement` in MusicXML files, and the file says it (`^(`, `_~`) only where
   the program or LilyPond would have chosen the other.

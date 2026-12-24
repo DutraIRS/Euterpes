@@ -214,3 +214,74 @@ def test_a_wide_first_syllable_passes_beside_the_tail_of_the_clef():
         options = LayoutOptions(width=60, title=False, text_width=lambda _words, _size, w=wide: w)
         (line,) = layout_score(parse(text).score, options).systems
         assert (_under(line, "bb") > 5.6) is moved, wide
+
+
+BETWEEN = (
+    r"\once \override Score.NonMusicalPaperColumn.line-break-system-details "
+    r"= #'((Y-offset . 10) (alignment-distances . ({}))) "
+)
+
+
+def _words_under(upper, lower, words="fa ma do lo", apart=10, room=0.5):
+    """How far under the middle of its staff a line of words stands, over a staff so far down."""
+    text = rf"""\score {{
+      << \new Staff {{ {BETWEEN.format(apart)} {upper} }} \addlyrics {{ {words} }}
+         \new Staff {{ \clef bass {lower} }} >>
+      \layout {{ \context {{ \Lyrics
+        \override VerticalAxisGroup.nonstaff-relatedstaff-spacing.basic-distance = #8
+        \override VerticalAxisGroup.nonstaff-relatedstaff-spacing.padding = #{room} }} }} }}"""
+    (line,) = layout_score(parse(text).score, LayoutOptions(width=91.0, title=False)).systems
+    first = words.split()[0]
+    (y,) = {item.y for item in line.items if isinstance(item, Text) and item.text == first}
+    return y - line.staff_tops[0] - 2.0
+
+
+@pytest.mark.parametrize(
+    ("apart", "lower", "under"),
+    [
+        (16, "e'4 e' e' e'", 8.0),
+        (14, "e'4 e' e' e'", 7.92),
+        (13, "e'4 e' e' e'", 6.92),
+        (12, "e'4 e' e' e'", 5.92),
+        (13, "g'4 g' g' g'", 5.92),
+        (12, "c4 c c c", 7.47),
+        (11, "c4 c c c", 6.47),
+        (11, "e4 e e e", 7.42),
+    ],
+)
+def test_the_next_staff_and_its_notes_draw_the_words_nearer_their_own(apart, lower, under):
+    assert _words_under("b'4 b' b' b'", lower, apart=apart) == pytest.approx(under, abs=0.06)
+
+
+def test_letters_that_hang_under_their_line_keep_as_far_from_the_next_staff():
+    plain, hanging = (_words_under("b'4 b'", "e'4 e'", words, 13) for words in ("fa do", "pa ga"))
+    assert plain - hanging == pytest.approx(0.5, abs=0.06)
+
+
+@pytest.mark.parametrize("lower", ["c4 c c c", "e'4 e' e' e'", "g'4 g' g' g'"])
+@pytest.mark.parametrize("apart", [6, 8, 10])
+def test_words_never_go_past_the_next_staff_for_want_of_room(apart, lower):
+    """They stand as near under their own staff's notes as they may, whatever is there."""
+    assert _words_under("b'4 b' b' b'", lower, apart=apart) == pytest.approx(5.66, abs=0.06)
+    assert _words_under("c'4 c' c' c'", lower, apart=apart, room=1.8) == pytest.approx(
+        7.17, abs=0.06
+    )
+
+
+def test_a_line_with_no_more_than_a_silent_syllable_has_nothing_to_place():
+    (line,) = _lines("g'1", '""')
+    assert not any(line.text for line in _syllables(line).values())
+
+
+def test_words_keep_from_the_lowest_line_of_their_staff_where_no_note_is_under_it():
+    assert _words_under("g'4 g' g' g'", "g'4 g' g' g'", apart=6) == pytest.approx(4.37, abs=0.06)
+
+
+def test_the_stems_between_two_staves_do_not_move_the_words():
+    upper = r"b''8[ \change Staff = down g d g] \change Staff = up b''2"
+    text = rf"""<< \new Staff = up {{ {BETWEEN.format(14)} \new Voice = v {{ {upper} }} }}
+      \new Lyrics \lyricsto v {{ fa ma do lo re }}
+      \new Staff = down {{ \clef bass s1 }} >>"""
+    (line,) = layout_score(parse(text).score, LayoutOptions(width=91.0, title=False)).systems
+    (y,) = {item.y for item in line.items if isinstance(item, Text) and item.text == "fa"}
+    assert y - line.staff_tops[0] - 2.0 == pytest.approx(5.5)
