@@ -56,7 +56,14 @@ def _with(staff: Staff, moved: dict[tuple[int, int], list[Event]], guests: dict[
         kept = [event for event in voice.events if event.id not in guests]
         kept += moved.get((staff.number, index), [])
         voices.append(Voice(voice.number, tuple(sorted(kept, key=_place))))
-    return replace(staff, voices=tuple(voice for voice in voices if voice.events))
+    left = [voice for voice in voices if voice.events]
+    if len(left) < sum(1 for voice in staff.voices if voice.events):
+        # A visitor that is gone is none of the staff's voices, and gives none of them its number.
+        left = [
+            replace(voice, number=place if len(left) > 1 else 0)
+            for place, voice in enumerate(left, 1)
+        ]
+    return replace(staff, voices=tuple(left))
 
 
 def _place(event: Event) -> tuple[object, ...]:

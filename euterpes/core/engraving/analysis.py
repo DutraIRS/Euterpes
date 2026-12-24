@@ -243,18 +243,30 @@ def analyse(score: Score, manner: Manner | None = None) -> Analysis:
     Its words are set in ``manner``, or in the one its file asks for (:func:`manner_of`).
     """
     analysis = Analysis(score, manner or manner_of(score))
-    for staff in score.staves:
+    _place_all(analysis)
+    _all_accidentals(analysis)
+    analysis.shortest = common_shortest(analysis)
+    analysis.columns = [_columns(analysis, bar) for bar in score.bars]
+    return analysis
+
+
+def turned(score: Score) -> Analysis:
+    """The notes of a score with the way their stems and beams go, and nothing else worked out."""
+    analysis = Analysis(score, HOUSE)
+    _place_all(analysis)
+    return analysis
+
+
+def _place_all(analysis: Analysis) -> None:
+    """Hold every event with its staff, and decide the stems and the beams."""
+    for staff in analysis.score.staves:
         for voice in staff.voices:
             analysis.placed.extend(
                 Placed(event, staff, voice, index) for index, event in enumerate(voice.events)
             )
     _cross_staff_beams(analysis)
-    for staff in score.staves:
+    for staff in analysis.score.staves:
         _stems(analysis, staff)
-    _all_accidentals(analysis)
-    analysis.shortest = common_shortest(analysis)
-    analysis.columns = [_columns(analysis, bar) for bar in score.bars]
-    return analysis
 
 
 _found: ContextVar[dict[tuple[int, int], tuple[Event, Staff, tuple[int, ...]]] | None] = ContextVar(

@@ -71,7 +71,8 @@ def test_the_sheet_the_staff_size_and_the_margins_are_the_scores_defaults():
     score = _score()
     write_layout(score, LAYOUT, MEASURES, first_page=True)
     defaults = score.find("defaults")
-    assert [child.tag for child in score][:3] == ["work", "defaults", "part-list"]
+    tags = [child.tag for child in score]
+    assert tags[:4] == ["work", "identification", "defaults", "part-list"]
     assert (defaults.findtext("scaling/millimeters"), defaults.findtext("scaling/tenths")) == (
         "4.00",
         "40.00",
@@ -230,3 +231,12 @@ def test_a_resolution_is_believed_where_the_staves_are_of_a_printed_size(dpi, sp
 def test_a_picture_of_unknown_size_is_taken_as_a_sheet_of_a4(size, space, expected):
     dpi, height = as_sheet(*size, space)
     assert (dpi and round(dpi), round(height)) == expected
+
+
+def test_a_scans_stems_are_left_to_the_engraver():
+    """homr points them by the voices it dealt, not as the page has them."""
+    score, later = _score(), _score()
+    write_layout(score, LAYOUT, MEASURES, first_page=True)
+    write_layout(later, LAYOUT, MEASURES, first_page=False)
+    said = [each.find("identification/encoding/supports") for each in (score, later)]
+    assert said[0].attrib == {"element": "stem", "type": "no"} and said[1] is None

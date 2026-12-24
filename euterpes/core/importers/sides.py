@@ -1,0 +1,218 @@
+r"""Which way each voice of a staff goes, and where its file has to turn a stem.
+
+LilyPond points the stems of a staff's upper voice up and those of the lower down
+(``\voiceOne``, ``\voiceTwo``), and those of a voice that has the staff to itself as the notes
+fall (``\oneVoice``). A page may do otherwise: a score that knows its stems is written so that
+they come out as they are, with ``\stemUp`` and ``\stemDown`` where nothing else gives them.
+"""
+
+from __future__ import annotations
+
+from bisect import bisect_left, bisect_right
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, replace
+from fractions import Fraction
+
+from euterpes.core.engraving.analysis import Analysis, turned
+from euterpes.core.engraving.notation import has_stem, staff_position
+from euterpes.core.engraving.rest_places import rest_place
+from euterpes.core.engraving.rests import hung
+from euterpes.core.model import Event, EventKind, Score, Voice
+
+_VOICE_COMMANDS = ("\\oneVoice", "\\voiceOne", "\\voiceTwo", "\\voiceThree", "\\voiceFour")
+_STEMS = {1: "\\stemUp", -1: "\\stemDown"}
+
+type Numbers = dict[int, int]
+"""The number a voice has in each bar where it has something on the page: 0 alone, or 1 to 4."""
+
+
+def numbers_of(score: Score, voices: Sequence[Voice]) -> list[Numbers]:
+    r"""The number each of a staff's voices has, bar by bar.
+
+    A voice that has the staff to itself through a bar is written there as the only one, as
+    editions set it: its stems follow the pitch and its rests stand in the middle. Where the
+    stems of two voices are the other way round than their numbers would turn them, the voices
+    change numbers.
+    """
+    starts = [bar.start for bar in score.bars]
+    heard = [_bars_heard(starts, voice) for voice in voices]
+    turned = [_turns(starts, voice) for voice in voices]
+    found: list[Numbers] = [{} for _ in voices]
+    for bar in sorted({bar for bars in heard for bar in bars}):
+        here = [index for index, bars in enumerate(heard) if bar in bars]
+        if len(here) == 1:
+            found[here[0]][bar] = 0
+            continue
+        own = [min(voices[index].number or index + 1, 4) for index in here]
+        ways = [turned[index].get(bar, 0) for index in here]
+        for index, number in zip(here, _as_turned(own, ways), strict=True):
+            found[index][bar] = number
+    return found
+
+
+def _as_turned(numbers: list[int], ways: list[int]) -> list[int]:
+    """The numbers of voices dealt so that those with their stems up have the odd ones."""
+    known = [place for place, way in enumerate(ways) if way]
+    up = [place for place in known if ways[place] > 0]
+    down = [place for place in known if ways[place] < 0]
+    dealt = sorted(numbers[place] for place in known)
+    odd = [number for number in dealt if number % 2]
+    even = [number for number in dealt if not number % 2]
+    if (len(up), len(down)) != (len(odd), len(even)):
+        return numbers
+    for places, own in ((up, odd), (down, even)):
+        for place, number in zip(places, own, strict=True):
+            numbers[place] = number
+    return numbers
+
+
+def _turns(starts: Sequence[Fraction], voice: Voice) -> dict[int, int]:
+    """Which way most of the stems of a voice go in each bar that tells: 1 up, -1 down."""
+    ways: dict[int, int] = {}
+    for event in voice.events:
+        if event.stem and not event.grace:
+            bar = bisect_right(starts, event.onset) - 1
+            ways[bar] = ways.get(bar, 0) + event.stem
+    return {bar: (way > 0) - (way < 0) for bar, way in ways.items()}
+
+
+def _bars_heard(starts: Sequence[Fraction], voice: Voice) -> set[int]:
+    """The bars in which a voice has a note or a rest on the page."""
+    return {
+        bar
+        for event in voice.events
+        if event.kind is not EventKind.SKIP
+        for bar in range(
+            max(bisect_right(starts, event.onset) - 1, 0), bisect_left(starts, event.end)
+        )
+    }
+
+
+def side_commands(score: Score, numbers: Numbers) -> list[tuple[Fraction, str]]:
+    r"""Where a voice takes its number, as LilyPond's commands.
+
+    Nothing is said of a bar where the voice is silent, or of what holds already.
+    """
+    found = []
+    last = 0
+    for bar, number in sorted(numbers.items()):
+        if number != last:
+            found.append((score.bars[bar].start, _VOICE_COMMANDS[number]))
+        last = number
+    return found
+
+
+def _left_to(score: Score, numbers: Mapping[int, Numbers], stems: bool) -> Analysis:
+    """The notes of a score as they are turned by the numbers of their voices, bar by bar.
+
+    ``numbers`` are those of each event's voice, by the event's id. The heights of the rests are
+    left out, and the stems printed unless ``stems``.
+    """
+    starts = [bar.start for bar in score.bars]
+
+    def told(event: Event) -> Event:
+        number = numbers.get(event.id, {}).get(bisect_right(starts, event.onset) - 1, 0)
+        stem = event.stem if stems else 0
+        return replace(event, stem=stem, voice_number=number, rest_pitch=None)
+
+    staves = []
+    for staff in score.staves:
+        voices = (Voice(v.number, tuple(told(event) for event in v.events)) for v in staff.voices)
+        staves.append(replace(staff, voices=tuple(voices)))
+    return turned(replace(score, staves=tuple(staves)))
+
+
+@dataclass(frozen=True, slots=True)
+class AsPrinted:
+    r"""What a file has to say for its notes and rests to be turned as the page has them.
+
+    Attributes:
+        stems: The ``\stemUp``, ``\stemDown`` or ``\stemNeutral`` to write before a note, by its
+            event's id.
+        rests: The rests, by id, that stand at another height than their voice gives them.
+    """
+
+    stems: Mapping[int, str]
+    rests: Collection[int]
+
+
+def as_printed(score: Score, gathered: Score) -> AsPrinted:
+    """What the file of a score has to say of the way its stems and rests are turned.
+
+    ``gathered`` is the score with each voice whole on one staff, as it is written; ``score`` has
+    each note on the staff it is printed on.
+    """
+    if not any(event.stem or event.rest_pitch for event in score.events()):
+        return AsPrinted({}, ())
+    lanes: list[tuple[Voice, Numbers]] = []
+    for staff in gathered.staves:
+        voices = [voice for voice in staff.voices if voice.events]
+        lanes += zip(voices, numbers_of(gathered, voices), strict=True)
+    own = {event.id: numbers for voice, numbers in lanes for event in voice.events}
+    natural = _left_to(score, own, stems=False).up
+    starts = [bar.start for bar in score.bars]
+    found: dict[int, str] = {}
+    for voice, numbers in lanes:
+        stems = [
+            (event.id, bisect_right(starts, event.onset) - 1, event.stem or side, side)
+            for event in voice.events
+            if event.kind is EventKind.NOTE and not event.grace and has_stem(event.duration)
+            for side in [1 if natural[event.id] else -1]
+        ]
+        found |= _turned(stems, numbers)
+    return AsPrinted(found, _raised(score, own))
+
+
+def _raised(score: Score, numbers: Mapping[int, Numbers]) -> set[int]:
+    """The rests that stand elsewhere than their voices and the notes beside them put them."""
+    heights = {
+        event.id: event.rest_pitch
+        for event in score.events()
+        if event.rest_pitch is not None and event.kind is EventKind.REST
+    }
+    if not heights:
+        return set()
+    analysis = _left_to(score, numbers, stems=True)
+    found = set()
+    for item in analysis.placed:
+        event, height = item.event, heights.get(item.event.id)
+        if height is not None:
+            place = staff_position(height, item.staff.clef_at(event.onset))
+            if hung(place, event.duration.log2) != rest_place(analysis, item):
+                found.add(event.id)
+    return found
+
+
+type _Stem = tuple[int, int, int, int]
+"""A note's id and bar, which way its stem goes and which way it would go by itself."""
+
+
+def _turned(stems: Sequence[_Stem], numbers: Numbers) -> dict[int, str]:
+    """The commands of one voice, each before the first note it is for.
+
+    A stem is freed as soon as the rest of its bar has none to turn the same way.
+    """
+    found: dict[int, str] = {}
+    forced, last = 0, 0
+    for place, (note, bar, way, side) in enumerate(stems):
+        number = numbers.get(bar, 0)
+        if number != last:  # its command frees the stems
+            forced, last = 0, number
+        if way == forced and (way != side or _asked_again(stems[place:], bar)):
+            continue
+        if way != side:
+            found[note], forced = _STEMS[way], way
+        elif forced:
+            found[note], forced = (_STEMS[side] if number else "\\stemNeutral"), 0
+    return found
+
+
+def _asked_again(stems: Sequence[_Stem], bar: int) -> bool:
+    """Whether one of the next stems of a bar has to be turned as the first of them goes."""
+    way = stems[0][2]
+    for _note, own, each, side in stems:
+        if own != bar or each != way:
+            return False
+        if each != side:
+            return True
+    return False

@@ -29,7 +29,6 @@ from euterpes.core.engraving.analysis import (
     lyric_width,
     positions,
 )
-from euterpes.core.engraving.beam_quanting import unbeamed_stem_end
 from euterpes.core.engraving.beams import BEAM_STEP, BEAM_THICKNESS, BeamDrawer
 from euterpes.core.engraving.canvas import (
     OUTSIDE_GAP,
@@ -57,7 +56,6 @@ from euterpes.core.engraving.notation import (
     notehead,
     rest_glyph,
     second_sides,
-    staff_position,
     y_of,
 )
 from euterpes.core.engraving.options import LayoutOptions
@@ -83,7 +81,7 @@ from euterpes.core.engraving.primitives import (
     magnified,
     text_style,
 )
-from euterpes.core.engraving.rests import HEAD, WHOLE, clear_place, hung, usual_place
+from euterpes.core.engraving.rest_places import rest_place
 from euterpes.core.engraving.skyline import Skyline
 from euterpes.core.engraving.spans import SpanDrawer
 from euterpes.core.engraving.voltas import draw_voltas
@@ -1137,7 +1135,7 @@ class SystemDrawer:
     # Rests ------------------------------------------------------------------------------------
 
     def _rest(self, item: Placed, centre: float, glyph: str) -> None:
-        place = self._rest_place(item)
+        place = rest_place(self._analysis, item)
         box = metrics.box(glyph)
         x = centre - box.width / 2 - box.left
         y = y_of(place, self._top(item.staff))
@@ -1150,7 +1148,7 @@ class SystemDrawer:
     def _long_rest(self, item: Placed, left: float, right: float) -> None:
         """A rest of several bars printed as one, its number over it once for the staff."""
         event, top = item.event, self._top(item.staff)
-        place = self._rest_place(item) - 2  # where a whole rest hangs is the line over it
+        place = rest_place(self._analysis, item) - 2  # where a whole rest hangs is the line over it
         beside = self._analysis.events_between(item.staff.number, event.onset, event.end)
         first = next(each.event.id for each in beside if each.event.bars > 1)
         signs = long_rest(event, left, right, y_of(place, top), top, numbered=first == event.id)
@@ -1161,37 +1159,6 @@ class SystemDrawer:
         box = Box(min(x1), min(y1), max(x2), max(y2))
         self._canvas.record(event, box, None)
         self._markings.rest(item, (left + right) / 2, place, box)
-
-    def _rest_place(self, item: Placed) -> int:
-        """Where a rest stands: where the file sets it, else on its voice's side, clear of notes.
-
-        Only notes that begin with it are in its way; the rest of a whole bar, set in its middle,
-        gives way to none. In a voice that has no side the stem direction asked for is the way.
-        """
-        event, staff = item.event, item.staff
-        whole_bar = event.kind is EventKind.MEASURE_REST
-        log = WHOLE if whole_bar else event.duration.log2
-        given = event.place(
-            "MultiMeasureRest.staff-position" if whole_bar else "Rest.staff-position"
-        )
-        if event.rest_pitch is not None:
-            return hung(staff_position(event.rest_pitch, staff.clef_at(event.onset)), log)
-        if given:
-            return hung(given[0], log)
-        side = 0 if item.number == 0 else (1 if item.number % 2 else -1)
-        place = usual_place(log, side)
-        beside = self._canvas.notes_at(staff.number, item.voice, event.onset)
-        if whole_bar or not beside:
-            return place
-        ends: list[float] = []
-        for other in beside:
-            heads = positions(other, staff)
-            up = self._analysis.up.get(other.id, True)
-            ends += (min(heads) - HEAD, max(heads) + HEAD)
-            if has_stem(other.duration):
-                flags = beam_count(other.duration)
-                ends.append(unbeamed_stem_end((min(heads), max(heads)), up, flags))
-        return clear_place(log, place, side or event.stem or -1, (min(ends), max(ends)))
 
 
 def _opening_columns(score: Score, position: Fraction) -> tuple[float, float]:

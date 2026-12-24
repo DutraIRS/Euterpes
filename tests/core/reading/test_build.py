@@ -10,12 +10,14 @@ from xml.etree import ElementTree
 
 import pytest
 
+from euterpes.core.engraving.analysis import turned
+from euterpes.core.engraving.notation import has_stem
 from euterpes.core.exporters import write_musicxml
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.importers.musicxml import read_musicxml_book
 from euterpes.core.importers.partwise import Bar, Sounding
 from euterpes.core.lilypond import parse
-from euterpes.core.model import Barline, Clef, LyricLook
+from euterpes.core.model import Barline, Clef, EventKind, LyricLook
 from euterpes.core.pitch import Pitch
 from euterpes.core.reading import again, build
 from euterpes.core.reading.build import (
@@ -684,3 +686,39 @@ def test_a_slur_over_a_repeated_beat_is_on_every_time_it_is_played():
     begun = [e.onset for e in score.events() if e.slur_starts]
     assert begun == [e.onset for e in _truth("again").events() if e.slur_starts]
     assert len(begun) == 2
+
+
+def _way(score):
+    """How each note's stem goes, and the height each rest is set at, staff by staff in time."""
+    ups = turned(score).up
+    return sorted(
+        (
+            staff.number,
+            event.onset,
+            [note.pitch.midi for note in event.notes],
+            event.rest_pitch.diatonic if event.rest_pitch else 0,
+            bool(event.notes) and has_stem(event.duration) and ups[event.id],
+        )
+        for staff in score.staves
+        for voice in staff.voices
+        for event in voice.events
+        if event.kind is not EventKind.SKIP
+    )
+
+
+def test_stems_voices_and_rests_are_written_as_the_page_turns_them():
+    """Stems turned against the pitch, voices that change sides, rests set at a height."""
+    data, unsolved = read_score([_page("turned")])
+    text, truth = write_score(read_musicxml(data)), _truth("turned")
+    assert unsolved == () and _way(parse(text).score) == _way(truth)
+    assert len({height for *_, height, _up in _way(truth) if height}) == 3
+    commands = re.findall(r"\\(stem\w+|\w+Voice|voice\w+|rest)", text)
+    assert Counter(commands) == {
+        "stemUp": 2,
+        "stemNeutral": 1,
+        "stemDown": 2,
+        "rest": 3,
+        "voiceOne": 2,
+        "voiceTwo": 2,
+        "oneVoice": 2,
+    }

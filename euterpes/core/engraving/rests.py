@@ -48,6 +48,19 @@ def hung(place: float, log: int) -> int:
     return round(place) + (2 if log == WHOLE else 0)
 
 
+def place_given(top: float, log: int) -> int:
+    r"""The place a rest was set at that reaches so many spaces over the middle line.
+
+    It is the place :func:`hung` is asked with, as ``\rest`` after a note gives it.
+    """
+    return round(2 * (top - _ink(log)[0])) - hung(0, log)
+
+
+def _ink(log: int) -> tuple[float, float]:
+    """How far a rest of a value reaches above and below where it is set."""
+    return _INK[min(max(log, -2), 7)]
+
+
 def clear_place(log: int, place: int, side: int, reach: tuple[float, float]) -> int:
     """Where a rest goes to be clear of the notes of other voices that begin with it.
 
@@ -57,7 +70,7 @@ def clear_place(log: int, place: int, side: int, reach: tuple[float, float]) -> 
         side: The way it goes: 1 up, -1 down.
         reach: How far down and up the notes and their stems go, in half spaces.
     """
-    high, low = (place / 2 + ink for ink in _INK[min(max(log, -2), 7)])
+    high, low = (place / 2 + ink for ink in _ink(log))
     overlap = reach[1] / 2 - low if side > 0 else high - reach[0] / 2
     move = math.ceil(round(2 * (overlap + _LEAST), 6))
     if move <= 0:

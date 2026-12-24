@@ -4,6 +4,7 @@ import pytest
 
 from euterpes.core.engraving import LayoutOptions, layout_score
 from euterpes.core.engraving.primitives import Glyph
+from euterpes.core.engraving.rests import place_given
 from euterpes.core.lilypond import parse
 
 RESTS = "r1 r2 r4 r8 r16 r32"
@@ -91,3 +92,16 @@ def test_a_rest_stands_at_the_place_an_override_gives():
     assert _places(f"{override} r1 r2 \\revert Rest.staff-position r2") == [6, 4, 0]
     assert _places("\\once \\override Rest #'staff-position = #-3 r4 r4 r2") == [-3, 0, 0]
     assert _places("\\override MultiMeasureRest.staff-position = #-4 R1") == [-2]
+
+
+def test_a_grace_note_beside_a_rest_is_not_in_its_way():
+    """It stands before the notes that begin with the rest."""
+    assert _places("<< { r2 c''2 } \\\\ { \\grace f''8 c'2 c' } >>") == [4]
+
+
+@pytest.mark.parametrize(
+    ("top", "log", "place"), [(1.0, 0, 0), (2.5, 0, 3), (0.624, 1, 0), (1.584, 2, 0), (4.124, 1, 7)]
+)
+def test_the_place_a_rest_was_set_at_is_told_by_the_top_of_its_ink(top, log, place):
+    """A whole rest hangs from the line over the place it is set at."""
+    assert place_given(top, log) == place

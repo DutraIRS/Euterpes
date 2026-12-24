@@ -349,8 +349,10 @@ def write_layout(
         seen: What tells the notes and rests of a measure, each with where on the picture its
             middle is, for their places along it to be written.
     """
-    if first_page and layout.dpi:
-        _write_defaults(score, layout)
+    if first_page:
+        _leave_stems(score)
+        if layout.dpi:
+            _write_defaults(score, layout)
     for part, found in zip(score.findall("part"), measures, strict=True):
         last: int | None = None
         starts: dict[int, int] = {}
@@ -365,6 +367,18 @@ def write_layout(
                     _printed(measure).insert(0, own_page)
                 last = line
         _write_widths(part, layout, found, starts, seen)
+
+
+def _leave_stems(score: ElementTree.Element) -> None:
+    """Say that the stems are not the page's: homr writes them from the voices it dealt."""
+    known = score.find("identification")
+    if known is None:
+        known = ElementTree.Element("identification")
+        score.insert(1 if score.find("work") is not None else 0, known)
+    encoding = known.find("encoding")
+    if encoding is None:
+        encoding = ElementTree.SubElement(known, "encoding")
+    ElementTree.SubElement(encoding, "supports", element="stem", type="no")
 
 
 def _write_defaults(score: ElementTree.Element, layout: PageLayout) -> None:

@@ -1,0 +1,211 @@
+r"""Stems and rests turned as the page has them: ``\voiceOne``, ``\stemUp`` and ``\rest``."""
+
+import re
+from dataclasses import replace
+from fractions import Fraction
+
+from euterpes.core.engraving.analysis import turned
+from euterpes.core.importers import partwise, read_musicxml
+from euterpes.core.importers.writing import write_score
+from euterpes.core.lilypond import parse
+from euterpes.core.model import Score, Voice
+from euterpes.core.pitch import Pitch
+
+_TURNS = re.compile(r"\\(?:stem(?:Up|Down|Neutral)|voice\w+|oneVoice)|\b[a-g][',]*\d*\\rest")
+
+
+def _printed(source: str, *stems: str) -> Score:
+    """A score whose voices' notes have their stems as told: ``u`` up, ``d`` down, ``.`` unknown."""
+    score = parse(source).score
+    (staff,) = score.staves
+    voices = []
+    for voice, ways in zip(staff.voices, stems, strict=True):
+        told = iter({"u": 1, "d": -1, ".": 0}[way] for way in ways)
+        events = tuple(
+            replace(event, stem=next(told) if event.notes else 0) for event in voice.events
+        )
+        assert next(told, None) is None
+        voices.append(Voice(voice.number, events))
+    return replace(score, staves=(replace(staff, voices=tuple(voices)),))
+
+
+def _turns(score: Score) -> list[str]:
+    """What the file of a score says of how its notes and rests are turned."""
+    return _TURNS.findall(write_score(score))
+
+
+def _ups(score: Score) -> list[bool]:
+    """Which stems of a score go up when its file is read back and engraved, voice by voice."""
+    back = parse(write_score(score)).score
+    ways = turned(back).up
+    return [
+        ways[event.id]
+        for staff in back.staves
+        for voice in staff.voices
+        for event in voice.events
+        if event.notes
+    ]
+
+
+def test_stems_that_go_as_the_notes_fall_are_not_written():
+    score = _printed("{ c'4 d' c'' d'' }", "uudd")
+    assert _turns(score) == []
+    assert _ups(score) == [True, True, False, False]
+
+
+def test_a_stem_turned_the_other_way_is_written_and_the_next_one_freed():
+    score = _printed("{ c'4 d' c'' d'' }", "uddd")
+    assert _turns(score) == ["\\stemDown", "\\stemNeutral"]
+    assert _ups(score) == [True, False, False, False]
+
+
+def test_stems_turned_alike_are_told_once_through_the_notes_that_fall_that_way_too():
+    score = _printed("{ c'4 c'' d' d'' }", "dddd")
+    assert _turns(score) == ["\\stemDown", "\\stemNeutral"]
+    assert _ups(score) == [False] * 4
+
+
+def test_a_stem_that_is_not_known_is_left_to_the_notes():
+    assert _turns(_printed("{ c'4 d' c'' d'' }", "....")) == []
+
+
+def test_two_voices_with_their_stems_as_their_numbers_say_need_nothing_more():
+    score = _printed("<< { c''4 d'' e'' f'' } \\\\ { c'4 d' e' f' } >>", "uuuu", "dddd")
+    assert _turns(score) == ["\\voiceOne", "\\voiceTwo"]
+
+
+def test_voices_whose_stems_are_the_other_way_round_change_numbers():
+    score = _printed("<< { c''4 d'' e'' f'' } \\\\ { c'4 d' e' f' } >>", "dddd", "uuuu")
+    assert _turns(score) == ["\\voiceTwo", "\\voiceOne"]
+    assert _ups(score) == [False] * 4 + [True] * 4
+
+
+def test_a_stem_of_a_voice_is_turned_back_as_its_number_says():
+    score = _printed("<< { c''4 d'' e'' f'' } \\\\ { c'4 d' e' f' } >>", "uduu", "dddd")
+    assert _turns(score) == ["\\voiceOne", "\\stemDown", "\\stemUp", "\\voiceTwo"]
+    assert _ups(score) == [True, False, True, True] + [False] * 4
+
+
+def test_a_voices_command_frees_the_stems_of_the_bar_before():
+    source = "<< { c''4 d'' e'' f'' | c''2 d'' } \\\\ { s1 | c'4 d' e' f' } >>"
+    score = _printed(source, "uuuuuu", "dddd")
+    assert _turns(score) == ["\\stemUp", "\\voiceOne", "\\voiceTwo"]
+
+
+def test_a_stem_is_freed_in_the_bar_that_turned_it():
+    score = _printed("{ \\time 2/4 c''4 c' | c''4 c' }", "uuuu")
+    assert _turns(score) == ["\\stemUp", "\\stemNeutral"] * 2
+
+
+def _bar(*notes: partwise.Sounding, more: tuple[partwise.Sounding, ...] = ()) -> Score:
+    """A bar of one voice, or two, whose notes are placed as a page has them."""
+    voices = {"1": list(notes)} | ({"2": list(more)} if more else {})
+    placed = {
+        name: [replace(note, at=5.0 + 9 * place) for place, note in enumerate(voice)]
+        for name, voice in voices.items()
+    }
+    sheet = partwise.Sheet(148, 210, 2.0, (8, 10, 12, 12))
+    part = partwise.Part(bars=[partwise.Bar(placed, width=50.0)])
+    return read_musicxml(partwise.to_musicxml([part], {}, sheet))
+
+
+_QUARTER = Fraction(1, 4)
+_LOW, _HIGH = Pitch(0, 0, 4), Pitch(0, 0, 5)
+
+
+def test_stems_are_written_as_musicxml_and_read_back():
+    score = _bar(
+        partwise.Sounding(_QUARTER, (_LOW,), stem=-1),
+        partwise.Sounding(_QUARTER, (_LOW,), stem=1),
+        partwise.Sounding(Fraction(1, 2), (_LOW,)),
+    )
+    assert [event.stem for event in score.events()] == [-1, 1, 0]
+
+
+def test_a_rest_at_another_height_is_written_as_a_note_at_rest():
+    middle, high = Pitch(6, 0, 4), Pitch(3, 0, 5)
+    score = _bar(
+        partwise.Sounding(_QUARTER, height=high),
+        partwise.Sounding(_QUARTER, height=middle),
+        partwise.Sounding(Fraction(1, 2), (_HIGH,), stem=-1),
+    )
+    assert _turns(score) == ["f'4\\rest"]
+    back = [event for event in parse(write_score(score)).score.events() if not event.notes]
+    assert [event.rest_pitch for event in back] == [high, None]
+
+
+def test_a_rest_where_its_voice_has_it_is_written_as_a_rest():
+    """The rests of an upper voice stand over the middle line, those of a lower one under it."""
+    over, under = Pitch(3, 0, 5), Pitch(2, 0, 4)
+    half = Fraction(1, 2)
+    score = _bar(
+        partwise.Sounding(half, height=over),
+        partwise.Sounding(half, (_HIGH,), stem=1),
+        more=(
+            partwise.Sounding(half, height=under),
+            partwise.Sounding(half, (_LOW,), stem=-1),
+        ),
+    )
+    assert _turns(score) == ["\\voiceOne", "\\voiceTwo"]
+
+
+def test_a_chord_told_its_stem_on_its_first_note_only_keeps_it():
+    """MusicXML gives a chord's stem on each of its notes or on the first."""
+    sheet = partwise.Sheet(148, 210, 2.0, (8, 10, 12, 12))
+    chord = partwise.Sounding(Fraction(1, 2), (_LOW, Pitch(2, 0, 4)), stem=-1, at=5.0)
+    data = partwise.to_musicxml(
+        [partwise.Part(bars=[partwise.Bar({"1": [chord]}, width=50.0)])], {}, sheet
+    )
+    first, stem, rest = data.partition(b"<stem>down</stem>")
+    (event,) = read_musicxml(first + stem + rest.replace(stem, b"")).events()
+    assert len(event.notes) == 2 and event.stem == -1
+
+
+def test_a_file_that_places_no_notes_leaves_its_stems_to_the_engraver():
+    note = partwise.Sounding(Fraction(1), (_LOW,), stem=-1)
+    data = partwise.to_musicxml([partwise.Part(bars=[partwise.Bar({"1": [note]})])], {})
+    assert b"<stem>" in data
+    assert [event.stem for event in read_musicxml(data).events()] == [0]
+
+
+def test_a_rest_that_gives_way_to_the_notes_beside_it_is_written_as_a_rest():
+    """Over the f'' of a lower voice LilyPond sets the half rest of the upper one at b''."""
+    half = Fraction(1, 2)
+    low = partwise.Sounding(half, (Pitch(3, 0, 5),), stem=-1)
+
+    def turns(height: Pitch) -> list[str]:
+        upper = partwise.Sounding(half, height=height)
+        return _turns(_bar(upper, partwise.Sounding(half, (_HIGH,), stem=1), more=(low, low)))
+
+    assert turns(Pitch(3, 0, 5)) == ["\\voiceOne", "f'2\\rest", "\\voiceTwo"]
+    assert turns(Pitch(6, 0, 5)) == ["\\voiceOne", "\\voiceTwo"]
+
+
+def test_a_voice_that_visits_a_staff_leaves_the_voices_there_their_numbers():
+    r"""The lower staff's own two voices are ``\\voiceOne`` and ``\\voiceTwo`` beside a visitor."""
+    eighth, half = Fraction(1, 8), Fraction(1, 2)
+    beams = ("begin", "", "", "end")
+    run = [
+        partwise.Sounding(eighth, (_LOW,), staff=2 if place else 1, beam=beam, group=0)
+        for place, beam in enumerate(beams)
+    ]
+    run.append(partwise.Sounding(half, (_HIGH,)))
+    upper = [partwise.Sounding(half, (Pitch(0, 0, 3),), staff=2)] * 2
+    lower = [partwise.Sounding(half, (Pitch(0, 0, 2),), staff=2)] * 2
+    bar = partwise.Bar({"1": run, "2": upper, "3": lower})
+    text = write_score(
+        read_musicxml(partwise.to_musicxml([partwise.Part(bars=[bar], staves=2)], {}))
+    )
+    lower_staff = text[text.rindex("\\new Staff") :]
+    assert _TURNS.findall(lower_staff) == ["\\voiceOne", "\\voiceTwo"]
+
+
+def test_stems_that_a_file_says_it_does_not_know_are_not_read():
+    note = partwise.Sounding(Fraction(1, 2), (_LOW,), stem=-1, at=5.0)
+    sheet = partwise.Sheet(148, 210, 2.0, (8, 10, 12, 12))
+    bar = partwise.Bar({"1": [note]}, width=50.0)
+    data = partwise.to_musicxml([partwise.Part(bars=[bar])], {}, sheet)
+    said = b'<identification><encoding><supports element="stem" type="no"/></encoding>'
+    assert [event.stem for event in read_musicxml(data).events()] == [-1]
+    unknown = data.replace(b"<identification>", said)
+    assert [event.stem for event in read_musicxml(unknown).events()] == [0]

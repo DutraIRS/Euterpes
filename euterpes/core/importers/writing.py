@@ -10,9 +10,8 @@ are written too, so what an importer reads is all kept.
 from __future__ import annotations
 
 import re
-from bisect import bisect_left, bisect_right
 from collections.abc import Iterable, Iterator, Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from itertools import groupby, pairwise
 
@@ -22,6 +21,7 @@ from euterpes.core.general_midi import NAMES
 from euterpes.core.importers.crossing import gathered
 from euterpes.core.importers.margins import paper_settings
 from euterpes.core.importers.notate import silences
+from euterpes.core.importers.sides import AsPrinted, as_printed, numbers_of, side_commands
 from euterpes.core.importers.slurs import with_ended_slurs, with_sung_slurs
 from euterpes.core.lilypond import bar_number_look, lyric_look
 from euterpes.core.lilypond.extensions import BARS, PLACES, block_text
@@ -138,10 +138,13 @@ def _score_lines(score: Score, first: Score) -> list[str]:
     for paragraph in score.paragraphs:
         if paragraph.before:
             lines += [_paragraph_text(paragraph), ""]
-    score, guests = gathered(folded(score)[0])
+    score = folded(score)[0]
+    whole, guests = gathered(score)
+    moves = _Moves(guests, as_printed(score, whole))
+    score = whole
     lines.append("\\score {")
     lines.append("  <<")
-    for block in _staff_blocks(score, guests):
+    for block in _staff_blocks(score, moves):
         lines.extend("    " + line for line in block)
     lines.append("  >>")
     hidden = [
@@ -278,7 +281,20 @@ def _escape(text: str) -> str:
     return text.replace("\\", "\\\\").replace('"', '\\"')
 
 
-def _staff_blocks(score: Score, guests: Mapping[int, int]) -> Iterator[list[str]]:
+@dataclass(frozen=True, slots=True)
+class _Moves:
+    """What the voices of a score do besides their notes.
+
+    Attributes:
+        guests: The staff each note is set on that is not its voice's own, by the note's id.
+        turned: Which way the page turns the stems and the rests, where that has to be said.
+    """
+
+    guests: Mapping[int, int]
+    turned: AsPrinted
+
+
+def _staff_blocks(score: Score, moves: _Moves) -> Iterator[list[str]]:
     """The text of every staff, groups wrapped in a piano staff or a staff group."""
     grouped = {staff: group for group in score.groups for staff in group.staves}
     done: set[int] = set()
@@ -288,13 +304,13 @@ def _staff_blocks(score: Score, guests: Mapping[int, int]) -> Iterator[list[str]
         group = grouped.get(staff.number)
         if group is None:
             done.add(staff.number)
-            yield _staff_text(score, staff, guests)
+            yield _staff_text(score, staff, moves)
             continue
         kind = "PianoStaff" if group.kind is GroupKind.BRACE else "StaffGroup"
         block = [f"\\new {kind} <<"]
         for number in group.staves:
             done.add(number)
-            block.extend("  " + line for line in _staff_text(score, score.staves[number], guests))
+            block.extend("  " + line for line in _staff_text(score, score.staves[number], moves))
         block.append(">>")
         yield block
 
@@ -304,11 +320,11 @@ def _staff_name(score: Score, staff: int, guests: Mapping[int, int]) -> str:
     return score.staves[staff].name or (f"staff{staff + 1}" if guests else "")
 
 
-def _staff_text(score: Score, staff: Staff, guests: Mapping[int, int]) -> list[str]:
+def _staff_text(score: Score, staff: Staff, moves: _Moves) -> list[str]:
     sung = [replace(voice, events=tuple(with_sung_slurs(voice.events))) for voice in staff.voices]
     staff = replace(staff, voices=tuple(sung))
     voices = [voice for voice in staff.voices if voice.events] or [Voice(0, ())]
-    name = _staff_name(score, staff.number, guests)
+    name = _staff_name(score, staff.number, moves.guests)
     name = f' = "{_escape(name)}"' if name else ""
     settings = []
     if staff.instrument:
@@ -320,14 +336,14 @@ def _staff_text(score: Score, staff: Staff, guests: Mapping[int, int]) -> list[s
     first = staff.number == 0
     kind = "RhythmicStaff" if staff.rhythm else "Staff"
     if len(voices) == 1:
-        body = _VoiceWriter(score, staff, voices[0], True, first, guests).lines()
+        body = _VoiceWriter(score, staff, voices[0], True, first, moves).lines()
         added = [f"\\addlyrics {{ {line} }}" for line in _lyric_lines(voices[0])]
         return [f"\\new {kind}{name} \\fixed c' {{", *("  " + line for line in body), "}", *added]
     lines = [f"\\new {kind}{name} \\fixed c' <<"]
     lyrics = _lyrics_of_voices(staff.number + 1, voices)
-    sides = _sides(score, voices)
+    sides = [side_commands(score, numbers) for numbers in numbers_of(score, voices)]
     for index, voice in enumerate(voices):
-        writer = _VoiceWriter(score, staff, voice, index == 0, first and index == 0, guests)
+        writer = _VoiceWriter(score, staff, voice, index == 0, first and index == 0, moves)
         command = "".join(f" {name}" for at, name in sides[index] if at == 0)
         writer.add_marks((at, 5, name) for at, name in sides[index] if at > 0)
         voice_name = f"staff{staff.number + 1}voice{index + 1}"
@@ -337,47 +353,6 @@ def _staff_text(score: Score, staff: Staff, guests: Mapping[int, int]) -> list[s
         lines.append("  }")
     lines.append(">>")
     return lines + lyrics
-
-
-_VOICE_COMMANDS = ("\\voiceOne", "\\voiceTwo", "\\voiceThree", "\\voiceFour")
-_ONE_VOICE = "\\oneVoice"
-
-
-def _sides(score: Score, voices: Sequence[Voice]) -> list[list[tuple[Fraction, str]]]:
-    r"""Where each of a staff's voices turns its stems its own way, and where as the notes fall.
-
-    A voice that has the staff to itself through a bar is written there as the only one
-    (``\oneVoice``), as editions set it: its stems follow the pitch and its rests stand in the
-    middle. Nothing is said of a bar where the voice is silent, or of what holds already.
-    """
-    heard = [_bars_heard(score, voice) for voice in voices]
-    found = []
-    for index, voice in enumerate(voices):
-        own: list[tuple[Fraction, str]] = []
-        last = _ONE_VOICE
-        for bar in sorted(heard[index]):
-            alone = not any(bar in bars for other, bars in enumerate(heard) if other != index)
-            name = _VOICE_COMMANDS[min(voice.number or index + 1, 4) - 1]
-            if alone:
-                name = _ONE_VOICE
-            if name != last:
-                own.append((score.bars[bar].start, name))
-            last = name
-        found.append(own)
-    return found
-
-
-def _bars_heard(score: Score, voice: Voice) -> set[int]:
-    """The bars in which a voice has a note or a rest on the page."""
-    starts = [bar.start for bar in score.bars]
-    return {
-        bar
-        for event in voice.events
-        if event.kind is not EventKind.SKIP
-        for bar in range(
-            max(bisect_right(starts, event.onset) - 1, 0), bisect_left(starts, event.end)
-        )
-    }
 
 
 def _spacers_only(voice: Voice) -> bool:
@@ -474,15 +449,14 @@ class _VoiceWriter:
         voice: Voice,
         directives: bool,
         global_marks: bool,
-        guests: Mapping[int, int],
+        moves: _Moves,
     ) -> None:
         self.score = score
         self.staff = staff
         self.voice = voice
         self.directives = directives
         self.global_marks = global_marks
-        self.guests = guests
-        """The staff each note is set on that is not its voice's own, by the note's id."""
+        self.moves = moves
         self._stands = staff.number
         self._bar_lines = [bar.end for bar in self.score.bars]
         self._bar_ends = frozenset(self._bar_lines)  # asked after every word of a long piece
@@ -624,7 +598,7 @@ class _VoiceWriter:
     def _stand_on(self, staff: int) -> None:
         """Move the voice to a staff, if it stands on another."""
         if staff != self._stands:
-            name = _escape(_staff_name(self.score, staff, self.guests))
+            name = _escape(_staff_name(self.score, staff, self.moves.guests))
             self._line.append(f'\\change Staff = "{name}"')
             self._stands = staff
 
@@ -671,7 +645,9 @@ class _VoiceWriter:
         self._advance(position)
 
     def _write_event(self, event: Event, check: bool = True) -> None:
-        self._stand_on(self.guests.get(event.id, self.staff.number))
+        self._stand_on(self.moves.guests.get(event.id, self.staff.number))
+        if event.id in self.moves.turned.stems:
+            self._line.append(self.moves.turned.stems[event.id])
         off = event.beam is BeamMark.OFF
         stated = event.beam in (BeamMark.OFF, BeamMark.AUTO) and event.id not in self._flagged
         if not event.grace and stated and off != self._beam_off:
@@ -721,7 +697,11 @@ class _VoiceWriter:
         if event.kind is EventKind.MEASURE_REST:
             bar = as_duration(event.length / event.bars)  # a bar of 5/4 rests for R1*5/4
             duration = replace(bar, multiplier=bar.multiplier * event.bars)
-        self._word(text, duration, self._tail(event))
+        height = event.rest_pitch if event.id in self.moves.turned.rests else None
+        if height is None:
+            self._word(text, duration, self._tail(event))
+        else:
+            self._word(write_pitch(height), duration, "\\rest" + self._tail(event))
         if event.tremolo_pair == 2:
             self._line.append("}")
 

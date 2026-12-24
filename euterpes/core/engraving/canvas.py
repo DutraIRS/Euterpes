@@ -20,7 +20,7 @@ from euterpes.core.engraving.primitives import (
     Text,
 )
 from euterpes.core.engraving.skyline import Skyline
-from euterpes.core.model import Event, EventKind, Staff
+from euterpes.core.model import Event, Staff
 
 TEXT_SIZE = 1.6
 """The size of words written at a note (``^"dolce"``, a markup), in staff spaces."""
@@ -236,17 +236,6 @@ class Canvas:
             for item in self.placed():
                 self._by_staff.setdefault(item.staff.number, []).append(item)
         return self._by_staff.get(staff, [])
-
-    def notes_at(self, staff: int, voice: object, onset: Fraction) -> list[Event]:
-        """The notes of the other voices of a staff that begin at a moment."""
-        if self._notes_begun is None:
-            self._notes_begun = {}
-            for placed in self.placed():
-                if placed.event.kind is EventKind.NOTE and not placed.event.grace:
-                    key = placed.staff.number, placed.event.onset
-                    self._notes_begun.setdefault(key, []).append((placed.voice, placed.event))
-        begun = self._notes_begun.get((staff, onset), ())
-        return [event for own, event in begun if own is not voice]
 
     def record(self, event: Event, box: Box, note: int | None) -> None:
         """Remember where an event is, for the mouse."""

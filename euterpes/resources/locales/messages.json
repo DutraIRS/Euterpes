@@ -515,7 +515,7 @@
    "euterpes/core/importers/abc.py:775",
    "euterpes/core/importers/mei.py:477",
    "euterpes/core/importers/midi.py:286",
-   "euterpes/core/importers/musicxml.py:1744"
+   "euterpes/core/importers/musicxml.py:1755"
   ]
  },
  "A tuplet needs a fraction such as 3/2": {
@@ -2963,7 +2963,7 @@
  "homr found no music ({detail})": {
   "plural": null,
   "where": [
-   "euterpes/omr_worker.py:341"
+   "euterpes/omr_worker.py:345"
   ]
  },
  "homr's models are missing": {
@@ -4337,7 +4337,7 @@
  "not a compressed MusicXML file: {error}": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:578"
+   "euterpes/core/importers/musicxml.py:580"
   ]
  },
  "Not a duration multiplier": {
@@ -6890,14 +6890,14 @@
  "the compressed file holds no score": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:599"
+   "euterpes/core/importers/musicxml.py:601"
   ]
  },
  "the compressed score is too large": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:574",
-   "euterpes/core/importers/musicxml.py:586"
+   "euterpes/core/importers/musicxml.py:576",
+   "euterpes/core/importers/musicxml.py:588"
   ]
  },
  "The Cracked Lyre": {
@@ -6972,13 +6972,13 @@
   "where": [
    "euterpes/core/importers/abc.py:149",
    "euterpes/core/importers/mei.py:89",
-   "euterpes/core/importers/musicxml.py:563"
+   "euterpes/core/importers/musicxml.py:565"
   ]
  },
  "the file keeps time with {divisions} divisions": {
   "plural": null,
   "where": [
-   "euterpes/core/importers/musicxml.py:1279"
+   "euterpes/core/importers/musicxml.py:1290"
   ]
  },
  "the file or its folder is no longer there": {

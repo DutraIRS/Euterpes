@@ -100,6 +100,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Imported PDFs and MusicXML files that place their notes: **stems, voices and rests come out as
+  the page has them**. A stem that points the other way than LilyPond would turn it is written
+  `\stemUp` or `\stemDown`, voices change sides (`\voiceOne`, `\voiceTwo`) where their stems do,
+  and a rest set at another height is written there (`f'4\rest`). A voice that visits the other
+  staff no longer turns the voices it finds there.
 - Scans: **two dynamics printed close together are read as two**, as a *sfz* with a *pp* after it.
 - Scans: **ties and slurs are told apart more often**: a slur is no longer made up of a tie whose
   end was not seen, a tie over a bar line is found when another voice moves in between, and a

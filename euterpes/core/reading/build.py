@@ -14,6 +14,7 @@ from fractions import Fraction
 from itertools import pairwise
 
 from euterpes.core.duration import Duration
+from euterpes.core.engraving.rests import place_given
 from euterpes.core.engraving.title_block import tail_of
 from euterpes.core.importers import partwise
 from euterpes.core.model import Clef
@@ -521,6 +522,8 @@ class _Extras:
     lyrics: dict[int, tuple[tuple[int, str, str, bool], ...]]
     clefs: dict[int, Clef] = field(default_factory=dict)
     """The clefs that change inside a bar, by the chord each stands before."""
+    rests: dict[int, Pitch] = field(default_factory=dict)
+    """The note at whose height each rest stands, by its number."""
     before: int = 0
     """How many chords the lines before hold."""
     figures: list[Figure] = field(default_factory=list)
@@ -1073,6 +1076,10 @@ def _pitch_staff(
             extras.clefs[number] = clef
             state.told_clefs[slot] = clef
         middle = running.middles.get(slot, 34)
+        if chord.rest is not None:
+            top = (staff.lines[2] - chord.rest.box.top) / staff.space
+            place = place_given(top, chord.value)
+            extras.rests[number] = Pitch.from_diatonic(middle + place)
         if open_bar:
             memory = _just_before(carried, number, entries, pitches)
         elif carried and chord.x <= entries[0][1].x + 1.5 * system.space:
@@ -1246,6 +1253,8 @@ def _sounding(
         staff=staff + 1,
         group=chord.group,
         clef=extras.clefs.get(number),
+        stem=chord.stem,
+        height=extras.rests.get(number),
     )
 
 

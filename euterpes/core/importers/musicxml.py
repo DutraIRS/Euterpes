@@ -388,6 +388,8 @@ def _read(root: ElementTree.Element, fit_bars: bool) -> tuple[Score, Printed]:
     names = {entry.get("name") for entry in fields}
     reader.beams_marked = xml_names.BEAMS_MARKED in names
     reader.grace_slurs = xml_names.GRACE_SLURS in names
+    stems = root.find("identification/encoding/supports[@element='stem']")
+    reader.stems_given = stems is None or stems.get("type") != "no"
     if not fit_bars:
         reader.spans = shared_spans(root.findall("part"))
     for part in root.findall("part"):
@@ -923,6 +925,8 @@ class _Reader:
         self.beams_marked = False
         """Whether the file says its beams were written as seen, even with no grid."""
         self.grace_slurs = False
+        self.stems_given = True
+        """Whether the stems are those of a page or a program, not left to the engraver."""
         """Whether the file says a slur from a grace note is the grace note's own."""
         """The bars every part is held to, or None when each bar is as long as it reads."""
         self.spans: list[tuple[Fraction, Fraction]] = []
@@ -1145,10 +1149,12 @@ class _Reader:
         element: ElementTree.Element,
         measure: Fraction,
     ) -> None:
-        """Keep where a program or a scan has the note or rest just read along its measure.
+        """Keep where a program or a scan has the note or rest just read, and how it is turned.
 
-        ``default-x`` says where the head's left is. The head of a chord that others stand aside
-        from is the leftmost on a stem up, the rightmost on a stem down.
+        ``default-x`` says where the head's left is along its measure. The head of a chord that
+        others stand aside from is the leftmost on a stem up, the rightmost on a stem down. A
+        file that places its notes has its stems and the heights of its rests from the page too,
+        unless it says that it does not know them.
         """
         left = _float(element.get("default-x"))
         if left is None or lane is None or element.get("print-object") == "no":
@@ -1157,9 +1163,14 @@ class _Reader:
         if event.grace or event.kind is EventKind.MEASURE_REST:
             return
         middle = left / 10 + half_width(event.kind is EventKind.REST, event.duration)
+        stem = {"up": 1, "down": -1}.get(element.findtext("stem") or "", 0)
         if event.id in self._across:
-            aside = max if element.findtext("stem") == "down" else min
-            middle = aside(middle, self._across[event.id][1])
+            middle = (max if stem < 0 else min)(middle, self._across[event.id][1])
+        self._events[(part, *lane)][-1] = replace(
+            event,
+            stem=(stem or event.stem) if self.stems_given else 0,
+            rest_pitch=_height(element),
+        )
         self._across[event.id] = (measure, middle)
 
     def _system_places(self) -> tuple[tuple[SystemPlace, ...], Printed]:
@@ -2006,6 +2017,14 @@ def _clef(element: ElementTree.Element) -> Clef | None:
     if found is Clef.TREBLE and element.findtext("clef-octave-change") == "-1":
         return Clef.TREBLE_8VB
     return found
+
+
+def _height(element: ElementTree.Element) -> Pitch | None:
+    """The note at whose height a rest is displayed; None where the file does not say."""
+    step = element.findtext("rest/display-step")
+    if step is None or step not in _STEPS:
+        return None
+    return Pitch(_STEPS.index(step), 0, _octave(element.findtext("rest/display-octave")))
 
 
 def _pitch(element: ElementTree.Element) -> Pitch | None:

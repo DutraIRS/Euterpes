@@ -189,6 +189,10 @@ class Sounding:
     rest is written as short as its bar leaves it, with the value it shows."""
     chord: int = 0
     """Which chord of the pages it was read from, from 1; 0 for a rest that is not printed."""
+    stem: int = 0
+    """Which way its stem goes: 1 up, -1 down; 0 when that is not known, or it has none."""
+    height: Pitch | None = None
+    """For a rest, the note at whose height it stands, as ``\\rest`` after it sets one there."""
     at: float | None = None
     """How far the middle of its heads, or of the rest, is from where the ``width`` of its bar is
     measured from, in millimetres; None where nothing says it."""
@@ -889,6 +893,8 @@ def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: i
         if pitch is not None and index < len(note.reminders) and note.reminders[index]:
             sign = ElementTree.SubElement(element, "accidental", cautionary="yes")
             sign.text = ACCIDENTALS[pitch.alter]
+        if note.stem and pitch is not None:
+            ElementTree.SubElement(element, "stem").text = "up" if note.stem > 0 else "down"
         ElementTree.SubElement(element, "staff").text = str(note.staff)
         if index == 0 and note.beam and not note.tremolo_pair:
             ElementTree.SubElement(element, "beam", number="1").text = note.beam
@@ -925,6 +931,9 @@ def _head(
         rest = ElementTree.SubElement(element, "rest")
         if note.whole_bar:
             rest.set("measure", "yes")
+        elif note.height is not None:
+            ElementTree.SubElement(rest, "display-step").text = _STEPS[note.height.step]
+            ElementTree.SubElement(rest, "display-octave").text = str(note.height.octave)
         return element
     written = ElementTree.SubElement(element, "pitch")
     ElementTree.SubElement(written, "step").text = _STEPS[pitch.step]
