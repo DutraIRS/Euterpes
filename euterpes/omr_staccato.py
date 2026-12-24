@@ -86,8 +86,8 @@ def staccato_chords(
     digits: Sequence[Line],
     space: float,
     words: Sequence[Line] = (),
-) -> dict[int, float]:
-    """The chords with a staccato dot, by their numbers, and how high the dot of each is.
+) -> dict[int, tuple[float, float]]:
+    """The chords with a staccato dot, by their numbers, and where the dot of each is.
 
     Args:
         grey: The page's picture, in grey.
@@ -102,7 +102,7 @@ def staccato_chords(
     letters = [line for line in sure if any(map(str.isalpha, line.text))]
     ink = ink_of(grey)
     dots, coarse = _dots(grey, ink, space, letters)
-    found: dict[int, float] = {}
+    found: dict[int, tuple[float, float]] = {}
     for dot in dots:
         if _paired(dot, dots, space) or _of_a_digit(dot, digits, space) or in_words(dot, words):
             continue
@@ -114,7 +114,7 @@ def staccato_chords(
             if chord and (how := _stands_at(dot, chord, None if dot in coarse else ink, space))
         ]
         if near:
-            found.setdefault(min(near)[1], dot[1])
+            found.setdefault(min(near)[1], (dot[0], dot[1]))
     return dict(sorted(found.items()))
 
 

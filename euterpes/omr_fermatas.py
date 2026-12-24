@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from euterpes.core.musicxml_names import stand_on_side
+from euterpes.omr_lines import Lines
+from euterpes.omr_sides import say_where
 from euterpes.omr_words import Staff, notations_of
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
@@ -85,10 +87,11 @@ def write_fermatas(
     signs: Sequence[Fermata],
     staves: Sequence[Staff],
     space: float,
+    lines: Sequence[Lines] = (),
 ) -> list[Fermata]:
     """Write each fermata at the chord or rest it stands over or under, and at no other.
 
-    Those that are left are of none.
+    Those that are left are of none. ``lines`` are the staves' own, to measure where it stands.
     """
     of_chords = [(sign, _held_by(sign, chords, staves, space)) for sign in signs]
     held = {id(chord): sign for sign, chord in of_chords if chord is not None}
@@ -99,7 +102,9 @@ def write_fermatas(
                     notations.remove(mark)
         if id(chord) in held:
             mark = ElementTree.SubElement(notations_of(chord[0][0]), "fermata")
-            stand_on_side(mark, below=held[id(chord)].under)
+            sign = held[id(chord)]
+            stand_on_side(mark, below=sign.under)
+            say_where(mark, (sign.x, sign.y), chord, lines)
     return [sign for sign, chord in of_chords if chord is None]
 
 

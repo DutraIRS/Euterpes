@@ -100,6 +100,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A scanned page, too, says where it prints its dots, accents, fermatas, ornaments and fingerings
+  where LilyPond would set them elsewhere, and they are drawn there.
 - A page read from a PDF says where it prints its accents, trills, other marks, fingerings and
   dynamics, where LilyPond would set them elsewhere (`\tweak extra-offset`), and they are drawn
   there. Such a setting on a mark or a fingering, by hand, is followed too.

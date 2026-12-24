@@ -16,7 +16,9 @@ from typing import Any
 
 from euterpes.core.musicxml_names import stand_on_side
 from euterpes.omr_accidentals import without_lines
+from euterpes.omr_lines import Lines
 from euterpes.omr_picture import grey_picture, ink_of, opened
+from euterpes.omr_sides import say_where
 from euterpes.omr_tremolo import Seen
 from euterpes.omr_words import notations_of
 
@@ -165,9 +167,16 @@ def has_ornaments(score: ElementTree.Element) -> bool:
 
 
 def write_ornaments(
-    score: ElementTree.Element, signs: Sequence[Ornament], space: float, seen: Seen
+    score: ElementTree.Element,
+    signs: Sequence[Ornament],
+    space: float,
+    seen: Seen,
+    lines: Sequence[Lines] = (),
 ) -> None:
-    """Write each sign at its note, in the place of what the model named there."""
+    """Write each sign at its note, in the place of what the model named there.
+
+    ``lines`` are those of the page's staves, to measure where each stands.
+    """
     for note in score.iter("note"):
         _renamed(note)
     chords = _chords(score)
@@ -184,7 +193,9 @@ def write_ornaments(
         ]
         if near:
             note, where = notes[min(near)[1]]
-            _write(chords[id(note)], sign.name, below=sign.y > where[1])
+            mark = _write(chords[id(note)], sign.name, below=sign.y > where[1])
+            chord = [each for each in notes if each[0] in chords[id(note)]]
+            say_where(mark, (sign.x, sign.y), chord, lines)
 
 
 def _chords(score: ElementTree.Element) -> dict[int, list[ElementTree.Element]]:
@@ -219,13 +230,15 @@ def _renamed(note: ElementTree.Element) -> None:
             _ornaments(note).append(mark)
 
 
-def _write(chord: Sequence[ElementTree.Element], name: str, *, below: bool) -> None:
+def _write(chord: Sequence[ElementTree.Element], name: str, *, below: bool) -> ElementTree.Element:
     """Give a chord a sign, in the place of the one the model named, on whichever note it was."""
     for note in chord:
         for marks in note.findall("notations/ornaments"):
             for mark in [each for each in marks if each.tag in (*NAMES, "trill-mark")]:
                 marks.remove(mark)
-    stand_on_side(ElementTree.SubElement(_ornaments(chord[0]), name), below=below)
+    mark = ElementTree.SubElement(_ornaments(chord[0]), name)
+    stand_on_side(mark, below=below)
+    return mark
 
 
 def _ornaments(note: ElementTree.Element) -> ElementTree.Element:

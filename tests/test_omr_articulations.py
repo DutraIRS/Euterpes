@@ -358,3 +358,35 @@ def test_a_rest_has_a_fermata_but_no_accent(tmp_path, ink):
     omr_worker._write_articulations(score, str(picture), [STAFF], [], float(SPACE))
     marks = [[mark.tag for mark in note.findall("notations//*")] for note in score.iter("note")]
     assert marks == [[], ["fermata"]]
+
+
+def test_every_mark_is_written_with_where_the_page_has_it(tmp_path, ink):
+    import cv2
+
+    _accent(ink, 104, 170)
+    cv2.circle(ink, (200, 230), 4, 1, -1)
+    cv2.ellipse(ink, (300, 158), (24, 24), 0, 180, 360, 1, 4)
+    cv2.circle(ink, (300, 152), 4, 1, -1)
+    trill, thumb = Line("tr", 384, 142, 416, 178, 0.99), Line("1", 495, 300, 505, 320, 0.99)
+    notes = [(x, "") for x in (100, 200, 300, 400, 500)]
+    written = _written(
+        tmp_path, ink, notes, signs=[trill], fingerings=([thumb], [Staff(20, 200, 580, 280)])
+    )
+    assert written == [
+        ["accent"],
+        ["staccato"],
+        ["fermata"],
+        ["trill-mark"],
+        ["technical", "fingering"],
+    ]
+    score = ElementTree.parse(tmp_path / "page.musicxml")
+    marks = [
+        mark
+        for mark in score.iter()
+        if mark.tag in ("accent", "staccato", "fermata", "trill-mark", "fingering")
+    ]
+    # in tenths of a space: beside its head, and over the staff's top line at 200
+    aside = [float(mark.get("relative-x")) for mark in marks]
+    assert aside == pytest.approx([2.0, 0.0, 0.0, 0.0, 0.0], abs=0.6)
+    over = [float(mark.get("default-y")) for mark in marks]
+    assert over == pytest.approx([15.0, -15.0, 27.0, 20.0, -55.0], abs=1.5)

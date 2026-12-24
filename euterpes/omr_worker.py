@@ -138,7 +138,7 @@ from euterpes.omr_left_over import REACH, is_music, is_past_the_clef, with_heads
 from euterpes.omr_letter_places import figure_beside, read_along
 from euterpes.omr_letters import letters_clear, number_boxes
 from euterpes.omr_line_picture import about_its_ink, alone, of_whole_letters
-from euterpes.omr_lines import lines_of, with_thin_lines
+from euterpes.omr_lines import Lines, lines_of, with_thin_lines
 from euterpes.omr_lyric_looks import write_lyric_looks
 from euterpes.omr_lyrics import Note as SungNote
 from euterpes.omr_lyrics import (
@@ -208,7 +208,7 @@ from euterpes.omr_rests import (
     write_heights,
 )
 from euterpes.omr_ringing import open_stretches, say_open, write_ringing
-from euterpes.omr_sides import say_sides
+from euterpes.omr_sides import say_sides, say_where
 from euterpes.omr_slurs import (
     find_curves,
     is_of_words,
@@ -1446,13 +1446,19 @@ def _write_articulations(
         for sign in find_articulations(ink, clear, space)
         if not in_words(centre(sign.box), texts)
     ]
-    alone = write_fermatas(chords, find_fermatas(clear, space), staves, space)
+    lines = lines_of(ink, staves, space)
+    alone = write_fermatas(chords, find_fermatas(clear, space), staves, space, lines)
     write_over_bar_lines(score, chords, alone, staves)
     chords = [chord for chord in chords if chord[0][0].find("rest") is None]
     places = [[where for _note, where in chord] for chord in chords]
-    placed = on_their_notes(signs, places, lines_of(ink, staves, space), ink, space)
+    placed = on_their_notes(signs, places, lines, ink, space)
     write_articulations([[note for note, _where in chord] for chord in chords], placed)
-    say_sides(chords, ((index, sign.kind, centre(sign.box)[1]) for index, sign in placed))
+    say_sides(chords, ((index, sign.kind, centre(sign.box)) for index, sign in placed), lines)
+
+
+def _lines_seen(picture: str, staves: Sequence[Staff], space: float) -> list[Lines]:
+    """The lines of a page's staves, as its own picture shows them; none without a picture."""
+    return lines_of(ink_of(grey_picture(picture)) > 0, staves, space) if picture else []
 
 
 def _write_staccatos(
@@ -1461,6 +1467,7 @@ def _write_staccatos(
     digits: list[Line],
     space: float,
     words: Sequence[Line] = (),
+    staves: Sequence[Staff] = (),
 ) -> None:
     """Write the staccato dots of a page's own picture into a score, where homr has none.
 
@@ -1474,7 +1481,7 @@ def _write_staccatos(
             chords.append([(note, where)])
         else:
             chords.append([])
-    dotted: dict[int, float] = {}
+    dotted: dict[int, tuple[float, float]] = {}
     if picture:
         places = [[where for _note, where in chord] for chord in chords]
         dotted = staccato_chords(grey_picture(picture), places, digits, space, words)
@@ -1483,7 +1490,19 @@ def _write_staccatos(
     own = [[note for note, _where in chord] for chord in chords]
     take_unprinted(own, "staccato", dotted)
     without_slur_ends_as_dots(own, dotted)
-    say_sides(chords, ((index, "staccato", y) for index, y in dotted.items()))
+    lines = _lines_seen(picture, staves, space)
+    say_sides(chords, ((index, "staccato", dot) for index, dot in dotted.items()), lines)
+
+
+def _write_ornaments(
+    score: ElementTree.Element, signs: Sequence[Ornament], space: float, found: PageFound
+) -> None:
+    """Write the turns, the mordents and the trills of a page into a score, where they stand."""
+    lines: list[Lines] = []
+    if found.beams:
+        staves = [staff for line in found.lines or [] for staff in line]
+        lines = _lines_seen(found.beams[1], staves, found.beams[0])
+    write_ornaments(score, signs, space, _notes_seen, lines)
 
 
 def _write_pedals(score: ElementTree.Element, pedals: PageWords) -> None:
@@ -1524,13 +1543,20 @@ def _write_fingerings(score: ElementTree.Element, fingerings: PageWords, page: P
         placed = []  # beside a page's triplets, 3s and no other finger are triplets' too
     placed.sort(key=lambda entry: entry[0].top)  # as the digits stand, the highest first
     column = median(staff.height for staff in staves) / 4 if staves else 0.0  # a staff space
-    write_fingerings(
+    written = write_fingerings(
         [(notes[i][0], line.text.strip(), above) for line, i, above in placed],
         score,
         {note: x for note, (x, _y) in notes},
         column,
         {str(group.number) for group in figured},
     )
+    if page.beams:
+        space, picture = page.beams
+        ruled = _lines_seen(picture, [staff for line in lines for staff in line], space)
+        for number, fingering in written.items():
+            digit, at, _above = placed[number]
+            chord = [each for each, own in zip(notes, chords, strict=True) if own == chords[at]]
+            say_where(fingering, (digit.centre, (digit.top + digit.bottom) / 2), chord, ruled)
 
 
 def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element], None]]]:
@@ -1607,7 +1633,10 @@ def _picture_changes(
             )
         )
         changes.append(
-            ("staccato", lambda score: _write_staccatos(score, picture, read, space, words))
+            (
+                "staccato",
+                lambda score: _write_staccatos(score, picture, read, space, words, staves),
+            )
         )
         # After the dots: a note under one is struck, not tied to.
         unseen: list[tuple[int, int]] = []
@@ -1894,9 +1923,7 @@ def _changes_in(
     between, signs = found.ornaments or (found.space or 0.0, [])
     signs = signs + trills_read(found.signs or [])
     if signs or has_ornaments(score):  # what homr named itself is put right as well
-        changes.append(
-            ("ornaments", lambda score: write_ornaments(score, signs, between, _notes_seen))
-        )
+        changes.append(("ornaments", lambda score: _write_ornaments(score, signs, between, found)))
     if not found.beams and score.find(".//staccato") is not None:  # no picture to look at
         changes.append(("ends of slurs", lambda score: _write_staccatos(score, "", [], 0.0)))
     if found.open:

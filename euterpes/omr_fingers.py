@@ -1333,7 +1333,7 @@ def write_fingerings(
     along: Mapping[ElementTree.Element, float] | None = None,
     column: float = 0.0,
     told: Collection[str] = (),
-) -> None:
+) -> dict[int, ElementTree.Element]:
     """Write each digit as its note's fingering in a MusicXML score, above or below the note.
 
     Args:
@@ -1343,6 +1343,9 @@ def write_fingerings(
         column: How far along the notes of one column stand from each other at most.
         told: The numbers of the page's tuplets whose figures were told from its fingerings.
 
+    Returns:
+        What was written for each digit, by the digit's number in ``placed``.
+
     The digits come as they stand on the page, the highest first. A digit that is its note's
     tuplet figure, the 3 over a triplet, is not a fingering; but the figure stands over the
     middle of its group, so the 3 over the first note or the last is one, and so is any where
@@ -1351,7 +1354,9 @@ def write_fingerings(
     note, and goes.
     """
     at_an_edge = _edges_of_tuplets(musicxml)
-    for note, digit, above in _stacked(placed, musicxml, along or {}, column):
+    written = {}
+    numbered = [(*entry, number) for number, entry in enumerate(placed)]
+    for note, digit, above, number in _stacked(numbered, musicxml, along or {}, column):
         if _tuplet_figure(note) == digit and digit not in told and note not in at_an_edge:
             continue
         notations = notations_of(note)
@@ -1367,14 +1372,16 @@ def write_fingerings(
             technical, "fingering", placement="above" if above else "below"
         )
         fingering.text = digit
+        written[number] = fingering
+    return written
 
 
 def _stacked(
-    placed: list[tuple[ElementTree.Element, str, bool]],
+    placed: list[tuple[ElementTree.Element, str, bool, int]],
     musicxml: ElementTree.Element,
     along: Mapping[ElementTree.Element, float],
     column: float,
-) -> list[tuple[ElementTree.Element, str, bool]]:
+) -> list[tuple[ElementTree.Element, str, bool, int]]:
     """The digits of notes sounding together, stacked as the notes are: the higher, the higher.
 
     Where homr reads a note to be is not sure enough to tell the two notes of a column apart,
@@ -1392,7 +1399,7 @@ def _stacked(
                     continue
                 moment_of[note] = (number, onset)
                 sounding.setdefault((number, onset), []).append(note)
-    together: dict[object, list[list[tuple[ElementTree.Element, str, bool]]]] = {}
+    together: dict[object, list[list[tuple[ElementTree.Element, str, bool, int]]]] = {}
     for entry in placed:
         here = together.setdefault(moment_of.get(entry[0], entry[0]), [])
         columns = [own for own in here if _in_column(entry[0], own[0][0], along, column)]
@@ -1402,7 +1409,7 @@ def _stacked(
         columns[0].append(entry)
     out = []
     for moment, entries in ((moment, own) for moment, here in together.items() for own in here):
-        notes = list(dict.fromkeys(note for note, _digit, _above in entries))
+        notes = list(dict.fromkeys(entry[0] for entry in entries))
         spare = [
             note
             for note in sounding.get(moment, [])
@@ -1412,9 +1419,7 @@ def _stacked(
             notes.append(spare.pop(0))
         if len(notes) == len(entries):
             notes.sort(key=_pitch_height, reverse=True)
-            entries = [
-                (note, digit, above) for note, (_, digit, above) in zip(notes, entries, strict=True)
-            ]
+            entries = [(note, *entry[1:]) for note, entry in zip(notes, entries, strict=True)]
         out += entries
     return out
 

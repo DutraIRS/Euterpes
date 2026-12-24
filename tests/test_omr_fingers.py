@@ -951,3 +951,20 @@ def test_two_digits_of_a_note_alone_stay_on_it():
     score, (note,) = _measure("C4")
     write_fingerings([(note, "4", True), (note, "5", False)], score)
     assert _fingers([note]) == [["4", "5"]]
+
+
+def test_what_is_written_of_each_digit_is_told_by_the_digits_number():
+    score, (low, high) = _measure("E3", "E4")
+    written = write_fingerings([(low, "5", True), (high, "1", False)], score)
+    assert {number: finger.text for number, finger in written.items()} == {0: "5", 1: "1"}
+    assert written[0] in list(high.iter("fingering")), "though it went to the upper note"
+
+
+def test_a_digit_that_is_not_written_keeps_its_number():
+    """One that is the figure of a tuplet, not told to be a finger, is passed over."""
+    score, (low, high) = _measure("E3", "E4")
+    modification = ElementTree.SubElement(high, "time-modification")
+    ElementTree.SubElement(modification, "actual-notes").text = "3"
+    ElementTree.SubElement(modification, "normal-notes").text = "2"
+    written = write_fingerings([(high, "3", True), (low, "5", False)], score)
+    assert {number: finger.text for number, finger in written.items()} == {1: "5"}
