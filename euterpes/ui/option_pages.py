@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QCheckBox, QComboBox
 from euterpes import APP_NAME, i18n, settings
 from euterpes.core import naming
 from euterpes.core.looping import MAX_PERCENT, MIN_PERCENT
+from euterpes.core.metronome import LONGEST_COUNT_IN
 from euterpes.i18n import N_, _
 from euterpes.ui import papers
 from euterpes.ui.loop_box import MAX_STEP
@@ -780,7 +781,7 @@ _SOUND: tuple[Row, ...] = (
         label=N_("Count-in before playing, in bars"),
         tip=N_("Bars of clicks before the music starts; 0 starts it at once."),
         low=0,
-        high=4,
+        high=LONGEST_COUNT_IN,
     ),
     Measure(
         name="reference",

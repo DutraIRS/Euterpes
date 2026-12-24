@@ -570,6 +570,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A preferences file that asks for thousands of bars of count-in no longer keeps the program from
+  starting: the count-in goes up to four bars, as everywhere it is chosen.
 - Linux: the package's description spells "practice" as the rest of the program does.
 - Android: a picture (PNG, JPEG or SVG) repeats the instruments' names on each line where Options
   asks for it, as the pages do.

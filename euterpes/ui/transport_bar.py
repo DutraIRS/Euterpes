@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
     QWidgetAction,
 )
 
-from euterpes.core.metronome import Swing
+from euterpes.core.metronome import LONGEST_COUNT_IN, Swing
 from euterpes.i18n import _, n_
 from euterpes.ui import icons, theme
 from euterpes.ui.import_progress import ImportStatus
@@ -385,7 +385,7 @@ class TransportBar(QWidget):
         page.triggered.connect(self.metronome_page_requested)
         bars = menu.addMenu(_("Count-in before playing"))
         group = QActionGroup(bars)
-        for count in range(5):
+        for count in range(LONGEST_COUNT_IN + 1):
             words = n_("{bars} bar", "{bars} bars", count)
             text = _("Off") if not count else words.format(bars=count)
             action = bars.addAction(text)

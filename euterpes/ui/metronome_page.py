@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 )
 
 from euterpes import settings
-from euterpes.core.metronome import TapTempo
+from euterpes.core.metronome import LONGEST_COUNT_IN, TapTempo
 from euterpes.i18n import _, n_
 from euterpes.services.player import Player
 from euterpes.ui.beat_views import VIEWS, BallView, BarView, BeatView, CircleView
@@ -186,7 +186,7 @@ class MetronomePage(QWidget):
         count_label = QLabel(_("Count-in before the score starts:"))
         count_label.setBuddy(self._count_in)
         row.addWidget(count_label)
-        self._count_in.setRange(0, 4)
+        self._count_in.setRange(0, LONGEST_COUNT_IN)
         self._count_in.setSpecialValueText(_("Off"))
         self._count_in.setMinimumWidth(110)
         self._count_in.setToolTip(

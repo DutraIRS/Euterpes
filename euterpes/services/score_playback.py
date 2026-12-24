@@ -13,7 +13,7 @@ from collections.abc import Callable, Mapping
 from fractions import Fraction
 
 from euterpes.core.looping import LoopRegion, Ramp, loop_seconds
-from euterpes.core.metronome import Click, Pendulum, Pulse, Swing, clicks
+from euterpes.core.metronome import LONGEST_COUNT_IN, Click, Pendulum, Pulse, Swing, clicks
 from euterpes.core.model import Score
 from euterpes.core.playback import PlayedNote, performance
 from euterpes.core.ports import Clock, Synth
@@ -302,9 +302,13 @@ class ScorePlayback:
             self._transport.clear_loop()
 
     def set_count_in(self, bars: int) -> None:
-        """How many bars of clicks come before the music when playing starts from the top."""
+        """How many bars of clicks come before the music when playing starts from the top.
+
+        Kept within what the program offers, for a number from a damaged preferences file.
+        """
+        bars = max(0, min(bars, LONGEST_COUNT_IN))
         if bars != self._count_in:
-            self._count_in = max(bars, 0)
+            self._count_in = bars
             self._count_clicks()
             self._clicks_changed()
 

@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from euterpes.core.metronome import LONGEST_COUNT_IN
 from euterpes.core.model import TimeSignature
 from euterpes.core.recording import GRIDS
 from euterpes.i18n import N_, _, language
@@ -77,7 +78,7 @@ class RecordingDialog(QDialog):
         self._metronome = QCheckBox(_("Metronome"))
         self._metronome.setChecked(True)
         self._count_in = QSpinBox()
-        self._count_in.setRange(0, 4)
+        self._count_in.setRange(0, LONGEST_COUNT_IN)
         self._count_in.setValue(1)
         self._count_in.setSuffix(_(" bar(s) count-in"))
         self._grid = QComboBox()

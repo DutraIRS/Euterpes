@@ -12,6 +12,9 @@ from statistics import median
 from euterpes.core.model import Score, TimeSignature
 from euterpes.core.timing import Timeline, beat_unit, beats
 
+LONGEST_COUNT_IN = 4
+"""The most bars of clicks that come before the music."""
+
 
 @dataclass(frozen=True, slots=True)
 class Click:
