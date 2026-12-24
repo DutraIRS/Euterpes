@@ -82,6 +82,7 @@ not at all.
 | `tools/fetch_engines.py` | The models of homr and of its text reader, pinned by SHA-256, into `engines/`. |
 | `tools/accuracy/make_synthetic.py --seed N --count 20 --out FOLDER [--split NAME]` | New test pieces for the accuracy table: music composed at random from a seed and engraved by LilyPond, so that the reader is tried on pieces it was never mended on. |
 | `tools/accuracy/benchmark_table.py --now [--baseline SHA] [--json OUT]` | The accuracy table: Mutopia train4 down to train, synthetic3 down to synthetic and Kallimacheia by notes and every kind of mark, each cell `before -> now`, and the count of cells at 100 %. The baseline is built from `git archive SHA` in a temporary folder; the Kallimacheia row is read from `--kallimacheia FILE` (schema in the tool's docstring); the held-out splits only with `--held-out`. |
+| `tools/accuracy/accuracy_table.py` | Prints the latest numbers of every set, kept in `ACCURACY-TABLE.csv`: a run of `benchmark_table.py --now` puts each set it measures there. |
 | `tools/i18n.py extract`, `check` | Collects the interface text into `messages.json`, and reports missing, stale and broken translations. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | The icon, and the music font subset. |
 

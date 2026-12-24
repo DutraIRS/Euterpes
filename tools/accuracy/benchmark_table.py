@@ -11,6 +11,9 @@ where the truth writes nothing. The last line counts the cells at 100 %.
     python tools/accuracy/benchmark_table.py --now --baseline SHA   # and the tree at SHA
     python tools/accuracy/benchmark_table.py --now --json OUT       # save the numbers
     python tools/accuracy/benchmark_table.py --load OUT             # print saved numbers
+    python tools/accuracy/accuracy_table.py                         # the latest of every set
+
+A measured set takes its column's place in ``ACCURACY-TABLE.csv``, which the last command prints.
 
 Each piece is read in a process of its own (a piece the reader cannot read aborts only
 itself), several at once (``--workers``). Before and after are compared only on the pieces
@@ -44,6 +47,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.accuracy import accuracy_table
 
 REPO = Path(__file__).resolve().parents[2]
 TOOLS = Path(__file__).resolve().parent
@@ -393,6 +399,8 @@ def run(args: argparse.Namespace) -> int:
         if args.json:  # kept at once, so a long baseline run does not hold it back
             kept = {"now": now, "baseline": None, "routes": routes}
             args.json.write_text(json.dumps(kept), encoding="utf-8")
+        for name, pieces in now.items():  # each set was read whole: ACCURACY-TABLE.csv has it
+            accuracy_table.record(f"PDF {name}", len(pieces), total(pieces))
         if args.baseline:
             target = Path(tempfile.mkdtemp(prefix="acc-base-"))
             try:
