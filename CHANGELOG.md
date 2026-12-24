@@ -570,6 +570,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Android: a score saved just after typing, or with an error still in its text, keeps each scribble
+  and note of yours on its own note; it could come back on a neighbour's.
 - A preferences file with a folder's name that has a comma and no quotes, or a number that is none,
   is read as if nothing was stored there.
 - MusicXML keeps the voices together where notes run past a bar line one after another: the first

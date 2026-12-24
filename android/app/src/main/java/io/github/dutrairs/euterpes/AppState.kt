@@ -1279,6 +1279,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         problemShown = null
         textMark = null
         foundProblems(opened)
+        if (left != null && left.countedIn.isNotEmpty()) {
+            anchored = left.countedIn // the marks still count in the text from before the typing
+            anchoredProblems = 0
+            followNotes()
+        }
         if (showWrite) page = shown
         keepDraftSoon() // before the engraving: the app may be in the background, and closed there
         prepareScore()
@@ -1297,6 +1302,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     private fun draft(): Draft? = if (!dirty) null else Draft(
         title, scoreText, savedText, annotationData, savedAnnotations, owner, fileInPlace?.toString().orEmpty(),
         includedFolder,
+        if (annotationData.isEmpty() || anchored == scoreText) "" else anchored,
     )
 
     private fun writeDraft(draft: Draft?, ticket: Long) {
@@ -1387,8 +1393,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
         val text = scoreText
         val annotations = annotationData
+        val counted = anchored
         scope.launch {
-            guarded { Core.call("save_score", text, annotationJson(annotations)) } ?: return@launch
+            guarded { Core.call("save_score", text, annotationJson(annotations), counted) } ?: return@launch
             savedText = text
             savedAnnotations = annotations
             saves++
@@ -1403,11 +1410,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun saveAs(name: String, folder: String = "") {
         val text = scoreText
         val annotations = annotationData
+        val counted = anchored
         val then = afterSave
         afterSave = null
         scope.launch {
             val saved = guarded {
-                JSONObject(Core.call("save_new", text, name, folder, annotationJson(annotations)))
+                JSONObject(Core.call("save_new", text, name, folder, annotationJson(annotations), counted))
             } ?: return@launch
             savedText = text
             savedAnnotations = annotations
@@ -2481,6 +2489,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                     item.put("anchor", found.getInt(index)).toString()
                 }
             }
+            // Saved before they followed: the core counted them anew in the text it saved, so
+            // only following is no change to save.
+            if (savedText == scoreText && savedAnnotations == before) savedAnnotations = annotationData
         }
         countedIn()
     }

@@ -20,7 +20,9 @@ from euterpes import (
     __version__,
     i18n,
 )
+from euterpes.core.anchors import renumbered
 from euterpes.core.annotations import (
+    Annotation,
     parse_annotations,
     read_annotations,
     write_annotations,
@@ -443,8 +445,13 @@ def new_score() -> str:
     return open_text(BLANK_SCORE)
 
 
-def save_score(text: str, annotations_json: str | None = None) -> str:
+def save_score(
+    text: str, annotations_json: str | None = None, counted_in: str | None = None
+) -> str:
     """Save the text over the library piece that is open. Returns JSON with its slug.
+
+    ``counted_in`` is the text the annotations count their notes in, where that is an older one
+    (see :func:`_marks_to_keep`).
 
     The file is written whole or not at all, as the desktop writes it. A PDF of the piece shows
     it as it was, so it goes; the preview engraves the score instead.
@@ -459,7 +466,7 @@ def save_score(text: str, annotations_json: str | None = None) -> str:
     path = file_in(folder, SCORE_SUFFIX.lstrip(".")) if folder and folder.is_dir() else None
     if folder is None or path is None:
         raise RuntimeError("the score is not in the library yet")
-    annotations = parse_annotations(annotations_json) if annotations_json is not None else None
+    annotations = _marks_to_keep(annotations_json, counted_in, text)
     annotations_changed = annotations is not None and annotations != read_annotations(path)
     changed = path.read_text(encoding="utf-8") != text or annotations_changed
     write_safely(path, text)
@@ -470,16 +477,46 @@ def save_score(text: str, annotations_json: str | None = None) -> str:
     return json.dumps({"slug": folder.name})
 
 
-def save_new(text: str, title: str, folder: str = "", annotations_json: str | None = None) -> str:
+def _marks_to_keep(
+    annotations_json: str | None, counted_in: str | None, text: str
+) -> list[Annotation] | None:
+    """The annotations to keep beside ``text``, each on the note it was put on.
+
+    They may still count the notes of an older text, ``counted_in``: what was typed since is not
+    read yet, or has errors that the app waits to see mended before the marks follow.
+    """
+    if annotations_json is None:
+        return None
+    annotations = parse_annotations(annotations_json)
+    if counted_in is None or counted_in == text or not annotations:
+        return annotations
+    numbers = renumbered(
+        [item.anchor for item in annotations],
+        counted_in,
+        parse(counted_in).score,
+        text,
+        parse(text).score,
+    )
+    return [replace(item, anchor=n) for item, n in zip(annotations, numbers, strict=True)]
+
+
+def save_new(
+    text: str,
+    title: str,
+    folder: str = "",
+    annotations_json: str | None = None,
+    counted_in: str | None = None,
+) -> str:
     """Save the text as a new piece of the library, in ``folder`` or at its top.
 
     ``folder`` is a path of the library's folders, as the desktop's "add to library" asks for it
     (``romantic/chopin``); each part is made kebab-case. Pictures beside the score come too, and
-    the files it includes. Later saves go to the new piece. Returns JSON with its slug and title,
-    and its ``owner``: its path from the library's root.
+    the files it includes. Later saves go to the new piece. ``counted_in`` is as in
+    :func:`save_score`. Returns JSON with its slug and title, and its ``owner``: its path from
+    the library's root.
     """
     shelf = library()
-    annotations = parse_annotations(annotations_json) if annotations_json is not None else None
+    annotations = _marks_to_keep(annotations_json, counted_in, text)
     name = title.strip() or "Score"
     piece = LibraryPiece(
         slug=shelf.unique_slug(slugify(name) or "score"),

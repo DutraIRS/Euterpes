@@ -616,6 +616,32 @@ def test_annotations_are_saved_reopened_and_follow_a_library_rename(home):
     assert [item["number"] for item in renamed["annotations"]] == [1]
 
 
+def test_marks_saved_before_the_typing_is_read_stay_with_their_notes(home):
+    before, after = "{ c'4 d' e' f' }\n", "{ b4 c'4 d' e' f' }\n"
+
+    def note_marked() -> str:
+        """The note the mark kept with the open piece is on."""
+        opened = json.loads(mobile.open_piece("song"))
+        mark = opened["annotations"][0]["anchor"]
+        return next(
+            opened["text"][event.span.start]
+            for event in mobile._state.opened.score.events()
+            if event.id == mark
+        )
+
+    mobile.open_text(before)
+    on_e = [event.id for event in mobile._state.opened.score.events()][2]
+    marks = json.dumps([{"number": 1, "kind": "ink", "points": [[0, 0]], "anchor": on_e}])
+    mobile.save_new(before, "Song", "", marks)
+    assert note_marked() == "e"
+    mobile.save_score(after, marks, before)
+    assert note_marked() == "e"
+    mobile.new_score()
+    mobile.library().remove_piece("song")
+    mobile.save_new(after, "Song", "", marks, before)
+    assert note_marked() == "e"
+
+
 def test_invalid_annotations_do_not_replace_the_score(home):
     mobile.new_score()
     mobile.save_new("{ c'1 }", "Song", "", "[]")
