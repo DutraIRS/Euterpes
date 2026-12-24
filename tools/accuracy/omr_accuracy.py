@@ -79,8 +79,8 @@ from tools.accuracy.page_beams import as_engraved
 
 SPLIT_FILE = Path(__file__).with_name("omr_mutopia_split.json")
 SPLITS = (
-    *("train", "test", "train2", "test2", "train3", "train4", "all"),
-    *("synthetic", "synthetic2", "synthetic3"),
+    *("train", "test", "train2", "test2", "train3", "train4", "train5", "all"),
+    *("synthetic", "synthetic2", "synthetic3", "synthetic4"),
 )
 
 

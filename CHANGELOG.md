@@ -100,6 +100,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Accuracy: 20 more Mutopia pieces drawn at random (`train5`) and 20 composed (`synthetic4`), for the
+  next first run.
 - **Rests, beams and voices stand as LilyPond sets them.** A rest of an upper or a lower voice has
   LilyPond's height and moves only as far as the notes that begin with it need. A rest written at a
   pitch (`g'4\rest`) and one placed by `Rest.staff-position` stand there, and so do the ends of a
