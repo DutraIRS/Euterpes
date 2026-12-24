@@ -7,6 +7,7 @@ and its height on it.
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from collections import Counter
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -305,6 +306,7 @@ def read_chords(page: Page, systems: Sequence[System], index: int) -> Found:
     chords.extend(whole)
     chords.extend(_rests(work))
     repeat = _dots(work, chords)
+    chords = [part for draft in chords for part in _parted_by_dots(work, draft)]
     loose = _accidentals(work, chords, heads)
     made = [
         _chord(work, part, group)
@@ -313,13 +315,38 @@ def read_chords(page: Page, systems: Sequence[System], index: int) -> Found:
     ]
     made.sort(key=lambda chord: (chord.x, chord.staff))
     return Found(
-        tuple(made),
+        tuple(_with_cues(system, made)),
         tuple(sorted(loose, key=lambda glyph: glyph.box.left)),
         tuple(sorted(repeat, key=lambda glyph: glyph.box.left)),
         usual,
         from_before,
         to_next,
     )
+
+
+def _with_cues(system: System, chords: Sequence[Chord]) -> list[Chord]:
+    """The chords of a system, those in small print that are played in time told from graces.
+
+    A grace note leads to a note, or follows one. Small notes on a staff that has none in full
+    size in that bar are a cue, which another player sounds, or a cadenza.
+    """
+    edges = [boundary.left for boundary in system.boundaries]
+    bars: dict[tuple[int, int], list[Chord]] = {}
+    for chord in chords:
+        bars.setdefault((chord.staff, bisect_right(edges, chord.x)), []).append(chord)
+    in_time = {bar for bar, mine in bars.items() if _is_cue(mine)}
+    return [
+        replace(c, small=False) if (c.staff, bisect_right(edges, c.x)) in in_time else c
+        for c in chords
+    ]
+
+
+def _is_cue(chords: Sequence[Chord]) -> bool:
+    """Whether the small notes of a staff in one bar are played in time."""
+    small = [chord for chord in chords if chord.small]
+    if any(chord.slashed for chord in small) or any(c.heads and not c.small for c in chords):
+        return False
+    return sum((chord.length for chord in small), Fraction(0)) >= Fraction(1, 4)
 
 
 def _usual_size(sizes: Counter[float], space: float) -> float:
@@ -651,7 +678,7 @@ def _beams(page: Page, space: float, least: float) -> list[_Beam]:
         left_ys = [y for x, y in corners if x - left <= 0.05]
         right_ys = [y for x, y in corners if right - x <= 0.05]
         thick = max(left_ys) - min(left_ys)
-        if thick < least:
+        if thick + stroke.width < least:
             continue  # as thin as a ledger line, which some engravers draw as a filled shape
         if max(xs) - min(xs) <= 0.5 * space and thick > 0.8 * space:
             continue  # an upright line
@@ -996,20 +1023,31 @@ def _groups(drafts: list[_Draft]) -> dict[int, int]:
     return {id(drafts[i]): number for number, found in enumerate(leftmost) for i in found}
 
 
+_LEANS = 1.8
+"""How far, in staff spaces, a grace note stands at most before a note that shares its beam."""
+
+
 def _keep_in_time(work: _Work, drafts: list[_Draft], groups: dict[int, int]) -> None:
     """Tell the small notes of a voice in small print from grace notes.
 
     A grace note stands in a place of its own, before the notes it leads to. Small notes under
     a beam that has one of them in the place of a full-sized note are played in time with it.
+    One that all but touches the full-sized note after it on its beam is its grace note.
     """
-    full = [_column(work, draft) for draft in drafts if not work.small(draft.heads[0])]
+    full = [
+        (groups.get(id(draft), -1), _column(work, draft))
+        for draft in drafts
+        if not work.small(draft.heads[0])
+    ]
     met = {
         groups.get(id(draft), -1)
         for draft in drafts
-        if any(abs(_column(work, draft) - left) < 0.3 * work.space for left in full)
+        if any(abs(_column(work, draft) - left) < 0.3 * work.space for _, left in full)
     }
     for draft in drafts:
-        draft.in_time = groups.get(id(draft), -1) in met - {-1}
+        group, at = groups.get(id(draft), -1), _column(work, draft)
+        after = min((left for beam, left in full if beam == group and left > at), default=inf)
+        draft.in_time = group in met - {-1} and after - at >= _LEANS * work.space
 
 
 def _column(work: _Work, draft: _Draft) -> float:
@@ -1308,6 +1346,30 @@ def _complete_dots(work: _Work, drafts: list[_Draft], given: dict[int, list[int]
                 over = work.glyph(gi).box.middle_y - work.glyph(dots[0]).box.middle_y
                 other.leans[gi] = round(2 * over / work.space)
             break
+
+
+def _parted_by_dots(work: _Work, draft: _Draft) -> list[_Draft]:
+    """Whole notes over one another as the notes of two voices, where only some are dotted.
+
+    Every note of a dotted chord has its dots. Only next to each other notes may share one.
+    """
+    dotted = [gi for gi in draft.heads if draft.dots.get(gi)]
+    plain = [gi for gi in draft.heads if gi not in dotted]
+    near = 0.75 * work.space
+    if draft.stem or not dotted or not plain:
+        return [draft]
+    if any(
+        abs(work.glyph(one).box.middle_y - work.glyph(other).box.middle_y) < near
+        for one in dotted
+        for other in plain
+    ):
+        return [draft]
+    kept = {gi: draft.dots[gi] for gi in dotted}
+    leans = {gi: draft.leans[gi] for gi in dotted if gi in draft.leans}
+    return [
+        replace(draft, heads=dotted, dots=kept, leans=leans),
+        replace(draft, heads=plain, dots={}, leans={}),
+    ]
 
 
 def _partly_dotted(draft: _Draft, given: dict[int, list[int]]) -> bool:

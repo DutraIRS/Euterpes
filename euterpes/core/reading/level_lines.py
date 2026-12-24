@@ -6,13 +6,57 @@ from collections.abc import Sequence
 from dataclasses import replace
 from itertools import pairwise
 
-from euterpes.core.reading.page import Box, Page, once_a_page
+from euterpes.core.reading.page import Box, Page, Stroke, once_a_page
 
 Level = tuple[float, float, float]
 """A long level line: its height, its left end and its right end."""
 
 _RULE = 0.35
 """How thick, in millimetres, a filled box is at most that stands for a line."""
+_LONG = 10.0
+"""How long, in millimetres, the shortest line of a staff is."""
+_MEET = 0.1
+"""How far, in millimetres, the pieces of one line are at most from one another."""
+
+
+def with_whole_lines(strokes: Sequence[Stroke]) -> list[Stroke]:
+    """The strokes of a page with the long level lines that are drawn piece by piece made whole.
+
+    A program may draw the lines of a staff bar by bar, each piece from where the last one ended,
+    and LilyPond does where a staff is stopped and begun again. The ledger lines of a quick run of
+    high notes may meet as well, and are as many lines all the same: none of them is long.
+    """
+    found: list[Stroke | None] = list(strokes)
+    level: dict[tuple[int, int], list[int]] = {}
+    for number, stroke in enumerate(strokes):
+        if stroke.shape == "line" and not stroke.dashed and stroke.box.height - stroke.width < 0.05:
+            height = round(stroke.box.middle_y / _MEET)
+            level.setdefault((height, round(stroke.width / _MEET)), []).append(number)
+    for numbers in level.values():
+        for row in _rows(strokes, sorted(numbers, key=lambda number: strokes[number].box.left)):
+            y = strokes[row[0]].corners[0][1]
+            xs = [x for number in row for x, _y in strokes[number].corners]
+            if len(row) > 1 and max(strokes[number].box.width for number in row) > _LONG:
+                for number in row:
+                    found[number] = None
+                ends = (min(xs), y), (max(xs), y)
+                found[row[0]] = replace(strokes[row[0]], codes="ML", points=ends)
+    return [stroke for stroke in found if stroke is not None]
+
+
+def _rows(strokes: Sequence[Stroke], numbers: Sequence[int]) -> list[list[int]]:
+    """The level strokes at one height, from the left, that meet one another end to end."""
+    rows: list[list[int]] = []
+    end = 0.0
+    for number in numbers:
+        box = strokes[number].box
+        if rows and box.left - end <= _MEET:
+            rows[-1].append(number)
+            end = max(end, box.right)
+        else:
+            rows.append([number])
+            end = box.right
+    return rows
 
 
 @once_a_page
@@ -27,7 +71,7 @@ def level_lines(page: Page) -> tuple[tuple[Level, ...], ...]:
             (x0, y0), (x1, y1) = stroke.corners
         else:
             continue
-        if abs(y0 - y1) >= 0.05 or abs(x0 - x1) <= 10.0:
+        if abs(y0 - y1) >= 0.05 or abs(x0 - x1) <= _LONG:
             continue
         left, right = min(x0, x1), max(x0, x1)
         groups.setdefault((round(left), round(right)), []).append(((y0 + y1) / 2, left, right))

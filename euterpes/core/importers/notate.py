@@ -6,7 +6,7 @@ values that stay inside their bar, tied together. These helpers do that cutting.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 
@@ -55,18 +55,25 @@ def _largest_within(length: Fraction) -> Duration | None:
     return None
 
 
-def silences(onset: Fraction, length: Fraction, bar_lines: Sequence[Fraction]) -> list[Piece]:
+def silences(
+    onset: Fraction,
+    length: Fraction,
+    bar_lines: Sequence[Fraction],
+    long_rests: Collection[Fraction] = (),
+) -> list[Piece]:
     """:func:`pieces` for rests and spacers, which must come to exactly the length asked for.
 
     A stretch no plain values make up, a fifth of a bar beside quintuplets, is one whole rest
-    with a multiplier.
+    with a multiplier. So is one beside another voice's rest of several bars, that begins at one
+    of ``long_rests``: they are drawn as one bar.
     """
     found: list[Piece] = []
     position = onset
     end = onset + length
     for line in [*(line for line in bar_lines if onset < line < end), end]:
         values = pieces(position, line - position, [])
-        if sum((piece.length for piece in values), Fraction(0)) != line - position:
+        exact = sum((piece.length for piece in values), Fraction(0)) == line - position
+        if not exact or (position in long_rests and len(values) > 1):
             values = [Piece(position, Duration(0, 0, line - position))]
         found += values
         position = line

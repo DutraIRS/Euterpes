@@ -68,6 +68,18 @@ def test_the_words_of_one_text_are_of_one_line():
     assert _owners(words, glyphs, ledgers) == [0, 0, 0]
 
 
+def test_what_stands_over_all_the_music_is_of_the_first_line_past_its_end_too():
+    """The first line ends early and leaves room for a coda; *D.S. al Coda* goes on past it."""
+    ends = ((40, 100), (70, 180))
+    lines = [
+        _line(20, top + n * SPACE, end, top + n * SPACE) for top, end in ends for n in range(5)
+    ]
+    words = (_word("Coda", 105, 35), _word("Coda", 105, 60))
+    page = Page(0, 210, 297, (), words, tuple(lines))
+    outlines = Outlines(page, find_systems(page))
+    assert [outlines.owner(word.box) for word in words] == [0, 1]
+
+
 def test_how_far_a_word_is_from_the_notes_over_it():
     glyphs, ledgers = _low_note(50)
     lines = [_line(20, 40 + n * SPACE, 180, 40 + n * SPACE) for n in range(5)]
@@ -127,6 +139,17 @@ def test_the_name_beside_an_indented_line_is_of_that_line():
     page = Page(0, 210, 297, (), (name, heading), tuple(lines))
     outlines = Outlines(page, find_systems(page))
     assert [outlines.owner(word.box) for word in (name, heading)] == [0, 1]
+
+
+def test_a_name_level_with_its_staff_is_of_that_line_though_the_next_goes_on_under_it():
+    """The drum of a band, lowest on its page; the next line of music stands in by far less."""
+    lefts = ((40, 60), (70, 24))
+    lines = [
+        _line(left, top + n * SPACE, 180, top + n * SPACE) for top, left in lefts for n in range(5)
+    ]
+    name = Word("Timpani", Box(14, 42, 32, 45), 9.0, "C059-Roman", False, False)
+    page = Page(0, 210, 297, (), (name,), tuple(lines))
+    assert Outlines(page, find_systems(page)).owner(name.box) == 0
 
 
 def test_a_line_of_verse_is_of_the_music_whose_notes_its_syllables_stand_at():

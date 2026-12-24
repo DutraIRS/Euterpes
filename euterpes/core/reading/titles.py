@@ -11,11 +11,12 @@ from __future__ import annotations
 import re
 import statistics
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from math import inf
 
 from euterpes.core.engraving.letters import tail_of
 from euterpes.core.importers import partwise
+from euterpes.core.jumps import is_jump
 from euterpes.core.reading import names
 from euterpes.core.reading.chord_names import chord_names, drawn_parts
 from euterpes.core.reading.page import Box, Page, Word, once_a_page
@@ -37,6 +38,11 @@ _PLAIN = 1.2
 """How much larger than these the words of a text are, at the most."""
 _FULL = 0.75
 """How much of the music's width the lines of a text fill."""
+_SAID_UNDER = 0.4
+"""How near a line of words is to the staff over it, against what is under it, when it is said
+under that staff."""
+_ON_THE_MIDDLE = 0.3
+"""How near the middle of the page, in millimetres, that of a line is which is centred on it."""
 _OVER = 0.25
 """How near the middle of a clef the middle of a mark over it is, in staff spaces."""
 
@@ -55,19 +61,26 @@ def named_chords(page: Page, systems: Sequence[System]) -> tuple[tuple[str, list
 
 
 def _is_nothing(page: Page, systems: Sequence[System], word: Word) -> bool:
-    """A bar number, a page number or a footer: no part of the music's words."""
+    """A bar number, a page number or a footer: no part of the music's words.
+
+    The number of a bar that began on the line before stands in brackets.
+    """
     box = word.box
-    if word.text.isdigit() and alone(page, word):
+    if word.text.strip("()").isdigit() and alone(page, word):
         if any(
             box.left <= system.left + system.space  # over the clef, where no note is
-            and 0 < system.staves[0].top - box.bottom < 8 * system.space
+            and 0 < _top(system) - box.bottom < 8 * system.space
             for system in systems
         ):
             return True
-        if not word.italic and (
-            (box.right <= systems[0].left and box.bottom < systems[0].staves[0].top)
-            or box.bottom < 12
-            or box.top > page.height - 12
+        if (
+            word.text.isdigit()
+            and not word.italic
+            and (
+                (box.right <= systems[0].left and box.bottom < systems[0].staves[0].top)
+                or box.bottom < 12
+                or box.top > page.height - 12
+            )
         ):
             return True
     last = systems[-1]
@@ -81,7 +94,7 @@ def _in_running_head(page: Page, systems: Sequence[System], word: Word) -> bool:
     On a page after the first the name of a part stands under it, flush with the staves' left
     edge and high over them: what is said at a note begins after the clef.
     """
-    space, over = systems[0].space, systems[0].staves[0].top
+    space, over = systems[0].space, _top(systems[0])
     if page.number > 0 and word.box.bottom < over - 4 * space:
         line = next((p for p in lines_of(page) if within(word.box, p.box)), None)
         if line is not None and _is_flush_left(systems, line):
@@ -115,7 +128,7 @@ def _is_page_number(systems: Sequence[System], word: Word) -> bool:
     right = max(system.right for system in systems)
     flush = abs(box.left - left) <= 1 or abs(box.right - right) <= 1
     outside = box.left <= left or box.right >= right
-    raised = (first.staves[0].top - box.bottom) / first.space
+    raised = (_top(first) - box.bottom) / first.space
     high = raised > (2.5 if flush else 4)
     return (flush or outside) and high
 
@@ -156,9 +169,15 @@ def footer_top(page: Page, systems: Sequence[System]) -> float:
     return min(tops) - 0.5 if tops else float("inf")
 
 
+def _top(system: System) -> float:
+    """The height over which a line of music has only print: a drum's staff is half as high."""
+    first = system.staves[0]
+    return first.lines[1] if first.rhythm else first.top
+
+
 def tempo_band(system: System) -> tuple[float, float]:
     """The heights over a line of music between which its tempo stands."""
-    top = system.staves[0].top
+    top = _top(system)
     return top - 9 * system.space, top - 0.5 * system.space
 
 
@@ -176,7 +195,7 @@ def title_block(page: Page, systems: Sequence[System]) -> tuple[Phrase, ...]:
     if not systems:
         return ()
     system = systems[0]
-    top, space = system.staves[0].top, system.space
+    top, space = _top(system), system.space
     chords = {word for _name, words in named_chords(page, systems) for word in words}
     over = [w for w in said(page, systems) if w.box.bottom < top - 2 * space and w not in chords]
     tempo = min((w.box.top for w in over if _METRONOME.match(w.text)), default=top)
@@ -212,13 +231,14 @@ def headings(
     ``sung`` are the words under the notes of the line before.
     A line in the middle, or flush with the music's right edge, is of the heading, and one that
     begins no further on than its staves: what is said at a note, and the tempo, begin after the
-    clef. So are the lines beside these, and those close over them. The lines of a text are given
-    as one.
+    clef. So are the lines beside these, and those close over them. What stands much nearer to
+    the line of music before than to what follows it is said under that music. The lines of a
+    text are given as one.
     """
     if index == 0:
         return tuple(whole_lines(title_block(page, systems)))
     system, before = systems[index], systems[index - 1].staves[-1]
-    top, space = system.staves[0].top, system.space
+    top, space = _top(system), system.space
     chords = {word for _name, words in named_chords(page, systems) for word in words}
     over = [
         word
@@ -238,8 +258,13 @@ def headings(
         or abs(line.box.right - right) <= 1.5
         or any(abs(line.box.middle_x - middle) <= 1.5 for middle in middles)
     ]
+    for line in sorted(found, key=lambda line: -line.box.bottom):
+        under = min([top, *(o.box.top for o in found if o.box.top > line.box.bottom)])
+        if line.box.top - before.bottom < _SAID_UNDER * (under - line.box.bottom):
+            found = [other for other in found if other.box.bottom > line.box.bottom + 0.5]
+            break
     for line in lines:  # from the top
-        if any(_is_under(before, line) and _face(before) == _face(line) for before in found):
+        if any(_is_under(above, line) and _face(above) == _face(line) for above in found):
             found.append(line)
     low = max((line.box.bottom for line in found), default=0.0)
     for line in reversed(lines):  # what stands apart over them is said under the music before
@@ -271,8 +296,10 @@ def texts_under(
 
     One has three lines at the least, or two where there are more such, or fills the music's
     width. What stands under the first of them is one too, however short: the last verse, who
-    wrote them. So is a heading over it that begins where the music does, left of all notes.
-    ``sung`` are the words under the notes, which stand in lines as a text's do.
+    wrote them. So is a heading over it that begins where the music does, left of all notes, and
+    without such a text a line of some words that begins there, or one that stands alone on the
+    very middle of the page: a remark, what an example shows. ``sung`` are the words under the
+    notes, which stand in lines as a text's do.
     """
     end, footer = systems[-1].staves[-1].bottom, footer_top(page, systems)
     words = [w for w in page.words if end < w.box.top and w.box.bottom < footer and w not in sung]
@@ -280,10 +307,27 @@ def texts_under(
     columns = [text for text in _in_columns(lines) if len(text) > 1]
     texts = [text for text in columns if len(text) >= TEXT_LINES or len(columns) > 1]
     texts += _texts(lines, systems)
+    texts += [[line] for line in lines if _stands_apart(page, systems, line, [*lines, *sung])]
     top = min((line.box.top for text in texts for line in text), default=inf)
     if texts:
         top = min([top, *(line.box.top for line in lines if _is_flush_left(systems, line))])
     return _column_by_column(_in_columns([line for line in lines if line.box.top >= top]))
+
+
+def _stands_apart(
+    page: Page, systems: Sequence[System], line: Phrase, others: Iterable[Phrase | Word]
+) -> bool:
+    """Whether a line under the last music is said at none of its notes, by where it begins.
+
+    It has a level of its own, which the number of a verse or the word *Refrain* has not.
+    """
+    if " " not in line.text or is_jump(line.text):
+        return False
+    middles = _middles(page, systems)
+    centred = any(abs(line.box.middle_x - middle) <= _ON_THE_MIDDLE for middle in middles)
+    if not centred and not _is_flush_left(systems[-1:], line):
+        return False
+    return not any(other is not line and level(other, line) for other in others)
 
 
 def _column_by_column(texts: Iterable[list[Phrase]]) -> list[list[Phrase]]:
@@ -446,6 +490,7 @@ def read_titles(page: Page, systems: Sequence[System]) -> Titles:
     makers = _makers([p for p in right if p not in over])
     left = [p for p in rest if not any(p in side for side in (centred, right, over))]
     makers |= _at_the_left(left, makers)
+    texts += _over_the_piece(makers)
     middle = [p for p in centred if p not in over]
     row = [makers[name][0] for name in ("composer", "poet") if name in makers]
     instrument = [p for p in middle if any(p.box.bottom >= each.box.top for each in row)]
@@ -470,6 +515,27 @@ def read_titles(page: Page, systems: Sequence[System]) -> Titles:
         title.box.top,
         {name: tuple(found) for name, found in fields.items() if found},
     )
+
+
+def _over_the_piece(makers: dict[str, list[Phrase]]) -> list[list[Phrase]]:
+    """The rows at the left that stand clear over the name of the piece, taken from it as texts.
+
+    A worksheet has a row for the name of the pupil and the date there.
+    """
+    named = makers.get("piece", [])
+    if not named:
+        return []
+    lowest = max(named, key=lambda line: line.box.bottom)
+    makers["piece"] = [line for line in named if _is_close(line, lowest)]
+    rows: list[list[Phrase]] = []
+    for line in sorted(named, key=lambda line: (line.box.bottom, line.box.left)):
+        if line in makers["piece"]:
+            continue
+        if rows and level(rows[-1][0], line):
+            rows[-1].append(line)
+        else:
+            rows.append([line])
+    return [[replace(as_one(row), text=" ".join(line.text for line in row))] for row in rows]
 
 
 def whole_lines(found: Sequence[Phrase], apart: float = 0.9) -> list[Phrase]:

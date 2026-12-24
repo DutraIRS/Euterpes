@@ -21,6 +21,7 @@ from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
+from itertools import takewhile
 from math import lcm
 from xml.etree.ElementTree import Element, SubElement, indent, tostring
 
@@ -28,6 +29,7 @@ from euterpes.core.duration import Duration
 from euterpes.core.general_midi import NAMES
 from euterpes.core.jumps import is_jump
 from euterpes.core.model import (
+    Bar,
     Barline,
     Clef,
     Event,
@@ -205,6 +207,8 @@ class _Measure:
     """How often the repeat that ends here is played, when more than twice."""
     ending_start: str = ""
     ending_stop: str = ""
+    passed: tuple[Fraction, ...] = ()
+    """The bar lines inside it, which a note is held over."""
 
 
 def _bar_by_bar_rests(score: Score) -> Score:
@@ -255,7 +259,7 @@ def _measures(score: Score) -> list[_Measure]:
     measures: list[_Measure] = []
     cursor = Fraction(0)
     taken = 0
-    for bar in score.bars:
+    for number, bar in enumerate(score.bars):
         if bar.end <= cursor:
             continue
         end = bar.end
@@ -278,6 +282,7 @@ def _measures(score: Score) -> list[_Measure]:
                 times=passes.get(end, 0),
                 ending_start=_ending(score, cursor, opening=True),
                 ending_stop=_ending(score, end, opening=False),
+                passed=_passed(score.bars[number:], end),
             )
         )
         cursor = end
@@ -287,6 +292,11 @@ def _measures(score: Score) -> list[_Measure]:
         end = max([cursor, *(event.end for event in trailing)])
         measures.append(_Measure(cursor, end, number))
     return measures
+
+
+def _passed(bars: Sequence[Bar], end: Fraction) -> tuple[Fraction, ...]:
+    """Where the first of these bars end, but for one that ends where their measure does."""
+    return tuple(bar.end for bar in takewhile(lambda bar: bar.end < end, bars))
 
 
 def _ending(score: Score, position: Fraction, *, opening: bool) -> str:
@@ -388,6 +398,8 @@ class _Part:
         self._place_changes()
         self._place_spacer_marks()
         self._place_inner_signs(score.inner_signs, dict(score.repeat_passes))
+        if self._lanes:
+            self._place_passed_lines()
         if lead:
             self._place_tempos(score.tempos)
 
@@ -472,6 +484,12 @@ class _Part:
                     self._lanes[0].add(index, position, 0, barline)
             if sign in (Barline.DOUBLE, Barline.FINAL):
                 self._lanes[0].add(index, position, 0, _middle_barline(_BAR_STYLES[sign]))
+
+    def _place_passed_lines(self) -> None:
+        """The bar lines that a note is held over, in the measure that it stretches."""
+        for index, measure in enumerate(self._measures):
+            for position in measure.passed:
+                self._lanes[0].add(index, position, 0, _middle_barline("none"))
 
     def _place_tempos(self, tempos: Sequence[TempoMark]) -> None:
         if not self._lanes and tempos:

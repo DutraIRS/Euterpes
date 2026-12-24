@@ -3,8 +3,10 @@
 from itertools import pairwise
 from pathlib import Path
 
-from euterpes.core.reading.marks import read_marks
-from euterpes.core.reading.notes import read_chords
+from euterpes.core.reading.along import Along
+from euterpes.core.reading.marks import _Ink, _is_midway, _Mine, read_marks
+from euterpes.core.reading.notes import Found, read_chords
+from euterpes.core.reading.outlines import Outlines
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
 from euterpes.core.reading.staves import find_systems
 
@@ -117,6 +119,32 @@ def test_an_octave_word_without_a_line_is_no_octave_sign():
     word = Word("8", Box(60, 30, 62, 33), 11.0, "CenturySchL-Ital", False, True)
     _, marks = _made([_whole(50, 45.25)], words=[word])
     assert marks.octaves == ()
+
+
+def test_an_octave_sign_that_goes_on_over_the_next_line_is_on_the_side_that_its_hook_tells():
+    """Between two lines of music: the hook, on the next line, turns up to its notes."""
+    lines = [_line(20, top + n * 1.75, 180, top + n * 1.75) for top in (40, 80) for n in range(5)]
+    word = Word("8", Box(98, 58, 100, 61), 11.0, "CenturySchL-Ital", False, True)
+    dashes = [_line(101, 60, 180, 60, dashed=True), _line(20.5, 92, 60, 92, dashed=True)]
+    for end, staves in ((90, [0]), (94, [])):
+        strokes = (*lines, *dashes, _line(60, 92, 60, end))
+        glyphs = (_whole(120, 47), _whole(130, 71))
+        page = Page(0, 210, 297, glyphs, (word,), strokes=strokes)
+        systems = find_systems(page)
+        marks = read_marks(page, systems, 0, read_chords(page, systems, 0))
+        assert [sign.staff for sign in marks.octaves] == staves
+
+
+def test_a_sign_is_midway_between_two_staves_when_it_is_far_from_both():
+    lines = [_line(20, top + n * 1.75, 180, top + n * 1.75) for top in (40, 62) for n in range(5)]
+    brace = _line(20, 40, 20, 69, width=0.3)
+    page = Page(0, 210, 297, strokes=(*lines, brace))
+    systems = find_systems(page)
+    mine = _Mine(page, systems, 0, Found((), (), ()), Outlines(page, systems))
+    note = _Ink(100.0, 57.0, 56.0, 72.0, 0, 1)
+    for y, near, midway in ((54.5, [], True), (54.5, [note], False), (50, [], False)):
+        inks = Along(near, lambda ink: (ink.middle,))
+        assert _is_midway(mine, inks, Box(99, y - 0.5, 101, y + 0.5), 1) is midway
 
 
 def test_a_dashed_line_that_opens_a_system_continues_a_sign():

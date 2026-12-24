@@ -48,6 +48,10 @@ class _Line:
         left = waiting - len(ends) - self.slurs.count((None, None))
         return ends + self.loose[: max(min(left, len(self.loose) - ties), 0)]
 
+    def resumed(self, waiting: int, ties: int) -> list[int]:
+        """The chords a tie comes to from nowhere: a second ending's, from before the first."""
+        return [] if waiting or ties else self.loose
+
 
 @dataclass
 class Slurs:
@@ -84,6 +88,10 @@ class Slurs:
         nearest one of the voice it ends in.
         """
         notes = _Notes(bars)
+        for chord in self._resumed():
+            for place in notes.played(chord, chord):
+                sound = place[0].sound
+                sound.marks = tuple(sorted({*sound.marks, "repeat-tie"}))
         for start, stop in self._whole(notes):
             for first, last in notes.played(start, stop):
                 one = first.voice == last.voice
@@ -91,6 +99,15 @@ class Slurs:
                 if ends is not None:
                     ends[0].sound.slur_starts += 1
                     ends[1].sound.slur_stops += 1
+
+    def _resumed(self) -> Iterator[int]:
+        """The chords at the start of a line that a tie comes to with nothing open before it."""
+        waiting = ties = 0
+        for line in self.found:
+            yield from line.resumed(waiting, ties)
+            waiting = sum(1 for start, stop in line.slurs if start is not None and stop is None)
+            waiting += line.slurs.count((None, None))
+            ties = line.ties
 
     def _whole(self, notes: _Notes) -> Iterator[tuple[int, int]]:
         """The slurs, the two halves of one that a line's end cuts put together.

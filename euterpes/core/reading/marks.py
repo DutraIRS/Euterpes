@@ -247,7 +247,7 @@ def read_marks(
             *hairpin_words,
             *caught_words,
             *(word for ending in endings for word in ending.ink),
-            *(word for word in page.words if word.box in over),
+            *(word for mark in over_bars for word in mark.words),
         ),
         tuple(more_fingers),
         unfinished,
@@ -418,6 +418,23 @@ def _hugged_staff(mine: _Mine, inks: Along[_Ink], box: Box) -> int:
     return hugged[2]
 
 
+_MIDWAY = 2.2
+"""How far a sign between the staves of a piano is from the notes of both, in staff spaces."""
+
+
+def _is_midway(mine: _Mine, inks: Along[_Ink], box: Box, staff: int) -> bool:
+    """Whether a sign over a staff is on the line of the dynamics, midway to the staff before.
+
+    It hugs no note, and so is of both hands as the dynamics there are.
+    """
+    space, y = mine.space, box.middle_y
+    lower, upper = mine.system.staves[staff], mine.system.staves[staff - 1]
+    if min(lower.top - y, y - upper.bottom) <= _MIDWAY * space:
+        return False
+    beside = inks.near(box.middle_x, 1.6 * space)
+    return all(max(ink.top - y, y - ink.bottom) > _MIDWAY * space for ink in beside)
+
+
 def _hugged(mine: _Mine, inks: Along[_Ink], box: Box) -> tuple[float, int, int] | None:
     """How far a sign stands off the note it hugs, with that note's system and staff."""
     best: tuple[float, int, int] | None = None
@@ -474,6 +491,10 @@ def _scripts(mine: _Mine, over: Collection[Box]) -> list[tuple[int, str, Glyph |
                 put(before[-1], name, glyph)
             continue
         staff = _signed_staff(mine, inks, glyph.box)
+        if staff and _is_midway(mine, inks, glyph.box, staff):
+            middle = glyph.box.middle_x
+            above = (c for c in chords if c.staff == staff - 1 and c.rest is None)
+            staff -= any(abs(c.middle - middle) <= 1.2 * mine.space for c in above)
         on_staff = [(n, c) for n, c in enumerate(chords) if c.staff == staff]
         # A head shoved aside by a second or an accidental stands off the sign's middle, and a
         # sign set among words farther.
@@ -1236,7 +1257,7 @@ def _pedals(mine: _Mine, others: Collection[Word] = ()) -> list[tuple[int, str]]
         kind = names.pedal(glyph.name)
         if kind is None or not mine.owns(glyph.box):
             continue
-        chord = _pedalled_chord(mine, glyph.box)
+        chord = _pedalled_chord(mine, _pressed_again(mine, glyph) if kind == "stop" else glyph.box)
         if chord is not None:
             found.setdefault(chord, set()).add(kind)
     for x, y, kind in _pedal_brackets(mine, others):
@@ -1246,6 +1267,21 @@ def _pedals(mine: _Mine, others: Collection[Word] = ()) -> list[tuple[int, str]]
             found.setdefault(chord, set()).add(kind)
     return sorted(
         (n, "change" if len(kinds) == 2 else next(iter(kinds))) for n, kinds in found.items()
+    )
+
+
+def _pressed_again(mine: _Mine, star: Glyph) -> Box:
+    """The ``Ped.`` that a star stands right before, for a change at one note; or the star's own."""
+    return next(
+        (
+            glyph.box
+            for glyph in mine.page.glyphs
+            if names.pedal(glyph.name) == "start"
+            and abs(glyph.box.left - star.box.right) <= 0.5 * mine.space
+            and star.box.top < glyph.box.bottom
+            and glyph.box.top < star.box.bottom
+        ),
+        star.box,
     )
 
 

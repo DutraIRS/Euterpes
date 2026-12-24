@@ -100,6 +100,28 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDFs of **orchestral parts**: rests of more than ten bars are read, with the changes of key, clef
+  and time that stand before them, and so is a drum's staff of one line inside a score.
+- PDFs of **worksheets and articles**: empty bars to write in, blanks, one-line rhythms and lines
+  of text between the examples are kept.
+- PDFs: a book of pieces that print no time signature begins a new piece at each heading, and in
+  music without one a bar lasts as long as its notes, with no triplet that is not marked.
+- PDFs: accents midway between the staves of a piano go to the right hand's note, and a flat or
+  sharp written over a note by the editor no longer changes the key.
+- PDFs: the notes in the tempo of a swing piece are no part of the music, an ending keeps its
+  number under a chord name, and words in a font with wide letters are no longer broken in two.
+- PDFs: **cues** printed in small notes are played in time, not squeezed in as grace notes; words
+  and pauses over a long rest stay on it; a tie that goes on into a second ending is kept.
+- PDFs of pages set **across the sheet** (LilyPond's landscape) are read; before, they were not
+  taken for music at all.
+- PDFs: framed names over a bar (*Trio*, *Verse 2*) are rehearsal marks with their frame, a new
+  study with its heading and metre begins a new piece, and `*Ped.` is one change of the pedal.
+- PDFs: a tremolo of two notes stays one when its stems are turned, whole notes of which only
+  one is dotted are two voices, and drums on one line are read with bar lines of any height.
+- PDFs whose staff lines are drawn bar by bar are read, and the name of a drum at the left of its
+  staff is no word of the music.
+- MusicXML: a cadenza of one long note stays one bar, and a note held over a bar line keeps that
+  line, when a score is saved and opened again.
 - Imported scans: **bar lines stand where the page has them**, and the notes that ring under a
   chord take their own widths; a bar's ends are measured on the page and no longer guessed from
   its notes. A repeat's beginning, too, is placed by its dots.

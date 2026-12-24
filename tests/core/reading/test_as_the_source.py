@@ -116,6 +116,12 @@ def test_what_a_page_does_not_print_of_its_bars_is_left_out_of_the_score_too():
     assert [len(score.groups) for score in scores] == [1, 0], "one staff is in no brace"
 
 
+def test_a_chant_without_a_metre_has_no_triplets_that_no_figure_tells():
+    """Heads with no stems, five quarters between two bar lines: not four with a triplet."""
+    read, truth = _read_and_true("chant")
+    assert _notes(read) == _notes(truth)
+
+
 def test_heads_with_the_names_of_their_notes_in_them_are_heads():
     """Discs and rings with a letter in each, a small one too, and slashes with stems down.
 
@@ -427,6 +433,126 @@ def test_the_headings_of_short_pieces_may_begin_left_of_all_their_music():
     assert [[t.text for e in score.events() for t in e.texts] for score in read] == [
         *([], ["m.s."], [])
     ]
+
+
+def test_a_heading_after_a_final_bar_line_begins_a_piece_though_no_metre_is_printed():
+    """A page of theory: a scale, a line of intervals with their names under them, a cadence."""
+    page = from_json((FIXTURES / "theory.page.json").read_text(encoding="utf-8"))
+    read = read_musicxml_book(read_score([page])[0])
+    truth = book((FIXTURES / "theory.ly").read_text(encoding="utf-8"))
+    assert [_notes(score) for score in read] == [_notes(score) for score in truth]
+    names = [dict(score.header).get("piece") for score in read]
+    assert names == ["1. The major scale", "2. Intervals", "3. A cadence"]
+    assert [score.time_signatures for score in read] == [False, False, True]
+    said = [t.text for event in read[1].events() for t in event.texts]
+    assert said == ["M3", "m3", "P5", "d5", "M6", "m6", "M7", "m7"]
+    assert all(score.paragraphs == () for score in read)
+
+
+def test_the_text_of_an_article_stands_around_its_examples():
+    """What an example shows stands under it in the middle, the last line at the margin."""
+    page = from_json((FIXTURES / "article.page.json").read_text(encoding="utf-8"))
+    read = read_musicxml_book(read_score([page])[0])
+    truth = book((FIXTURES / "article.ly").read_text(encoding="utf-8"))
+    assert [_notes(score) for score in read] == [_notes(score) for score in truth]
+    said = [[(p.text[:14], p.before) for p in score.paragraphs if p.text] for score in read]
+    assert said[1][-2:] == [("Ex. 2: bars 16", False), ("Nothing of thi", False)]
+    assert [text for text, before in said[1] if before] == ["Ex. 1: bars 41", "In the recapit"]
+    assert not any(event.texts for score in read for event in score.events())
+
+
+def test_a_worksheet_has_rows_to_fill_in():
+    """Blanks and counts under the notes, a line of rhythm, a line of empty bars, all short."""
+    page = from_json((FIXTURES / "worksheet.page.json").read_text(encoding="utf-8"))
+    read = read_musicxml_book(read_score([page])[0])
+    names = [dict(score.header).get("piece") for score in read]
+    assert [name[:9] for name in names] == ["1. Write ", "2. Count ", "3. Write ", "4. Add th"]
+    assert dict(read[0].header)["poet"] == "Name: " + 22 * "_"
+    assert [score.staves[0].rhythm for score in read] == [False, True, False, False]
+    sung = [[s.text for e in score.events() for s in e.lyrics] for score in read]
+    assert sung == [["___"] * 16, ["1", "2", "+", "1", "+", "2", "1", "e", "2", "1"], [], []]
+    assert [(len(score.bars), score.time_signatures) for score in read] == [
+        *((4, False), (4, True), (4, True), (4, True))
+    ]
+
+
+def test_a_line_without_music_keeps_its_bars_and_signatures():
+    """Empty bars after some notes, on one staff and on two; then a line that is one long rest."""
+    page = from_json((FIXTURES / "empty.page.json").read_text(encoding="utf-8"))
+    read = read_musicxml_book(read_score([page])[0])
+    truth = book((FIXTURES / "empty.ly").read_text(encoding="utf-8"))
+    for one, other in zip(read, truth, strict=True):
+        assert _notes(one) == _notes(other)
+        assert [bar.start for bar in one.bars] == [bar.start for bar in other.bars]
+        assert one.times == other.times
+        signs = [[(staff.clefs, staff.keys) for staff in each.staves] for each in (one, other)]
+        assert signs[0] == signs[1]
+
+
+def test_the_signatures_before_a_long_rest_and_the_clef_after_it_are_read():
+    """A horn that waits: the metre changes before a rest of 11 bars, the clef at its end."""
+    read, truth = _read_and_true("partlong")
+    assert _notes(read) == _notes(truth)
+    assert [bar.start for bar in read.bars] == [bar.start for bar in truth.bars]
+    assert read.times == truth.times
+    assert read.staves[0].clefs == truth.staves[0].clefs
+
+
+def test_what_is_said_over_a_rest_of_several_bars_is_kept():
+    """The cues of a horn that counts: who plays, and the pause over the last of its rests."""
+    read, truth = _read_and_true("partwords")
+    assert _notes(read) == _notes(truth)
+    said = [
+        (read.joined.index(joined), [text.text for text in event.texts], event.articulations)
+        for event in read.events()
+        for joined in read.joined
+        if event.onset == read.bars[joined[0]].start
+    ]
+    assert said == [(0, ["Viol. I"], ()), (1, ["Solo Oboe"], ()), (2, [], ("fermata",))]
+    assert read.joined == truth.joined == ((1, 7), (9, 24), (34, 3))
+
+
+def test_drums_of_one_line_in_a_group_of_staves_are_read():
+    """The bar lines go through the whole group; the title stands close over the first drum."""
+    read, truth = _read_and_true("drumline")
+    assert _notes(read) == _notes(truth)
+    assert _rests(read) == _rests(truth)
+    assert read.title == "Procession"
+    assert not [t.text for event in read.events() for t in event.texts] and not read.tempos
+
+
+def test_accents_on_the_line_of_the_dynamics_are_of_the_upper_staff():
+    """Midway between the staves of a piano they hug no note; those on the bass's notes are its."""
+    read, _truth = _read_and_true("midway")
+    signs = [
+        [(e.onset, a) for voice in staff.voices for e in voice.events for a in e.articulations]
+        for staff in read.staves
+    ]
+    quarters = [1, 4, 5, 7, 9]
+    assert signs[0] == [(Fraction(n, 4), "accent") for n in quarters]
+    dots = [(Fraction(n, 4), "staccato") for n in (1, 2, 4, 5)]
+    assert signs[1] == [*dots, (2, "accent")]
+
+
+def test_the_small_notes_of_a_cue_are_played_in_time_and_no_grace_notes():
+    """Over the rest of the player's own bar or alone in it; their beams are as thin as they."""
+    read, truth = _read_and_true("cues")
+    assert _notes(read) == _notes(truth)
+    assert _rests(read) == _rests(truth)
+    graces = [[e.onset for e in score.events() if e.grace] for score in (read, truth)]
+    assert graces[0] == graces[1] and len(graces[0]) == 4
+
+
+def test_the_equation_of_a_swing_is_no_part_of_the_tempo():
+    """Its small notes are not music, nor its sign and brackets words at a note."""
+    read, truth = _read_and_true("swing")
+    lengths = [
+        [(e.onset, e.length) for e in score.staves[-1].voices[0].events] for score in (read, truth)
+    ]
+    assert lengths[0] == lengths[1]
+    tempo = [(mark.position, mark.text, mark.per_minute) for mark in read.tempos]
+    assert tempo == [(0, "Medium Swing", None)]
+    assert "=" not in [t.text for event in read.events() for t in event.texts]
 
 
 def test_the_verses_and_the_remarks_of_a_song_book_are_kept_as_texts():

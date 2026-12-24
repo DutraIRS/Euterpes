@@ -534,6 +534,7 @@ class _VoiceWriter:
         self.global_marks = global_marks
         self.moves = moves
         self._stands = staff.number
+        self._long = frozenset(e.onset for e in self.score.events() if e.bars > 1)
         self._bar_lines = [bar.end for bar in self.score.bars]
         self._bar_ends = frozenset(self._bar_lines)  # asked after every word of a long piece
         self._previous: Duration | None = None
@@ -687,7 +688,7 @@ class _VoiceWriter:
             start = _plain_after(start, end, tuplet.ratio)
             end = max(_plain_before(end, start, tuplet.ratio), start)
             self._bracketed(start, tuplet)
-        for piece in silences(self._cursor, end - self._cursor, self._bar_lines):
+        for piece in silences(self._cursor, end - self._cursor, self._bar_lines, self._long):
             until = piece.onset + piece.length
             # No rest is printed beside another voice's music: that silence is a skip.
             covered = any(onset < until and piece.onset < stop for onset, stop in self._others)

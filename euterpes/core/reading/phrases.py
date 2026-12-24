@@ -60,6 +60,26 @@ def with_raised_letters(page: Page) -> Page:
     return page if len(words) == len(page.words) else replace(page, words=tuple(words))
 
 
+def with_blanks(page: Page) -> Page:
+    """The page with its blanks to write in, all underscores, as tall as the letters beside them.
+
+    Their ink is under the line of the letters, and so on no line of text.
+    """
+    if not any(_is_blank(word) for word in page.words):
+        return page
+    tall = [
+        replace(word, box=replace(word.box, top=word.box.top - 0.75 * word.size * POINT_MM))
+        if _is_blank(word)
+        else word
+        for word in page.words
+    ]
+    return replace(page, words=tuple(tall))
+
+
+def _is_blank(word: Word) -> bool:
+    return not word.text.strip("_")
+
+
 def _is_raised_after(word: Word, small: Word) -> bool:
     """Whether some small letters stand right after a word, off the line it stands on.
 

@@ -19,6 +19,7 @@ from euterpes.core.pitch import Key, Pitch
 from euterpes.core.reading import names
 from euterpes.core.reading.notes import Found, Head
 from euterpes.core.reading.page import Box, Glyph, Page, Word
+from euterpes.core.reading.phrases import POINT_MM
 from euterpes.core.reading.staves import Staff, System, nearest
 
 _MIDDLES = {"G": (Clef.TREBLE, 34), "F": (Clef.BASS, 22)}
@@ -138,7 +139,9 @@ def _usual(found: Found, system: System) -> float:
         for chord in found.chords
         for head in chord.heads
     )
-    return sizes.most_common(1)[0][0] if sizes else 20.0
+    if not sizes:  # a music font is as tall as its staff
+        return 4 * system.space / POINT_MM
+    return sizes.most_common(1)[0][0]
 
 
 def read_signs(page: Page, systems: Sequence[System], index: int, found: Found) -> Signs:
@@ -150,6 +153,8 @@ def read_signs(page: Page, systems: Sequence[System], index: int, found: Found) 
         if place is not None and place[0] == index:
             own[gi] = place[1]
     spans = regions(system, found)
+    if not spans and system.boundaries:  # a line with no music has its signatures all the same
+        spans = [(system.left, system.boundaries[0].left)]
     clefs, eights = _clefs(page, system, own)
     groups = _groups(page, system, found, own, (spans, clefs))
     keys = _keys(groups[0], system) if groups else []
@@ -256,7 +261,7 @@ def _edges(
     """Each region with the x of its first chord; the first region reaches left of the staff."""
     out = []
     for number, (left, right) in enumerate(spans):
-        first = min(chord.x for chord in found.chords if left <= chord.x < right)
+        first = min((c.x for c in found.chords if left <= c.x < right), default=right)
         if number == 0:
             left = system.left - 12 * system.space
         out.append((left, right, first))
@@ -273,7 +278,8 @@ def _groups(
     """For each staff of a system and each of its regions, the key signature that staff prints.
 
     A key signature belongs to its staff: a part that transposes, or one in another key, prints
-    its own. ``None`` is a region where the staff prints no accidentals before its first note.
+    its own. It has no ledger lines: an accidental over the staff is an editor's, or a trill's.
+    ``None`` is a region where the staff prints no accidentals before its first note.
     """
     spans, clefs = where
     usual = _usual(found, system)
@@ -287,13 +293,14 @@ def _groups(
     edges = _edges(system, spans, found)
     out: list[list[KeySign | None]] = []
     for staff in range(len(system.staves)):
-        mine = [glyph for glyph, where in loose if where == staff]
+        lines = system.staves[staff]
+        mine = [g for g, where in loose if where == staff and abs(lines.position(g.y)) < 5.5]
         row: list[KeySign | None] = []
         for left, _right, first in edges:
-            begin = max(left, system.staves[staff].left)  # before it: "Clarinet in B♭"
+            begin = max(left, lines.left)  # before it: "Clarinet in B♭"
             group = [glyph for glyph in mine if begin <= glyph.x < first]
             group += _between(page, found, own, (staff, left), group)
-            group = _row(group, system.staves[staff], (clefs, staff), system.space)
+            group = _row(group, lines, (clefs, staff), system.space)
             fifths = sum(1 for g in group if names.accidental(g.name) == 1)
             fifths -= sum(1 for g in group if names.accidental(g.name) == -1)
             row.append(KeySign(min(g.x for g in group), fifths, staff) if group else None)

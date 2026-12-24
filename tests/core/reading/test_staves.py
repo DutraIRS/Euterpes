@@ -151,8 +151,9 @@ def _drum_line(bar_top, bar_bottom):
     return Page(0, 210, 297, strokes=tuple(strokes))
 
 
-def test_a_line_with_bar_lines_of_its_own_is_a_staff_of_one_line():
-    system = find_systems(_drum_line(56.5, 63.5))[0]
+@pytest.mark.parametrize("spaces", [1, 1.5, 2])
+def test_a_line_with_bar_lines_of_its_own_is_a_staff_of_one_line(spaces):
+    system = find_systems(_drum_line(60 - 1.75 * spaces, 60 + 1.75 * spaces))[0]
     assert [staff.rhythm for staff in system.staves] == [False, True]
     drum = system.staves[1]
     assert (drum.lines[2], drum.space) == (60.0, 1.75)

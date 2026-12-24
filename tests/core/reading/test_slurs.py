@@ -51,6 +51,17 @@ def test_the_halves_of_a_slur_cut_by_a_line_are_put_together():
     assert _marked(bars) == ([2, 4], [6, 8])
 
 
+def test_a_tie_to_the_first_chord_of_a_line_comes_from_nowhere_when_nothing_was_open_before():
+    """A second ending begins the line: its chord is tied to what stood before the first."""
+    for joins, signs in ((_joins([]), ("repeat-tie",)), (_joins([], ties=[(1, 0)]), ())):
+        slurs, bars = Slurs(), _bars({"1": [1, 2]}, {"1": [3, 4]})
+        bars[1].new_line = True
+        slurs.add_line(joins, 2)
+        slurs.add_line(_joins([], loose=[0]), 2)
+        slurs.write(bars)
+        assert [sound.marks for sound in bars[1].voices["1"]] == [signs, ()]
+
+
 def test_the_halves_of_a_slur_are_on_lines_one_after_the_other():
     """One left at a line's end with no second half is not that of a slur two lines on."""
     slurs, bars = Slurs(), _bars({"1": [1, 2]}, {"1": [3, 4]}, {"1": [5, 6]})
@@ -127,6 +138,7 @@ def test_a_level_curve_from_the_line_before_ends_the_slur_that_was_left_open():
     slurs.add_line(_joins([], loose=[0]), 2)
     slurs.write(bars)
     assert _marked(bars) == ([1], [3])
+    assert not any(sound.marks for sound in bars[1].voices["1"])
 
 
 def test_a_level_curve_from_the_line_before_is_the_rest_of_the_tie_that_went_out():

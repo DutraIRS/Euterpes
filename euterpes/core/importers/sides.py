@@ -161,9 +161,10 @@ def as_printed(score: Score, gathered: Score) -> AsPrinted:
     for voice, numbers in lanes:
         stems = [
             (event.id, bisect_right(starts, event.onset) - 1, event.stem or side, side)
-            for event in voice.events
+            for event, after in zip(voice.events, [*voice.events[1:], None], strict=True)
             if event.kind is EventKind.NOTE and not event.grace and has_stem(event.duration)
-            for side in [1 if natural[event.id] else -1]
+            if event.tremolo_pair != 2
+            for side in [_own_side(event, after, natural)]
         ]
         found |= _turned(stems, numbers)
     raised = any(event.rest_pitch for event in score.events())
@@ -171,6 +172,17 @@ def as_printed(score: Score, gathered: Score) -> AsPrinted:
     if told is None:
         return AsPrinted(found, ())
     return AsPrinted(found, _raised(score, told), moved_lines(told) if placed else {})
+
+
+def _own_side(event: Event, after: Event | None, ups: Mapping[int, bool]) -> int:
+    """Which way a stem goes by itself, up being 1.
+
+    The two notes of a tremolo go one way, and nothing can be said between them: where they
+    would part, the first says the way of both.
+    """
+    if event.stem and event.tremolo_pair == 1 and after and ups[after.id] != ups[event.id]:
+        return -event.stem
+    return 1 if ups[event.id] else -1
 
 
 def _raised(score: Score, analysis: Analysis) -> set[int]:

@@ -44,6 +44,17 @@ def test_every_staff_writes_the_same_long_rest():
     assert parse(text).score.joined == ((1, 8),)
 
 
+def test_a_voice_with_nothing_to_say_beside_a_long_rest_is_one_spacer_as_long():
+    """The bars are drawn as one: a spacer to each of them would have no place to stand in."""
+    rests = "\\time 3/4 \\compressMMRests R2.*3 | g'2. | R2."
+    music = f"{{ << {{ {rests} }} \\\\ {{ s1*9/4 | c'2. | s2. }} >> }}"
+    score = _through_musicxml(music)
+    text = write_score(score)
+    assert "s1*9/4" in text and text.count("R2.*3") == 1
+    again = parse(text).score
+    assert again.joined == score.joined == ((0, 3),)
+
+
 def test_the_thick_bar_of_a_few_bars_is_asked_for_and_taken_back():
     back = "\\revert MultiMeasureRest.expand-limit "
     music = f"\\compressEmptyMeasures {LIMIT} R1*2 c'1 R1*3 {back} R1*2"

@@ -344,6 +344,8 @@ class Bar:
     """For a staff, semitones from a written note to the note that sounds from here on."""
     rhythms: set[int] = field(default_factory=set)
     """The staves of one line, whose notes have no pitch, by staff from 1."""
+    full: set[int] = field(default_factory=set)
+    """The staves of five lines again, that had one in the piece before."""
     tempo: Tempo | None = None
     pickup: bool = False
     repeat_start: bool = False
@@ -901,7 +903,7 @@ def _attributes(measure: ElementTree.Element, bar: Bar, part: Part, divisions: i
         bar.staff_keys or None,
         bar.time,
         bar.clefs or None,
-        bar.rhythms or None,
+        bar.rhythms or bar.full or None,
         bar.transposes or None,
         bar.staves or None,
         bar.rested,
@@ -950,11 +952,11 @@ def _clef(attributes: ElementTree.Element, clef: Clef, staff: int | None) -> Non
 
 def _staff_lines(attributes: ElementTree.Element, bar: Bar, part: Part) -> None:
     """Which staves are drawn with one line."""
-    for staff in sorted(bar.rhythms):
+    for staff in sorted(bar.rhythms | bar.full):
         details = ElementTree.SubElement(attributes, "staff-details")
         if part.staves > 1:
             details.set("number", str(staff))
-        ElementTree.SubElement(details, "staff-lines").text = "1"
+        ElementTree.SubElement(details, "staff-lines").text = "1" if staff in bar.rhythms else "5"
 
 
 def _transposes(attributes: ElementTree.Element, bar: Bar, part: Part) -> None:

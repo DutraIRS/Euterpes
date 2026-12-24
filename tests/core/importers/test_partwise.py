@@ -110,6 +110,17 @@ def test_ties_with_one_end_and_a_trill_line_are_written_and_read_back():
     assert [e.notes[0].tie for e in events] == [False, False, True, False]
 
 
+def test_a_tie_is_over_at_the_next_note_of_its_pitch_and_one_from_nowhere_may_follow():
+    pitch, quarter = (Pitch(0, 0, 4),), Fraction(1, 4)
+    score = _one_bar(
+        partwise.Sounding(quarter, pitch, ties=(True,)),
+        partwise.Sounding(quarter, pitch),
+        partwise.Sounding(quarter, pitch, marks=("repeat-tie",)),
+        partwise.Sounding(quarter, pitch),
+    )
+    assert [event.articulations for event in score.events()] == [(), (), ("repeat-tie",), ()]
+
+
 @pytest.mark.parametrize(
     ("first", "sounds", "marks"),
     [("start", "", ()), ("", "stop", ()), ("", "", ("repeat-tie",))],

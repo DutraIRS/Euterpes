@@ -50,6 +50,12 @@ def test_the_number_may_be_set_in_the_music_font():
     assert [ending.numbers for ending in _read(_bracket(60.0, 99.5), (), [one])] == ["1"]
 
 
+def test_the_name_of_a_chord_under_a_bracket_is_no_part_of_its_number():
+    words = [_word("1.", 61.5, 32.8), _word("D", 62.0, 35.8)]
+    (found,) = _read(_bracket(60.0, 99.5), words)
+    assert (found.numbers, found.ink) == ("1", (words[0],))
+
+
 def test_a_bracket_that_begins_at_a_note_is_a_tuplets():
     """Half a tuplet's bracket is a line with one hook too; here a finger stands under it."""
     assert _read(_bracket(70.0, 90.0, closed=False), [_word("1", 71.5, 32.8)]) == []

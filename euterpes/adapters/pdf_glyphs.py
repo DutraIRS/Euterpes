@@ -19,7 +19,7 @@ import math
 import re
 import statistics
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from itertools import groupby, pairwise
 from pathlib import Path
@@ -33,6 +33,7 @@ from fontTools.pens.boundsPen import BoundsPen, ControlBoundsPen
 from euterpes.adapters.pdf_letters import Letters, of_names, of_truetype
 from euterpes.adapters.pdf_open import each_page
 from euterpes.core.reading.dashes import with_dashed_lines
+from euterpes.core.reading.level_lines import with_whole_lines
 from euterpes.core.reading.old_names import todays_names
 from euterpes.core.reading.other_fonts import joined_figures, settled, signs_of
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
@@ -239,9 +240,12 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
     width_pt, height_pt = page.get_size()
     crop, sheet = page.get_cropbox(), page.get_mediabox()
     corner = max(crop[0], sheet[0]), max(crop[1], sheet[1])
-    view = _View(page.get_rotation(), width_pt, height_pt, corner)
     objects = list(page.get_objects())
     frames = {_address(each.raw): _frame(each) for each in objects if each.container}
+    rotation = _way_round(page.get_rotation(), objects, frames)
+    if (rotation - page.get_rotation()) % 180:
+        width_pt, height_pt = height_pt, width_pt
+    view = _View(rotation, width_pt, height_pt, corner)
     textpage = page.get_textpage()
     glyphs: list[Glyph] = []
     others: list[Glyph | Word | Stroke] = []  # the signs of other programs' fonts
@@ -272,7 +276,7 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
     pictures = sum(1 for each in objects if each.type == raw.FPDF_PAGEOBJ_IMAGE)
     signs = (*glyphs, *settled(sign for sign in others if isinstance(sign, Glyph)))
     figures = joined_figures(sign for sign in others if isinstance(sign, Word))
-    strokes = _merged(_strokes(objects, view))
+    strokes = with_whole_lines(_merged(_strokes(objects, view)))
     strokes += [sign for sign in others if isinstance(sign, Stroke)]
     return Page(
         number,
@@ -283,6 +287,23 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
         tuple(with_dashed_lines(strokes, signs)),
         pictures,
     )
+
+
+def _way_round(
+    rotation: int, objects: Sequence[Any], frames: Mapping[int, pdfium.PdfMatrix | None]
+) -> int:
+    """How far a page has to be turned for its words and signs to stand upright, in degrees.
+
+    That is what /Rotate says, but for a page set across a sheet that is shown as it is: the
+    reader is to turn the paper (LilyPond's ``landscape``).
+    """
+    turns: Counter[int] = Counter()
+    for each in objects:
+        if each.type == raw.FPDF_PAGEOBJ_TEXT:
+            cos, sin, _scale = _turn(each.raw, frames.get(_address(each.raw)))
+            turns[round(math.degrees(math.atan2(sin, cos))) % 360] += 1
+    way = turns.most_common(1)[0][0] if turns else rotation
+    return way if way % 90 == 0 else rotation
 
 
 class _View:
@@ -320,6 +341,7 @@ class _Letter:
 
     __slots__ = (
         "box",
+        "end_x",
         "font",
         "font_handle",
         "letter",
@@ -333,6 +355,8 @@ class _Letter:
 
     def __init__(self) -> None:
         self.box = Box(0, 0, 0, 0)
+        self.end_x: float | None = None
+        """Where a letter that goes on from it would be set, by its font's own widths."""
         self.font = ""
         self.font_handle: Any = None
         self.letter = ""
@@ -399,6 +423,10 @@ def _character(
     char.box = Box(shown_left * MM, shown_top * MM, shown_right * MM, shown_bottom * MM)
     char.origin_x = shown[0] * MM
     char.origin_y = shown[1] * MM
+    wide = raw.FS_RECTF()
+    if raw.FPDFText_GetLooseCharBox(textpage.raw, index, ctypes.byref(wide)):
+        ends = (view.point(wide.left, wide.top)[0], view.point(wide.right, wide.bottom)[0])
+        char.end_x = max(ends) * MM
     char.pt_origin = (origin_x.value, origin_y.value)
     char.pt_box = _upright(
         (left.value, right.value, bottom.value, top.value),
@@ -474,6 +502,7 @@ def _moved(char: _Letter, right: float, up: float, view: _View) -> _Letter:
     box = char.box
     made.box = Box(box.left + across, box.top + down, box.right + across, box.bottom + down)
     made.origin_x, made.origin_y = char.origin_x + across, char.origin_y + down
+    made.end_x = None if char.end_x is None else char.end_x + across
     return made
 
 
@@ -657,14 +686,15 @@ def _continues(before: _Letter, char: _Letter) -> bool:
     """Whether a letter goes on with the word of the one before it.
 
     A letter the word's font lacks (an apostrophe, the tie under two vowels sung as one) is
-    borrowed from another font, and stands right at its neighbours.
+    borrowed from another font, and stands right at its neighbours. In a font whose letters are
+    all as wide the stop after a word stands far from it.
     """
     if abs(before.size - char.size) > 0.01 or abs(before.origin_y - char.origin_y) > 0.1:
         return False
     size_mm = char.size * MM
     apart = char.box.left - before.box.right
     most = 0.3 if before.font == char.font else _BORROWED
-    return -1.0 * size_mm <= apart <= most * size_mm
+    return apart >= -1.0 * size_mm and (apart <= most * size_mm or _touches(before, char))
 
 
 _BOLD = re.compile(r"bold|[-,](?:bd|black|heavy|demi)|-\d-[6-9]00$")
@@ -684,23 +714,31 @@ _TIGHT = 0.12
 """How far apart, in times their size, most letters of a word stand that is not spaced out."""
 _PARTED = 0.17
 """How far apart, in times their size, a word and the next stand at the least."""
+_BLANK = 0.05
+"""How much of it, at the least, is no white that belongs to the letters of the font itself."""
 
 
 def _parted(run: list[_Letter]) -> list[list[_Letter]]:
     """The words of a run of letters: one, or several set so near that no blank is among them.
 
     The syllables of a song stand as near as their notes ask. A figure or a stop may stand far
-    from the letter before it, a letter may not, unless all of the word is spaced out.
+    from the letter before it, a letter may not, unless all of the word is spaced out or the
+    font sets its letters as wide apart as this.
     """
     gaps = [(char.box.left - before.box.right) / (char.size * MM) for before, char in pairwise(run)]
     if not gaps or statistics.median_low(gaps) > _TIGHT:
         return [run]
     words = [run[:1]]
-    for gap, char in zip(gaps, run[1:], strict=True):
-        if gap > _PARTED and char.letter.isalpha():
+    for gap, before, char in zip(gaps, run, run[1:], strict=False):
+        if gap > _PARTED and char.letter.isalpha() and not _touches(before, char):
             words.append([])
         words[-1].append(char)
     return words
+
+
+def _touches(before: _Letter, char: _Letter) -> bool:
+    """Whether a letter is set right where the one before it ends, by the widths of the font."""
+    return before.end_x is not None and char.origin_x - before.end_x <= _BLANK * char.size * MM
 
 
 def _close(letters: list[_Letter], words: list[Word]) -> None:

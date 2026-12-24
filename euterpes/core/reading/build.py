@@ -35,7 +35,7 @@ from euterpes.core.reading.grid import CUT_BAR, GUESSED_BAR, SHORT_BAR
 from euterpes.core.reading.lanes import Gap, Lane
 from euterpes.core.reading.lettered import has_lettered_heads, with_lettered_heads
 from euterpes.core.reading.level_lines import without_frets
-from euterpes.core.reading.long_rests import bars_rested, has_thick_bar, is_long_rest
+from euterpes.core.reading.long_rests import bars_rested, has_thick_bar, rests_kept
 from euterpes.core.reading.lyric_lines import SungAt, read_lyric_lines
 from euterpes.core.reading.margins import read_margins
 from euterpes.core.reading.marks import Marks, read_marks
@@ -45,7 +45,7 @@ from euterpes.core.reading.notes import read_chords as _read_chords
 from euterpes.core.reading.outlines import Outlines
 from euterpes.core.reading.overrun import Overrun, missing_lines, overrun
 from euterpes.core.reading.page import Page, Word, scaled
-from euterpes.core.reading.phrases import Phrase, with_raised_letters, within
+from euterpes.core.reading.phrases import Phrase, with_blanks, with_raised_letters, within
 from euterpes.core.reading.prefatory import without_prefaces
 from euterpes.core.reading.sheet import sheet_of, standing_on_words
 from euterpes.core.reading.signatures import (
@@ -58,7 +58,7 @@ from euterpes.core.reading.signatures import (
 )
 from euterpes.core.reading.slurs import Slurs
 from euterpes.core.reading.staves import Boundary, System, find_staves, find_systems, nearest
-from euterpes.core.reading.timing import FLAGGED, Entries, rests_through, timed_bar
+from euterpes.core.reading.timing import FLAGGED, SURE, Entries, rests_through, timed_bar
 from euterpes.core.reading.titles import (
     Titles,
     headings,
@@ -253,7 +253,7 @@ def _shown_metre(state: _State) -> tuple[int, int, str] | None:
 
 def _read_pages(pages: Sequence[Page], state: _State) -> _State:
     """Read the pages into the state's part, and return the state at their end."""
-    pages = [with_raised_letters(page) for page in pages]
+    pages = [with_raised_letters(with_blanks(page)) for page in pages]
     pages = [without_frames(without_frets(without_prefaces(page))) for page in pages]
     laid = [(page, find_systems(page)) for page in pages]
     laid = [(with_lettered_heads(page, systems), systems) for page, systems in laid]
@@ -351,6 +351,10 @@ def _start_score(
     bar = part.bars[before]
     bar.staves = staves
     bar.piece = piece > 0
+    single: set[int] = set()
+    for each in part.bars[:before]:
+        single = single - each.full | each.rhythms
+    bar.full = single - bar.rhythms
     bar.groups = tuple((kind, a + 1, b + 1) for kind, a, b in ensembles[piece].groups)
     bar.names = tuple((staff + 1, full, short) for staff, full, short in ensembles[piece].names)
     state.opening = None
@@ -407,6 +411,7 @@ def _read_system(
     system = systems[index]
     found = _read_chords(page, systems, index)
     found = replace(found, chords=(*found.chords, *again.bars_kept(page, system, found.chords)))
+    found = replace(found, chords=(*found.chords, *rests_kept(page, system, found.chords)))
     signs = read_signs(page, systems, index, found)
     joins = read_joins(page, systems, index, found, state.next_page, signs.clefs)
     numbers = _tuplet_words(page, systems, index, found.usual, outlines)
@@ -429,7 +434,7 @@ def _read_system(
         for each in words.syllables
     ]
     extras = _extras(state, (joins, numbers, marks, words), found)
-    spans = regions(system, found) or _with_empty_bars(page, system, signs, [])
+    spans = regions(system, found) or _with_empty_bars(page, system, signs, found, [])
     if not spans:
         return
     found, extras = _with_figures(page, system, (found, extras), spans)
@@ -437,7 +442,7 @@ def _read_system(
         system = _with_missing_lines(state, system, (found, signs, extras), spans)
         spans = regions(system, found)
     spans = _by_metre(state, system, (found, signs, extras), spans)
-    spans = _with_empty_bars(page, system, signs, spans)
+    spans = _with_empty_bars(page, system, signs, found, spans)
     bars = list(zip(spans, _measures(state, signs, spans), strict=True))
     figures = {figure.number for figure in extras.figures}
     kept = again.parts_kept(page, system, found.chords, bars, figures)
@@ -450,7 +455,9 @@ def _read_system(
     first_bar = True
     made: list[partwise.Bar] = []
     for number, (left, right) in enumerate(spans):
-        first = min((c.x for c in found.chords if left <= c.x < right), default=right)
+        first = min((c.x for c in found.chords if left <= c.x < right), default=None)
+        if first is None:
+            first = _end_of_rest(signs, left, right)
         if number == 0:
             left = system.left - 12 * system.space
         bar = _read_region(
@@ -528,6 +535,10 @@ def _spread_rests(
             for slot in state.slots
         }
         width = None if bar.width is None else bar.width / count
+        firsts = dict(rests)
+        for name, sounds in bar.voices.items():
+            first = str(2 * _slot(name) + 1)
+            firsts[first] = _with_what_is_said(firsts[first], sounds)
         others = [
             partwise.Bar({name: [rest] for name, rest in rests.items()}, width=width)
             for _ in range(count - 1)
@@ -535,10 +546,22 @@ def _spread_rests(
         last = others[-1]
         last.style, last.repeat_end, last.ending_stop = bar.style, bar.repeat_end, bar.ending_stop
         bar.style, bar.repeat_end, bar.ending_stop = "", False, False
-        bar.voices, bar.width = {name: [rest] for name, rest in rests.items()}, width
+        bar.voices, bar.width = {name: [rest] for name, rest in firsts.items()}, width
         bar.rested = count, not has_thick_bar(page, system.staves[0], (left, right))
         at = next(n for n, each in enumerate(state.part.bars) if each is bar)
         state.part.bars[at + 1 : at + 1] = others
+
+
+def _with_what_is_said(
+    rest: partwise.Sounding, sounds: Sequence[partwise.Sounding]
+) -> partwise.Sounding:
+    """A rest of several bars with the words and the marks of the signs that it is printed as."""
+    return replace(
+        rest,
+        words=(*rest.words, *(each for sound in sounds for each in sound.words)),
+        word_styles=(*rest.word_styles, *(each for sound in sounds for each in sound.word_styles)),
+        marks=tuple(sorted({*rest.marks, *(each for sound in sounds for each in sound.marks)})),
+    )
 
 
 def _mark_endings(
@@ -570,34 +593,48 @@ def _nearest(x: float, places: Sequence[float]) -> int:
     return min(range(len(places)), key=lambda number: abs(places[number] - x))
 
 
+def _end_of_rest(signs: Signs, left: float, right: float) -> float:
+    """Where a bar with no notes ends for the signs in it: before a clef at its end.
+
+    That one is of the bar after it, as it would be after notes.
+    """
+    ends = [
+        sign.x for sign in signs.clefs if left < sign.x < right and sign.x - left > right - sign.x
+    ]
+    return min(ends, default=right)
+
+
 def _with_empty_bars(
-    page: Page, system: System, signs: Signs, spans: list[tuple[float, float]]
+    page: Page, system: System, signs: Signs, found: Found, spans: list[tuple[float, float]]
 ) -> list[tuple[float, float]]:
     """The regions of a system with its empty bars: two bar lines and nothing at all between.
 
     Such a bar holds no note and no rest, only a word or a segno over the staff (the *Da Capo*
     after an ending). One that holds a signature is not a bar but the signature's own place,
-    unless a rest of several bars stands after the signature.
+    unless a rest of several bars stands after the signature. A line with no music at all is
+    left for the player to fill: there a bar has room after its signature.
     """
     ends = [(b.left + b.right) / 2 for b in system.boundaries]
     placed = [sign.x for sign in signs.clefs] + [sign.x for sign in signs.times]
     placed += [sign.x for sign in (*signs.keys, *signs.staff_keys)]
+    room = 3 * system.space
     empty = [
         (left, right)
         for left, right in pairwise(ends)
         if spans
         and left > spans[0][0]
-        and right - left > 3 * system.space
+        and right - left > room
         and not any(begin < right and left < end for begin, end in spans)
         and not any(left <= x < right for x in placed)
     ]
-    waited = [
-        (left, right)
-        for left, right in pairwise([system.left, *ends])
-        if not any(begin < right and left < end for begin, end in (*spans, *empty))
-        and is_long_rest(page, system.staves[0], (left, right))
-    ]
-    return sorted([*spans, *empty, *waited])
+    if not (found.chords or spans):
+        empty = [
+            (left, right)
+            for left, right in pairwise([system.left, *ends])
+            for end in (_end_of_rest(signs, left, right),)
+            if end - max([left + room / 2, *(x + room / 2 for x in placed if x < end)]) > room
+        ]
+    return sorted([*spans, *empty])
 
 
 @dataclass(frozen=True, slots=True)
@@ -859,17 +896,22 @@ def _timed(
 ) -> tuple[list[list[Lane]], Fraction, bool]:
     """The voices of each staff in a bar, how long the bar lasts, and whether that is sure.
 
-    A line of a piece with no metre and no bar line is one bar, as long as its notes make it. A
-    bar that cannot be timed has each staff's notes in one voice, as they stand.
+    A bar of a piece with no metre is as long as its notes make it, with no tuplet that no figure
+    tells, and a line of one with no bar line either is one bar. A bar that cannot be timed has
+    each staff's notes in one voice, as they stand.
     """
     left, right, measure = span
     figures = [figure for figure in extras.figures if left <= figure.x < right]
     mine = [_full_size(entries) for entries in by_staff]
     sizes = UNNUMBERED | state.numbered
     early = _early(state, system, right)
-    if not (system.boundaries or state.printed_time or state.shown):
-        measure = max(measure, sum((c.length for each in mine for _, c in each), Fraction(0)))
-    bar = timed_bar(mine, figures, sizes, measure, system.space, early=early, as_shown=True)
+    bar = None
+    if not (state.printed_time or state.shown):
+        whole = max(measure, sum((c.length for each in mine for _, c in each), Fraction(0)))
+        bar = timed_bar(mine, figures, frozenset(), whole, system.space, early=0.0, most=SURE)
+        measure = measure if system.boundaries else whole
+    if bar is None:
+        bar = timed_bar(mine, figures, sizes, measure, system.space, early=early, as_shown=True)
     if bar is not None:
         return bar.staves, bar.length, bar.cost <= FLAGGED
     rests = [rests_through(entries) for entries in mine]

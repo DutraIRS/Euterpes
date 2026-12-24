@@ -16,6 +16,7 @@ from euterpes.core.reading import names
 from euterpes.core.reading.level_lines import tablatures
 from euterpes.core.reading.page import Page, Word
 from euterpes.core.reading.staves import System, braced, bracketed
+from euterpes.core.reading.titles import headings, side_of
 
 _INDENT = 2.0  # spaces: how far a score's first line stands in from the others
 _WIDE = 15.0  # spaces from a staff's left end within which its opening clef stands
@@ -58,6 +59,8 @@ class _Facts:
     timed: bool = False
     warned: bool = False
     ended: bool = False
+    headed: bool = False
+    """Whether it comes after music that came to its end, with a heading between them."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,8 +175,9 @@ def place_systems(every: list[tuple[Page, System]]) -> list[Place]:
 
     A score's first line stands in from the others (the room for the instruments' names), so
     an indented line after the first begins another score, and so does a time signature at the
-    beginning of a line that the music before, at its end, gave no warning of. Within a score, a
-    system with fewer staves than the widest leaves out those that rest. It shows the others in
+    beginning of a line that the music before, at its end, gave no warning of. Where none is
+    printed, so does a heading over a line where the music before came to its end. Within a score,
+    a system with fewer staves than the widest leaves out those that rest. It shows the others in
     their order, and which they are is told, in this order of trust, by the braces (a braced pair
     stays a pair, a lone staff stays alone), the instruments' names at the left, short or whole,
     the brackets, the clef each staff opens with against the clef the staff last ended with, then
@@ -182,6 +186,8 @@ def place_systems(every: list[tuple[Page, System]]) -> list[Place]:
     is taken and flagged.
     """
     facts = [_facts(page, system) for page, system in every]
+    for number in range(1, len(facts)):
+        facts[number] = replace(facts[number], headed=_is_headed(every, number))
     places: list[Place] = []
     for number, (start, end) in enumerate(_scores(facts)):
         places += [replace(place, piece=number) for place in _placed(facts[start:end])]
@@ -196,6 +202,19 @@ def widths(every: list[tuple[Page, System]], places: list[Place]) -> list[int]:
             found.append(0)
         found[place.piece] = max(found[place.piece], len(system.staves))
     return found
+
+
+def _is_headed(every: Sequence[tuple[Page, System]], number: int) -> bool:
+    """Whether a heading stands between a system and the one before it on its page.
+
+    What stands at the right edge alone (*Fine*, *Da Capo*) is said at the end of the music.
+    """
+    page = every[number][0]
+    if every[number - 1][0] is not page:
+        return False
+    systems = [system for other, system in every if other is page]
+    lines = headings(page, systems, systems.index(every[number][1]))
+    return any(side_of(page, systems, line) != "right" for line in lines)
 
 
 def _facts(page: Page, system: System) -> _Facts:
@@ -277,8 +296,10 @@ def _scores(facts: list[_Facts]) -> list[tuple[int, int]]:
     """The runs of systems that are one score each, as (first, one past the last).
 
     An indented line, or a system whose braces fit none of the widest's, begins another.
-    So does a line that opens with a time signature after music that came to its end, or that is
-    printed in another size: within a score a change is told at the end of the line before.
+    So does a line that opens with a time signature after music that came to its end, or with a
+    heading over it, or in another size: within a score a change is told at the end of the line
+    before. And so does one with a heading over it after music that came to its end, among pieces
+    that print no time signature: over one that does, the heading is of a part of it (*Minore*).
     """
     if not facts:
         return []
@@ -286,7 +307,9 @@ def _scores(facts: list[_Facts]) -> list[tuple[int, int]]:
     starts = [0]
     for number, (before, fact) in enumerate(pairwise(facts), 1):
         stands_in = fact.left - edges[fact.page % 2] >= _INDENT * fact.space
-        if stands_in or _begins_anew(before, fact):
+        told = any(each.timed for each in facts[starts[-1] : number])
+        titled = fact.headed and before.ended and not told
+        if stands_in or titled or _begins_anew(before, fact):
             starts.append(number)
     bounds = [*starts, len(facts)]
     runs: list[tuple[int, int]] = []
@@ -296,9 +319,9 @@ def _scores(facts: list[_Facts]) -> list[tuple[int, int]]:
 
 
 def _begins_anew(before: _Facts, fact: _Facts) -> bool:
-    """Whether the time signature a line opens with is that of another score."""
+    """Whether a line opens with a time signature that is another score's."""
     resized = abs(fact.space - before.space) > _RESIZED * fact.space
-    return fact.timed and not before.warned and (before.ended or resized)
+    return fact.timed and not before.warned and (before.ended or resized or fact.headed)
 
 
 def _edges(facts: list[_Facts]) -> tuple[float, float]:

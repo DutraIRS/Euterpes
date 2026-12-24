@@ -21,6 +21,8 @@ from euterpes.core.model import Barline, Clef, EventKind, LyricLook
 from euterpes.core.pitch import Pitch
 from euterpes.core.reading import again, build
 from euterpes.core.reading.build import (
+    _early,
+    _end_of_rest,
     _open_clef,
     _shown_metre,
     _State,
@@ -30,6 +32,7 @@ from euterpes.core.reading.build import (
 )
 from euterpes.core.reading.curves import Joins
 from euterpes.core.reading.endings import Ending
+from euterpes.core.reading.grid import CUT_BAR, GUESSED_BAR, SHORT_BAR
 from euterpes.core.reading.lanes import Gap, Lane
 from euterpes.core.reading.marks import Marks
 from euterpes.core.reading.notes import Chord, Head, read_chords
@@ -37,7 +40,7 @@ from euterpes.core.reading.outlines import Outlines
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
 from euterpes.core.reading.sheet import sheet_of
 from euterpes.core.reading.signatures import ClefSign, Signs, TimeSign
-from euterpes.core.reading.staves import Staff, System, find_systems
+from euterpes.core.reading.staves import Boundary, Staff, System, find_systems
 from euterpes.core.reading.timing import FLAGGED
 from euterpes.core.reading.timing import Bar as TimedBar
 from euterpes.core.reading.words import SystemWords
@@ -638,6 +641,25 @@ def test_a_piece_that_prints_no_metre_has_that_of_its_bars():
     printed = _bars_of(*[3] * 10)
     printed.printed_time = True
     assert _shown_metre(printed) is None
+
+
+def test_a_bar_costs_least_to_be_short_where_no_metre_is_printed():
+    """Then where a line of the page ends in it, or at a repeat sign; most at a plain bar line."""
+    plain, double = Boundary(80, 80, False, 1), Boundary(120, 121, False, 2)
+    system = System((Staff((40, 42, 44, 46, 48), 10, 200),), (plain, double))
+    state = _bars_of(4, 4)
+    state.closed = True
+    assert _early(state, system, 80) == GUESSED_BAR
+    state.printed_time = True
+    assert _early(state, system, 80) == SHORT_BAR
+    assert _early(state, system, 120.5) == _early(state, system, 200) == CUT_BAR
+    assert _early(_State(printed_time=True), system, 80) == CUT_BAR
+
+
+def test_a_clef_at_the_end_of_a_bar_with_no_notes_is_of_the_bar_after_it():
+    signs = Signs((ClefSign(22, 0, Clef.TREBLE, 34), ClefSign(76, 0, Clef.BASS, 22)), (), ())
+    assert _end_of_rest(signs, 20, 80) == 76
+    assert _end_of_rest(signs, 20, 60) == 60
 
 
 def test_a_piece_that_prints_no_bar_line_has_the_metre_that_its_lines_tell():

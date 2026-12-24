@@ -117,7 +117,10 @@ def _segments(page: Page) -> Iterator[tuple[tuple[float, float], tuple[float, fl
 def _number(
     page: Page, left: float, y: float, space: float
 ) -> tuple[str, tuple[Word, ...], Box | None]:
-    """The numbers just inside a bracket's corner, the words they are, and where they stand."""
+    """The numbers just inside a bracket's corner, the words they are, and where they stand.
+
+    What stands lower than they, under the bracket, is the name of a chord or a remark.
+    """
     signs = sorted(
         (
             (box.left, box, text, word)
@@ -126,6 +129,8 @@ def _number(
         ),
         key=lambda sign: sign[0],
     )
+    foot = min((box.bottom for _, box, _, _ in signs), default=0.0)
+    signs = [sign for sign in signs if sign[1].top < foot]
     text, words, boxes, end = "", [], [], left + 1.5 * space
     for start, box, letters, word in signs:
         if start > end + space:

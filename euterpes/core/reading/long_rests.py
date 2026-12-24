@@ -8,11 +8,12 @@ and eight bars side by side, which add up to the number.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from itertools import pairwise
 
 from euterpes.core.reading import names
 from euterpes.core.reading.notes import Chord
-from euterpes.core.reading.page import Box, Page
-from euterpes.core.reading.staves import Staff
+from euterpes.core.reading.page import Box, Glyph, Page
+from euterpes.core.reading.staves import Staff, System
 
 _OLD_RESTS = {"rests.0": 1, "rests.M1": 2, "rests.M2": 4, "rests.M3": 8}
 """The rests that stand side by side for a few bars, each with how many it stands for."""
@@ -36,6 +37,12 @@ def bars_rested(
     thick = _thick_bar(page, staff, span)
     if thick is not None:
         return _number_over(page, staff, thick) or 1
+    count, box = _old_signs(page, staff, span)
+    return count if box is not None and _number_over(page, staff, box) == count else 1
+
+
+def _old_signs(page: Page, staff: Staff, span: tuple[float, float]) -> tuple[int, Box | None]:
+    """The rests of several bars side by side between two bar lines, and the bars they add to."""
     rests = [
         glyph
         for glyph in page.glyphs
@@ -45,19 +52,30 @@ def bars_rested(
     ]
     count = sum(_OLD_RESTS[glyph.name] for glyph in rests)
     if count < 2:
-        return 1
-    box = Box(
+        return 1, None
+    return count, Box(
         min(glyph.box.left for glyph in rests),
         min(glyph.box.top for glyph in rests),
         max(glyph.box.right for glyph in rests),
         max(glyph.box.bottom for glyph in rests),
     )
-    return count if _number_over(page, staff, box) == count else 1
 
 
-def is_long_rest(page: Page, staff: Staff, span: tuple[float, float]) -> bool:
-    """Whether what stands between two bar lines, with no note, is a rest of several bars."""
-    return bars_rested(page, staff, span, ()) > 1
+def rests_kept(page: Page, system: System, chords: Sequence[Chord]) -> list[Chord]:
+    """The whole rests that keep the places of rests of several bars, with what is said there."""
+    ends = [(line.left + line.right) / 2 for line in system.boundaries]
+    made: list[Chord] = []
+    for span in pairwise([system.left, *ends]):
+        if any(span[0] <= chord.x < span[1] for chord in chords):
+            continue
+        if bars_rested(page, system.staves[0], span, ()) < 2:
+            continue
+        for number, staff in enumerate(system.staves):
+            box = _thick_bar(page, staff, span) or _old_signs(page, staff, span)[1]
+            if box is not None:
+                sign = Glyph("rests.0", box, box.left, staff.lines[2], 0.0, "")
+                made.append(Chord(box.left, number, (), sign, 0, 0, 0))
+    return made
 
 
 def has_thick_bar(page: Page, staff: Staff, span: tuple[float, float]) -> bool:
@@ -72,7 +90,7 @@ def _thick_bar(page: Page, staff: Staff, span: tuple[float, float]) -> Box | Non
         (
             stroke.box
             for stroke in page.strokes
-            if stroke.filled
+            if (stroke.filled or stroke.shape == "line")
             and span[0] <= stroke.box.left
             and stroke.box.right <= span[1]
             and stroke.box.width >= 2 * space

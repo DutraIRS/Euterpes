@@ -1,5 +1,7 @@
 """Which score of a file, and which of its staves, each printed system is."""
 
+from dataclasses import replace
+
 from euterpes.core.reading.arranging import Place, ensembles, place_systems, widths
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
 from euterpes.core.reading.staves import Boundary, Staff, System
@@ -143,9 +145,9 @@ def test_a_block_of_staves_that_braces_cannot_place_is_another_score():
     assert widths([choir, choir, piano, piano], found) == [4, 2]
 
 
-def _line(*times, heavy=0, space=1.75):
+def _line(*times, heavy=0, space=1.75, top=40.0):
     """A line of music on one staff with 3/4 printed at each of ``times``, and its last bar line."""
-    staff = Staff(tuple(40.0 + space * n for n in range(5)), 10.0, 190.0)
+    staff = Staff(tuple(top + space * n for n in range(5)), 10.0, 190.0)
     glyphs = []
     for x in times:
         for name, y in (("three", staff.lines[2]), ("four", staff.lines[4])):
@@ -180,6 +182,38 @@ def test_a_time_signature_in_another_size_begins_another_score():
     example = _line(20.0, space=1.2)
     assert _scores_of(example, _line(20.0)) == [0, 1]
     assert _scores_of(example, _line()) == [0, 0]
+
+
+def test_a_heading_after_the_end_begins_another_score_and_a_fine_at_the_right_does_not():
+    """However near to the line after it the *Fine* stands, the trio is of the same piece."""
+    lines = []
+    for top in (40.0, 80.0):
+        staff = Staff(tuple(top + 1.75 * n for n in range(5)), 10.0, 190.0)
+        lines.append(System((staff,), (Boundary(188.0, 190.0, True, 2, heavy=1),)))
+
+    def pieces(text, left, right, ended=True):
+        page = Page(0, 200, 297, (), (Word(text, Box(left, 66, right, 69), 11.0, "Serif"),))
+        first = lines[0] if ended else replace(lines[0], boundaries=())
+        return [place.piece for place in _places((page, first), (page, lines[1]))]
+
+    assert pieces("2. Trio", 10, 25) == pieces("Trio", 95, 105) == [0, 1]
+    assert pieces("2. Trio", 10, 25, ended=False) == pieces("Fine", 180, 190) == [0, 0]
+
+
+def test_a_heading_tells_a_new_metre_from_a_part_of_the_piece_before():
+    """A second study after a thin double bar line; and the *Minore* of one rondo."""
+
+    def pieces(*lines, heading=True):
+        words = (Word("II. Minore", Box(10, 86, 30, 89), 11.0, "Serif"),) if heading else ()
+        glyphs = tuple(glyph for page, _system in lines for glyph in page.glyphs)
+        page = Page(0, 210, 297, glyphs, words)
+        return [place.piece for place in _places(*((page, system) for _page, system in lines))]
+
+    first, second = _line(20.0), _line(20.0, top=100.0)
+    assert pieces(first, second) == [0, 1]
+    assert pieces(first, second, heading=False) == [0, 0]
+    assert pieces(_line(20.0, heavy=1), _line(top=100.0)) == [0, 0]
+    assert pieces(_line(heavy=1), _line(top=100.0)) == [0, 1]
 
 
 def test_an_indented_line_after_the_first_begins_another_score():

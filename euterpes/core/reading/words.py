@@ -365,6 +365,7 @@ def _metronomes(
             continue
         said = _numbers(word, text, mine, space)
         if said is None:
+            parts |= _equation(mine, word, space)
             continue
         number, up_to, holder = said
         chord = _metronome_chord(found, word, space)
@@ -388,6 +389,21 @@ def _metronomes(
             if abs(box.middle_y - mark.height) <= 1.5 * space and (own or beside):
                 parts.add(word)
     return marks, parts
+
+
+def _equation(mine: Sequence[Word], word: Word, space: float) -> set[Word]:
+    """The signs of what tells how to play a rhythm: a ``=`` between notes, and its brackets.
+
+    Two eighths for a quarter and an eighth of a triplet, as jazz has it after *Swing*: it is no
+    metronome mark, and nothing that is said.
+    """
+    return {
+        each
+        for each in mine
+        if not any(letter.isalnum() for letter in each.text)
+        and abs(each.box.middle_y - word.box.middle_y) <= 1.5 * space
+        and abs(each.box.middle_x - word.box.middle_x) <= 12 * space
+    }
 
 
 def _note_letter(mine: Sequence[Word], word: Word, space: float) -> Word | None:
@@ -805,7 +821,7 @@ def _at_its_notes(row: _Row, found: Found, space: float) -> int:
     words, _hyphens = _whole_syllables(row, found, (), space)
     if len(words) == 1:
         words = row.words
-    return sum(_least_off(found, row.staff, word) <= 0.25 * space for word in words)
+    return sum(_least_off(found, row.staff, word)[0] <= 0.25 * space for word in words)
 
 
 def _in_the_lyrics_size(rows: list[_Row]) -> list[_Row]:
@@ -829,10 +845,20 @@ def _is_lyrics(row: _Row, found: Found, space: float) -> bool:
     A remark for the player (``a poco dim.``) stands where it falls. In a passage of quick notes
     that is at notes too, but its words are set as a sentence. Several remarks side by side each
     begin at a note; syllables are centred on theirs, but for those held over several notes.
+    Under even notes syllables are as evenly spaced as a sentence: then all are centred.
     """
-    if len(row.words) < 3 or _is_a_sentence(row):
+    if len(row.words) < 3 or (_is_a_sentence(row) and not _all_centred(row, found, space)):
         return False
     return _set_at_notes(row, found, space) and not _are_remarks(row, found, space)
+
+
+def _all_centred(row: _Row, found: Found, space: float) -> bool:
+    """Whether every word of a row stands on the very middle of a note."""
+    middles = [chord.middle for chord in found.chords if chord.staff == row.staff]
+    return all(
+        any(abs(middle - word.box.middle_x) <= 0.1 * space for middle in middles)
+        for word in row.words
+    )
 
 
 def _are_remarks(row: _Row, found: Found, space: float) -> bool:
@@ -918,8 +944,8 @@ def _whole_syllables(
     """The syllables of a row, and the hyphens between them.
 
     Two words said on one note (``'mid the``) are one syllable, set as a whole at its note:
-    the second stands at none, and with it the first stands truer. So it is with a hyphen that
-    is part of the syllable before it.
+    the second stands at none, and with it the first stands truer, or at the same note. So it is
+    with a hyphen that is part of the syllable before it.
     """
     sung: list[Word] = []
     hyphens: list[Word] = []
@@ -933,24 +959,28 @@ def _whole_syllables(
                 for x, y in ((each.box.left, each.box.top), (each.box.right, each.box.bottom))
             )
             whole = replace(before, text=before.text + " " * (not hyphen) + word.text, box=box)
-            off, own, last = (_least_off(found, row.staff, w, held) for w in (whole, before, word))
+            (off, at), (own, own_at), (last, _) = (
+                _least_off(found, row.staff, w, held) for w in (whole, before, word)
+            )
             apart = (hyphen or last > 0.3 * space) and (own > 0.3 * space or not hyphen)
-            if off <= 0.15 * space and apart:
+            if off <= 0.15 * space and apart and (own > 0.15 * space or own_at == at):
                 sung[-1] = whole
                 continue
         (hyphens if hyphen else sung).append(word)
     return sung, hyphens
 
 
-def _least_off(found: Found, staff: int, word: Word, held: Collection[int] = ()) -> float:
-    """How far a word is from being set at a chord of a staff as a syllable is."""
+def _least_off(
+    found: Found, staff: int, word: Word, held: Collection[int] = ()
+) -> tuple[float, int]:
+    """How far a word is from being set at a chord of a staff as a syllable is, and at which."""
     return min(
         (
-            _off(chord, word)
+            (_off(chord, word), number)
             for number, chord in enumerate(found.chords)
             if chord.staff == staff and not chord.small and number not in held
         ),
-        default=float("inf"),
+        default=(float("inf"), -1),
     )
 
 

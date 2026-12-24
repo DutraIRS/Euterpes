@@ -77,6 +77,12 @@ def test_a_thick_bar_with_a_number_is_that_many_bars_of_rest():
     assert rests[0].place("MultiMeasureRest.expand-limit") == (1.0,)
 
 
+def test_the_thick_bar_may_be_one_thick_line():
+    """As LilyPond 2.26 draws it."""
+    bar = _line(63, MIDDLE, 97, MIDDLE, width=0.9)
+    assert _read([_whole(40), _whole(120), *_number("12", 80)], [bar])[0].count("rest") == 12
+
+
 def test_the_number_may_be_set_as_words():
     number = Word("3", Box(79, TOP - 4, 81, TOP - 1), 12, "Plantin", bold=True, italic=False)
     bars, _ = _read([_whole(40), _whole(120)], [_bar_of_rest(63, 97)], [number])
@@ -109,6 +115,17 @@ def test_the_old_rests_of_a_few_bars_add_up_to_their_number():
     assert len(bars) == 3  # the figure is something else
 
 
+@pytest.mark.parametrize(("sign", "count"), [("rests.M1", 2), ("rests.M2", 4), ("rests.M3", 8)])
+def test_one_old_rest_alone_in_its_bar_is_as_many_bars_as_it_stands_for(sign, count):
+    old = _glyph(sign, 79, MIDDLE, 2.0, 3.5)
+    solo = Word("Solo", Box(77, 52, 83, 55), 10, "Plantin", bold=False, italic=True)
+    bars, score = _read([_whole(40), _whole(120), old, *_number(str(count), 80)], words=[solo])
+    assert bars == ["note", *["rest"] * count, "note"]
+    assert score.joined == ((1, count),)
+    said = [event.onset for event in score.events() for text in event.texts]
+    assert said == [score.bars[1].start]
+
+
 @pytest.mark.parametrize(
     ("number", "rest"),
     [
@@ -132,3 +149,9 @@ def test_the_bars_of_a_rest_print_as_one_as_wide_as_on_the_page():
     widths = [right - left for left, right in pairwise(place.bar_edges)]
     assert score.joined == ((1, 4),)
     assert widths == pytest.approx([40 / SPACE] * 2, abs=0.05)
+
+
+def test_a_clef_at_the_end_of_a_bar_to_write_in_is_of_the_next_bar():
+    clef = _glyph("clefs.F_change", 94, TOP + SPACE, 3.5, 5.0)
+    _, score = _read([clef])
+    assert [change.position for change in score.staves[0].clefs] == [0, score.bars[2].start]

@@ -93,6 +93,7 @@ class Outlines:
         heads = _heads(page, systems)
         self._inks: list[list[Box]] = _notes(page, systems, heads) if systems else []
         order = sorted(range(len(systems)), key=lambda n: systems[n].staves[0].top)
+        self._first = order[0] if order else 0
         if len(order) < 2:
             return
         inks = [list(notes) for notes in self._inks]
@@ -114,10 +115,25 @@ class Outlines:
     def owner(self, box: Box) -> int | None:
         """The system a sign, a word or a line with these bounds is of.
 
-        None when no staff of the page reaches it across.
+        None when no staff of the page reaches it across. What stands over all the music is of
+        the first line, also where it goes on past the end of a line shorter than the others.
+        What stands at the left of a staff, level with it, is its name, though the next line of
+        music, that stands in less, goes on under it.
         """
+        for index, system in enumerate(self._systems):
+            if any(
+                box.right <= staff.left and staff.top <= box.middle_y <= staff.bottom
+                for staff in system.staves
+            ):
+                return index
         place = nearest(self._systems, box.middle_x, box.middle_y)
-        return None if place is None else self._owners.get(_key(box), place[0])
+        if place is None:
+            return None
+        first = self._systems[self._first]
+        if box.middle_y < first.staves[0].top:
+            under = self._systems[place[0]].staves[0].top > first.staves[-1].bottom
+            return self._first if under else place[0]
+        return self._owners.get(_key(box), place[0])
 
     def gap(self, index: int, box: Box) -> float:
         """How far over or under the notes of a system a word is, of those over or under it."""

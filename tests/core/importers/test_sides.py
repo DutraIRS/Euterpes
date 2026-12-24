@@ -65,6 +65,16 @@ def test_stems_turned_alike_are_told_once_through_the_notes_that_fall_that_way_t
     assert _ups(score) == [False] * 4
 
 
+def test_the_stems_of_two_notes_under_one_tremolo_are_told_before_it():
+    """A command between them would make of the two notes as many as the strokes say."""
+    for stems, way in (("ddd", "\\stemDown"), ("uud", "\\stemUp")):
+        score = _printed("{ \\repeat tremolo 4 { c'16 c''' } c''2 }", stems)
+        text = write_score(score)
+        assert f"{way} \\repeat tremolo 4 {{ c16 c'' }}" in text
+        assert [event.tremolo_pair for event in parse(text).score.events()] == [1, 2, 0]
+    assert _turns(_printed("{ \\repeat tremolo 4 { c'16 e' } c''2 }", "uud")) == []
+
+
 def test_a_stem_that_is_not_known_is_left_to_the_notes():
     assert _turns(_printed("{ c'4 d' c'' d'' }", "....")) == []
 

@@ -179,6 +179,14 @@ def test_a_small_flat_after_a_bar_line_is_a_grace_notes_and_no_key():
     assert [k.fifths for k in signs.keys] == [0]
 
 
+def test_a_flat_over_the_staff_is_an_editors_and_no_key():
+    """A signature has no ledger lines: over a note, or over a turn, a flat is a remark."""
+    loose = [_glyph("accidentals.flat", 104.0, 36.0)]
+    bar = _line(100.0, 40.0, 100.0, 47.0, 0.33)
+    _p, _s, _f, signs = _signs_of(loose, [bar], loose, [_note(60.0), _note(130.0)])
+    assert [k.fifths for k in signs.keys] == [0]
+
+
 def test_a_line_without_accidentals_says_no_sharps_or_flats():
     _p, systems, _f, signs = _signs_of([], chords=[_note(60.0)])
     assert signs.keys == (KeySign(systems[0].left, 0),)
@@ -225,6 +233,14 @@ def test_a_small_digit_is_no_time_signature():
     glyphs = [_glyph("four", 30.0, 43.5, size=11.0), _glyph("four", 30.0, 47.0, size=11.0)]
     _p, _s, _f, signs = _signs_of(glyphs, chords=[_note(60.0)])
     assert signs.times == ()
+
+
+def test_the_signs_of_a_small_staff_with_nothing_but_rests_are_as_large_as_it():
+    fours = tuple(_glyph("four", 30.0, y, size=11.3) for y in (42.0, 44.0))
+    strokes = (*_staff_lines(40.0, gap=1.0), _line(100.0, 40.0, 100.0, 44.0))
+    page = Page(0, 210, 297, fours, strokes=strokes)
+    signs = read_signs(page, find_systems(page), 0, Found((), (), ()))
+    assert signs.times == (TimeSign(30.0, 4, 4, ""),)
 
 
 def test_a_common_time_sign_is_four_four():

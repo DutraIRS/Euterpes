@@ -1,11 +1,12 @@
 """Chords read from a system's signs."""
 
+from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
 
 import pytest
 
-from euterpes.core.reading.notes import Chord, Head, read_chords
+from euterpes.core.reading.notes import Chord, Head, _is_cue, read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, from_json
 from euterpes.core.reading.staves import find_systems
 
@@ -142,6 +143,15 @@ def test_two_whole_notes_one_above_the_other_are_one_chord():
     assert len(found.chords) == 1
     assert len(found.chords[0].heads) == 2
     assert found.chords[0].stem == 0 and found.chords[0].value == 0
+
+
+def test_whole_notes_of_which_only_one_is_dotted_are_two_voices():
+    """The dot stands by the lower one: the higher lasts as long as its own voice says."""
+    dot = _sign("dots.dot", 55.4, 56.0, 44.375)
+    high, low = _head(50, 39.125, "noteheads.s0"), _head(50, 44.375, "noteheads.s0")
+    assert [(len(c.heads), c.dots) for c in _made([high, low, dot]).chords] == [(1, 1), (1, 0)]
+    beside = _head(52.3, 43.5, "noteheads.s0")  # two notes next to each other share one dot
+    assert [(len(c.heads), c.dots) for c in _made([low, beside, dot]).chords] == [(2, 1)]
 
 
 def test_a_dot_by_a_final_bar_line_is_a_repeat_dot():
@@ -462,14 +472,27 @@ def test_a_page_with_more_small_notes_than_full_ones_keeps_their_sizes_apart():
     assert [chord.small for chord in found.chords] == [False, True, True, True]
 
 
-def test_small_notes_in_step_with_a_full_one_are_a_voice():
-    """A beam of small notes whose first stands in a full note's column: no grace notes."""
+@pytest.mark.parametrize("after", [80.0, 62.5])
+def test_small_notes_in_step_with_a_full_one_are_a_voice(after):
+    """A beam of small notes whose first stands in a full note's column: no grace notes.
+
+    Not either where a full note that is not on their beam stands close after one of them.
+    """
     small = [_small(50.0, 41.75), _small(60.0, 41.75)]
     stems = [_stem(51.6, 34.0, 41.5), _stem(61.6, 34.0, 41.5), _stem(50.0, 47.3, 54.0)]
-    full = [_head(x, 43.5) for x in (50.0, 80.0, 90.0)]
+    full = [_head(x, 43.5) for x in (50.0, after, 90.0)]
     full[0] = _head(50.0, 47.0)
     found = _made([*full, *small], [*stems, _beam(51.6, 61.7, 34.0)])
     assert [chord.small for chord in found.chords] == [False] * 5
+
+
+@pytest.mark.parametrize(("place", "small"), [(77.5, True), (72.0, False)])
+def test_a_small_note_right_before_a_full_one_on_its_beam_is_its_grace_note(place, small):
+    heads = [_head(80.0, 43.5), _small(place, 41.75)]
+    stems = [_stem(place + 1.6, 34.0, 41.5), _stem(82.2, 34.0, 43.2)]
+    others = [_head(x, 43.5) for x in (30.0, 100.0)]
+    found = _made([*others, *heads], [*stems, _beam(place + 1.6, 82.3, 34.0)])
+    assert [chord.small for chord in found.chords] == [False, small, False, False]
 
 
 def test_grace_notes_over_the_head_a_second_sets_aside_are_grace_notes():
@@ -662,3 +685,16 @@ def test_a_beam_between_two_heads_of_a_chord_is_the_other_voices():
     found = _made([*heads, *lower], extra)
     assert [c.value for c in found.chords if len(c.heads) == 2] == [3]
     assert [c.value for c in found.chords if c.stem == -1] == [4, 4]
+
+
+def test_small_notes_alone_in_a_bar_are_played_in_time_when_they_last_a_beat():
+    """A shorter one, or one with a stroke across its flag, is the grace note of a later bar."""
+
+    def of(*values, slashed=False):
+        head = Head(_small(50.0, 43.5), 0)
+        return [Chord(50, 0, (head,), None, v, 0, 1, small=True, slashed=slashed) for v in values]
+
+    assert _is_cue(of(2)) and _is_cue(of(3, 3))
+    assert not _is_cue(of(3)) and not _is_cue(of(3, 3, slashed=True))
+    full = Chord(60, 0, (Head(_head(60.0, 43.5), 0),), None, 2, 0, 1)
+    assert not _is_cue([*of(2), full]) and _is_cue([*of(2), replace(full, heads=())])

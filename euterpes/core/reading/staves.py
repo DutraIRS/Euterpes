@@ -192,9 +192,10 @@ def _rhythm_staves(page: Page, lone: Sequence[Level], staves: Sequence[Staff]) -
     """The staves of one line: a line as long as the page's staves, with bar lines of its own.
 
     The bar lines of a drum's line reach as far above it as below: as those of a full staff do
-    from its middle line, or half as far (LilyPond 2.26). It is held as a full staff of which one
-    line is drawn. On a page of such lines alone, as an exercise in rhythm is, the signs tell how
-    large a full staff would be.
+    from its middle line, or half as far (LilyPond 2.26), or between. In a group they go on to
+    its other staves. It is held as a full staff of which one line is drawn. On a page of such
+    lines alone, as an exercise in rhythm is, the signs tell how large a full staff would be. A
+    line of another length than the staves has notes on it.
     """
     space = full_space(staves) or _space_of_signs(page)
     if not space or not lone:
@@ -202,19 +203,22 @@ def _rhythm_staves(page: Page, lone: Sequence[Level], staves: Sequence[Staff]) -
     half = 2 * space
     ends = {(round(staff.left, 1), round(staff.right, 1)) for staff in staves}
     bars = chained(thin_uprights(page, space))
+    heads = [g.box for g in page.glyphs if names.head(g.name) is not None]
     found = [
         Staff((y - half, y - half / 2, y, y + half / 2, y + half), left, right, rhythm=True)
         for y, left, right in lone
-        if not staves or (round(left, 1), round(right, 1)) in ends
+        if not staves
+        or (round(left, 1), round(right, 1)) in ends
+        or any(left < h.left < right and abs(h.middle_y - y) <= 0.1 * space for h in heads)
     ]
-    return [
-        staff
-        for staff in found
-        if any(
-            staff.left < bar.x <= staff.right + 0.5 and _begins(bar, staff) and _ends(bar, staff)
-            for bar in bars
-        )
-    ]
+    every = sorted([*staves, *found], key=lambda staff: staff.top)
+    crossed = {
+        every[index]
+        for bar in bars
+        for index in _covered(bar, every) or ()
+        if every[index].left < bar.x
+    }
+    return [staff for staff in found if staff in crossed]
 
 
 def _space_of_signs(page: Page) -> float:
@@ -279,15 +283,15 @@ def _reaches(staff: Staff, x: float) -> bool:
 
 
 def _begins(upright: Upright, staff: Staff) -> bool:
-    """Whether an upright begins where a staff's bar lines do."""
-    tops = (staff.lines[0], staff.lines[1]) if staff.rhythm else (staff.top,)
-    return any(abs(upright.top - top) <= 0.2 for top in tops)
+    """Whether an upright begins where a staff's bar lines do: over one line, a space or two."""
+    lowest = staff.lines[1] if staff.rhythm else staff.top
+    return staff.top - upright.top <= 0.2 and upright.top - lowest <= 0.2
 
 
 def _ends(upright: Upright, staff: Staff) -> bool:
-    """Whether an upright ends where a staff's bar lines do."""
-    bottoms = (staff.lines[3], staff.lines[4]) if staff.rhythm else (staff.bottom,)
-    return any(abs(upright.bottom - bottom) <= 0.2 for bottom in bottoms)
+    """Whether an upright ends where a staff's bar lines do: under one line, a space or two."""
+    highest = staff.lines[3] if staff.rhythm else staff.bottom
+    return highest - upright.bottom <= 0.2 and upright.bottom - staff.bottom <= 0.2
 
 
 def _covered(upright: Upright, staves: Sequence[Staff]) -> range | None:

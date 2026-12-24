@@ -156,6 +156,16 @@ def test_a_release_between_two_notes_is_of_the_note_before_it():
     assert marks.pedals == ((0, "stop"),)
 
 
+def test_a_star_right_before_ped_changes_the_pedal_at_the_note_of_ped():
+    """The two make one sign, that begins under the bar line; with room between they are two."""
+    glyphs = [_whole(50, 45.25), _whole(66, 45.25), _whole(80, 45.25)]
+    ped = _sign("pedal.Ped", 81, 55, width=8)
+    _, marks = _read([*glyphs, ped, _sign("pedal.*", 75.7, 55, width=2.6)])
+    assert marks.pedals == ((2, "change"),)
+    _, marks = _read([*glyphs, ped, _sign("pedal.*", 72, 55, width=2.6)])
+    assert marks.pedals == ((1, "stop"), (2, "start"))
+
+
 def test_the_sostenuto_pedal_is_its_words_and_the_end_of_its_bracket():
     words = [_word("Sost.", 49, 55, 6), _word("Ped.", 56, 55, 5)]
     bracket = [_line(62, 56, 91, 56), _line(91, 56, 91, 54.3)]

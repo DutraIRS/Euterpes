@@ -265,8 +265,16 @@ def test_the_encoding_of_a_cff_font_is_its_names_and_the_glyphs_no_code_names():
     assert _own_encoding(SimpleNamespace(Encoding="StandardEncoding"), {"a"}).left_out == {"a"}
 
 
+def _placed(path):
+    """The signs of a file's first page where they stand, its size and how many strokes it has."""
+    page = read_pages(path)[0]
+    glyphs = sorted((g.name, round(g.x, 1), round(g.y, 1), g.sure) for g in page.glyphs)
+    return glyphs, (round(page.width), round(page.height)), len(page.strokes)
+
+
 @pytest.mark.parametrize("rotation", [90, 180, 270])
-def test_a_page_set_sideways_is_read_as_it_is_shown(tmp_path, rotation):
+def test_a_page_that_is_shown_on_its_side_is_read_the_way_round_its_words_stand(tmp_path, rotation):
+    """/Rotate alone turns the page: a reader's own turn of it, saved with the file."""
     import pypdfium2 as pdfium
 
     document = pdfium.PdfDocument(str(FIXTURES / "glyphs.pdf"))
@@ -274,46 +282,32 @@ def test_a_page_set_sideways_is_read_as_it_is_shown(tmp_path, rotation):
     turned = tmp_path / "turned.pdf"
     document.save(str(turned))
     document.close()
-    upright = read_pages(FIXTURES / "glyphs.pdf")[0]
-    shown = read_pages(turned)[0]
-    assert Counter(g.name for g in shown.glyphs) == Counter(g.name for g in upright.glyphs)
-    assert all(g.sure == 1.0 for g in shown.glyphs)
-    width, height = upright.width, upright.height
-    clef = next(g for g in upright.glyphs if g.name == "clefs.G")
-    turned_clef = next(g for g in shown.glyphs if g.name == "clefs.G")
-    expected = {
-        90: (height - clef.y, clef.x),
-        180: (width - clef.x, height - clef.y),
-        270: (clef.y, width - clef.x),
-    }[rotation]
-    assert (turned_clef.x, turned_clef.y) == pytest.approx(expected, abs=0.05)
-    assert (shown.width, shown.height) == pytest.approx(
-        (height, width) if rotation != 180 else (width, height), abs=0.1
-    )
+    assert _placed(turned) == _placed(FIXTURES / "glyphs.pdf")
 
 
-def test_a_page_whose_music_is_set_sideways_and_turned_back_by_rotate_reads_as_upright(tmp_path):
-    """A piece printed across the sheet (LilyPond's landscape) is drawn turned a quarter."""
+@pytest.mark.parametrize("turned_back", [True, False])
+@pytest.mark.parametrize("quarters", [1, 2, 3])
+def test_a_page_whose_music_is_set_sideways_is_read_as_upright(tmp_path, quarters, turned_back):
+    """A piece printed across the sheet (LilyPond's landscape), that /Rotate may turn back."""
     import pypdfium2 as pdfium
 
     document = pdfium.PdfDocument(str(FIXTURES / "glyphs.pdf"))
     page = document[0]
     width, height = page.get_size()
+    turn = {
+        1: (0, 1, -1, 0, height, 0),
+        2: (-1, 0, 0, -1, width, height),
+        3: (0, -1, 1, 0, 0, width),
+    }[quarters]
     for item in page.get_objects():
-        item.transform(pdfium.PdfMatrix(0, 1, -1, 0, height, 0))
-    page.set_mediabox(0, 0, height, width)
-    page.set_rotation(90)
+        item.transform(pdfium.PdfMatrix(*turn))
+    page.set_mediabox(0, 0, *((width, height) if quarters == 2 else (height, width)))
+    page.set_rotation(90 * quarters if turned_back else 0)
     page.gen_content()
     turned = tmp_path / "turned.pdf"
     document.save(str(turned))
     document.close()
-
-    def found(name):
-        page = read_pages(name)[0]
-        glyphs = sorted((g.name, round(g.x, 1), round(g.y, 1), g.sure) for g in page.glyphs)
-        return glyphs, len(page.strokes)
-
-    assert found(turned) == found(FIXTURES / "glyphs.pdf")
+    assert _placed(turned) == _placed(FIXTURES / "glyphs.pdf")
 
 
 def _near(found, expected):
@@ -430,8 +424,11 @@ def test_a_hyphen_at_the_end_of_a_line_is_a_hyphen(tmp_path):
     assert [word.text for word in page.words] == ["hal-", "lelujah"]
 
 
-def _character(letter, left, right, font="C059-Roman", size=10.0, low=0.0, high=5.0):
-    """A character on a line of text, its left and right edges in points."""
+def _character(letter, left, right, font="C059-Roman", size=10.0, low=0.0, high=5.0, white=None):
+    """A character on a line of text, its left and right edges in points.
+
+    ``white`` is how much its font leaves blank on each side of it, None if that is not known.
+    """
     from types import SimpleNamespace
 
     from euterpes.adapters.pdf_glyphs import MM
@@ -441,7 +438,9 @@ def _character(letter, left, right, font="C059-Roman", size=10.0, low=0.0, high=
         letter=letter,
         font=font,
         size=size,
+        origin_x=(left - (white or 0.0)) * MM,
         origin_y=50.0,
+        end_x=None if white is None else (right + white) * MM,
         pt_origin=(left, 500.0),
         pt_box=(left, right, 500.0 + low, 500.0 + high),
         box=Box(left * MM, 48.0, right * MM, 50.0),
@@ -490,6 +489,17 @@ def test_syllables_set_near_one_another_are_words_though_no_blank_parts_them():
     assert [text for text, _font in _texts(*year)] == ["No.11"]
     title = _spaced("AIR", wide, wide)  # spaced out, all of it
     assert [text for text, _font in _texts(*title)] == ["AIR"]
+
+
+def test_a_font_with_white_at_the_sides_of_its_letters_does_not_break_its_words():
+    """``Fir`` in DejaVu Sans, whose *i* and *r* are as far apart as two syllables may be."""
+    word = [_character("F", 5, 10, white=0.1), _character("i", 10.6, 11.6, white=0.9)]
+    word.append(_character("r", 13.4, 16, white=0.9))
+    assert [text for text, _font in _texts(*word)] == ["Fir"]
+    word[-1] = _character("r", 13.4, 16, white=0.2)
+    assert [text for text, _font in _texts(*word)] == ["Fi", "r"]
+    typed = [_character("I", 5, 10, white=0.5), _character(".", 13.2, 14.2, white=2.5)]
+    assert [text for text, _font in _texts(*typed)] == ["I."]  # as a typewriter's
 
 
 def test_a_letter_borrowed_from_another_font_is_part_of_its_word():

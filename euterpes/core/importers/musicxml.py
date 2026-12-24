@@ -939,14 +939,14 @@ class _PartState:
     def come_from_nothing(self, element: ElementTree.Element, pitch: Pitch | None) -> list[str]:
         """The mark of a note whose printed tie comes from no note, as at a second ending.
 
-        Such a tie is printed and does not sound: it has no ``tie`` beside its ``tied``.
+        Such a tie is printed and does not sound: it has no ``tie`` beside its ``tied``. One begun
+        before is over at the next note of its pitch, whether or not the file says that it stops.
         """
         if pitch is None:
             return []
         kinds = {tie.get("type") for tie in element.findall("notations/tied")}
         begun = pitch in self.tied
-        if "stop" in kinds:
-            self.tied.discard(pitch)
+        self.tied.discard(pitch)
         if "start" in kinds:
             self.tied.add(pitch)
         sounds = any(tie.get("type") == "stop" for tie in element.findall("tie"))
@@ -1041,6 +1041,8 @@ class _Reader:
         self._barlines: dict[Fraction, Barline] = {}
         self._inner: dict[Fraction, Barline] = {}
         """Repeat signs inside a bar, by position."""
+        self._passed: set[Fraction] = set()
+        """The bar lines inside a measure that a note is held over, which are not drawn."""
         self._thick_ends: set[Fraction] = set()
         """Where a repeat ends with two thick lines (``heavy-heavy``), by position."""
         self._breaks: dict[Fraction, bool] = {}
@@ -1747,6 +1749,8 @@ class _Reader:
             style = _BAR_STYLES.get(element.findtext("bar-style") or "")
             if style in (Barline.DOUBLE, Barline.FINAL):
                 self._inner[position] = style
+            elif style is Barline.INVISIBLE:
+                self._passed.add(position)
             return
         backward = repeat.get("direction") == "backward"
         sign = Barline.REPEAT_END if backward else Barline.REPEAT_START
@@ -1797,22 +1801,20 @@ class _Reader:
                 )
 
     def _overlong(self, changes: tuple[TimeChange, ...]) -> list[tuple[Fraction, Fraction]]:
-        """The measures with notes that start after their time signature's length is used up.
+        """The bars that are longer than their time signature says: cadenzas.
 
-        Such a measure is a cadenza, with no bar lines of its own; one that only has a note
-        crossing its end is a measure stretched by it, and is cut by the time signature. In a
-        page read by the program every measure is one the page shows, and is kept as it is.
+        Each is a measure, or a part of one that says which bar lines a note is held over.
         """
-        onsets = sorted(
-            event.onset for lane in self._events.values() for event in lane if self._grid is None
-        )
-        found = []
-        for start, end in self._whole_measures():
-            full = start + change_at(changes, start).time.bar_length
-            late = self.grace_slurs or any(full <= onset < end for onset in onsets)
-            if end > full and self._grid is None and late:
-                found.append((start, end))
-        return found
+        if self._grid is not None:
+            return []
+        return [
+            (start, end)
+            for whole in self._whole_measures()
+            for start, end in pairwise(
+                sorted({*whole, *(at for at in self._passed if whole[0] < at < whole[1])})
+            )
+            if end - start > change_at(changes, start).time.bar_length
+        ]
 
     def _short_measures(self, changes: tuple[TimeChange, ...]) -> dict[Fraction, Fraction]:
         """Measures holding less than their time signature says, but for the last one.

@@ -5,8 +5,9 @@ from dataclasses import replace
 import pytest
 
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
+from euterpes.core.reading.phrases import phrases, with_blanks
 from euterpes.core.reading.staves import find_systems
-from euterpes.core.reading.titles import headings, read_titles, said, title_block
+from euterpes.core.reading.titles import headings, read_titles, said, texts_under, title_block
 
 TOP = 80.0
 
@@ -190,6 +191,11 @@ def test_a_bar_number_over_the_clef_is_none_of_the_words_in_italics_too():
     assert said(*_page(number, finger)) == (finger,)
 
 
+def test_the_number_of_a_bar_that_goes_on_stands_in_brackets():
+    assert said(*_page(_word("(9)", 17, TOP - 2, 8.0))) == ()
+    assert len(said(*_page(_word("(9)", 60, TOP - 2, 8.0)))) == 1
+
+
 def test_a_long_bar_number_reaches_over_the_clef():
     number = _word("118", 20, TOP - 2, 12.0, italic=True)
     assert number.box.right > 20 + 3 * 1.75
@@ -220,3 +226,37 @@ def test_a_mark_over_the_clef_of_a_later_line_is_no_heading_of_a_piece():
         words = (_middle("Variation 1", TOP + 34, middle=middle),)
         page = Page(0, 210, 297, (clef,), words, strokes=strokes)
         assert [line.text for line in headings(page, find_systems(page), 1)] == found
+
+
+def test_one_line_under_the_last_music_is_a_text_at_the_margin_or_on_the_very_middle():
+    """A single word may be there by chance, *Da Capo* is of the music, *Refrain* of the verse."""
+
+    def under(line, *sung):
+        page, systems = _page(line, *sung)
+        return [[line.text for line in text] for text in texts_under(page, systems, sung)]
+
+    foot = TOP + 20
+    assert under(_middle("Example one", foot)) == [["Example one"]]
+    assert under(_word("Example one", 20, foot)) == [["Example one"]]
+    for line in (
+        _middle("Example one", foot, middle=109),
+        _middle("dolce", foot),
+        _middle("Da Capo", foot),
+    ):
+        assert under(line) == []
+    assert under(_word("Refrain, all:", 20, foot), _word("The", 60, foot)) == []
+
+
+def test_a_row_at_the_left_clear_over_the_name_of_the_piece_is_a_text():
+    row = _word("Grade", 20, 40), _word("three", 60, 40)
+    found = _read(TITLE, *row, _word("A name", 20, 68), _word("of two lines", 20, 72))
+    assert found.fields == {"title": "Song", "piece": "A name of two lines"}
+    assert [text.lines for text in found.texts] == [("Grade three",)]
+
+
+def test_a_blank_to_write_in_stands_on_the_line_of_the_words_beside_it():
+    """Its ink is under the line."""
+    name, date = _word("Name:", 20, 40), _word("Date:", 100, 40)
+    blanks = [Word("____", Box(x, 40.2, x + 30, 40.4), 11.0, "C059-Roman") for x in (31, 111)]
+    page = Page(0, 210, 297, (), (name, blanks[0], date, blanks[1]))
+    assert [line.text for line in phrases(with_blanks(page).words)] == ["Name: ____", "Date: ____"]

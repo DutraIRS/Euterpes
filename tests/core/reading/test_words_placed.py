@@ -195,6 +195,19 @@ def test_two_words_on_one_note_are_one_syllable():
     assert got == [(0, "Come"), (1, "'mid the"), (2, "snow"), (3, "falls")]
 
 
+def test_a_sign_set_right_after_a_syllable_is_of_the_same_note():
+    oh, sign = _word("Oh", 59.4, 53, width=3.4), _word("!", 63.0, 53, width=0.3)
+    got = _sung(_at("Come", 50), oh, sign, _at("snow", 70), _at("falls", 80))
+    assert got == [(0, "Come"), (1, "Oh !"), (2, "snow"), (3, "falls")]
+
+
+def test_a_syllable_at_its_own_note_is_not_joined_to_the_next_however_the_two_fall():
+    """A word whose hyphens were left out for want of room has both its notes over it."""
+    birds, singing = _at("are", 60), _word("singing,", 63.9, 53, width=19.25)
+    got = _sung(_at("birds", 50), birds, singing)
+    assert got == [(0, "birds"), (1, "are"), (2, "singing,")]
+
+
 def test_a_remark_on_the_line_of_the_lyrics_in_a_font_of_its_own_is_not_sung():
     dolce = _word("dolce", 90, 53, italic=True, font="C059-Italic")
     lyrics = [_at("One", 50), _at("two", 60), _at("three", 70)]
