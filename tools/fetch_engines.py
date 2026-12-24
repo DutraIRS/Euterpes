@@ -32,7 +32,7 @@ HOMR = "0.7.1"
 _MODELS = "https://github.com/liebharc/homr/releases/download/onnx_checkpoints/"
 _TRANSFORMER = "pytorch_model_509-2293bba14bfea47d9d28411339362af15fce4c31"
 
-RAPIDOCR = "3.10.0"
+RAPIDOCR = "3.10.1"
 """The version of RapidOCR the word models go with: the one homr's requirements bring."""
 
 _OCR = f"https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v{RAPIDOCR}/onnx/"

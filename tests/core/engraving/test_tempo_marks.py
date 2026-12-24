@@ -158,7 +158,7 @@ def test_what_hangs_stands_beside_what_is_high_rather_than_over_it():
 
     def over(words):
         notes = rf"c''4 c''^\markup {{ \italic {words} }} c''2"
-        score = parse(f"{{ {PLACED} \\tempo \"Andante\" 4 = 72 {notes} }}").score
+        score = parse(f'{{ {PLACED} \\tempo "Andante" 4 = 72 {notes} }}').score
         options = LayoutOptions(width=22.0, text_width=lambda each, size: 0.5 * len(each) * size)
         return layout_score(score, options).systems[0].tempos[0][1]
 

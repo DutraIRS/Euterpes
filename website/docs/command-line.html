@@ -27,7 +27,9 @@ warning, unless the file <code>\include</code>s another that could define it.</p
 output; when <code>-o</code> names another format (<code>.musicxml</code>, <code>.mid</code>, <code>.pdf</code>, <code>.mp3</code>, anything
 <code>export</code> writes), the music goes on to it. <code>--piece N</code> chooses one fragment of a LaTeX file
 that holds several, one tune of an ABC tunebook or one piece of an MEI file. Scans (PDF, PNG, JPG, TIFF, SVG) are read by
-<a href="https://github.com/liebharc/homr">homr</a>, which comes with Euterpes; recordings (WAV, MP3,
+<a href="https://github.com/liebharc/homr">homr</a>, which comes with Euterpes, and the bars to compare
+with the page are named (<code>doubtful_bars</code> with <code>--json</code>), as are the pages no music was read from
+(<code>unread_pages</code>); recordings (WAV, MP3,
 FLAC, Ogg) are written down as one voice. A file Euterpes exported gives back its score exactly
 (<a href="import-export.html#a-copy-of-the-score-in-every-file">the copy inside it</a>).</p>
 </li>

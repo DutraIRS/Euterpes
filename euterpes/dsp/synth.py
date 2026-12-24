@@ -176,12 +176,13 @@ class AdditiveSynth:
         wave = np.zeros_like(offsets)
         for number, amplitude in enumerate(_PARTIALS[:count], start=1):
             wave += amplitude * np.sin(number * phase)
-        return wave / sum(_PARTIALS[:count])
+        scaled: np.ndarray = wave / sum(_PARTIALS[:count])
+        return scaled
 
     def _envelope(self, voice: _Voice, offsets: np.ndarray) -> np.ndarray:
         """The loudness curve of a voice at sample offsets from its start."""
         seconds = offsets / self.sample_rate
-        envelope = np.minimum(seconds / ATTACK_SECONDS, 1.0)
+        envelope: np.ndarray = np.minimum(seconds / ATTACK_SECONDS, 1.0)
         envelope *= SUSTAIN_LEVEL + (1.0 - SUSTAIN_LEVEL) * np.exp(-seconds / DECAY_SECONDS)
         for since, length in ((voice.end, RELEASE_SECONDS), (voice.cut, FADE_SECONDS)):
             if since is not None:

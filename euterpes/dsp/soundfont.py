@@ -251,7 +251,7 @@ class SoundfontSynth:
         rise = np.clip(seconds / region.attack, 0.0, 1.0)
         into_decay = np.maximum(seconds - region.attack - region.hold, 0.0)
         fall_db = np.minimum(60.0 * into_decay / region.decay, region.sustain)
-        envelope = rise * 10.0 ** (-fall_db / 20.0)
+        envelope: np.ndarray = rise * 10.0 ** (-fall_db / 20.0)
         for since, length in ((layer.end, region.release), (layer.cut, FADE_SECONDS)):
             if since is not None:
                 elapsed = np.maximum(offsets - (since - layer.start), 0.0) / self.sample_rate

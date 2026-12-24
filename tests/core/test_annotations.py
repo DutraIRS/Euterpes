@@ -126,10 +126,7 @@ def test_writing_is_read_line_by_line_and_a_dot_stays_with_its_line():
 
 
 def _letters(*left_edges, height=4.0, width=1.0):
-    return [
-        Annotation(n, "ink", ((x, 0.0), (x + width, height)))
-        for n, x in enumerate(left_edges)
-    ]
+    return [Annotation(n, "ink", ((x, 0.0), (x + width, height))) for n, x in enumerate(left_edges)]
 
 
 def test_sparse_writing_has_its_letter_gaps_closed_and_its_spaces_kept():

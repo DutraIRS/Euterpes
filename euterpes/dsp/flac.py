@@ -236,7 +236,8 @@ def _best_order(block: np.ndarray) -> tuple[int, np.ndarray]:
 
 def _fold(residual: np.ndarray) -> np.ndarray:
     """Signed residuals as unsigned numbers: 0, -1, 1, -2, 2 become 0, 1, 2, 3, 4."""
-    return np.where(residual >= 0, residual * 2, -residual * 2 - 1).astype(np.int64)
+    folded: np.ndarray = np.where(residual >= 0, residual * 2, -residual * 2 - 1).astype(np.int64)
+    return folded
 
 
 def _rice_plan(residual: np.ndarray, size: int, order: int) -> tuple[int, int, list[int]]:

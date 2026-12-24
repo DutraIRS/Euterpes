@@ -196,9 +196,7 @@ def test_a_metronome_mark_whose_note_is_not_found_tells_no_place():
 def test_letters_that_hang_do_not_lower_the_line_of_a_tempo():
     tempo = _word("Largo", 40, 33, 11.0, bold=True, font="C059-Bold")
     _, _, _, words = _made([_whole(50, 45.25)], [tempo])
-    assert words.tempos[0].base == pytest.approx(
-        33 - tail_of("Largo", 11.0 * POINT_MM), abs=0.02
-    )
+    assert words.tempos[0].base == pytest.approx(33 - tail_of("Largo", 11.0 * POINT_MM), abs=0.02)
 
 
 @pytest.mark.parametrize(

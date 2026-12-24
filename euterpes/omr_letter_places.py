@@ -192,7 +192,8 @@ def _of_letters(ink: Any) -> Any:
     small = ink.astype(numpy.uint8)
     long = cv2.morphologyEx(small, cv2.MORPH_OPEN, numpy.ones((1, max(high, 3)), numpy.uint8))
     _count, labels, stats, _centres = cv2.connectedComponentsWithStats(long)
-    lines = (labels > 0) & (stats[:, 3] <= max(THIN * high, 2))[labels]
+    thin = stats[:, 3] <= max(THIN * high, 2)
+    lines = (labels > 0) & thin[numpy.asarray(labels, dtype=numpy.intp)]
     small[cv2.dilate(lines.astype(numpy.uint8), numpy.ones((3, 3), numpy.uint8)) > 0] = 0
     _count, labels, stats, _centres = cv2.connectedComponentsWithStats(small)
     top, tall = stats[:, 1], stats[:, 3]

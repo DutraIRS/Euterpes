@@ -11,6 +11,11 @@ updates:
       # homr, which reads printed music, wants OpenCV below 5; lift this when it does not.
       - dependency-name: opencv-python-headless
         versions: [">=5"]
+      # homr 1.0 reads differently and the scan reader is fitted to 0.7.1: put on it unchanged,
+      # the reader gets worse (measured 2026-12-24). It moves by hand, with the reader's own
+      # changes; lift this when it has.
+      - dependency-name: homr
+        versions: [">=1"]
 
   - package-ecosystem: github-actions
     directory: "/"

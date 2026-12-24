@@ -33,7 +33,7 @@ dependencies = [
     "pypdfium2>=4.30",
     "fonttools>=4.50",
     "homr[cpu]==0.7.1",
-    "rapidocr==3.10.0",
+    "rapidocr==3.10.1",
 ]
 
 [project.optional-dependencies]
@@ -45,7 +45,7 @@ dev = [
     "mypy>=2",
     "pyinstaller>=6.10",
     "pip-audit>=2.10",
-    "rational==0.5.1a1",
+    "rational==0.7.0a1",
     "markdown-it-py>=4",
     "latex2mathml==3.81.1",  # the phone's LaTeX blocks (euterpes/core/latex_page.py)
 ]

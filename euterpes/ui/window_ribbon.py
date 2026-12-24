@@ -396,9 +396,7 @@ class WindowRibbon:
         read.setIcon(QIcon())
         read.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
         read.setCheckable(False)  # it acts at once; it does not arm anything
-        read.setToolTip(
-            _("Turn everything written with the pen since it was armed into text")
-        )
+        read.setToolTip(_("Turn everything written with the pen since it was armed into text"))
         read.setStyleSheet(
             "QToolButton { border: 1px solid palette(mid); border-radius: 4px;"
             " padding: 2px 10px; background: palette(button); }"

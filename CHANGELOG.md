@@ -100,6 +100,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Dependencies: **Rational Web 0.7.0a1** builds the website, which is rebuilt with it (six pages
+  were behind their documentation); RapidOCR 3.10.1, whose three models are the very files of
+  3.10.0; hypothesis 6.177.1, ruff 0.17.8, mypy 2.5.0, markdown-it-py 4.4.0 and piper-tts 1.9.2; the
+  Play workflow's cache action is the CI's. **homr stays at 0.7.1**: the scan reader is fitted to
+  it and reads worse on 1.0 until it is adapted, so Dependabot is told to leave homr alone. Five
+  files are formatted and four typed as the new ruff and mypy ask.
 - A scanned page, too, says where it prints its dots, accents, fermatas, ornaments and fingerings
   where LilyPond would set them elsewhere, and they are drawn there.
 - A page read from a PDF says where it prints its accents, trills, other marks, fingerings and

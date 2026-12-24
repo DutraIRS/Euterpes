@@ -409,9 +409,7 @@ def _metronomes(
         end = holder.box.right + 2 * space
         height = word.box.middle_y
         marks.append(
-            _Metronome(
-                start, word.box.left, end, height, number, up_to, beat, chord, left, holder
-            )
+            _Metronome(start, word.box.left, end, height, number, up_to, beat, chord, left, holder)
         )
         parts |= {word, holder} | ({letter} if letter else set())
     for mark in marks:
