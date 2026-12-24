@@ -570,6 +570,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Linux: the package's description spells "practice" as the rest of the program does.
 - Android: a picture (PNG, JPEG or SVG) repeats the instruments' names on each line where Options
   asks for it, as the pages do.
 - Android: a score saved just after typing, or with an error still in its text, keeps each scribble
