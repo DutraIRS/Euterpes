@@ -66,6 +66,8 @@ TIE = "‿"
 """The small tie under two words sung on one note, as it is written in a text."""
 HELD_ON = "＿"
 """The line after a syllable held over several notes, as it is set in a line's text here."""
+JOINED = "‧"
+"""A hyphen that was seen after a syllable and not read, the same way."""
 TIED = 0.5
 """How far from its middle the room between the letters it joins is at most, in the heights of
 their line."""
@@ -446,7 +448,7 @@ def _cut(row: Sequence[Line]) -> list[Syllable]:
         for text, letters, end in _stretches(line, reached):
             if text:
                 out.append(_syllable(text, letters))
-            if out and end in HYPHENS:
+            if out and end in HYPHENS + JOINED:
                 out[-1] = replace(out[-1], hyphen=True)
             elif out and not end.isspace():
                 out[-1] = replace(out[-1], drawn=True)
@@ -468,7 +470,7 @@ def _stretches(line: Line, reached: float) -> Iterator[tuple[str, list[tuple[flo
                 text += letter
                 letters.append(letters[-1])
             continue
-        printed = not letter.isspace() and letter != HELD_ON
+        printed = not letter.isspace() and letter not in (HELD_ON, JOINED)
         place = next(places, (reached, reached)) if printed else (reached, reached)
         if printed and sum(place) / 2 < reached:
             continue
@@ -489,17 +491,37 @@ def _begins_a_word(before: str, letter: str) -> bool:
 
 
 def _with_signs(line: Line) -> str:
-    """What a line says, each small tie and each line of a held syllable set where it stands.
+    """What a line says, each small tie, hyphen and line of a held syllable set where it stands.
 
     A tie is set between the two letters it stands under, with no space about it: the two are one
-    syllable. A line is set after the letter before it.
+    syllable. A hyphen or a line is set after the letter before it.
     """
-    held = [sum(sum(place) / 2 < start for place in line.places) for start in line.held]
+    signs = [
+        (_letters_before(line, start), sign)
+        for sign, starts in ((HELD_ON, line.held), (JOINED, line.hyphens))
+        for start in starts
+    ]
     text = _with_ties(line)
-    for before in sorted(held, reverse=True):
+    for before, sign in sorted(signs, reverse=True):
         at = _after_letters(text, before)
-        text = text[:at] + HELD_ON + text[at:]
+        text = text[:at] + sign + text[at:]
     return text
+
+
+def _letters_before(line: Line, at: float) -> int:
+    """How many letters of a line stand before a hyphen or a held syllable's line.
+
+    Neither is a letter to the reader, who may see one where the ink of either is. That is the
+    last of the word before it, or the first of the word after it: it cuts no letter off a word.
+    """
+    before = sum(sum(place) / 2 < at for place in line.places)
+    sizes = [len(word) for word in line.text.split()]
+    ends = list(itertools.accumulate(sizes))
+    if before + 1 in ends and before not in ends and line.places[before][0] <= at:
+        return before + 1
+    if before - 1 in (0, *ends) and before not in ends and line.places[before - 1][1] >= at:
+        return before - 1
+    return before
 
 
 def _after_letters(text: str, count: int) -> int:

@@ -51,6 +51,8 @@ class Line:
     """Where along the page the middle of each small tie under its letters is."""
     held: tuple[float, ...] = field(default=(), compare=False)
     """Where along the page the line after each syllable held over several notes begins."""
+    hyphens: tuple[float, ...] = field(default=(), compare=False)
+    """Where along the page the middle of each hyphen among its letters or after them is."""
 
     @property
     def middle(self) -> tuple[float, float]:

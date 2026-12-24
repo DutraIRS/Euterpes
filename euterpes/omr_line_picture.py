@@ -106,7 +106,7 @@ def alone(image: Any, box: tuple[int, int, int, int]) -> tuple[Any, tuple[int, .
     grey, own = (each.min(axis=2) if each.ndim == 3 else each for each in (seen, crop))
     ink = grey < (int(own.min()) + int(own.max())) / 2
     inside = slice(over, over + high), slice(before, before + wide)
-    strangers = _strokes(ink, high) | _from_beside(ink, over, over + high)
+    strangers = strokes_through(ink, high) | _from_beside(ink, over, over + high)
     line = _with_its_rim(_held_line(ink & ~strangers, inside, high))
     if not (strangers | line)[inside].any():
         return crop, ()
@@ -137,10 +137,10 @@ def _with_its_rim(shape: Any) -> Any:
     return cv2.dilate(shape.astype(numpy.uint8), numpy.ones((3, 3), numpy.uint8)) > 0
 
 
-def _strokes(ink: Any, high: int) -> Any:
+def strokes_through(ink: Any, high: float) -> Any:
     """The lines down the page: what is inked all the way from over the box to under it.
 
-    A hyphen that one goes through is left whole.
+    A hyphen that one goes through is left whole. ``high`` is how tall the box is.
     """
     leaning = cv2.dilate(ink.astype(numpy.uint8), numpy.ones((1, 3), numpy.uint8))
     through = numpy.zeros_like(ink)

@@ -100,6 +100,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **the hyphens between syllables are read** wherever they stand: alone in a wide room, at
+  the end of a line of music, or where a bar line crosses them. So is **the line after a syllable
+  held over several notes**. Words that came out in pieces are whole words again.
 - PDFs and scans: **footers with several texts in a row** ("Mutopia | Typeset using … / Project |
   Placed in the public domain …") keep each text where it stands, instead of one after another.
   A PDF's words in white, which nobody sees, are left out.

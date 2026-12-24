@@ -213,6 +213,32 @@ def test_the_line_of_a_held_syllable_parts_it_from_the_word_after():
     assert [each.text for _note, each in verse.sung] == ["one", "two", "three"]
 
 
+@pytest.mark.parametrize("sign", ["hyphens", "held"])
+@pytest.mark.parametrize("letter", [2, 3])
+def test_a_hyphen_or_a_held_line_cuts_no_letter_off_a_word(sign, letter):
+    """The reader may see the last letter of a word, or the first of the next, on its ink."""
+    line = _line(("one", 200), ("two", 420))
+    begun, ended = line.places[letter]
+    at = begun + 1 if letter == 2 else ended - 1
+    line = replace(line, **{sign: (at,)})
+    (verse,) = _verses([line, _line(("three", 690))], [[STAFF]], _notes(*XS))
+    said = [(each.text, each.hyphen or each.drawn) for _note, each in verse.sung]
+    assert said == [("one", True), ("two", False), ("three", False)]
+
+
+@pytest.mark.parametrize(("text", "apart"), [("dio", 2), ("addio", 1)])
+def test_a_hyphen_beside_the_one_letter_of_a_syllable_parts_it_from_the_others(text, apart):
+    """The reader has the two as one word, however wide the room between them."""
+    line = _line((text, 200), ("two", 420))
+    places = [
+        (x + 80 * (at >= apart), y + 80 * (at >= apart)) for at, (x, y) in enumerate(line.places)
+    ]
+    line = replace(line, places=tuple(places), hyphens=(places[apart][0] - 40,))
+    (verse,) = _verses([line, _line(("three", 690))], [[STAFF]], _notes(200, 280, 500, 690))
+    said = [(each.text, each.hyphen) for _note, each in verse.sung]
+    assert said[:2] == [(text[:apart], True), (text[apart:], False)]
+
+
 def test_a_held_line_and_a_small_tie_in_one_line_each_stand_at_their_place():
     both = replace(_line(("oneo", 200), ("two", 420), ("si", 600)), held=(450.0,), ties=(212.0,))
     (verse,) = _verses([both, _line(("end", 850))], [[STAFF]], _notes(*XS))

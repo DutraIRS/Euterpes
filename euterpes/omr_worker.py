@@ -223,6 +223,7 @@ from euterpes.omr_steps import (
     with_steps_as_printed,
     with_the_clef_in_force,
 )
+from euterpes.omr_sung_lines import with_lines_between
 from euterpes.omr_tempo import outside_marks, spelled_marks
 from euterpes.omr_threes import Beams, with_triplets_beamed
 from euterpes.omr_ties import pairs_among, tie_together, tied, untie, write_ties
@@ -1304,8 +1305,11 @@ def _verses(
     seen = _notes_sung(score)
     held = _held_over(score)
     places = [SungNote(x, y, note in held) for note, (x, y) in seen]
-    space = found.space or 0.0
-    found_verses = verses(found.signs or [], found.lines or [], places, space, found.sung)
+    space, words, lines = found.space or 0.0, found.signs or [], found.lines or []
+    if found.beams:
+        _space, picture = found.beams
+        words = with_lines_between(words, lines, ink_of(grey_picture(picture)) > 0, space)
+    found_verses = verses(words, lines, places, space, found.sung)
     return found_verses, [note for note, _where in seen]
 
 
