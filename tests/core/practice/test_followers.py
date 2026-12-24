@@ -2,6 +2,8 @@
 
 import math
 
+import pytest
+
 from euterpes.core.playback import PlayedNote
 from euterpes.core.practice import (
     Attempt,
@@ -342,3 +344,16 @@ def test_the_length_window_follows_the_music_speed():
     follower.play(Attempt(60, 0.0))
     assert follower.release(Attempt(60, 0.7)) == []  # 0.15 s of real time early: fine
     assert follower.release(Attempt(60, 0.7)) == []  # the key is no longer held
+
+
+@pytest.mark.parametrize("waits", [True, False])
+def test_the_end_of_a_trill_is_not_taken_for_the_same_note_after_it(waits):
+    trill = frozenset({60, 62})
+    asked = [Expected(0.0, 60, 1, 1.0, trill), Expected(1.0, 60, 2, 2.0)]
+    follower = WaitFollower(chords(asked)) if waits else TempoFollower(asked)
+    played = [(0.0, 60), (0.7, 62), (0.8, 60), (1.0, 60)]
+    found = [item for at, pitch in played for item in follower.play(Attempt(pitch, at))]
+    assert [(item.verdict, item.position) for item in found] == [
+        (Verdict.CORRECT, 0.0),
+        (Verdict.CORRECT, 1.0),
+    ]

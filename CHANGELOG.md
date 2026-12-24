@@ -574,8 +574,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Practice: a note with a trill, a mordent, a turn or a tremolo is asked for once. Before, Wait for
+  me stopped at every quick note of a trill, 28 times in a half note. The quick notes you play are
+  neither right nor wrong, however fast you play them, and the notes of a rolled chord are waited
+  for together.
 - The metronome counts on in a bar that `\partial` begins late inside a piece, and in the rest of a
-  bar   that a line break cuts in two: it began again from one, with its accent.
+  bar that a line break cuts in two: it began again from one, with its accent.
 - MIDI: a repeat that begins before a change of metre or of key goes back to the first of them the
   second time, and a syllable under a trill, a tremolo or a spread chord is written once.
 - A *D.C.* or *D.S.* in the last bar of a repeat, as at the end of a trio, waits for the repeat to

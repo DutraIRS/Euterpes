@@ -15,7 +15,7 @@ from fractions import Fraction
 from euterpes.core.looping import LoopRegion, Ramp, loop_seconds
 from euterpes.core.metronome import LONGEST_COUNT_IN, Click, Pendulum, Pulse, Swing, clicks
 from euterpes.core.model import Score
-from euterpes.core.playback import PlayedNote, performance
+from euterpes.core.playback import PlayedNote, performance, written_notes
 from euterpes.core.ports import Clock, Synth
 from euterpes.core.timing import Timeline
 from euterpes.core.transport import MIN_LOOP_SECONDS, Transport, TransportState
@@ -82,6 +82,8 @@ class ScorePlayback:
         self._score: Score | None = None
         self._timeline: Timeline | None = None
         self._notes: tuple[PlayedNote, ...] = ()
+        self._written: tuple[PlayedNote, ...] | None = None
+        """The notes to practice, or None until a run of practice asks for them."""
         self._clicks: tuple[Click, ...] = ()
         self._pendulum = Pendulum(())
         self._muted: frozenset[int] = frozenset()
@@ -137,6 +139,7 @@ class ScorePlayback:
         self._score = score
         self._timeline = Timeline(score)
         self._notes = performance(score, self._timeline)
+        self._written = None
         self._transport.duration = self._timeline.duration
         self._count_clicks()
         self._apply_loop()
@@ -156,6 +159,15 @@ class ScorePlayback:
     def notes(self) -> tuple[PlayedNote, ...]:
         """The notes of the loaded score as they sound."""
         return self._notes
+
+    @property
+    def written_notes(self) -> tuple[PlayedNote, ...]:
+        """The notes of the loaded score as they are written, its ornaments not played out."""
+        if self._written is None:
+            if self._score is None or self._timeline is None:
+                return ()
+            self._written = written_notes(self._score, self._timeline)
+        return self._written
 
     def _count_clicks(self) -> None:
         """Every click of the loaded score, count-in included, for the sound and the pendulum."""

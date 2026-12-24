@@ -150,7 +150,7 @@ class Practice:
         With a loop, only the notes inside it are expected.
         """
         options = self._options
-        expected = expected_notes(self._player.notes, options.staves)
+        expected = expected_notes(self._player.written_notes, options.staves)
         span = self._player.loop_seconds
         if span is not None:
             expected = tuple(note for note in expected if span[0] <= note.start < span[1])

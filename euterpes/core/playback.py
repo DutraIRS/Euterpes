@@ -2,8 +2,9 @@
 
 The score is written time: a repeat appears once, and a tied note is two events. Playback needs
 performance time: every note with the second it starts and the second it stops, repeats played
-out and ties joined. :func:`performance` makes that list. The synthesiser plays it, the practice
-tools take their expected notes from it, and the MIDI export writes it to a file.
+out and ties joined. :func:`performance` makes that list. The synthesiser plays it, and the MIDI
+export writes it to a file. The practice tools take their expected notes from
+:func:`written_notes`: the same list with each ornamented note once.
 """
 
 from __future__ import annotations
@@ -70,6 +71,10 @@ GRACE_SECONDS = 0.07
 """How long a grace note sounds. Grace notes are played just before their main note."""
 
 
+PLAIN: frozenset[int] = frozenset()
+"""The ornament of a note without one."""
+
+
 @dataclass(frozen=True, slots=True)
 class PlayedNote:
     """One sounding note of a performance.
@@ -86,6 +91,8 @@ class PlayedNote:
         voice: The number of its voice on that staff.
         event_id: The written event it comes from. For tied notes, the first event of the tie.
         program: The General MIDI sound its staff asks for, or None for the chosen sound.
+        ornament: In :func:`written_notes`, the pitches a trill, another ornament or a tremolo
+            goes through on this note, its own among them; else empty.
     """
 
     start: float
@@ -96,6 +103,7 @@ class PlayedNote:
     voice: int
     event_id: int
     program: int | None = None
+    ornament: frozenset[int] = PLAIN
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,11 +137,27 @@ class _Sound:
 
 def performance(score: Score, timeline: Timeline) -> tuple[PlayedNote, ...]:
     """Every note that sounds, in every pass of the play order, sorted by start then pitch."""
+    return _all_notes(score, timeline, as_written=False)
+
+
+def written_notes(score: Score, timeline: Timeline) -> tuple[PlayedNote, ...]:
+    """The same performance with its ornaments not played out: what a player is asked for.
+
+    A note with a trill, a mordent or a tremolo is there once in each pass, from its beginning to
+    its end, and says in ``ornament`` which pitches it goes through.
+    """
+    return _all_notes(score, timeline, as_written=True)
+
+
+def _all_notes(score: Score, timeline: Timeline, as_written: bool) -> tuple[PlayedNote, ...]:
+    """The notes of every staff, sorted by start then pitch."""
     pedals = _pedals(score)
     notes = [
         note
         for staff in score.staves
-        for note in _staff_notes(staff, timeline, pedals.get(staff.number, _Pedals()), score)
+        for note in _staff_notes(
+            staff, timeline, pedals.get(staff.number, _Pedals()), score, as_written
+        )
     ]
     notes.sort(key=lambda note: (note.start, note.pitch, note.staff, note.voice))
     return tuple(notes)
@@ -248,7 +272,11 @@ def _softened(onset: Fraction, velocity: int, pedals: _Pedals) -> int:
 
 
 def _staff_notes(
-    staff: Staff, timeline: Timeline, pedals: _Pedals, score: Score | None = None
+    staff: Staff,
+    timeline: Timeline,
+    pedals: _Pedals,
+    score: Score | None = None,
+    as_written: bool = False,
 ) -> Iterator[PlayedNote]:
     """The notes of one staff, placed in performance time."""
     loudness = _Loudness(staff, score)
@@ -264,17 +292,19 @@ def _staff_notes(
                     held = _held_until(heard.event.onset, written_end, pedals)
                     if held != written_end:
                         end = max(end, timeline.seconds_in(section, held))
-                lined = heard.event.id in trilled
-                for begin, stop, pitch in _ornamented(heard, start, end, lined):
+                quick = tuple(_ornamented(heard, start, end, heard.event.id in trilled))
+                shift = staff.sounding_at(heard.event.onset)
+                for begin, stop, pitch, ornament in _struck(heard, end, quick, as_written):
                     yield PlayedNote(
                         begin,
                         stop,
-                        pitch + staff.sounding_at(heard.event.onset),
+                        pitch + shift,
                         velocity,
                         staff.number,
                         voice.number,
                         heard.event.id,
                         staff.program,
+                        frozenset(turned + shift for turned in ornament) if ornament else PLAIN,
                     )
 
 
@@ -330,6 +360,23 @@ def _ornamented(
         pitch = {-1: low, 0: sound.pitch, 1: high}[step_of]
         yield start + index * quick, start + (index + 1) * quick, pitch
     yield start + len(steps) * quick, end, sound.pitch
+
+
+def _struck(
+    sound: _Sound, end: float, quick: Sequence[tuple[float, float, int]], as_written: bool
+) -> Iterator[tuple[float, float, int, tuple[int, ...]]]:
+    """The quick notes a sound is played as; or, as written, the note or two they play out.
+
+    A note that stands for its quick notes comes with their pitches.
+    """
+    if not as_written or len(quick) == 1:
+        for start, stop, pitch in quick:
+            yield start, stop, pitch, ()
+        return
+    pitches = tuple({pitch for _start, _stop, pitch in quick})
+    yield quick[0][0], end, sound.pitch, pitches
+    if sound.alternates is not None:
+        yield quick[1][0], end, sound.alternates, pitches
 
 
 def _slid(start: float, end: float, pitch: int, target: int) -> Iterator[tuple[float, float, int]]:
