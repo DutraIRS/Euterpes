@@ -100,6 +100,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Music functions a file writes for itself** in LilyPond code
+  (`trip = #(define-music-function (music) (ly:music?) #{ \tuplet 3/2 $music #})`) are followed:
+  a call is read as what it stands for, with what it is given in its place. So are commands given
+  in part (`trip = \tuplet 3/2 \etc`).
+- `\partCombine`, `\partCombineUp` and `\partCombineDown`, `\parallelMusic one,two`, names with
+  hyphens there, and `\repeat unfold #3` are read; the first ones lost their music.
 - **Lyrics with more in them than words** are sung as LilyPond sings them: `\repeat unfold` and
   `\repeat volta` with their endings, a second line beside a part of the first
   (`<< { ... } \new Lyrics { ... } >>`), `\markup` as a syllable, `\set ignoreMelismata`, tuplets

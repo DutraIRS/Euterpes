@@ -17,6 +17,7 @@ import os
 import posixpath
 import re
 from collections.abc import Callable, Sequence
+from copy import copy
 from dataclasses import dataclass, fields, replace
 from fractions import Fraction
 from pathlib import Path
@@ -153,6 +154,11 @@ from euterpes.core.lilypond.token_reader import (
     on_network,
 )
 from euterpes.core.lilypond.value_reader import LONG_DURATIONS, SHORTEST_VALUE, ValueReader
+from euterpes.core.lilypond.written_functions import (
+    WrittenFunction,
+    filled,
+    function_written,
+)
 from euterpes.core.model import (
     Barline,
     Clef,
@@ -672,8 +678,14 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         """The no-op functions the file defines for itself (ADR 10): called, kept, ignored."""
         self._blocks: dict[str, list[Token]] = {}
         r"""What names given to a ``\score``, ``\layout`` or ``\with`` stand for, as written."""
+        self._functions: dict[str, WrittenFunction] = {}
+        """The music functions the file writes in LilyPond code."""
+        self._calling: set[str] = set()
+        """Those a call of which is being read."""
+        self._openings: dict[str, list[Token]] = {}
+        r"""What names stand for that begin a command to be gone on with (``\etc``)."""
         self._written = 0
-        """How many tokens of them have been put in their places."""
+        """How many tokens of all these have been put in their places."""
         self._unknown = False
         """Whether a command not known was read since this was last set."""
         self._in_score: bool | None = None
@@ -827,7 +839,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._report(Severity.ERROR, N_("{name} is given no value"), start.span, name=name)
             return
         event = _SPAN_EVENT.match(token.text)
-        if self._number_ahead():
+        if (opening := self._opening_ahead()) is not None:
+            self._forget(name)
+            self._openings[name] = opening
+        elif self._number_ahead():
             self._skip_quantity()
             self._forget(name)
         elif event or self._marks_ahead(token):
@@ -851,9 +866,82 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _forget(self, name: str) -> None:
         """Let go of what a name stood for, before it is given something else, not music."""
         held: tuple[dict[str, Any], ...] = (self._mark_variables, self._markup_variables)
-        for kind in (*held, self._strings, self._blocks):
+        for kind in (*held, self._strings, self._blocks, self._functions, self._openings):
             kind.pop(name, None)
+        self._defined.discard(name)
         self._variables[name] = None
+
+    def _opening_ahead(self) -> list[Token] | None:
+        r"""Take a command that ends in ``\etc``, given in part: ``\tuplet 3/2 \etc``; or None."""
+        if not self._at(TokenKind.COMMAND) or self._at_command("markup", "tweak"):
+            return None
+        depth = 0
+        for at in range(self._index, len(self._tokens)):
+            token = self._tokens[at]
+            depth += token.kind in (TokenKind.OPEN_BRACE, TokenKind.OPEN_SIMULTANEOUS)
+            depth -= token.kind in (TokenKind.CLOSE_BRACE, TokenKind.CLOSE_SIMULTANEOUS)
+            if depth:
+                continue
+            if token.text == "\\etc":
+                opening = self._tokens[self._index : at]
+                self._index = at + 1
+                return opening
+            named = token.kind in (TokenKind.WORD, TokenKind.STRING)
+            before = self._tokens[at - 1].text
+            if named and before != "." and before[1:] not in PATH_COMMANDS:
+                following = self._tokens[at + 1 : at + 2]
+                if following and following[0].text == "=":
+                    return None
+        return None
+
+    def _gone_on_with(self, name: str) -> Node | None:
+        """A command begun by a name and gone on with here."""
+        opening = self._openings[name]
+        at = self._index
+        self._take_command()
+        self._written += len(opening)
+        if self._written > MAX_WRITTEN_OUT:
+            self._kept(name, self._tokens[at].start)
+            return None
+        self._tokens[at : self._index] = opening
+        self._index = at
+        return self._music()
+
+    def _call(self, name: str) -> Node | None:
+        """A call of a music function of the file's, read as what it stands for."""
+        function = self._functions[name]
+        at = self._index
+        start = self._tokens[at].start
+        self._take_command()
+        given = [self._given(kind) for kind in function.kinds]
+        end = self._end(start).end
+        code = filled(function, given)
+        self._written += len(code)
+        if name in self._calling or self._written > MAX_WRITTEN_OUT:
+            self._kept(name, start)
+            return None
+        opening = Token(TokenKind.OPEN_BRACE, "{", start, start)
+        closing = Token(TokenKind.CLOSE_BRACE, "}", end, end)
+        self._tokens[at : self._index] = [opening, *code, closing]
+        self._index = at
+        self._calling.add(name)
+        music = self._music()
+        self._calling.discard(name)
+        return music
+
+    def _given(self, kind: Argument) -> list[Token]:
+        """Take the tokens of an argument of a call."""
+        first = self._index
+        if self._skip_function_argument(kind):
+            return self._tokens[first : self._index]
+        # Music is read by a reader of its own, to see how far it goes, and again in its place.
+        aside = copy(self)
+        aside._tokens, aside._index = self._tokens[first:], 0
+        aside.result = replace(self.result, diagnostics=[])
+        aside._body()
+        self._written = aside._written
+        self._index = len(self._tokens) - (len(aside._tokens) - aside._index)
+        return aside._tokens[: aside._index]
 
     def _give_markup(self, name: str) -> None:
         r"""``words = \markup { ... }``, or a markup function of the file's own."""
@@ -876,6 +964,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return
         if FUNCTION_BODY.search(token.text):
             self._defined.add(name)  # a no-op function Euterpes must keep, not run
+            written = function_written(token)
+            if written is not None:
+                self._functions[name] = written
         self._variables[name] = self._old_ottava(token)
 
     def _value_music(self) -> Node | None:
@@ -1000,10 +1091,15 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         self._language = language or DUTCH
 
     def _parallel_music(self) -> None:
-        r"""``\parallelMusic #'(a b) { ... }``: bars dealt in turn to the named variables."""
+        r"""``\parallelMusic a,b { ... }``: bars dealt in turn to the named variables.
+
+        The names are written ``#'(a b)``, too.
+        """
         start = self._take().start
-        token = self._accept(TokenKind.SCHEME)
-        names = re.findall(r"[A-Za-z]+", token.text[2:]) if token else []
+        first = self._index
+        self._names_given()
+        words = " ".join(token.text for token in self._tokens[first : self._index])
+        names = re.findall(r"[^\s#'`(),\"]+", words)
         music = self._music() if self._peek() is not None else None  # the file may stop here
         if not names or not isinstance(music, SequentialNode):
             message = N_("\\parallelMusic needs a list of names and music in braces")
@@ -1828,6 +1924,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         """A call of an extension command, of a no-op function the file defines, or a variable."""
         if name in COMMANDS:
             return self._extension(name)
+        if name in self._functions:
+            return self._call(name)
+        if name in self._openings:
+            return self._gone_on_with(name)
         if name in self._defined:
             self._skip_call(name)
             return None
@@ -2413,17 +2513,18 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         return self._music() if self._peek() is not None else None
 
     def _partcombine(self) -> Node | None:
-        r"""``\partcombine one two``: drawn as the two parts in two voices of one staff.
+        r"""``\partCombine one two``: drawn as the two parts in two voices of one staff.
 
         LilyPond also merges the notes the parts share and sets ``a2`` and ``Solo`` words;
         that is not done here, which is said.
         """
-        start = self._take().start
+        command = self._take()
+        self._accept(TokenKind.SCHEME)  # how far apart the parts may be on one stem
         first = self._body()
         second = self._body() if first is not None else None
-        self._kept("\\partcombine", start)
+        self._kept(command.text, command.start)
         parts = tuple((part,) for part in (first, second) if part is not None)
-        return SimultaneousNode(self._end(start), parts) if parts else None
+        return SimultaneousNode(self._end(command.start), parts) if parts else None
 
     def _parallel_music_here(self) -> Node | None:
         r"""``\parallelMusic`` written inside music: it defines the variables, and is no music."""
@@ -2594,7 +2695,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _repeat(self) -> Node | None:
         start = self._take().start
         kind = self._accept(TokenKind.WORD) or self._accept(TokenKind.STRING)
-        count = self._accept(TokenKind.NUMBER)
+        given = self._accept(TokenKind.NUMBER) or self._accept(TokenKind.SCHEME)
+        count = re.search(r"\d+", given.text) if given else None
         self._repeating += 1
         body = self._body()
         self._repeating -= 1
@@ -2606,7 +2708,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         written = kind.text.strip('"') if kind else "volta"
         if written == "percent":
             self._report(Severity.INFO, N_("This repeat is shown written out"), self._end(start))
-        times = max(int(count.text), 1) if count else 2
+        times = max(int(count[0]), 1) if count else 2
         return RepeatNode(self._end(start), written, times, body, alternatives, passes)
 
     def _endings(self) -> tuple[tuple[Node, ...], tuple[frozenset[int], ...]]:
@@ -2909,6 +3011,11 @@ _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
     "unfoldrepeats": _Parser._unfold_repeats,  # its name before LilyPond 2.4
     "compressMMRests": _Parser._compress_rests,
     "partcombine": _Parser._partcombine,
+    "partcombineUp": _Parser._partcombine,
+    "partcombineDown": _Parser._partcombine,
+    "partCombine": _Parser._partcombine,
+    "partCombineUp": _Parser._partcombine,
+    "partCombineDown": _Parser._partcombine,
     "parallelMusic": _Parser._parallel_music_here,
     "simultaneous": _Parser._simultaneous_command,
     "alternative": _Parser._alternative,
