@@ -10,7 +10,7 @@ an arch: there a curve is to be a piece of ink of its own.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from heapq import heappop, heappush
 from itertools import count, pairwise
@@ -20,9 +20,12 @@ from xml.etree import ElementTree
 from euterpes.core.pitch import Key
 from euterpes.omr_fingers import Polyline, along_line
 from euterpes.omr_picture import ink_of, opened
-from euterpes.omr_words import notations_of
+from euterpes.omr_words import notations_of, onsets
 
 Place = tuple[float, float]
+
+Time = tuple[int, int]
+"""A moment of a part, as its bar and how far into it, in divisions."""
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
 ENDS = (0.0, 2.0)
@@ -67,6 +70,8 @@ ASTRAY = 0.3
 """How far over or under an arch its ink is looked for to see whether that is bent as well."""
 STRAIGHT = 0.03
 """How far most of it is off a straight line at most, for a line that is not bent."""
+LEVEL, LEVEL_FOR = 0.04, 0.87
+"""How far off one height it is at most, and over how much of it, for a level line."""
 FLAT = 0.35
 """How much higher one of two heads of one pitch may be printed than the other."""
 SMALL = 2.5
@@ -291,7 +296,10 @@ def _goes_on(pair: Pair, arch: _Arch, ink: Any, space: float) -> bool:
 
 
 def _is_straight(arch: _Arch, ink: Any, space: float) -> bool:
-    """Whether the ink an arch was found in is a level line's: a short arch fits in a thick one."""
+    """Whether the ink an arch was found in is a level line's: a short arch fits in a thick one.
+
+    It may be a ledger line through two heads, with bits of their stems beside it.
+    """
     import numpy
 
     near = round(ASTRAY * space)
@@ -304,6 +312,8 @@ def _is_straight(arch: _Arch, ink: Any, space: float) -> bool:
     if len(middles) < 3:
         return False
     across, down = numpy.array(middles, float).T
+    if (abs(down - numpy.median(down)) <= LEVEL * space).mean() >= LEVEL_FOR:
+        return True
     off = abs(down - numpy.polyval(numpy.polyfit(across, down, 1), across))
     return bool(numpy.percentile(off, 90) < STRAIGHT * space)
 
@@ -493,24 +503,67 @@ def _may_have(pair: Pair, thin: Any, space: float) -> bool:
 def pairs_among(
     seen: Sequence[tuple[ElementTree.Element, Place]], score: ElementTree.Element, space: float
 ) -> list[tuple[ElementTree.Element, ElementTree.Element, Pair]]:
-    """The notes of a score that a tie may join: each and the next of its pitch in its voice."""
+    """The notes of a score that a tie may join: each and the next of its pitch in its voice.
+
+    Then those of two voices of a staff of which one begins as the other ends: which of its voices
+    a note is in is read bar by bar.
+    """
     where = {note: place for note, place in seen}
     bars = _bars(score)
+    voices = _voices(score)
+    next_to = [(voice[a], voice[b]) for voice in voices.values() for a, b in _neighbours(voice)]
     found = []
-    for voice in _voices(score):
-        for a, b in _neighbours(voice):
-            earlier, chord = voice[a], voice[b]
-            for first in earlier:
-                for second in chord:
-                    pair = _pair(first, second, earlier, chord, where, space)
-                    if pair and _may_be_one(first, second, bars):
-                        found.append((first, second, pair))
+    for earlier, chord in [*next_to, *_across(voices, times_of(score))]:
+        for first in earlier:
+            for second in chord:
+                pair = _pair(first, second, earlier, chord, where, space)
+                if pair and _may_be_one(first, second, bars):
+                    found.append((first, second, pair))
     return found
 
 
-def _voices(score: ElementTree.Element) -> list[list[list[ElementTree.Element]]]:
+def times_of(score: ElementTree.Element) -> dict[ElementTree.Element, tuple[Time, Time]]:
+    """When each note and rest of a score begins and when it ends, but for the small ones.
+
+    One after which nothing more begins on its staff in its bar ends as the next bar begins,
+    however long the bar was read.
+    """
+    times = {}
+    for part in score.iter("part"):
+        for bar, measure in enumerate(part.iter("measure")):
+            begun = [(note, at, note.findtext("staff", "1")) for note, at in onsets(measure)]
+            last = {staff: at for _note, at, staff in sorted(begun, key=lambda each: each[1])}
+            for note, at, staff in begun:
+                end = at + int(note.findtext("duration") or 0)
+                if end > at:
+                    times[note] = (bar, at), ((bar, end) if end <= last[staff] else (bar + 1, 0))
+    return times
+
+
+_Chord = list[ElementTree.Element]
+_Voice = list[_Chord]
+
+
+def _across(
+    voices: dict[tuple[int, str, str], _Voice],
+    times: dict[ElementTree.Element, tuple[Time, Time]],
+) -> list[tuple[_Chord, _Chord]]:
+    """The chords of a staff of which one begins as the other ends, each in a voice of its own."""
+    begun: dict[tuple[int, str, Time], list[tuple[str, _Chord]]] = {}
+    chords = [(key, chord) for key, voice in voices.items() for chord in voice if chord[0] in times]
+    for (part, staff, voice), chord in chords:
+        begun.setdefault((part, staff, times[chord[0]][0]), []).append((voice, chord))
+    return [
+        (chord, other)
+        for (part, staff, voice), chord in chords
+        for its, other in begun.get((part, staff, times[chord[0]][1]), ())
+        if its != voice
+    ]
+
+
+def _voices(score: ElementTree.Element) -> dict[tuple[int, str, str], _Voice]:
     """The chords of each voice of each staff, over the whole score, small notes among them."""
-    voices: dict[tuple[int, str, str], list[list[ElementTree.Element]]] = {}
+    voices: dict[tuple[int, str, str], _Voice] = {}
     for number, part in enumerate(score.iter("part")):
         chord: list[ElementTree.Element] = []
         for note in part.iter("note"):
@@ -520,7 +573,7 @@ def _voices(score: ElementTree.Element) -> list[list[list[ElementTree.Element]]]
             chord = [note]
             key = (number, note.findtext("staff", "1"), note.findtext("voice", "1"))
             voices.setdefault(key, []).append(chord)
-    return list(voices.values())
+    return voices
 
 
 def _neighbours(voice: Sequence[Sequence[ElementTree.Element]]) -> Iterable[tuple[int, int]]:
@@ -595,20 +648,21 @@ def write_ties(
     score: ElementTree.Element,
     pairs: Sequence[tuple[ElementTree.Element, ElementTree.Element, Pair]],
     found: Sequence[Tie | None],
-) -> None:
+) -> list[tuple[ElementTree.Element, ElementTree.Element]]:
     """Write the ties found into a score, and take out the slur homr read in the place of one.
+
+    Returns the notes homr has tied, two and two, where none was found on the page.
 
     Two notes that each have a dot are both struck, so they are not tied: what homr has for a tie
     there is the slur of a note repeated in one bow. Of a tie, the second alone may have one.
     """
     arcs = {(first, second): tie for (first, second, _pair), tie in zip(pairs, found, strict=True)}
-    for voice in _voices(score):
+    unseen = []
+    voices = _voices(score)
+    for voice in voices.values():
         for a, b in _neighbours(voice):
             earlier, chord = voice[a], voice[b]
-            struck = all(
-                any(note.find("notations/articulations/staccato") is not None for note in each)
-                for each in (earlier, chord)
-            )
+            struck = _is_struck(earlier) and _is_struck(chord)
             both = [
                 (first, second)
                 for first in earlier
@@ -621,6 +675,7 @@ def write_ties(
                     _slur_for_tie(first, "start")
                     _slur_for_tie(second, "stop")
                 continue
+            unseen += [two for two in homrs if not arcs.get(two)]
             new = [two for two in both if arcs.get(two) and two not in homrs]
             if not new:
                 continue
@@ -635,6 +690,26 @@ def write_ties(
                 _alter_as(first, second)
             for notations, slur in () if homrs else curves:
                 notations.remove(slur)
+    _write_across([two for two, tie in arcs.items() if tie], _across(voices, times_of(score)))
+    return unseen
+
+
+def _write_across(
+    tied_: Collection[tuple[ElementTree.Element, ElementTree.Element]],
+    neighbours: Iterable[tuple[_Chord, _Chord]],
+) -> None:
+    """Write the ties found between two voices, but at a note that is tied already."""
+    for earlier, chord in neighbours:
+        if _is_struck(earlier) and _is_struck(chord):
+            continue
+        for two in ((first, second) for first in earlier for second in chord):
+            if two in tied_ and not (is_tied(two[0], "start") or is_tied(two[1], "stop")):
+                tie_together(*two)
+
+
+def _is_struck(chord: Sequence[ElementTree.Element]) -> bool:
+    """Whether a chord has a dot."""
+    return any(note.find("notations/articulations/staccato") is not None for note in chord)
 
 
 def tie_together(first: ElementTree.Element | None, second: ElementTree.Element | None) -> None:

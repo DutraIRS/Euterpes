@@ -7,8 +7,9 @@ to one side all its way, that begins at one chord and ends at another.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
+from itertools import pairwise
 from math import hypot
 from typing import Any
 from xml.etree import ElementTree
@@ -18,12 +19,14 @@ from euterpes.omr_fingers import Polyline, along_line
 from euterpes.omr_lines import Lines, lines_of
 from euterpes.omr_picture import ink_of
 from euterpes.omr_staccato import end_of_stem
-from euterpes.omr_ties import is_tied, pitch_of
-from euterpes.omr_words import Line, Staff, notations_of
+from euterpes.omr_ties import Time, is_tied, pitch_of, tie_together, times_of
+from euterpes.omr_words import Line, Staff, in_words, notations_of
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
 THICK = 0.65
 """How high the ink of a curve is at most in a column, also where it is steep."""
+MOST = 90
+"""Over how many in a hundred of their columns staff lines are no thicker than a line's steps."""
 NEAR = 0.15
 """How far a staff line is at most from where all five of its staff have it."""
 STRETCH = 8.0
@@ -66,14 +69,29 @@ FAR = 7.0
 """How far it is from its note's head, or the end of its stem, at most."""
 BEHIND = 0.7
 """How far past the middle of its note's head it stands at most, on the side it is bent from."""
+UP_TO = 0.8
+"""How far one the end of a line cuts ends before the end of its staff at most."""
 PAST = 1.0
 """How far one the end of a line cuts goes past the last note of the line at least."""
 CLOSE = 0.9
 """How far over the middles of its heads, or under them, they are at most."""
 AWAY = 1.4
 """How far a curve is from the heads that is no tie, whatever else joins them."""
+HELD = (-0.3, 2.2)
+"""How far inside the middle of its note's head a tie begins, or ends."""
+OVER = (-0.9, 2.4)
+"""How far over the middle of its note's head it does: a stem or a sign may be in its way."""
+IN_HEAD = (0.5, 0.45)
+"""How far from the middle of a head its ink goes, along the line and over it: no tie ends there."""
+LEVEL_ENDS, LEVEL_TIED = 0.5, 1.0
+"""How much higher one end of a tie is than the other at most, and where the notes are tied already:
+the end of a tie that touches a head is seen at the head's edge."""
+LEVEL_WITH = 0.3
+"""How much farther from a tie than the nearest head another may be, for one is as near."""
 MIDDLE = 0.07
 """How far inside the middles of its heads the ends of a slur are at most: a tie's are farther."""
+BENT_MORE, BENT_MOST = 0.13, 0.8
+"""How far a slur is bent at least for its width, and how far a tie is at most, however wide."""
 
 Place = tuple[float, float]
 
@@ -91,6 +109,7 @@ class Post:
         line: Which line of music it is on, from 0 on each page.
         points: The middles of its heads, and the end of its stem.
         small: Whether it is a grace note.
+        times: When it begins and when it ends, where that is known.
     """
 
     notes: tuple[ElementTree.Element, ...]
@@ -98,6 +117,7 @@ class Post:
     line: int
     points: tuple[Place, ...]
     small: bool = False
+    times: tuple[Time, Time] | None = None
 
 
 @dataclass(frozen=True, eq=False)
@@ -107,6 +127,8 @@ class Slur:
     curve: Curve
     first: Post | None
     last: Post | None
+    held: Two | None = None
+    """The two notes it holds, where it is the tie of notes among those of other voices."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -116,6 +138,22 @@ class Curve:
     xs: Any
     ys: Any
     up: bool
+
+
+def is_of_words(curve: Curve, words: Sequence[Line]) -> bool:
+    """Whether a curve is part of the words of a page: both its ends are in them.
+
+    One letter or figure alone may be a head taken for one, with the end of a tie over it. The
+    bar of an *A* is in the middle of its height.
+    """
+    middle = float(curve.ys[len(curve.ys) // 2])
+    around = [
+        word
+        for word in words
+        if sum(map(str.isalpha, word.text)) > 1
+        or abs(2 * middle - word.top - word.bottom) <= (word.bottom - word.top) / 2
+    ]
+    return all(in_words((curve.xs[end], curve.ys[end]), around) for end in (0, -1))
 
 
 def find_curves(
@@ -221,20 +259,32 @@ def _is_curve(line: _Piece, space: float) -> bool:
 
 
 def _bare(ink: Any, lines: Sequence[Polyline], space: float) -> Any:
-    """Where straight lines are with nothing on them: a curve that crosses one stays whole."""
+    """Where straight lines are with nothing on them: a curve that crosses one stays whole.
+
+    A line that leans is drawn in steps in a coarse scan, and is thicker at each: on the whole
+    page, not on one line, where a curve may run along it.
+    """
     import numpy
 
     bare = numpy.zeros_like(ink)
-    for line in lines:
-        x, above, below = along_line(ink, line, 1, space)
-        if not len(x):
-            continue
-        high = below - above + 1
-        alone = high <= min(numpy.median(high) + 1, THIN * space)
-        for shift in range(int(high[alone].max(initial=0))):
+    runs = [(x, above, below) for x, above, below in _runs_of(ink, lines, space) if len(x)]
+    usual = [float(numpy.median(below - above + 1)) for _x, above, below in runs]
+    more = [below - above + 1 - line for (_x, above, below), line in zip(runs, usual, strict=True)]
+    steps = max(float(numpy.percentile(numpy.concatenate(more), MOST)), 1.0) if more else 1.0
+    for (x, above, below), line in zip(runs, usual, strict=True):
+        alone = below - above + 1 <= min(line + steps, THIN * space)
+        for shift in range(int((below - above + 1)[alone].max(initial=0))):
             inside = alone & (above + shift <= below)
             bare[above[inside] + shift, x[inside]] = True
     return bare
+
+
+def _runs_of(ink: Any, lines: Sequence[Polyline], space: float) -> Iterable[tuple[Any, Any, Any]]:
+    """The ink of each line where it is no thicker than a line: its columns, first and last rows."""
+    for line in lines:
+        x, above, below = along_line(ink, line, 1, space)
+        thin = below - above + 1 <= THIN * space
+        yield x[thin], above[thin], below[thin]
 
 
 def _five(staff: Lines) -> list[Polyline]:
@@ -347,7 +397,7 @@ def _joined(pieces: Sequence[_Piece], ink: Any, space: float) -> list[_Piece]:
             gap = pieces[other][0][0] - xs[-1]
             rise = pieces[other][1][0] - ys[-1]
             if max(abs(rise - way * gap) for way in (ends[at][1], ends[other][0])) > (
-                0.2 * space + 0.35 * gap
+                0.25 * space + 0.35 * gap
             ):
                 continue
             off = _off(pieces[at], pieces[other], ink, space)
@@ -412,6 +462,7 @@ def posts_of(
         space: The staff space.
     """
     where = dict(seen)
+    times = times_of(score)
     posts = []
     for number, part in enumerate(score.iter("part")):
         line, before = -1, float("inf")
@@ -437,6 +488,7 @@ def posts_of(
                         line,
                         (*heads, *_stem(heads, ink, space)),
                         chord[0].find("grace") is not None,
+                        times.get(chord[0]),
                     )
                 )
     return posts
@@ -453,19 +505,51 @@ def _stem(heads: Sequence[Place], ink: Any, space: float) -> list[Place]:
     return found
 
 
-def slurs_of(curves: Sequence[Curve], posts: Sequence[Post], space: float) -> list[Slur]:
-    """The curves that go from a chord to another, or on to another line, each with its chords."""
+def slurs_of(
+    curves: Sequence[Curve], posts: Sequence[Post], space: float, staves: Sequence[Staff] = ()
+) -> list[Slur]:
+    """The curves that go from a chord to another, or on to another line, each with its chords.
+
+    Args:
+        curves: The curves.
+        posts: The chords.
+        space: The staff space.
+        staves: The boxes of the page's staves: a curve up to the end of one is cut there.
+    """
     found = []
     for curve in curves:
         first = _end_at(posts, curve, 0, space)
         last = _end_at(posts, curve, -1, space)
-        if first is not None and last is not None and first is not last:
+        if first is not None and _is_at_the_end(curve, first, staves, space):
+            found.append(Slur(curve, first, None))
+            continue
+        held = _held(posts, curve, curve, space)
+        if held is not None:
+            found.append(Slur(curve, held[0], held[1], held[2]))
+        elif first is not None and last is not None and first is not last:
             found.append(Slur(curve, first, last))
         else:
             cut = _cut(posts, curve, first or last, space)
             if cut is not None:
                 found.append(cut)
-    return found
+    return _held_over_the_lines(found, posts, space)
+
+
+def _held_over_the_lines(slurs: list[Slur], posts: Sequence[Post], space: float) -> list[Slur]:
+    """The slurs, with the two pieces of each tie the end of a line cuts told from a slur's."""
+    halves = [
+        (at, other, held)
+        for at, one in enumerate(slurs)
+        for other, rest in enumerate(slurs)
+        if one.last is None
+        and rest.first is None
+        and one.curve.up == rest.curve.up
+        and (held := _held(posts, one.curve, rest.curve, space)) is not None
+    ]
+    for at, other, (first, last, two) in halves:
+        slurs[at] = Slur(slurs[at].curve, first, None, two)
+        slurs[other] = Slur(slurs[other].curve, None, last, two)
+    return slurs
 
 
 def _end_at(posts: Sequence[Post], curve: Curve, end: int, space: float) -> Post | None:
@@ -488,6 +572,110 @@ def _end_at(posts: Sequence[Post], curve: Curve, end: int, space: float) -> Post
         if gaps and min(gaps) <= FAR * space and (best is None or min(gaps) < best[0]):
             best = (min(gaps), post)
     return None if best is None else best[1]
+
+
+def _is_at_the_end(curve: Curve, first: Post, staves: Sequence[Staff], space: float) -> bool:
+    """Whether a curve goes up to the end of the staff it begins on: no note stands so near it."""
+    if not staves:
+        return False
+    y = first.points[0][1]
+    staff = min(staves, key=lambda each: max(each.top - y, y - each.bottom, 0.0))
+    return bool(staff.right - UP_TO * space <= curve.xs[-1])
+
+
+def _held(
+    posts: Sequence[Post], curve: Curve, rest: Curve, space: float
+) -> tuple[Post, Post, Two] | None:
+    """The chords of a curve that is the tie of a note, and the two notes it holds.
+
+    A tie is level, and joins two notes of one pitch of which one begins as the other ends, whatever
+    notes of other voices are nearer. No other head is between it and theirs.
+
+    Args:
+        posts: The chords.
+        curve: The curve, or its piece before the end of a line that cuts it.
+        rest: The same curve, or its piece on the next line.
+        space: The staff space.
+    """
+    whole = curve is rest
+    fall = abs(float(curve.ys[-1] - curve.ys[0])) / space if whole else 0.0
+    lefts, rights = _heads_at(posts, curve, 0, space), _heads_at(posts, rest, -1, space)
+    found = [
+        (left.far + right.far, at, other)
+        for at, left in enumerate(lefts)
+        for other, right in enumerate(rights)
+        if _follow(left.post, right.post)
+        and pitch_of(left.note) == pitch_of(right.note)
+        and fall <= (LEVEL_TIED if _are_tied(left.note, right.note) else LEVEL_ENDS)
+        and not _is_a_slurs(curve if whole else None, (left.inside, right.inside), space)
+    ]
+    if not found:
+        return None
+    _far, at, other = min(found)
+    left, right = lefts[at], rights[other]
+    return left.post, right.post, (left.note, right.note)
+
+
+def _are_tied(first: ElementTree.Element, last: ElementTree.Element) -> bool:
+    """Whether a tie is written from a note and one to another."""
+    return is_tied(first, "start") and is_tied(last, "stop")
+
+
+def _follow(first: Post, last: Post) -> bool:
+    """Whether a chord begins on the staff of another as that one ends."""
+    if first.times is None or last.times is None or first.staff != last.staff:
+        return False
+    return first.times[1] == last.times[0]
+
+
+@dataclass(frozen=True)
+class _Head:
+    """A note whose head a curve's end is over, or under, or beside.
+
+    Attributes:
+        far: How far its middle is from the end.
+        inside: How far the end is from its middle towards the curve's other end.
+        post: Its chord.
+        note: The note.
+    """
+
+    far: float
+    inside: float
+    post: Post
+    note: ElementTree.Element
+
+
+def _heads_at(posts: Sequence[Post], curve: Curve, end: int, space: float) -> list[_Head]:
+    """The notes a curve's end may hold: none has another's head between it and the end."""
+    x, y = float(curve.xs[end]), float(curve.ys[end])
+    side, way = (1 if end == 0 else -1), (1 if curve.up else -1)
+    found = []
+    for post in posts:
+        for note, (across, down) in zip(post.notes, post.points, strict=False):
+            inside, over = side * (x - across) / space, way * (down - y) / space
+            in_head = abs(inside) < IN_HEAD[0] and abs(over) < IN_HEAD[1]
+            if HELD[0] <= inside <= HELD[1] and OVER[0] <= over <= OVER[1] and not in_head:
+                found.append((over, _Head(hypot(across - x, down - y), inside, post, note)))
+    nearest = min((over for over, _head in found if over > 0), default=0.0)
+    return [head for over, head in found if over <= nearest + LEVEL_WITH]
+
+
+def _is_a_slurs(curve: Curve | None, inside: Sequence[float], space: float) -> bool:
+    """Whether a curve over two heads of one pitch is a slur and no tie, by its shape.
+
+    A slur ends over the middles of the heads and is bent the more the longer it is; a tie's ends
+    are nearer to one another, and it stays flat.
+
+    Args:
+        curve: The curve; None for one that a line's end cuts, whose bend is not known.
+        inside: How far its ends are inside the middles of the two heads.
+        space: The staff space.
+    """
+    if curve is None:
+        return max(inside) <= MIDDLE
+    wide = float(curve.xs[-1] - curve.xs[0]) / space
+    bend = float(abs(_bend((curve.xs, curve.ys, None))).max()) / space
+    return min(inside) <= MIDDLE and bend >= min(BENT_MOST, BENT_MORE * wide)
 
 
 def _cut(posts: Sequence[Post], curve: Curve, known: Post | None, space: float) -> Slur | None:
@@ -527,6 +715,8 @@ def _tied_by(slur: Slur, space: float) -> Two | None:
 
     A tie lies between its heads, right beside them; a slur is farther from its notes.
     """
+    if slur.held is not None:
+        return slur.held
     curve = slur.curve
     lefts, rights = _beside(slur.first, curve, 0, space), _beside(slur.last, curve, -1, space)
     both = [
@@ -607,11 +797,11 @@ def _goes_past_a_fellow(slur: Slur, posts: Sequence[Post], space: float) -> bool
 
 
 def _is_over_the_middles(slur: Slur, space: float) -> bool:
-    """Whether the ends of a curve are over the middles of its heads, or under them, and near."""
+    """Whether a curve is a slur over its heads, or under them, and near."""
     near = _nearest_heads(slur)
-    inside = sum(across for _note, _gap, across in near) / len(near)
+    inside = [across / space for _note, _gap, across in near]
     off = max(gap for _note, gap, _across in near)
-    return off <= AWAY * space and inside <= MIDDLE * space
+    return off <= AWAY * space and _is_a_slurs(slur.curve, inside, space)
 
 
 def _nearest_heads(slur: Slur) -> list[tuple[ElementTree.Element, float, float]]:
@@ -642,13 +832,41 @@ def without_ties(slurs: Sequence[Slur], posts: Sequence[Post], space: float) -> 
             continue
         seen.add(between)
         same = [each for each in left if (id(each.first), id(each.last)) == between]
-        same = [each for each in same if _off_the_heads(each) <= AWAY * space]
+        same = [each for each in same if each.held or _off_the_heads(each) <= AWAY * space]
         ties = [each for each in same if _tied_by(each, space)]
         same.sort(key=_off_the_heads)
         past = _goes_past_a_fellow(slur, posts, space)  # so do not ties to the next line
         for each in same[: max(0 if past else _ties(slur.first, slur.last), len(ties))]:
             left.remove(each)
     return left
+
+
+def slurs_read_as_ties(
+    slurs: Sequence[Slur],
+    ties: Sequence[tuple[ElementTree.Element, ElementTree.Element]],
+    posts: Sequence[Post],
+) -> list[tuple[ElementTree.Element, ElementTree.Element]]:
+    """The ties, among some no curve was found for, that a slur from or to a note of theirs is.
+
+    homr sees that a curve begins at a note, and takes it for the tie of the next one of its pitch.
+    The curve must be seen to go elsewhere: cut by the line's end it may be half of a tie over it.
+    """
+    line = {note: post.line for post in posts for note in post.notes}
+
+    def elsewhere(post: Post | None, two: tuple[ElementTree.Element, ElementTree.Element]) -> bool:
+        if post is None:
+            return line.get(two[0]) == line.get(two[1])
+        return not any(note in post.notes for note in two)
+
+    return [
+        two
+        for two in ties
+        if any(
+            (slur.first and two[0] in slur.first.notes and elsewhere(slur.last, two))
+            or (slur.last and two[1] in slur.last.notes and elsewhere(slur.first, two))
+            for slur in slurs
+        )
+    ]
 
 
 def _off_the_heads(slur: Slur) -> float:
@@ -715,3 +933,70 @@ def _over_the_lines(slurs: Sequence[Slur]) -> list[Slur]:
             slur = replace(slur, last=rest[0].last)
         whole.append(slur)
     return whole + ended
+
+
+def join_curves(pages: Sequence[ElementTree.Element]) -> None:
+    """Make a tie of each curve the end of a page cuts that is one's on this page or the next.
+
+    Of a piece alone it is not always told: far from its head it looks like a slur's. The other
+    piece holds a note of the same pitch, and the two are one.
+    """
+    for before, after in pairwise(pages):
+        for one, rest in zip(before.findall("part"), after.findall("part"), strict=False):
+            slurs = _cut_slurs(one, "start"), _cut_slurs(rest, "stop")
+            ties = _cut_ties(one, "start"), _cut_ties(rest, "stop")
+            for here, kind in ((0, "start"), (1, "stop")):
+                for slur, chord in slurs[here]:
+                    held = [
+                        note for note in chord if _of(note) in ties[1 - here].keys() - ties[here]
+                    ]
+                    if held and not _has_its_rest(slur, slurs[1 - here]):
+                        notations_of(chord[0]).remove(slur)
+                        tie_together(*((held[0], None) if kind == "start" else (None, held[0])))
+
+
+_Cut = tuple[ElementTree.Element, list[ElementTree.Element]]
+
+
+def _cut_slurs(part: ElementTree.Element, kind: str) -> list[_Cut]:
+    """The slurs of a part that go on to the next page ("start"), or come from the one before.
+
+    Each is with the notes of its chord.
+    """
+    chords: list[list[ElementTree.Element]] = []
+    for note in part.iter("note"):
+        if note.find("chord") is None or not chords:
+            chords.append([])
+        chords[-1].append(note)
+    return [
+        (slur, chord)
+        for chord in chords
+        for slur in chord[0].findall(f"notations/slur[@type='{kind}']")
+        if int(slur.get("number", "1")) > WITHIN
+    ]
+
+
+def _has_its_rest(slur: ElementTree.Element, others: Sequence[_Cut]) -> bool:
+    """Whether the other page has the other piece of a slur, by the number of its staff."""
+    return any(other.get("number") == slur.get("number") for other, _chord in others)
+
+
+def _cut_ties(
+    part: ElementTree.Element, kind: str
+) -> dict[tuple[object, object], ElementTree.Element]:
+    """The notes of a part whose tie goes on to the next page, or comes from the one before."""
+    notes = list(part.iter("note"))
+    ends = "start", "stop"
+    other = ends[1 - ends.index(kind)]
+    left: dict[tuple[object, object], ElementTree.Element] = {}
+    for note in notes if kind == "start" else reversed(notes):
+        if is_tied(note, other):
+            left.pop(_of(note), None)
+        if is_tied(note, kind):
+            left[_of(note)] = note
+    return left
+
+
+def _of(note: ElementTree.Element) -> tuple[object, object]:
+    """A note's staff and its pitch."""
+    return note.findtext("staff"), pitch_of(note)

@@ -17,10 +17,12 @@ PLAINLY = 0.5
 """How much less blank paper, in staff spaces, there is on a mark's own side at least."""
 CLOSE = 0.9
 """How much there is at most, where a mark stands against its own notes."""
+STICKS_OUT = 0.6
+"""How far the ink of a mark with a close box sticks out of it at most: more is what touches it."""
 
 
 def on_its_own_line(
-    box: Box, systems: Sequence[list[Staff]], ink: Any, space: float
+    box: Box, systems: Sequence[list[Staff]], ink: Any, space: float, close: bool = False
 ) -> list[list[Staff]]:
     """The page's lines of music, those left empty that a mark between two is not of.
 
@@ -33,6 +35,8 @@ def on_its_own_line(
         systems: The page's staves, line by line, top to bottom.
         ink: The page's ink, true where there is some.
         space: The staff space.
+        close: Whether the box is close around the mark, as a hairpin's is and a word's is not:
+            a note may touch it then, where a word's own letters stick out of the box.
     """
     lines = [list(line) for line in systems]
     middle = (box[1] + box[3]) / 2
@@ -42,15 +46,21 @@ def on_its_own_line(
         return lines
     left, top, right, bottom = map(round, box)
     rows = ink[:, max(left, 0) : right + 1].any(axis=1)
-    above, below = _blank(rows[: max(top, 0)][::-1]), _blank(rows[bottom + 1 :])
+    most = STICKS_OUT * space if close else len(rows)
+    above, below = _blank(rows[: max(top, 0)][::-1], most), _blank(rows[bottom + 1 :], most)
     if abs(above - below) < PLAINLY * space or min(above, below) > CLOSE * space:
         return lines
     own = over[-1] if above < below else under[0]
     return [line if k == own else [] for k, line in enumerate(lines)]
 
 
-def _blank(rows: Any) -> int:
-    """How many rows are blank before the first with ink, past what sticks out of the mark."""
+def _blank(rows: Any, most: float) -> int:
+    """How many rows are blank before the first with ink, past what sticks out of the mark.
+
+    None are where more than ``most`` sticks out: that is not the mark's own.
+    """
     inked = rows.tolist()
     past = next((at for at, each in enumerate(inked) if not each), len(inked))
+    if past > most:
+        return 0
     return next((at - past for at in range(past, len(inked)) if inked[at]), len(inked) - past)

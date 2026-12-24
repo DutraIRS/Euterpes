@@ -183,9 +183,12 @@ from euterpes.omr_rests import (
 from euterpes.omr_ringing import open_stretches, say_open, write_ringing
 from euterpes.omr_slurs import (
     find_curves,
+    is_of_words,
+    join_curves,
     posts_of,
     slurs_for_ties,
     slurs_of,
+    slurs_read_as_ties,
     ties_among,
     without_ties,
     write_slurs,
@@ -228,6 +231,7 @@ from euterpes.omr_wedges import (
     Wedge,
     accents_among,
     find_wedges,
+    join_hairpins,
     place_wedges,
     write_accents,
     write_wedges,
@@ -1071,11 +1075,16 @@ def _breaths(
 
 def _write_ties(
     score: ElementTree.Element, picture: str, traced: list[Polyline], space: float
-) -> None:
-    """Write the ties of a page's own picture into a score."""
+) -> list[tuple[int, int]]:
+    """Write the ties of a page's own picture into a score.
+
+    Returns those homr has of which none was found, each as its two notes' numbers in the score.
+    """
     pairs = pairs_among(_notes_seen(score), score, space)
     places = [pair for *_notes, pair in pairs]
-    write_ties(score, pairs, tied(grey_picture(picture), places, traced, space))
+    unseen = write_ties(score, pairs, tied(grey_picture(picture), places, traced, space))
+    number = {note: at for at, note in enumerate(score.iter("note"))}
+    return [(number[first], number[second]) for first, second in unseen]
 
 
 def _write_slurs(
@@ -1085,21 +1094,30 @@ def _write_slurs(
     words: Sequence[Line],
     figures: Sequence[Line],
     space: float,
+    unseen: Sequence[tuple[int, int]] = (),
 ) -> None:
-    """Write the slurs of a page's own picture into a score, and the ties among its curves."""
+    """Write the slurs of a page's own picture into a score, and the ties among its curves.
+
+    ``unseen`` are the ties homr has there of which none was found, as :func:`_write_ties` has them.
+    """
     grey = grey_picture(picture)
     curves = [
         curve
         for curve in find_curves(grey, staves, space, figures)
-        if not all(in_words((curve.xs[end], curve.ys[end]), words) for end in (0, -1))
+        if not is_of_words(curve, words)
     ]
     posts = posts_of(score, _notes_seen(score), ink_of(grey) > 0, space)
-    slurs = slurs_of(curves, posts, space)
+    slurs = slurs_of(curves, posts, space, staves)
     for first, second in slurs_for_ties(slurs, posts, space):
         untie(first, second)
     for first, second in ties_among(slurs, posts, space):
         tie_together(first, second)
-    write_slurs(score, without_ties(slurs, posts, space))
+    slurs = without_ties(slurs, posts, space)
+    notes = list(score.iter("note"))
+    ties = [(notes[a], notes[b]) for a, b in unseen]
+    for first, second in slurs_read_as_ties(slurs, ties, posts):
+        untie(first, second)
+    write_slurs(score, slurs)
 
 
 def _write_beams(score: ElementTree.Element, picture: str, space: float) -> None:
@@ -1122,13 +1140,16 @@ def _notes_seen(
     return seen
 
 
-def _whose(found: PageFound) -> Whose | None:
-    """What tells whose line of music a mark of the page is, by its picture; None without one."""
+def _whose(found: PageFound, close: bool = False) -> Whose | None:
+    """What tells whose line of music a mark of the page is, by its picture; None without one.
+
+    ``close`` says that the marks' boxes are close around them.
+    """
     if not found.beams:
         return None
     space, picture = found.beams
     ink = ink_of(grey_picture(picture)) > 0
-    return lambda box: on_its_own_line(box, found.lines or [], ink, space)
+    return lambda box: on_its_own_line(box, found.lines or [], ink, space, close)
 
 
 def _write_between(
@@ -1217,9 +1238,7 @@ def _write_hairpins(
     write_accents([heads[index][0] for index in accents.values()], score)
     wedges = [wedge for number, wedge in enumerate(wedges) if number not in accents]
     placed = place_wedges(wedges, systems, [where for _note, where in notes], whose)
-    write_wedges(
-        [(notes[start][0], notes[end][0], up, above) for start, end, up, above in placed], score
-    )
+    write_wedges(placed, [note for note, _where in notes], score)
 
 
 def _write_articulations(
@@ -1335,7 +1354,9 @@ def _changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Element]
     if found.dynamics:
         changes.append(("dynamics", lambda score: _write_dynamics(score, found)))
     if hairpins and hairpins[0]:
-        changes.append(("hairpins", lambda score: _write_hairpins(score, hairpins, _whose(found))))
+        changes.append(
+            ("hairpins", lambda score: _write_hairpins(score, hairpins, _whose(found, close=True)))
+        )
     if pedals and pedals[0]:
         changes.append(("pedal", lambda score: _write_pedals(score, pedals)))
     if fingerings and fingerings[0]:
@@ -1394,10 +1415,16 @@ def _picture_changes(
             ("staccato", lambda score: _write_staccatos(score, picture, read, space, words))
         )
         # After the dots: a note under one is struck, not tied to.
-        changes.append(("ties", lambda score: _write_ties(score, picture, traced, space)))
+        unseen: list[tuple[int, int]] = []
+        changes.append(
+            ("ties", lambda score: unseen.extend(_write_ties(score, picture, traced, space)))
+        )
         figures = found.figures or []
         changes.append(
-            ("slurs", lambda score: _write_slurs(score, picture, staves, words, figures, space))
+            (
+                "slurs",
+                lambda score: _write_slurs(score, picture, staves, words, figures, space, unseen),
+            )
         )
     if found.signs and found.space:  # after the ties: no syllable is sung on a note tied to
         changes.append(("lyrics", lambda score: _write_verses(score, found)))
@@ -2374,7 +2401,8 @@ def _join(written: list[str], output: Path) -> None:
     """
     pages = [ElementTree.parse(page).getroot() for page in written]
     stretches = open_stretches(pages)
-    if len(written) == 1 and not stretches:
+    join_curves(pages)
+    if not join_hairpins(pages) and len(written) == 1 and not stretches:
         Path(written[0]).replace(output)
     else:
         joined = joined_pages(pages)

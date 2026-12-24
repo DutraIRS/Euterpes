@@ -854,6 +854,25 @@ def test_the_footnotes_of_every_page_are_kept_when_the_pages_are_joined(tmp_path
     ]
 
 
+def test_a_hairpin_that_the_end_of_a_page_cuts_is_one_when_they_are_joined(tmp_path):
+    pages = []
+    for number, wedge in enumerate(("diminuendo", "")):
+        page = tmp_path / f"page{number}.musicxml"
+        cut = "<direction-type><wedge type='diminuendo' id='cut-by-the-page'/></direction-type>"
+        page.write_text(
+            "<score-partwise><part-list/><part id='P1'><measure number='1'>"
+            + (f"<direction>{cut}<staff>1</staff></direction>" if wedge else "")
+            + "<note><rest/><duration>4</duration><staff>1</staff></note></measure></part>"
+            "</score-partwise>",
+            encoding="utf-8",
+        )
+        pages.append(str(page))
+    out = tmp_path / "out.musicxml"
+    omr_worker._join(pages, out)
+    wedges = [each.get("type") for each in ElementTree.parse(out).iter("wedge")]
+    assert wedges == ["diminuendo", "stop"]
+
+
 @pytest.mark.parametrize(
     ("read", "found", "reads"),
     [

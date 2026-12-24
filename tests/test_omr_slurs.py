@@ -9,8 +9,8 @@ import numpy
 import pytest
 
 from euterpes import omr_ties, omr_worker
-from euterpes.omr_slurs import find_curves
-from euterpes.omr_words import Line, Staff
+from euterpes.omr_slurs import _bare, _joined, find_curves, join_curves
+from euterpes.omr_words import Line, Staff, notations_of
 
 SPACE = 20.0
 """The distance between two lines of a staff here."""
@@ -70,6 +70,18 @@ class Score:
         ys = left[1] + along * (right[1] - left[1]) + bend * (1 - (2 * along - 1) ** 2)
         points = numpy.stack([xs, ys], 1).round().astype("int32")
         cv2.polylines(self.page, [points], False, 0, thick)
+
+    def time(self, chord: int, voice: str, length: int, back: int = 0) -> None:
+        """Give a chord its voice and its length, and have it begin so long before the end."""
+        first, notes = self.chords[chord][0], self.chords[chord]
+        [measure] = [each for each in self.part if first in list(each)]
+        if back:
+            at = list(measure).index(first)
+            measure.insert(at, ElementTree.Element("backup"))
+            ElementTree.SubElement(measure[at], "duration").text = str(back)
+        for note in notes:
+            ElementTree.SubElement(note, "duration").text = str(length)
+            ElementTree.SubElement(note, "voice").text = voice
 
     def mark(self, chord: int, tag: str, kind: str) -> None:
         """What is written at a chord already: a tie's or a slur's beginning or end."""
@@ -147,6 +159,14 @@ def test_a_slur_along_a_staff_line_is_not_taken_for_it():
     score.chord(200, 230)
     score.chord(500, 230)
     score.curve((200, 207), (500, 207), -13)
+    assert score.read() == [(0, "start", 1), (1, "stop", 1)]
+
+
+def test_nor_is_one_that_goes_along_the_most_of_it():
+    score = Score()
+    score.chord(200, 230)
+    score.chord(800, 230)
+    score.curve((200, 207), (800, 207), -13)
     assert score.read() == [(0, "start", 1), (1, "stop", 1)]
 
 
@@ -253,6 +273,20 @@ def _two_lines(bars: int = 2) -> Score:
     return score
 
 
+def _of_one_pitch(score: Score, one: int, other: int) -> None:
+    """Give the note of a chord the pitch of another's, an octave away on the page."""
+    for of, to in zip(score.chords[other][0][1], score.chords[one][0][1], strict=True):
+        of.text = to.text
+
+
+def _read_after_ties(score: Score) -> int:
+    """Write a score's slurs after its ties; how many of homr's ties are not seen."""
+    page: Any = score.page
+    unseen = omr_worker._write_ties(score.xml, page, [], SPACE)
+    omr_worker._write_slurs(score.xml, page, BOXES, [], [], SPACE, unseen)
+    return len(unseen)
+
+
 @pytest.mark.parametrize("bars", [1, 2])
 def test_a_slur_over_the_end_of_a_line_is_one(bars):
     score = _two_lines(bars)
@@ -356,6 +390,31 @@ def test_one_over_the_middles_of_two_heads_of_one_pitch_is_a_slur():
     assert _ties(score) == []
 
 
+@pytest.mark.parametrize(("first", "last", "tied"), [(1, 3, False), (0, 2, False), (0, 3, True)])
+def test_a_tie_homr_has_where_there_is_only_the_end_of_a_slur_is_none(first, last, tied):
+    """It sees that a curve begins at a note, or ends, not where the other end is."""
+    score = _four()
+    omr_ties.tie_together(score.chords[1][0], score.chords[2][0])
+    score.curve((200 + 100 * first, 145), (200 + 100 * last, 145), -30)
+    page: Any = score.page
+    unseen = omr_worker._write_ties(score.xml, page, [], SPACE)
+    omr_worker._write_slurs(score.xml, page, BOXES, [], [], SPACE, unseen)
+    assert len(score.xml.findall(".//slur")) == 2
+    assert bool(_ties(score)) == tied
+
+
+def test_a_tie_that_is_seen_is_one_though_a_slur_begins_at_its_note():
+    score = _four()
+    omr_ties.tie_together(score.chords[1][0], score.chords[2][0])
+    score.curve((318, 158), (382, 158), -9)
+    score.curve((300, 140), (500, 140), -30)
+    page: Any = score.page
+    unseen = omr_worker._write_ties(score.xml, page, [], SPACE)
+    omr_worker._write_slurs(score.xml, page, BOXES, [], [], SPACE, unseen)
+    assert len(score.xml.findall(".//slur")) == 2
+    assert _ties(score) == [(1, "start"), (2, "stop")]
+
+
 def test_a_slur_over_two_heads_of_one_pitch_is_none_of_their_ties():
     """homr, and a look for a tie alone, have one for the other: the slur is over the middles."""
     score = Score()
@@ -396,6 +455,125 @@ def test_a_tie_right_over_the_middles_of_two_heads_stays_one():
     score.curve((200, 305), (400, 305), 20)
     assert score.read() == []
     assert _ties(score) == [(0, "start"), (1, "stop")]
+
+
+def _two_voices(low: int = 290) -> Score:
+    """A note of the lower voice held into the next bar, where the upper has one beside it."""
+    score = Score()
+    score.chord(200, 230)
+    score.chord(200, low)
+    score.bar()
+    score.chord(400, 280)
+    score.chord(415, low)
+    for chord, voice, length, back in ((0, "1", 4, 0), (1, "2", 4, 4), (2, "1", 4, 0)):
+        score.time(chord, voice, length, back)
+    score.time(3, "2", 2, 4)
+    return score
+
+
+def test_the_tie_of_a_note_is_no_slur_to_the_nearer_note_of_another_voice():
+    score = _two_voices()
+    score.curve((218, 296), (398, 296), 14)
+    assert score.read() == []
+    assert _ties(score) == [(1, "start"), (3, "stop")]
+
+
+def test_a_stem_or_a_note_of_another_voice_may_push_a_tie_far_from_its_heads():
+    score = _two_voices()
+    score.curve((206, 334), (410, 334), 13)
+    assert score.read() == []
+    assert _ties(score) == [(1, "start"), (3, "stop")]
+
+
+def test_a_tie_joins_no_note_that_does_not_begin_as_the_other_ends():
+    score = _two_voices()
+    score.chords[1][0].find("duration").text = "3"
+    score.chord(300, 260)
+    score.time(4, "2", 1)
+    first = score.part[0]
+    note = score.chords[4][0]
+    score.part[1].remove(note)
+    first.append(note)
+    score.curve((206, 334), (410, 334), 13)
+    assert _ties(score) == []
+
+
+def test_a_tie_is_level():
+    score = _two_voices()
+    score.curve((206, 314), (410, 332), 13)
+    score.read()
+    assert _ties(score) == []
+
+
+@pytest.mark.parametrize(("tied", "slurs"), [(True, 0), (False, 2)])
+def test_a_tie_whose_end_is_seen_at_the_edge_of_another_head_is_no_slur_to_that(tied, slurs):
+    score = Score()
+    score.chord(200, 290)
+    score.bar()
+    score.chord(396, 270)
+    score.chord(415, 290)
+    for chord, voice, back in ((0, "1", 0), (1, "2", 0), (2, "1", 4)):
+        score.time(chord, voice, 4, back)
+    if tied:
+        omr_ties.tie_together(score.chords[0][0], score.chords[2][0])
+    score.chords[1][0][0].text = "imgpos: 390.0, 266.0"
+    score.curve((216, 281), (401, 266), -13)
+    assert len(score.read()) == slurs
+    assert _ties(score) == ([(0, "start"), (2, "stop")] if tied else [])
+
+
+def test_a_curve_far_from_two_heads_of_a_pitch_is_no_tie_of_theirs():
+    score = _two_voices()
+    score.curve((206, 346), (410, 346), 13)
+    score.read()
+    assert _ties(score) == []
+
+
+def test_no_note_lies_between_a_tie_and_its_heads():
+    score = _two_voices(low=270)
+    score.chord(200, 300)
+    score.time(4, "3", 2, 2)
+    score.curve((206, 314), (410, 314), 13)
+    score.read()
+    assert _ties(score) == []
+
+
+def test_a_tie_that_ends_at_a_head_set_to_the_side_is_not_of_that_one():
+    """A voice a step higher has its note before the tied one: the curve ends in its ink."""
+    score = Score()
+    score.chord(200, 290)
+    score.bar()
+    score.chord(400, 280)
+    score.chord(426, 290)
+    for chord, voice, back in ((0, "1", 0), (1, "2", 0), (2, "1", 4)):
+        score.time(chord, voice, 4, back)
+    score.chords[1][0][0].text = "imgpos: 402.0, 275.0"
+    score.curve((216, 268), (406, 268), -13)
+    assert score.read() == []
+    assert _ties(score) == [(0, "start"), (2, "stop")]
+
+
+@pytest.mark.parametrize(("bend", "tied"), [(14, True), (22, False)])
+def test_a_long_curve_over_the_middles_of_two_heads_of_a_pitch_is_a_slur_if_it_is_bent(bend, tied):
+    """A tie stays flat however long it is, and a slur is bent the more."""
+    score = Score()
+    for x in (200, 500):
+        score.chord(x, 290)
+    omr_ties.tie_together(score.chords[0][0], score.chords[1][0])
+    score.curve((200, 312), (500, 312), bend)
+    assert bool(score.read()) != tied
+    assert bool(_ties(score)) == tied
+
+
+def test_the_end_of_a_slur_past_a_head_is_as_good_as_one_over_its_middle():
+    """Over a stem it begins beside it, and ends past the next head."""
+    score = Score()
+    for x in (200, 280):
+        score.chord(x, 290)
+    omr_ties.tie_together(score.chords[0][0], score.chords[1][0])
+    score.curve((218, 312), (285, 312), 13)
+    assert score.read() == [(0, "start", 1), (1, "stop", 1)]
+    assert _ties(score) == []
 
 
 def test_a_slur_over_two_pairs_of_tied_notes_leaves_them_tied():
@@ -453,6 +631,54 @@ def test_a_tie_over_the_end_of_a_line_joins_its_two_notes(halves):
     assert _ties(score) == [(1, "start"), (2, "stop")]
 
 
+@pytest.mark.parametrize(("low", "tied"), [(230, True), (250, False)])
+def test_two_far_pieces_of_a_curve_over_the_end_of_a_line_are_a_tie_if_one_pitch_is_there(
+    low, tied
+):
+    """Stems push a tie as far from its heads as a slur is."""
+    score = Score()
+    score.chord(900, 230, stem=-70)
+    score.bar()
+    score.chord(200, low + UNDER, stem=-70)
+    if tied:
+        for part in (0, 1):
+            score.chords[1][0][1][part].text = score.chords[0][0][1][part].text
+    for chord in (0, 1):
+        score.time(chord, "1", 4)
+    score.curve((918, 197), (946, 197), -7)
+    score.curve((150, 688 + low - 230), (196, 688 + low - 230), -9)
+    assert (score.read() == []) == tied
+    assert _ties(score) == ([(0, "start"), (1, "stop")] if tied else [])
+
+
+def test_two_pieces_over_the_end_of_a_line_on_two_sides_of_the_heads_are_no_tie():
+    score = Score()
+    score.chord(900, 230, stem=-70)
+    score.bar()
+    score.chord(200, 230 + UNDER, stem=70)
+    for part in (0, 1):
+        score.chords[1][0][1][part].text = score.chords[0][0][1][part].text
+    for chord in (0, 1):
+        score.time(chord, "1", 4)
+    score.curve((918, 197), (946, 197), -7)
+    score.curve((150, 263 + UNDER), (196, 263 + UNDER), 9)
+    score.read()
+    assert _ties(score) == []
+
+
+def test_a_curve_up_to_the_end_of_its_line_goes_on_over_a_note_near_it():
+    """Another voice may have one there. No slur ends where a line does."""
+    score = Score()
+    score.chord(700, 230)
+    score.chord(925, 250)
+    score.bar()
+    score.chord(200, 230 + UNDER)
+    score.curve((716, 218), (942, 218), -14)
+    score.curve((150, 218 + UNDER), (184, 218 + UNDER), -6)
+    assert score.read() == []
+    assert _ties(score) == [(0, "start"), (2, "stop")]
+
+
 def test_a_tie_over_the_end_of_a_line_goes_to_no_later_note_than_the_first():
     """Where the first is read on another line of the staff, the tie has its one end."""
     score = _two_lines()
@@ -479,6 +705,60 @@ def test_a_slur_over_the_end_of_a_line_is_none_of_the_ties_there():
     assert _ties(score) == []
 
 
+@pytest.mark.parametrize(("end", "tied"), [(200, False), (180, True)])
+def test_a_curve_over_the_end_of_a_line_from_the_middle_of_a_head_to_that_of_one_is_a_slur(
+    end, tied
+):
+    score = Score()
+    score.chord(850, 230)
+    score.bar()
+    score.chord(200, 230 + UNDER)
+    for part in (0, 1):
+        score.chords[1][0][1][part].text = score.chords[0][0][1][part].text
+    for chord in (0, 1):
+        score.time(chord, "1", 4)
+    score.curve((850, 207), (946, 207), -14)
+    score.curve((150, 207 + UNDER), (end, 207 + UNDER), -12)
+    slur = [(0, "start", 1), (1, "stop", 1)]
+    assert score.read() == ([] if tied else slur)
+    assert _ties(score) == ([(0, "start"), (1, "stop")] if tied else [])
+
+
+@pytest.mark.parametrize("slur", [False, True])
+def test_a_tie_homr_has_over_the_end_of_a_line_is_one_though_only_its_end_is_seen(slur):
+    """And though a slur ends at its note as well."""
+    score = _two_lines()
+    _of_one_pitch(score, 1, 2)
+    omr_ties.tie_together(score.chords[1][0], score.chords[2][0])
+    score.curve((80, 149 + UNDER), (185, 157 + UNDER), -18)
+    if slur:
+        score.curve((80, 117 + UNDER), (200, 125 + UNDER), -30)
+    assert _read_after_ties(score) == 1
+    assert len(score.xml.findall(".//slur")) == slur
+    assert _ties(score) == [(1, "start"), (2, "stop")]
+
+
+def test_a_tie_homr_has_where_a_slur_from_the_line_before_ends_is_none():
+    score = _two_lines()
+    omr_ties.tie_together(score.chords[2][0], score.chords[3][0])
+    score.curve((80, 149 + UNDER), (700, 149 + UNDER), -25)
+    assert _read_after_ties(score) == 1
+    assert len(score.xml.findall(".//slur")) == 1
+    assert _ties(score) == []
+
+
+def test_a_tie_homr_has_under_a_slur_over_the_same_two_notes_stays_one():
+    score = Score()
+    for x in (200, 400):
+        score.chord(x, 170)
+    omr_ties.tie_together(score.chords[0][0], score.chords[1][0])
+    score.curve((215, 150), (385, 150), -40)
+    score.curve((200, 120), (400, 120), -40)
+    assert _read_after_ties(score) == 1
+    assert len(score.xml.findall(".//slur")) == 2
+    assert _ties(score) == [(0, "start"), (1, "stop")]
+
+
 def test_a_slur_from_the_line_before_to_a_tied_note_goes_past_the_tie():
     score = _two_lines()
     omr_ties.tie_together(score.chords[2][0], score.chords[3][0])
@@ -493,6 +773,69 @@ def test_one_over_the_end_of_a_page_is_written_on_both():
     score.curve((715, 157 + UNDER), (950, 157 + UNDER), -18)
     assert score.read() == []
     assert _ties(score) == [(0, "stop"), (3, "start")]
+
+
+def _page(*notes: str) -> ElementTree.Element:
+    """A page of notes, each its step and its marks: *t* a tie, *s* a slur the page's end cuts and
+    *w* a whole one, with ( where it begins and ) where it ends."""
+    page = ElementTree.Element("score-partwise")
+    measure = ElementTree.SubElement(ElementTree.SubElement(page, "part"), "measure")
+    for step, *marks in map(str.split, notes):
+        note = ElementTree.SubElement(measure, "note")
+        ElementTree.SubElement(ElementTree.SubElement(note, "pitch"), "step").text = step
+        ElementTree.SubElement(note, "staff").text = "1"
+        for mark, end in marks:
+            kind = {"(": "start", ")": "stop"}[end]
+            if mark == "t":
+                omr_ties.tie_together(*((note, None) if kind == "start" else (None, note)))
+            else:
+                slur = ElementTree.Element("slur", type=kind, number="9" if mark == "s" else "1")
+                notations_of(note).append(slur)
+    return page
+
+
+def _marks(page: ElementTree.Element) -> list[str]:
+    """What is at each note, as :func:`_page` has it."""
+    found = []
+    for note in page.iter("note"):
+        ends = [("t", tie) for tie in note.findall("tie")]
+        for slur in note.findall("notations/slur"):
+            ends.append(("s" if slur.get("number") == "9" else "w", slur))
+        found.append(" ".join(mark + "()"[end.get("type") == "stop"] for mark, end in ends))
+    return found
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "made"),
+    [
+        (["C", "A s("], ["A t)", "B"], (["", "t("], ["t)", ""])),
+        (["C", "A t("], ["A s)", "B"], (["", "t("], ["t)", ""])),
+        (["A s("], ["B t)"], None),
+        (["A s("], ["A s)"], None),
+        (["A s("], ["A t)", "B s)"], None),  # the slur of one voice, the tie of another
+        (["A t( s("], ["A t)"], None),
+        (["A w(", "A w)"], ["A t)"], None),
+        (["A s("], ["A t(", "A t)"], None),
+        (["A s("], ["A t)", "A t(", "A t)"], (["t("], ["t)", "t(", "t)"])),
+    ],
+)
+def test_a_curve_the_end_of_a_page_cuts_is_a_tie_if_either_piece_is(before, after, made):
+    pages = [_page(*before), _page(*after)]
+    were = [_marks(page) for page in pages]
+    join_curves(pages)
+    assert [_marks(page) for page in pages] == (list(made) if made else were)
+
+
+def test_the_pages_are_looked_at_for_it_when_they_are_joined(tmp_path):
+    written = []
+    for name, page in (("one", _page("A s(")), ("two", _page("A t)"))):
+        page.insert(0, ElementTree.Element("part-list"))
+        page[1].set("id", "P1")
+        written.append(str(tmp_path / f"{name}.musicxml"))
+        ElementTree.ElementTree(page).write(written[-1])
+    out = tmp_path / "out.musicxml"
+    omr_worker._join(written, out)
+    assert _marks(ElementTree.parse(out).getroot()) == ["t(", "t)"]
 
 
 def test_two_slurs_that_touch_are_two():
@@ -669,6 +1012,62 @@ def test_a_curve_far_from_any_note_is_none():
     score.chord(500, 280)
     score.curve((200, 105), (500, 105), -30)
     assert score.read() == []
+
+
+def test_a_head_read_as_a_letter_is_no_word():
+    score = Score()
+    for x in (200, 300):
+        score.chord(x, 170)
+    score.curve((200, 145), (300, 145), -20)
+    page: Any = score.page
+    heads = [Line("0", x - 20, 140, x + 20, 185) for x in (200, 300)]
+    omr_worker._write_slurs(score.xml, page, BOXES, heads, [], SPACE)
+    assert len(score.xml.findall(".//slur")) == 2
+
+
+def test_the_bar_of_a_letter_is_no_slur():
+    score = Score()
+    for x in (200, 300):
+        score.chord(x, 170)
+    score.curve((225, 145), (275, 145), -8)
+    page: Any = score.page
+    letter = Line("A", 215, 110, 285, 180)
+    omr_worker._write_slurs(score.xml, page, BOXES, [letter], [], SPACE)
+    assert score.xml.find(".//slur") is None
+
+
+def test_a_curve_goes_on_a_third_of_a_space_off_past_a_stem_that_crosses_it():
+    """The print of real paper is no truer than that, and no more than half a space off is one."""
+
+    def bow(left: int, right: int, off: int) -> Any:
+        xs = numpy.arange(left, right)
+        return xs, 70 + 30 * ((xs - 200) / 150) ** 2 + off, numpy.full(len(xs), 3.0)
+
+    ink = numpy.zeros((200, 420), bool)
+    ink[:, 130:138] = True
+    for off, lines in ((7, 1), (12, 2)):
+        assert len(_joined([bow(50, 130, 0), bow(138, 350, off)], ink, SPACE)) == lines
+
+
+def test_all_of_a_line_that_is_much_thicker_at_its_steps_is_taken_away():
+    ink = numpy.zeros((60, 1000), bool)
+    ink[29:32] = True
+    for x in range(0, 1000, 25):
+        ink[28:33, x : x + 4] = True
+    ink[22:40, 500:503] = True
+    left = ink & ~_bare(ink, [[(0, 30), (999, 30)]], 20)
+    assert set(numpy.flatnonzero(left.any(0))) == {500, 501, 502}
+
+
+def test_a_staff_line_that_a_coarse_scan_has_in_steps_cuts_no_slur():
+    """Where it goes down by a dot it is two dots thick, for a dot of the scan is four here."""
+    score = Score()
+    for x, y in ((200, 255), (400, 228)):
+        score.chord(x, y)
+    for x in range(100, 900, 40):
+        score.page[218:226, x : x + 20] = 0
+    score.curve((205, 232), (395, 205), -14, 3)
+    assert score.read() == [(0, "start", 1), (1, "stop", 1)]
 
 
 def test_a_curve_between_words_is_none():

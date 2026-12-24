@@ -13,11 +13,13 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import zip_longest
 from statistics import median
 from typing import Any
 from xml.etree import ElementTree
 
 from euterpes.omr_beams import run_through
+from euterpes.omr_lines import Lines, lines_of
 from euterpes.omr_picture import grey_picture, ink_of
 from euterpes.omr_words import (
     Box,
@@ -31,9 +33,10 @@ from euterpes.omr_words import (
 # Lengths are in staff spaces: the distance between two lines of a staff.
 SHORTEST = 2.0
 """How long each line of a hairpin is, at least, but where it is squeezed in."""
-FLATTEST, STEEPEST = 0.012, 0.4
+FLATTEST, STEEPEST = 0.006, 0.4
 """How steeply a hairpin's line slopes against the staff lines, at least and at most: one of the
-two may lie flatter, not both. Steeper is a stem, a beam or a slur's end."""
+two may lie flatter, not both. Steeper is a stem, a beam or a slur's end. One over three bars
+opens as wide as one over two notes, and is as flat as that."""
 SQUEEZED = 1.0
 """How long a hairpin's lines are at least where a dynamic follows at once, and leaves no room."""
 STEEP = 0.75
@@ -52,7 +55,10 @@ nine pages of one old edition open 0.8 to 1 space; the only three diminuendos as
 found, all LilyPond's, 1.3."""
 CENTRED = 0.8
 """How far from the middle of its note, across, an accent's stands at most."""
-OPEN = (0.5, 2.6)
+CUT_OPEN = 0.65
+"""How far apart they are at most where the end of a line of music cuts a hairpin before they
+meet, or the next line begins with the rest of it."""
+OPEN = (0.7, 2.6)
 """How far apart a hairpin's lines are at its open end, at least and at most."""
 LEVEL_ENDS = 1.2
 """How far apart, across, a hairpin's lines end at its open end, at most."""
@@ -77,6 +83,10 @@ BENT = 0.02
 """How far a line may bow, as a share of its length: a slur bows more."""
 LINE_END = 1.5
 """How near the end of its staff a hairpin reaches when the line's end cuts it."""
+LINE_START = 15.0
+"""How far from the beginning of its staff the rest of one begins at most: after the signs."""
+CUT_ID, REST_ID = "cut-by-the-page", "rest-of-a-hairpin"
+"""How a page's score names a hairpin the page's end cuts, and one that may be the rest of it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,7 +142,8 @@ def find_wedges(page: Any, staves: list[Staff], space: float) -> list[Wedge]:
     found = cv2.createLineSegmentDetector().detect(grey)[0]
     lines = [] if found is None else [tuple(map(float, line)) for line in found.reshape(-1, 4)]
     ink = ink_of(grey) > 0
-    return [each for each in wedges_among(lines, staves, space, ink) if _two_lines(each, ink)]
+    wedges = wedges_among(lines, lines_of(ink, staves, space), space, ink)
+    return [each for each in wedges if _two_lines(each, ink)]
 
 
 def _two_lines(wedge: Wedge, ink: Any) -> bool:
@@ -148,7 +159,7 @@ def _two_lines(wedge: Wedge, ink: Any) -> bool:
 
 
 def wedges_among(
-    lines: list[tuple[float, ...]], staves: list[Staff], space: float, ink: Any = None
+    lines: list[tuple[float, ...]], staves: Sequence[Lines], space: float, ink: Any = None
 ) -> list[Wedge]:
     """The hairpins among the straight lines found on a page, each ``(x0, y0, x1, y1)``.
 
@@ -167,7 +178,7 @@ def wedges_among(
         for x0, y0, x1, y1 in lines
         if abs(y1 - y0) >= space and abs(x1 - x0) <= 0.2 * abs(y1 - y0)
     ]
-    skew = _skew(strokes, staves, space)
+    skew = _skew(staves)
     sloping = [
         stroke
         for stroke in strokes
@@ -184,7 +195,7 @@ def wedges_among(
         wedge
         for upper in long
         for lower in long
-        if upper is not lower and (wedge := _wedge(upper, lower, skew, space)) is not None
+        if upper is not lower and (wedge := _wedge(upper, lower, skew, space, staves)) is not None
     ]
     return _merged(found, space)
 
@@ -263,28 +274,26 @@ def _rightwards(x0: float, y0: float, x1: float, y1: float) -> _Stroke:
     return _Stroke(x0, y0, x1, y1) if x0 <= x1 else _Stroke(x1, y1, x0, y0)
 
 
-def _skew(strokes: list[_Stroke], staves: list[Staff], space: float) -> float:
-    """How much the page's staff lines slope: a photograph is seldom square."""
-    along = [
-        stroke.slope
-        for stroke in strokes
-        if stroke.length >= 6 * space
-        and abs(stroke.slope) < 0.1
-        and any(
-            staff.left <= (stroke.x0 + stroke.x1) / 2 <= staff.right
-            and staff.top <= (stroke.y0 + stroke.y1) / 2 <= staff.bottom
-            for staff in staves
-        )
+def _skew(staves: Sequence[Lines]) -> float:
+    """How much the page's staves slope: a photograph is seldom square, nor is a scan."""
+    slopes = [
+        (staff.tops[-1] - staff.tops[0]) / (staff.middles[-1] - staff.middles[0])
+        for staff in staves
+        if len(staff.middles) > 1
     ]
-    return median(along) if along else 0.0
+    return median(slopes) if slopes else 0.0
 
 
-def _clear(stroke: _Stroke, staves: list[Staff], space: float) -> bool:
-    """Whether a line stands clear of every staff: not one of its lines, nor drawn across it."""
+def _clear(stroke: _Stroke, staves: Sequence[Lines], space: float) -> bool:
+    """Whether a line stands clear of every staff: not one of its lines, nor drawn across it.
+
+    A staff that slopes is followed: what stands under its higher end is clear of it, though not
+    of the box the whole staff takes.
+    """
     x, y = (stroke.x0 + stroke.x1) / 2, (stroke.y0 + stroke.y1) / 2
     return not any(
-        staff.left <= x <= staff.right
-        and staff.top - CLEAR * space <= y <= staff.bottom + CLEAR * space
+        staff.staff.left <= x <= staff.staff.right
+        and abs(staff.down(x, y)) * staff.space / 2 <= 2 * staff.space + CLEAR * space
         for staff in staves
     )
 
@@ -336,7 +345,9 @@ def _crossed(
     )
 
 
-def _wedge(upper: _Stroke, lower: _Stroke, skew: float, space: float) -> Wedge | None:
+def _wedge(
+    upper: _Stroke, lower: _Stroke, skew: float, space: float, staves: Sequence[Lines]
+) -> Wedge | None:
     """The hairpin two lines draw, ``upper`` over ``lower``; ``None`` if they draw none."""
     rise, fall = upper.slope - skew, lower.slope - skew
     level, sloping = sorted((abs(rise), abs(fall)))
@@ -347,8 +358,12 @@ def _wedge(upper: _Stroke, lower: _Stroke, skew: float, space: float) -> Wedge |
         return None
     at_left, at_right = lower.y(left) - upper.y(left), lower.y(right) - upper.y(right)
     narrow, wide = sorted((at_left, at_right))
-    if not -0.2 * space <= narrow <= CLOSED * space or not OPEN[0] <= wide / space <= OPEN[1]:
+    if not -0.2 * space <= narrow <= CUT_OPEN * space or not OPEN[0] <= wide / space <= OPEN[1]:
         return None
+    if narrow > CLOSED * space:
+        tip = left if at_left < at_right else right
+        if 2 * narrow > wide or not _is_cut(tip, upper.y(tip), at_left < at_right, staves, space):
+            return None
     if abs(rise + fall) > max(ASLANT, MIRRORED * sloping):
         return None
     ends = (upper.x1, lower.x1) if at_left < at_right else (upper.x0, lower.x0)
@@ -359,6 +374,18 @@ def _wedge(upper: _Stroke, lower: _Stroke, skew: float, space: float) -> Wedge |
     if right - left < SHORTEST * space and wide <= ACCENT_OPEN * space:
         return None  # an accent's lines, or the bits of a sign
     return None if wedge.crescendo and _as_an_accent(wedge, space) else wedge
+
+
+def _is_cut(tip: float, y: float, crescendo: bool, lines: Sequence[Lines], space: float) -> bool:
+    """Whether a hairpin that does not close at ``tip`` may be cut there by the line's end.
+
+    A diminuendo is cut at the end of its line, and the rest of a crescendo begins the next.
+    """
+    staves = [each.staff for each in lines]
+    staff = min(staves, key=lambda each: max(each.top - y, y - each.bottom, 0.0))
+    if crescendo:
+        return tip <= staff.left + LINE_START * space
+    return tip >= staff.right - LINE_END * space
 
 
 def _as_an_accent(wedge: Wedge, space: float) -> bool:
@@ -423,13 +450,34 @@ def write_accents(notes: list[ElementTree.Element], musicxml: ElementTree.Elemen
     write_articulation("accent", notes, musicxml, unless=("accent", "strong-accent"))
 
 
+@dataclass(frozen=True, slots=True)
+class Placed:
+    """A hairpin at its notes.
+
+    Attributes:
+        start: The number of its first note.
+        end: That of its last; None for one that begins at the last note of a page and goes on.
+        crescendo: Whether it is one.
+        above: Whether it stands over its staff.
+        cut: Whether the end of the page cuts it.
+        rest: Whether it may be the rest of one the page before ends with.
+    """
+
+    start: int
+    end: int | None
+    crescendo: bool
+    above: bool
+    cut: bool = False
+    rest: bool = False
+
+
 def place_wedges(
     wedges: list[Wedge],
     systems: list[list[Staff]],
     notes: list[tuple[float, float]],
     whose: Whose | None = None,
-) -> list[tuple[int, int, bool, bool]]:
-    """Each hairpin's first and last notes, whether it is a crescendo, whether it stands above.
+) -> list[Placed]:
+    """Each hairpin at its first and last notes.
 
     Args:
         wedges: The hairpins, from :func:`find_wedges`.
@@ -463,10 +511,12 @@ def place_wedges(
         if number in joined or where not in on:
             continue
         start = min(on[where], key=lambda index: abs(notes[index][0] - wedge.left))
-        end = _end(number, start, found, systems, on, notes, joined, space)
-        if end is not None:
+        end, cut = _end(number, start, found, systems, on, notes, joined, space)
+        if end is not None or cut:
             staff = _staff(systems, where)
-            out.append((start, end, wedge.crescendo, wedge.middle < (staff.top + staff.bottom) / 2))
+            above = wedge.middle < (staff.top + staff.bottom) / 2
+            rest = where[0] == 0 and wedge.left <= notes[on[where][0]][0] + space
+            out.append(Placed(start, end, wedge.crescendo, above, cut, rest))
     return out
 
 
@@ -483,23 +533,24 @@ def _end(
     notes: list[tuple[float, float]],
     joined: set[int],
     space: float,
-) -> int | None:
+) -> tuple[int | None, bool]:
     """The note the ``number``th hairpin found ends at, its first note being ``start``.
 
     It is the note just after the hairpin's end, where it stops. One the line's end cuts goes on
     at the next line's start: to the end of the piece drawn there, which is joined to it, or to
-    the line's first note where none is.
+    the line's first note where none is. With it, whether the end of the page cuts it.
     """
     where, wedge = found[number]
-    last, last_where = wedge, where
+    last, last_where, cut = wedge, where, False
     while last.right >= _staff(systems, last_where).right - LINE_END * space:
         following = (last_where[0] + 1, last_where[1])
         if following not in on:  # the page's last line: the hairpin ends at its last notes
+            cut = last_where[0] == len(systems) - 1
             break
         piece = _first_on(found, following, joined)
         first_note = on[following][0]
         if piece is None or not _goes_on(found[piece][1], wedge, notes[first_note][0], space):
-            return first_note
+            return first_note, False
         joined.add(piece)
         last, last_where = found[piece][1], following
     after = [
@@ -508,7 +559,7 @@ def _end(
         if last_where != where or notes[index][0] > notes[start][0]
     ]
     stop = last.right + 0.5 * space
-    return min(after, key=lambda index: abs(notes[index][0] - stop), default=None)
+    return min(after, key=lambda index: abs(notes[index][0] - stop), default=None), cut
 
 
 def _staff(systems: Sequence[list[Staff]], where: _Where) -> Staff:
@@ -566,25 +617,87 @@ def _goes_on(piece: Wedge, wedge: Wedge, first_note: float, space: float) -> boo
 
 
 def write_wedges(
-    placed: list[tuple[ElementTree.Element, ElementTree.Element, bool, bool]],
-    musicxml: ElementTree.Element,
+    placed: list[Placed], notes: Sequence[ElementTree.Element], musicxml: ElementTree.Element
 ) -> None:
     """Write each hairpin into a score: begun before its first note, stopped before its last.
 
     Both go on its first note's staff. A hairpin whose last note is on another staff is left out,
-    as are all of them where the score has hairpins already: homr read them.
+    as are all of them where the score has hairpins already: homr read them. One that goes on
+    over the page is named for :func:`join_hairpins`.
     """
     if musicxml.find(".//wedge") is not None:
         return
     parents = {child: parent for parent in musicxml.iter() for child in parent}
     beginning = _beginning(musicxml)
-    for start, end, crescendo, above in placed:
-        if start.findtext("staff") != end.findtext("staff"):
-            continue
-        start, end = _in_one_voice(start, end, beginning)
-        kind = "crescendo" if crescendo else "diminuendo"
-        write_direction(parents, start, ElementTree.Element("wedge", type=kind), above)
-        write_direction(parents, end, ElementTree.Element("wedge", type="stop"), above)
+    for each in placed:
+        name = {"id": CUT_ID} if each.cut else {"id": REST_ID} if each.rest else {}
+        start = notes[each.start]
+        if each.end is not None:
+            end = notes[each.end]
+            if start.findtext("staff") != end.findtext("staff"):
+                continue
+            start, end = _in_one_voice(start, end, beginning)
+            stop = ElementTree.Element("wedge", {"type": "stop", **name})
+            write_direction(parents, end, stop, each.above)
+        kind = "crescendo" if each.crescendo else "diminuendo"
+        sign = ElementTree.Element("wedge", {"type": kind, **name})
+        write_direction(parents, start, sign, each.above)
+
+
+def join_hairpins(pages: Sequence[ElementTree.Element]) -> bool:
+    """Make one hairpin of the two pieces that the end of a page cuts it in; whether any was cut.
+
+    One with no rest on the next page ends at the first note there, as one the end of a line cuts.
+    """
+    any_cut = False
+    for page, following in zip_longest(pages, pages[1:]):
+        later = [] if following is None else following.findall("part")
+        for part, after in zip_longest(page.findall("part"), later):
+            cut = [] if part is None else _named(part, CUT_ID)
+            any_cut = any_cut or bool(cut)
+            stopped = [
+                direction.findtext("staff")
+                for _measure, direction, wedge in cut
+                if wedge.get("type") == "stop"
+            ]
+            for measure, direction, wedge in cut:
+                if wedge.get("type") == "stop":
+                    if after is not None:
+                        measure.remove(direction)
+                elif after is not None:
+                    _go_on(direction, wedge, after)
+                elif direction.findtext("staff") not in stopped:
+                    measure.remove(direction)
+    return any_cut
+
+
+def _go_on(
+    direction: ElementTree.Element, wedge: ElementTree.Element, after: ElementTree.Element
+) -> None:
+    """Have a hairpin cut by the end of a page go on in the next page's part of its staff."""
+    staff = direction.findtext("staff")
+    for measure, rest, other in _named(after, REST_ID):
+        if (rest.findtext("staff"), other.get("type")) == (staff, wedge.get("type")):
+            measure.remove(rest)
+            return
+    note = next((each for each in after.iter("note") if each.findtext("staff") == staff), None)
+    if note is not None:
+        parents = {child: parent for parent in after.iter() for child in parent}
+        stop = ElementTree.Element("wedge", type="stop")
+        write_direction(parents, note, stop, direction.get("placement") == "above")
+
+
+_Named = list[tuple[ElementTree.Element, ElementTree.Element, ElementTree.Element]]
+
+
+def _named(part: ElementTree.Element, name: str) -> _Named:
+    """The wedges of a part of a name, each after its measure and its direction."""
+    return [
+        (measure, direction, wedge)
+        for measure in part.iter("measure")
+        for direction in measure.findall("direction")
+        for wedge in direction.findall(f"direction-type/wedge[@id='{name}']")
+    ]
 
 
 _Beginning = dict[ElementTree.Element, list[ElementTree.Element]]

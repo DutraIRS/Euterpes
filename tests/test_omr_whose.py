@@ -62,6 +62,16 @@ def test_what_sticks_out_of_the_box_is_the_marks_own():
     assert _own(ink) == [FIRST, []]
 
 
+def test_a_note_that_touches_a_hairpin_is_of_its_line():
+    """A hairpin's box is close around it, so that what goes on past it is no part of it."""
+    ink = _page(470)
+    ink[525:560, 320:326] = True  # the stem of a note under it
+    assert on_its_own_line(BOX, [FIRST, SECOND], ink, SPACE, close=True) == [[], SECOND]
+    ink = _page(470)
+    ink[525:535, 320:326] = True  # the thickness of its own line
+    assert on_its_own_line(BOX, [FIRST, SECOND], ink, SPACE, close=True) == [FIRST, []]
+
+
 def test_a_mark_as_near_to_one_as_to_the_other_may_be_of_either():
     assert _own(_page(470, 545)) == [FIRST, SECOND]
 
@@ -94,8 +104,10 @@ def test_words_dynamics_and_hairpins_go_to_a_note_of_their_own_line():
     assert place_dynamics([dynamic], [FIRST, SECOND], NOTES, SPACE)[0][1:] == (2, True)
     assert place_dynamics([dynamic], [FIRST, SECOND], NOTES, SPACE, _whose)[0][1:] == (0, False)
     wedge = Wedge(310, 505, 590, 525, True)
-    assert place_wedges([wedge], [FIRST, SECOND], NOTES)[0][:2] == (2, 3)
-    assert place_wedges([wedge], [FIRST, SECOND], NOTES, _whose)[0][:2] == (0, 1)
+    [placed] = place_wedges([wedge], [FIRST, SECOND], NOTES)
+    assert (placed.start, placed.end) == (2, 3)
+    [placed] = place_wedges([wedge], [FIRST, SECOND], NOTES, _whose)
+    assert (placed.start, placed.end) == (0, 1)
 
 
 def _score(*measures: list[tuple[float, float]]) -> ElementTree.Element:
@@ -142,3 +154,23 @@ def test_the_marks_of_a_page_are_written_on_the_line_its_own_picture_tells(tmp_p
             write(score)
     order = " ".join(each.tag for each in score.find("part/measure"))
     assert order == "direction direction direction note direction note note note"
+
+
+def test_a_hairpin_that_a_note_touches_is_written_on_that_notes_line(tmp_path):
+    cv2 = pytest.importorskip("cv2")
+    ink = _page(470)
+    ink[525:560, 320:326] = True
+    picture = tmp_path / "page.png"
+    cv2.imwrite(str(picture), numpy.where(ink, 0, 255).astype("uint8"))
+    score = _score(NOTES)
+    found = omr_worker.PageFound(
+        lines=[FIRST, SECOND],
+        space=SPACE,
+        beams=(SPACE, str(picture)),
+        hairpins=([Wedge(300, 500, 590, 530, True)], [FIRST, SECOND]),
+    )
+    for name, write in omr_worker._changes(found):
+        if name == "hairpins":
+            write(score)
+    order = " ".join(each.tag for each in score.find("part/measure"))
+    assert order == "note note direction note direction note"

@@ -18,6 +18,7 @@ LINES = range(200, 281, 20)
 TRACED = [[(50.0, float(y)), (950.0, float(y))] for y in LINES]
 """The same lines as homr traces them."""
 STEPS = "CDEFGAB"
+BACK = "<backup><duration>1</duration></backup>"
 
 
 def _page() -> Any:
@@ -53,6 +54,7 @@ class Score:
         self,
         *chords: tuple[int, str],
         bars: tuple[int, ...] = (),
+        voices: str = "",
         fifths: int = 0,
         traced: list[list[tuple[float, float]]] = TRACED,
     ):
@@ -72,9 +74,11 @@ class Score:
                 measure = ElementTree.SubElement(self.part, "measure", number="2")
             self.chords.append({})
             for pitch in pitches.split():
-                self._note(measure, x, pitch)
+                note = self._note(measure, x, pitch)
+                if voices:
+                    ElementTree.SubElement(note, "voice").text = voices[number]
 
-    def _note(self, measure: ElementTree.Element, x: int, name: str) -> None:
+    def _note(self, measure: ElementTree.Element, x: int, name: str) -> ElementTree.Element:
         note = ElementTree.SubElement(measure, "note")
         if self.chords[-1]:
             ElementTree.SubElement(note, "chord")
@@ -87,6 +91,7 @@ class Score:
         self.chords[-1][name] = note
         _head(self.page, x, _height(name))
         self.places.append((note, (float(x), float(_height(name)))))
+        return note
 
     def slur(self, chord: int, kind: str) -> None:
         """homr read a slur's beginning or end at a chord: at its first note."""
@@ -249,6 +254,21 @@ def test_the_ledger_line_of_two_heads_a_step_apart_is_no_tie(thick):
     score = Score((300, "C4"), (376, "B3 C4"))
     score.page[300 - thick // 2 : 301 + thick // 2, 328:400] = 0
     assert score.read() == []
+
+
+def test_a_level_line_with_bits_of_stems_at_its_ends_is_no_tie():
+    """Only its ends are bent, where a tie is bent all along."""
+    score = Score((300, "E4"), (346, "E4"))
+    _curve(score.page, 306, 340, _height("E4") + 12, 5, 30)
+    assert score.read() == []
+
+
+def test_a_tie_that_is_level_in_its_middle_is_one():
+    """A small one in a coarse scan goes down by a dot or two at either end."""
+    score = Score((300, "E4"), (346, "E4"))
+    for x0, x1, y in ((306, 310, 0), (310, 314, 1), (314, 332, 2), (332, 336, 1), (336, 341, 0)):
+        score.page[_height("E4") + 12 + y : _height("E4") + 15 + y, x0:x1] = 0
+    assert score.read() == ["E4"]
 
 
 def test_a_tie_by_a_ledger_line_is_found_past_it():
@@ -442,6 +462,37 @@ def test_what_homr_has_for_a_tie_to_a_dotted_note_is_a_slur():
     score.tie(1, "stop")
     assert score.read() == []
     assert score.slurs() == [(0, "start"), (1, "stop")]
+
+
+@pytest.mark.parametrize(
+    ("chords", "bars", "voices", "found"),
+    [
+        (((300, "A4"), (400, "A4")), (1,), "12", ["A4"]),
+        (((300, "A4"), (400, "A4")), (), "12", ["A4"]),
+        (((300, "A4"), (340, "C5"), (400, "A4")), (2,), "112", []),  # A4 ended before
+    ],
+)
+def test_a_tie_joins_two_voices_where_the_one_begins_as_the_other_ends(chords, bars, voices, found):
+    """What voice a note is in is read a bar at a time."""
+    score = Score(*chords, bars=bars, voices=voices)
+    _curve(score.page, 318, 382, 265, 9)
+    assert score.read() == found
+
+
+def test_nor_are_two_dotted_notes_of_two_voices_tied():
+    score = Score((300, "A4"), (400, "A4"), bars=(1,), voices="12")
+    score.dot(0)
+    score.dot(1)
+    _curve(score.page, 318, 382, 265, 9)
+    assert score.read() == []
+
+
+def test_a_note_tied_in_its_own_voice_is_tied_to_none_of_another():
+    score = Score((300, "A4"), (400, "A4"), (402, "A4"), bars=(1,), voices="112")
+    score.xml.findall(".//measure")[1].insert(1, ElementTree.fromstring(BACK))
+    _curve(score.page, 318, 382, 265, 9)
+    _curve(score.page, 318, 382, 239, -9)
+    assert score.read() == ["A4"]
 
 
 def test_a_tie_over_a_bar_line_keeps_the_sharp_that_is_not_printed_again():

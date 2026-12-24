@@ -100,6 +100,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **ties and slurs are told apart more often**: a slur is no longer made up of a tie whose
+  end was not seen, a tie over a bar line is found when another voice moves in between, and a
+  curve that the end of a line or of a page cuts in two is read as one. The bar of a letter, a
+  ledger line through two heads and the steps of a staff line that leans are no curves.
+- Scans: **hairpins are found where they are long and hardly open**, and one that goes on over the
+  end of a line or of a page is one hairpin, with its second half as open as the first ended.
 - Imported PDFs: **every note stands where the page has it**, along its line as well as on its
   staff, as those of a scan do: note heads within a millimetre of the print went from 53 in 100
   to 91.
