@@ -30,6 +30,7 @@ from euterpes.core.engraving.analysis import (
     lyric_width,
     positions,
 )
+from euterpes.core.engraving.beamlets import Beamlets, stretches
 from euterpes.core.engraving.beams import BEAM_STEP, BEAM_THICKNESS, BeamDrawer
 from euterpes.core.engraving.canvas import (
     OUTSIDE_GAP,
@@ -1121,23 +1122,23 @@ class SystemDrawer:
 
     def _grace_beams(self, siblings: list[Event], stems_x: list[float], y: float) -> None:
         """The beams of a group of grace notes: a segment for each, meeting between the stems."""
-        thickness = BEAM_THICKNESS * GRACE_SCALE
-        bounds = [
-            stems_x[0],
-            *((stems_x[i] + stems_x[i + 1]) / 2 for i in range(len(stems_x) - 1)),
-            stems_x[-1],
-        ]
-        for level in range(min(beam_count(other.duration) for other in siblings)):
+        beamlets = Beamlets(self._score, self._canvas.placed())
+        beams = [beam_count(other.duration) for other in siblings]
+        for level in range(max(beams)):
             top = y + level * BEAM_STEP * GRACE_SCALE
-            for index, event in enumerate(siblings):
-                left, right = bounds[index], bounds[index + 1]
-                corners = (
-                    (left, top),
-                    (right, top),
-                    (right, top + thickness),
-                    (left, top + thickness),
-                )
-                self._add(Polygon(corners, event.id))
+            for run in stretches(siblings, beams, level):
+                if len(run) == 1:
+                    left, right = beamlets.ends(siblings, run[0], level, stems_x, 0.0)
+                    self._grace_beam(left, right, top, siblings[run[0]])
+                    continue
+                along = [stems_x[index] for index in run]
+                bounds = [along[0], *((a + b) / 2 for a, b in pairwise(along)), along[-1]]
+                for index, (left, right) in zip(run, pairwise(bounds), strict=True):
+                    self._grace_beam(left, right, top, siblings[index])
+
+    def _grace_beam(self, left: float, right: float, top: float, event: Event) -> None:
+        bottom = top + BEAM_THICKNESS * GRACE_SCALE
+        self._add(Polygon(((left, top), (right, top), (right, bottom), (left, bottom)), event.id))
 
     # Rests ------------------------------------------------------------------------------------
 

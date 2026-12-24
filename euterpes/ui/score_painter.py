@@ -205,7 +205,7 @@ class _Across:
 
     def __init__(self, items: Sequence[Primitive]) -> None:
         self._items = items
-        self._extents = [_extent(item) for item in items]
+        self._extents = _extents(items)
         self._always: list[int] = []
         """What is long, or of a width not known: looked at whatever part is asked for."""
         self._slices: dict[int, list[int]] = {}
@@ -264,7 +264,7 @@ class ScorePainter:
                 self.primitive(painter, item, zoom, colours)
         for system in layout.systems if systems is None else systems:
             items = system.items if across is None else self._between(layout, system, across)
-            for item in items:
+            for item in _whole_beams(items, colours):
                 self.primitive(painter, item, zoom, colours)
 
     def _between(
@@ -466,6 +466,63 @@ class ScorePainter:
             return
         painter.setBrush(painter.pen().color())
         painter.drawPath(_text_outline(painter.font(), word, at))
+
+
+def _whole_beams(items: Iterable[Primitive], colours: Colours) -> Iterator[Primitive]:
+    """The things to paint, the stretches of a beam that take one colour as one shape.
+
+    A beam comes in a stretch for each of its notes, which can so be coloured with it. Painted
+    each for itself they show their seams.
+    """
+    beam: Polygon | None = None
+    for item in items:
+        if beam is not None:
+            if isinstance(item, Polygon) and _goes_on(beam, item, colours):
+                (a, _b, _c, d), (_a, b, c, _d) = beam.points, item.points
+                beam = replace(beam, points=(a, b, c, d))
+                continue
+            yield beam
+            beam = None
+        if isinstance(item, Polygon) and len(item.points) == 4:
+            beam = item
+        else:
+            yield item
+    if beam is not None:
+        yield beam
+
+
+def _goes_on(beam: Polygon, item: Polygon, colours: Colours) -> bool:
+    """Whether a stretch of a beam goes on with the one before it, in the same colour."""
+    return (
+        _meets(beam, item)
+        and _ink(beam, colours) == _ink(item, colours)
+        and _shake_of(beam, colours) is None is _shake_of(item, colours)
+    )
+
+
+def _meets(before: Primitive, item: Primitive) -> bool:
+    """Whether a stretch of a beam begins where the one before it ends."""
+    return (
+        isinstance(before, Polygon)
+        and isinstance(item, Polygon)
+        and len(before.points) == len(item.points) == 4
+        and before.points[1:3] == (item.points[0], item.points[3])
+    )
+
+
+def _extents(items: Sequence[Primitive]) -> list[tuple[float, float] | None]:
+    """From where to where each thing goes; for a stretch of a beam, the whole beam it is of."""
+    found = [_extent(item) for item in items]
+    start = 0
+    for index in range(1, len(items) + 1):
+        if index < len(items) and _meets(items[index - 1], items[index]):
+            continue
+        if index - start > 1:
+            ends = [extent for extent in found[start:index] if extent is not None]
+            whole = min(end[0] for end in ends), max(end[1] for end in ends)
+            found[start:index] = [whole] * (index - start)
+        start = index
+    return found
 
 
 def _text_font(painter: QPainter, pixels: float, style: TextStyle) -> QFont:

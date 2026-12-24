@@ -15,6 +15,7 @@ from euterpes.core.engraving.beam_quanting import (
     beam_translation,
     unbeamed_stem_end,
 )
+from euterpes.core.engraving.beamlets import Beamlets, stretches
 from euterpes.core.engraving.canvas import STEM_THICKNESS, Canvas
 from euterpes.core.engraving.notation import beam_count, flag_glyph, y_of
 from euterpes.core.engraving.primitives import Anchor, Glyph, Line, Polygon, Text, TextStyle
@@ -36,7 +37,6 @@ whole space away. So the rules keep LilyPond's figures, and only the ink takes B
 """
 BEAM_STEP = beam_translation(1, QUANT_BEAM, QUANT_LINE)
 """The distance from one beam's centre to the next, for up to three beams."""
-BEAMLET = 1.1
 UNBEAMED_STROKE_WIDTH = 1.5
 """The length of a tremolo stroke on an unbeamed stem, in staff spaces: LilyPond's."""
 UNBEAMED_STROKE_SLOPE = 0.264
@@ -85,6 +85,7 @@ class BeamDrawer:
         """The same for the notes of two-note tremolos, whose strokes go between two stems."""
         self._lines: TupletLines | None = None
         """Draws the tuplets of a file that places its own lines, once there is one."""
+        self._beamlets = Beamlets(canvas.score, canvas.placed())
         self._scaled_starts: dict[int, int | None] = {}
         r"""The first unmarked note of each ``\scaleDurations`` passage, by its tuplet's id."""
 
@@ -290,22 +291,12 @@ class BeamDrawer:
         """
         step = beam_translation(max(stem.beams for stem in stems), QUANT_BEAM, QUANT_LINE)
         offset = (level * step - BEAM_THICKNESS / 2) * inward
-        runs: list[list[int]] = []
-        for index, stem in enumerate(stems):
-            if stem.beams > level:
-                if runs and runs[-1][-1] == index - 1 and _joined(group, stems, index, level):
-                    runs[-1].append(index)
-                else:
-                    runs.append([index])
-        for run in runs:
+        for run in stretches(group, [stem.beams for stem in stems], level):
             x1 = stems[run[0]].x - STEM_THICKNESS / 2
             x2 = stems[run[-1]].x + STEM_THICKNESS / 2
             if len(run) == 1:
-                cut = run[0] > 0 and 0 <= group[run[0]].beam_right <= level  # nothing on the right
-                if run[0] == len(stems) - 1 or cut:
-                    x1 = x2 - BEAMLET
-                else:
-                    x2 = x1 + BEAMLET
+                along = [stem.x for stem in stems]
+                x1, x2 = self._beamlets.ends(group, run[0], level, along, STEM_THICKNESS / 2)
                 self._canvas.add(
                     self._beam_polygon(x1, x2, beam_y, offset, inward, group[run[0]].id)
                 )
@@ -514,15 +505,3 @@ def tuplet_side(analysis: Analysis, notes: Sequence[Placed], voice: int) -> int:
     high = max(max(positions(item.event, item.staff)) for item in up)
     low = min(min(positions(item.event, item.staff)) for item in down)
     return 1 if high + low <= 0 else -1
-
-
-def _joined(group: list[Event], stems: list[_Stem], index: int, level: int) -> bool:
-    r"""Whether the beam of ``level`` runs on from the note before ``index`` to it.
-
-    It does unless ``\set stemRightBeamCount`` on the one or ``stemLeftBeamCount`` on the
-    other asks for fewer beams on that side.
-    """
-    before, here = group[index - 1], group[index]
-    right = before.beam_right if before.beam_right >= 0 else stems[index - 1].beams
-    left = here.beam_left if here.beam_left >= 0 else stems[index].beams
-    return right > level and left > level

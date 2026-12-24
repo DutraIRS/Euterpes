@@ -264,21 +264,26 @@ def _all_set(
 
 
 def _as_set(place: _Laid, edge: str, line: Phrase, which: str) -> partwise.MarginLine:
-    """A line of a margin with its side, its look and where it stands on its page."""
+    """A line of a margin with its side, its look and where it stands on its page.
+
+    One that is neither flush with the music nor in its middle begins at a place of its own.
+    """
     page, systems = place
     size = line.size * POINT_MM
     side, (left, right) = _side(page, systems, line.box.left, line.box.right), music_edges(systems)
-    apart = {"left": line.box.left - left, "right": right - line.box.right}.get(side, 0.0)
+    middle = line.box.middle_x - (left + right) / 2
+    apart = {"left": line.box.left - left, "right": right - line.box.right}.get(side, middle)
+    flush = abs(apart) <= _LEVEL
     return partwise.MarginLine(
         edge,
         line.text,
-        side if apart <= _LEVEL else "left",
+        side if flush else "left",
         which,
         line.bold,
         line.italic,
         steps_of(size / (WORDS * systems[0].space)),
         line.box.bottom - tail_of(line.text, size),
-        line.box.left if apart > _LEVEL else None,
+        None if flush else line.box.left,
         _runs(page, line, systems[0].space),
     )
 

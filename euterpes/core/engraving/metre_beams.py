@@ -43,6 +43,12 @@ class BeamRule:
         within = position % period if period else Fraction(0)
         return within == 0 or within in self._ends_of(shortest)
 
+    def is_beat(self, position: Fraction) -> bool:
+        """Whether a beat starts at a place in the bar, or the bar ends there."""
+        period = self.beat * sum(self.structure)
+        within = position % period if period else Fraction(0)
+        return within == 0 or within in {self.beat * at for at in accumulate(self.structure)}
+
     def _ends_of(self, shortest: Fraction) -> set[Fraction]:
         """The places in the bar where a beam of notes this short ends."""
         for length, groups in self.exceptions:
@@ -100,7 +106,7 @@ def by_the_metre(run: Sequence[Event], score: Score) -> list[list[Event]]:
             groups.append(beam)
             beam, shortest = [], min(LONGEST if beam else shortest, event.length)
             continue
-        rule, place = _metre_at(event, score)
+        rule, place = metre_at(event, score)
         if beam and (_parted(beam[-1], event, score) or rule.ends(place, shortest)):
             groups.append(beam)
             beam, shortest = [], LONGEST
@@ -139,7 +145,7 @@ def _cut_again(
     return parts
 
 
-def _metre_at(event: Event, score: Score) -> tuple[BeamRule, Fraction]:
+def metre_at(event: Event, score: Score) -> tuple[BeamRule, Fraction]:
     """The beam rule in force at an event, and how far into its bar the event starts."""
     bar = score.bar_at(event.onset)
     time = score.time_at(event.onset if bar is None else bar.start)

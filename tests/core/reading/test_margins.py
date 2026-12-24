@@ -185,6 +185,17 @@ def test_a_footer_begins_at_a_line_with_an_address_of_the_web(address):
     assert [line.text for line in lines.lines] == [address, "too"]
 
 
+def test_a_line_just_off_an_edge_or_the_middle_begins_at_its_own_place():
+    """As the text of a footer that is wider than the music and hangs over both its ends."""
+    foot = [_word("Typeset", 17, 276), _word("in", 22, 280)]
+    foot += [_word("beside", _middle("beside", 284).box.left + 2, 284)]
+    near = _word("near", _middle("near", 288).box.left + 0.5, 288)
+    lines = _margins([TITLE, *foot, near]).lines
+    assert [line.text for line in lines if line.left is None] == ["near"]
+    assert [line.left for line in lines[:2]] == [17, 22]
+    assert lines[2].left == pytest.approx(foot[2].box.left)
+
+
 def test_a_line_of_two_sizes_keeps_its_pieces():
     large, small = _word("Typeset", 40, 280, size=11), _word("www.", 55, 280, size=6)
     (line,) = _margins([TITLE, large, small]).lines

@@ -100,6 +100,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Short beams point the way LilyPond points them.** In "dotted eighth, sixteenth, eighth" the
+  sixteenth's own beam points back at the dotted note instead of on at the eighth, and likewise in
+  tuplets, in every metre and among grace notes, whose shorter values had no beams of their own.
+- Beams are painted in one piece: they showed small steps where the parts of their notes meet.
+- PDFs and scans: a footer's line that hangs over the edges of the music, or stands a little off its
+  middle, keeps its place.
 - PDFs and scans: **the words of a song stand where the page has them**. The words under a staff keep
   clear of slurs and low notes as one line, together with their hyphens, as LilyPond sets them, and
   the room a page leaves there is read, written as LilyPond's own setting
