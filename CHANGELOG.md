@@ -100,6 +100,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **the words sung find their notes more often**: a word that was read as one while its
+  parts stand under several notes is parted among them, vowels sung on one note stay together,
+  and a verse as evenly spaced as a sentence is told by how many notes it stands under.
 - The list of recordings comes at once after a name is changed or a recording deleted: with sixty
   recordings of three minutes it took over a second each time.
 - Scans: **the page's staves are measured where their lines are printed**, each followed along its

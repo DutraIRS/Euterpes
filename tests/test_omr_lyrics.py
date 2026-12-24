@@ -236,6 +236,18 @@ def _text(words, left=130.0, room=1.6, top=290.0):
     return _line(*out, top=top)
 
 
+def test_words_as_even_as_a_sentence_are_a_verse_where_they_stand_at_the_notes():
+    """As where the notes are close, and no word is cut: of so many words it is no luck."""
+    words = ["up", "in", "the", "old", "dark", "house", "sat", "two", "men"]
+    xs, x = [], 200.0
+    for word in words:
+        xs.append(x + LETTER * (len(word) - 1) / 2)
+        x += LETTER * (len(word) + 1)
+    line = _line(*zip(words, xs, strict=True))
+    assert len(_sung([line], _notes(*xs))) == 1
+    assert not _sung([line], _notes(*(x + 1.5 * SPACE for x in xs[::3])))
+
+
 def test_text_under_close_notes_is_no_verse_though_each_word_is_near_one():
     text = _text("The fourth and fifth fingers being weak it should be seen that these are strong")
     assert not verses([text], [[STAFF]], _notes(*range(120, 1500, 28)), SPACE)
@@ -377,6 +389,31 @@ def test_a_staff_has_as_many_verses_as_on_the_page_before():
 def test_a_word_is_cut_before_the_consonant_that_begins_a_syllable():
     assert _halves("saudade", 310, 352) == [("sau", True), ("dade", False)]
     assert _halves("qu'il", 316, 346) == [("qu'", True), ("il", False)], "no letter goes before"
+
+
+def test_a_word_is_cut_over_as_many_notes_as_its_parts_stand_at():
+    assert _halves("saudade", 306, 336, 360) == [("sau", True), ("da", True), ("de", False)]
+
+
+def test_a_word_held_over_several_notes_from_the_first_is_whole():
+    """As where a note is struck again and again on one syllable, and no slur says so."""
+    assert _halves("breath", 302, 340, 372) == [("breath", False)]
+
+
+def test_no_part_of_a_word_is_sung_where_it_is_not_centred_under_the_note():
+    assert _halves("breath", 312, 348) == [("bre", True), ("ath", False)]
+    assert _halves("breath", 322, 348) == [("breath", False)]
+
+
+def test_the_same_vowel_twice_is_one_sound_and_not_cut():
+    assert _halves("seest", 312, 342, 354) == [("seest", False)]
+
+
+def test_two_words_are_not_sung_together_on_the_first_of_many_notes():
+    line = _line(("one", 100), ("and", 160), ("what", 318), ("light", 378), ("all", 500))
+    (verse,) = _verses([line], [[STAFF]], _notes(100, 160, 302, 330, 356, 378, 402, 500))
+    sung = [(index, each.text) for index, each in verse.sung]
+    assert sung[2:4] == [(2, "what"), (4, "light")]
 
 
 def test_words_far_apart_are_not_sung_together_on_one_note():

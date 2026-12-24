@@ -18,6 +18,7 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from math import sqrt
 from statistics import mean, median
 from types import MappingProxyType
 from typing import Any
@@ -37,6 +38,8 @@ TELLING = 5
 """How many syllables say enough, in one row or in all those of a staff."""
 MORE = 0.2
 """How many more of its syllables, in all of them, stand at notes than would by chance."""
+LUCK = 2.0
+"""How many times what luck commonly adds to or takes from chance is no luck any more."""
 ASIDE = (1.4, 2.1, 2.8, 3.5, 4.2, 4.9, 5.6, 6.3, 7.0, 7.7, 8.4)
 """How far aside a row is set to see how many would by chance, in staff spaces."""
 AT = 0.8
@@ -50,11 +53,17 @@ TOGETHER = 1.0
 APART = 2.0
 """How far apart two words on one note stand at most, in staff spaces."""
 CUT = 0.6
-"""What it costs to cut a word between two notes where no hyphen is read, the same way."""
+"""What it costs to cut a word between its notes where no hyphen is read, the same way."""
+PART_AT = 0.6
+"""How far from its note each part of a word so cut is at most: its letters' places are known no
+nearer than to half a letter."""
 OPEN = 0.4
 """What it costs, in staff spaces, to cut a word after a consonant and before a vowel."""
+DOUBLE = 1.0
+"""What it costs to cut a word between two of the same vowel, as in *see*: they are one sound."""
 OVER = 1.0
-"""What it costs to sing on one note what reaches over another that nothing holds, the same way."""
+"""What it costs to sing on one note what reaches over another that nothing holds, the same way.
+One word may be held over many: those on one side of its own count once. Two words are not."""
 TIE = "‿"
 """The small tie under two words sung on one note, as it is written in a text."""
 TIED = 0.5
@@ -327,12 +336,18 @@ def verses(
 
 
 def _is_alike(row: _Row, letters: float, notes: Sequence[Note], space: float) -> bool:
-    """Whether a row under a sung staff is a verse too: in its letters, and at the notes."""
-    return (
-        not _a_sentence(row)
-        and abs(median(line.height for line in row.lines) - letters) <= 0.25 * letters
-        and _at_notes(row, notes, space) > 0.5
-    )
+    """Whether a row under a sung staff is a verse too: in its letters, and at the notes.
+
+    Words that stand as evenly as in a line of text are one where so many are at notes as so
+    many words are not by luck: where the notes are close, a verse is printed so.
+    """
+    at = _at_notes(row, notes, space)
+    if at <= 0.5 or abs(median(line.height for line in row.lines) - letters) > 0.25 * letters:
+        return False
+    if not _a_sentence(row):
+        return True
+    chance = _by_chance(row, notes, space)
+    return at - chance > LUCK * sqrt(chance * (1 - chance) / len(row.syllables))
 
 
 def _rows(
@@ -552,11 +567,13 @@ def _placed(row: _Row, notes: Sequence[Note], space: float) -> list[tuple[int, S
         for at in range(1, len(places) + 1):
             cost, sung = best[-1][at]
             choices = [ways[-1], (cost + LOST, sung)]
-            following = places[at] if at < len(places) else None
             for words_before, notes_before, cost, sung in _ends(
-                words[:count], places[:at], following, notes, space
+                words[:count], places, at, notes, space
             ):
                 so_far = best[words_before][notes_before]
+                choices.append((so_far[0] + cost, (*so_far[1], *sung)))
+            for notes_before, cost, sung in _cut_ends(words[count - 1], places, at, notes, space):
+                so_far = best[count - 1][notes_before]
                 choices.append((so_far[0] + cost, (*so_far[1], *sung)))
             ways.append(min(choices, key=lambda way: way[0]))
         best.append(ways)
@@ -566,17 +583,16 @@ def _placed(row: _Row, notes: Sequence[Note], space: float) -> list[tuple[int, S
 def _ends(
     words: Sequence[Syllable],
     places: Sequence[int],
-    following: int | None,
+    count: int,
     notes: Sequence[Note],
     space: float,
 ) -> Iterator[tuple[int, int, float, _Sung]]:
-    """What the last of some words may be on the last of some notes.
+    """What the last of some words may be on the last of the first ``count`` places.
 
-    It is that word, or it and one or two before it together, on that note; or that word cut
-    between it and the note before. Each way comes with how many words and notes are left before
-    it, and with what it costs. ``following`` is the note after them.
+    It is that word, or it and one or two before it together, on that note. Each way comes with
+    how many words and notes are left before it, and with what it costs.
     """
-    index = places[-1]
+    index = places[count - 1]
     note = notes[index]
     for first in range(len(words) - 1, max(len(words) - 4, -1), -1):
         if first < len(words) - 1 and (
@@ -587,48 +603,79 @@ def _ends(
         off = _off(whole, note, space)
         if off <= REACH:
             cost = off + TOGETHER * (len(words) - 1 - first) + HELD * note.held
-            before = notes[places[-2]] if len(places) > 1 else None
-            after = notes[following] if following is not None else None
-            cost += OVER * sum(
-                other is not None and not other.held and whole.left < other.x < whole.right
-                for other in (before, after)
-            )
-            yield first, len(places) - 1, cost, ((index, whole),)
-    if len(places) > 1 and not note.held and not notes[places[-2]].held:
-        cut = _cut_between(words[-1], notes[places[-2]], note, space)
+            under = [
+                notes[other].x < note.x
+                for other in places
+                if other != index
+                and not notes[other].held
+                and whole.left < notes[other].x < whole.right
+            ]
+            cost += OVER * len(under if first < len(words) - 1 else set(under))
+            yield first, count - 1, cost, ((index, whole),)
+
+
+def _cut_ends(
+    word: Syllable, places: Sequence[int], count: int, notes: Sequence[Note], space: float
+) -> Iterator[tuple[int, float, _Sung]]:
+    """What a word cut between the last of the first ``count`` places may be.
+
+    Each way comes with how many notes are left before it, and with what it costs.
+    """
+    for first in range(count - 1, -1, -1):
+        own = places[first:count]
+        if notes[own[0]].held or notes[own[0]].x < word.left:
+            return
+        cut = _cut_between(word, [notes[index] for index in own], space) if own[1:] else None
         if cut is not None:
-            halves = (places[-2], cut[1][0]), (index, cut[1][1])
-            yield len(words) - 1, len(places) - 2, cut[0], halves
+            yield first, CUT + cut[0], tuple(zip(own, cut[1], strict=True))
 
 
 def _cut_between(
-    word: Syllable, first: Note, second: Note, space: float
-) -> tuple[float, tuple[Syllable, Syllable]] | None:
-    """A word cut so that each half is set at its own note, and what that costs.
+    word: Syllable, on: Sequence[Note], space: float
+) -> tuple[float, tuple[Syllable, ...]] | None:
+    """A word cut so that each part is set at its own note, and how far they are off in all.
 
-    Where the notes stand close, no room is left for the hyphen: the halves touch, and read as
-    one word. Each has a vowel, or it is not sung.
+    Where the notes stand close, no room is left for the hyphens: the parts touch, and read as
+    one word. Each has a vowel, or it is not sung. All but the last are centred under their
+    notes, for each is sung on no other: what is held over several begins with the first of them.
     """
+    if not any(letter in VOWELS for letter in word.text.lower()):
+        return None
+    if len(on) == 1:
+        off = _off(word, on[0], space)
+        return (off, (word,)) if off <= PART_AT else None
     best = None
     for at in range(1, len(word.letters)):
-        halves = word.text[:at], word.text[at:]
-        if TIE in (halves[0][-1], halves[1][0]):
+        before, after = word.text[:at], word.text[at:]
+        part = _syllable(before, word.letters[:at], before[-1].isalpha() or before[-1] in "'’")
+        off = abs(part.middle - on[0].x) / space
+        if (
+            off > PART_AT
+            or TIE in (before[-1], after[0])
+            or not any(letter in VOWELS for letter in before.lower())
+        ):
             continue
-        if not all(any(letter in VOWELS for letter in half.lower()) for half in halves):
+        left = replace(_syllable(after, word.letters[at:], word.hyphen), drawn=word.drawn)
+        rest = _cut_between(left, on[1:], space)
+        if rest is None:
             continue
-        goes_on = word.text[at - 1].isalpha() or word.text[at - 1] in "'’"
-        left = _syllable(halves[0], word.letters[:at], goes_on)
-        right = replace(_syllable(halves[1], word.letters[at:], word.hyphen), drawn=word.drawn)
-        offs = _off(left, first, space), _off(right, second, space)
-        cost = sum(offs) + CUT + OPEN * _parts_a_consonant_from_its_vowel(*halves)
-        if max(offs) <= AT and (best is None or cost < best[0]):
-            best = cost, (left, right)
+        cost = off + _parts_what_belongs_together(before, after) + rest[0]
+        if best is None or cost < best[0]:
+            best = cost, (part, *rest[1])
     return best
 
 
-def _parts_a_consonant_from_its_vowel(first: str, second: str) -> bool:
-    """Whether a word is cut as *saud-ade*: a consonant before a vowel begins a syllable."""
-    return second[0].lower() in VOWELS and first[-1].isalpha() and first[-1].lower() not in VOWELS
+def _parts_what_belongs_together(first: str, second: str) -> float:
+    """What it costs to cut a word as *saud-ade* or *se-e*.
+
+    A consonant before a vowel begins a syllable, and the same vowel twice is one sound.
+    """
+    last, following = first[-1].lower(), second[0].lower()
+    if following not in VOWELS or not last.isalpha():
+        return 0.0
+    if last == following:
+        return DOUBLE
+    return 0.0 if last in VOWELS else OPEN
 
 
 def _together(words: Sequence[Syllable]) -> Syllable:
