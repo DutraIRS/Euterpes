@@ -13,6 +13,7 @@ from PySide6.QtGui import (
     QFont,
     QFontDatabase,
     QHelpEvent,
+    QKeySequence,
     QSyntaxHighlighter,
     QTextCharFormat,
     QTextCursor,
@@ -319,7 +320,16 @@ class LilyPondEditor(QPlainTextEdit):
         return super().canInsertFromMimeData(source)
 
     def keyPressEvent(self, event) -> None:  # type: ignore[no-untyped-def]  # noqa: N802
-        """Let Ctrl+Space reach the window's play shortcut instead of the editor."""
+        """Undo and Redo as the window's buttons do; Ctrl+Space is the window's, for playing.
+
+        Qt's own Undo knows only the text: it would pass over a scribble that came last.
+        """
+        if not self.isReadOnly() and event.matches(QKeySequence.StandardKey.Undo):
+            self.undo()
+            return
+        if not self.isReadOnly() and event.matches(QKeySequence.StandardKey.Redo):
+            self.redo()
+            return
         if (
             event.key() == Qt.Key.Key_Space
             and event.modifiers() & Qt.KeyboardModifier.ControlModifier

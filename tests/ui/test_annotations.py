@@ -510,3 +510,58 @@ def test_undo_never_brings_back_the_scribbles_of_another_unsaved_score(window, q
     window._editor.undo()
     window._editor.undo()
     assert window._session.annotations == []
+
+
+def _state(window) -> tuple[str, int]:
+    typed = window._editor.toPlainText().partition("\\version")[0]
+    return typed, len(window._session.annotations)
+
+
+def _type(window, letters: str) -> None:
+    cursor = window._editor.textCursor()
+    cursor.setPosition(len(_state(window)[0]))
+    window._editor.setTextCursor(cursor)
+    for letter in letters:
+        window._editor.insertPlainText(letter)
+    window._reread_now()
+
+
+def test_undo_takes_scribbles_and_edits_of_the_text_back_in_the_order_they_were_made(window, qt):
+    offered = []
+    window._editor.undoAvailable.connect(lambda on: offered.append(on))
+    _type(window, "%")
+    _scribble(window, 100)
+    _type(window, "AB")  # typed where the last typing ended, which Qt would join to it
+    _scribble(window, 140)
+    made = [("", 0), ("%", 0), ("%", 1), ("%AB", 1), ("%AB", 2)]
+    back = [_state(window)]
+    while offered[-1]:
+        window.undo()
+        window._reread_now()
+        back.append(_state(window))
+    assert back == made[::-1]
+    again = []
+    for _step in made[1:]:
+        window.redo()
+        window._reread_now()
+        again.append(_state(window))
+    assert again == made[1:]
+
+
+def test_a_new_edit_leaves_nothing_to_do_again(window, qt):
+    _type(window, "%")
+    _scribble(window, 100)
+    window.undo()
+    _type(window, "A")
+    window.redo()
+    assert _state(window) == ("%A", 0)
+
+
+def test_the_keys_in_the_text_take_back_a_scribble_that_came_last(window, qt):
+    _type(window, "%")
+    _scribble(window, 100)
+    control = Qt.KeyboardModifier.ControlModifier
+    QTest.keyClick(window._editor, Qt.Key.Key_Z, control)
+    assert _state(window) == ("%", 0)
+    QTest.keyClick(window._editor, Qt.Key.Key_Y, control)
+    assert _state(window) == ("%", 1)

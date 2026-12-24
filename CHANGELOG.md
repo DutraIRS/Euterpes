@@ -557,6 +557,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Undo and Redo take scribbles and changes of the text in the order they were made. A scribble made
+  before a change of the text could not be undone, one undone before such a change could not be
+  brought back, and Ctrl+Z in the text passed over a scribble that came last.
 - A score written in several files keeps all its music in the library: what it reads with
   `\include` goes along when it is imported, added, opened from there or, on Android, saved there.
   The music in those files used to be gone, or the import said there was none.

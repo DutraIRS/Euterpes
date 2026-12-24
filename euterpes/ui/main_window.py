@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import os
 import sys
-from collections import deque
 from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
@@ -54,6 +53,7 @@ from euterpes.paths import resource_path
 from euterpes.services.player import Player
 from euterpes.services.session import Marks, Session
 from euterpes.ui import icons, theme, title_bar
+from euterpes.ui.annotation_history import AnnotationHistory
 from euterpes.ui.background import wait_for_background
 from euterpes.ui.exercises import (
     DictationPage,
@@ -99,9 +99,6 @@ TICK_MS = 16
 IDLE_TICK_MS = 50
 """The same while nothing plays or listens, to spare the processor. Playing that starts is fed
 within this long, well inside the player's lookahead."""
-
-ANNOTATION_UNDO_LIMIT = 200
-"""How many scribbles Undo can take back: the oldest are forgotten, so memory never grows."""
 
 LAUNCH_WAIT_MS = 300
 """How often it is looked whether the dialog a second launch's file waits for has closed."""
@@ -191,10 +188,6 @@ class MainWindow(QMainWindow):
         self._output_latency = outside.output_latency or (lambda: 0.0)
         self._document = session.document
         self._cursor_waiting = False
-        self._annotation_undo: deque[Marks] = deque(maxlen=ANNOTATION_UNDO_LIMIT)
-        self._annotation_redo: deque[Marks] = deque(maxlen=ANNOTATION_UNDO_LIMIT)
-        self._annotation_last = False
-        """Whether the last thing done was a scribble, so that Undo takes it back first."""
         self._annotation_score = session.serial
         """The score the scribbles Undo holds belong to."""
         self._unread = False
@@ -294,7 +287,11 @@ class MainWindow(QMainWindow):
         self._view.annotations_changed.connect(self._annotations_changed)
         self._editor.before_undo = self._undo_annotation
         self._editor.before_redo = self._redo_annotation
-        self._editor.document().contentsChanged.connect(self._annotation_text_changed)
+        text = self._editor.document()
+        self._annotation_history = AnnotationHistory(text)
+        text.undoCommandAdded.connect(self._show_history)
+        text.undoAvailable.connect(lambda _on: self._show_history())
+        text.redoAvailable.connect(lambda _on: self._show_history())
         self._view.annotation_text_requested.connect(self._annotation_text_requested)
         self.handwriting = Handwriting(
             self, self._view, self._session, outside.handwriting, self.flash
@@ -748,8 +745,7 @@ class MainWindow(QMainWindow):
             self._staff_editor.show_selection()
         if self._session.serial != self._annotation_score:  # another score has its own scribbles
             self._annotation_score = self._session.serial
-            self._annotation_undo.clear()
-            self._annotation_redo.clear()
+            self._annotation_history.clear()
         self._view.set_annotations(self._session.annotations)
         self._practice.set_score(self._document.score)
         self._parts.loop.set_score(self._document.score)
@@ -770,20 +766,12 @@ class MainWindow(QMainWindow):
     def _annotations_changed(self, annotations: list) -> None:
         """Keep the session's persistent annotation list in step with the score view.
 
-        Each change is a step Undo can take back, ahead of the text's own.
+        Each change is a step Undo can take back, in its turn among the text's own.
         """
-        self._annotation_undo.append(self._session.marks())
-        self._annotation_redo.clear()
-        self._annotation_last = True
+        self._annotation_history.changed(self._session.marks())
         self._session.annotations = annotations
         self.files.update_title()
-        self._editor.undoAvailable.emit(True)
-        self._editor.redoAvailable.emit(False)
-
-    def _annotation_text_changed(self) -> None:
-        """The text was edited: what Undo takes back next is text, and a scribble redo is gone."""
-        self._annotation_last = False
-        self._annotation_redo.clear()
+        self._show_history()
 
     def _restore_annotations(self, marks: Marks) -> None:
         self._session.restore_marks(marks)
@@ -803,26 +791,23 @@ class MainWindow(QMainWindow):
             undo, redo = answer.isUndoAvailable(), answer.isRedoAvailable()
         else:
             text = self._editor.document()
-            undo = bool(self._annotation_undo and self._annotation_last) or text.isUndoAvailable()
-            redo = bool(self._annotation_redo) or text.isRedoAvailable()
+            undo = self._annotation_history.can_undo or text.isUndoAvailable()
+            redo = self._annotation_history.can_redo or text.isRedoAvailable()
         self._editor.undoAvailable.emit(undo)
         self._editor.redoAvailable.emit(redo)
 
     def _undo_annotation(self) -> bool:
-        """Take back the last scribble if it came after the last edit of the text."""
-        if not (self._annotation_last and self._annotation_undo):
+        """Take back the last scribble if it came after what is left of the text's edits."""
+        if not self._annotation_history.can_undo:
             return False
-        self._annotation_redo.append(self._session.marks())
-        self._restore_annotations(self._annotation_undo.pop())
+        self._restore_annotations(self._annotation_history.undo(self._session.marks()))
         return True
 
     def _redo_annotation(self) -> bool:
-        """Do a scribble again."""
-        if not self._annotation_redo:
+        """Do a scribble again, if it came before what Undo took back of the text's edits."""
+        if not self._annotation_history.can_redo:
             return False
-        self._annotation_undo.append(self._session.marks())
-        self._annotation_last = True
-        self._restore_annotations(self._annotation_redo.pop())
+        self._restore_annotations(self._annotation_history.redo(self._session.marks()))
         return True
 
     def _annotation_text_requested(self, request: object) -> None:

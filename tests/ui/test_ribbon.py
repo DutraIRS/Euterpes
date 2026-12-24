@@ -670,8 +670,9 @@ def test_undo_and_redo_are_on_every_tab_and_page_with_the_ribbon(window, qt):
     assert all(button.isVisible() for button in buttons.values())
     window._editor.textCursor().insertText("% a note\n")
     qt.processEvents()
-    assert buttons["Undo"].isEnabled() and not buttons["Redo"].isEnabled()
+    assert not buttons["Undo"].isEnabled(), "the dictation shows, and its answer is not begun"
     window.show_page(WRITE)
+    assert buttons["Undo"].isEnabled() and not buttons["Redo"].isEnabled()
 
 
 def test_every_tab_shows_whole_after_the_practice_page(qt):
