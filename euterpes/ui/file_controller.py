@@ -402,10 +402,6 @@ class Files(QObject):
         """Choose a file of music to add to the library; the open score is never touched."""
         self._parts.imports.ask(self.folder(), to_library=True)
 
-    def add_to_library_path(self, path: Path) -> None:
-        """Import a file and, once read, offer to add it to the library."""
-        self._parts.imports.read(path, to_library=True)
-
     def _open_imported(self, text: str, name: str) -> None:
         self.open_text(text, _("Imported {name}: save it to keep it").format(name=name))
 

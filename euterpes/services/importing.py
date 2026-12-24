@@ -213,10 +213,6 @@ class Importer:
             return self._pdfs.attached(path) if self._pdfs is not None else None
         return carrier.extract_file(path)
 
-    def can_listen(self, path: Path) -> bool:
-        """Whether a recording of this kind can be listened to here."""
-        return self._listener is not None and self._listener.can_read(path.suffix)
-
     def _listen(self, path: Path, watch: Watch | None = None) -> Imported:
         if self._listener is None or not self._listener.can_read(path.suffix):
             raise ImportFailedError(

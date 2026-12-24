@@ -18,7 +18,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from euterpes.core.lilypond.names import spell
 from euterpes.core.lilypond.note_edits import TRANSPOSE_INTERVALS as INTERVALS
 from euterpes.core.lilypond.note_edits import key_interval
 from euterpes.core.lilypond.words import tonic_of
@@ -108,9 +107,3 @@ class TransposeDialog(QDialog):
     def whole_score(self) -> bool:
         """Whether the whole score is to be transposed, rather than the selected notes."""
         return self._whole.isChecked()
-
-
-def spelled_tonic(key: Key) -> str:
-    """The tonic of a key in LilyPond's Dutch names, for tests and messages."""
-    tonic = tonic_of(key)
-    return spell(tonic.step, tonic.alter)

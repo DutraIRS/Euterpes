@@ -18,7 +18,7 @@ the sample clock, and the tick no longer schedules score notes.
 from __future__ import annotations
 
 from bisect import bisect_left
-from collections.abc import Collection, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -237,17 +237,6 @@ class RenderPlayer(Player):
         self._reset_report_at(self._transport.position())
         if self._synth.listener is not None:
             self._synth.listener(SILENCE, self._clock.now(), 0, 0, 0)
-
-    def set_metronome(self, enabled: bool) -> None:
-        """Click along with the score, or stop clicking. The metronome is a stem: its gain."""
-        super().set_metronome(enabled)
-
-    def set_muted_staves(self, staves: Collection[int]) -> None:
-        """Leave these staves out of what is heard, so that someone can play them.
-
-        A muted stem's gain is zero: the mix changes at once and nothing is rendered.
-        """
-        super().set_muted_staves(staves)
 
     def set_sound(self, soundfont: Path | None, variant: str = "") -> None:
         """Play with this soundfont and preset, or the built-in sound with None.

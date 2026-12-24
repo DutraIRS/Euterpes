@@ -20,9 +20,6 @@ from pathlib import Path
 
 from euterpes import APP_NAME
 
-IS_ANDROID = sys.platform == "android" or hasattr(sys, "getandroidapilevel")
-"""Whether the program runs inside the Android app (Python 3.12 there still says ``linux``)."""
-
 _android_home: Path | None = None
 
 

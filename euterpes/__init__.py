@@ -10,8 +10,6 @@ __version__ = "1.3.0"
 
 APP_NAME = "Euterpes"
 ORG_NAME = "Euterpes"
-APP_USER_MODEL_ID = "Euterpes.Desktop"
-"""Groups windows and pinned shortcuts on the Windows taskbar."""
 APP_ID = "io.github.dutrairs.euterpes"
 """The Linux application ID: the desktop entry, AppStream and Flatpak names, and the window's."""
 
