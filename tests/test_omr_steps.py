@@ -9,7 +9,12 @@ import pytest
 
 from euterpes.omr_accidentals import PLAIN
 from euterpes.omr_lines import Lines
-from euterpes.omr_steps import NOT_TOLD, as_high_as_written, with_steps_as_printed
+from euterpes.omr_steps import (
+    NOT_TOLD,
+    as_high_as_written,
+    with_steps_as_printed,
+    with_the_clef_in_force,
+)
 from euterpes.omr_words import Staff
 
 SPACE = 20
@@ -181,3 +186,53 @@ def test_a_tie_carries_an_alteration_over_the_bar_line():
     assert _read(0, first, ("|", "", 0), over) == ["B4b", "B4b"]
     assert _read(0, first, ("|", "", 0), ("B4", "#", 140, PLAIN)) == ["B4b", "B4"]
     assert _read(0, first, ("|", "", 0), ("C5", "_", 130), ("|", "", 0), over)[-1] == "B4"
+
+
+def _in_force(*symbols: str, printed: bool = False) -> str:
+    """What is left of lines of music, each symbol ``upper:note_4:A3`` or a clef, all in G major."""
+    voice = [_Symbol("clef_G2", (60, 140), "_", "upper"), _Symbol("keySignature_1")]
+    voice.append(_Symbol("clef_F4", (60, 380), "_", "lower"))
+    for each in symbols:
+        position, rhythm, pitch = (
+            (*each.split(":"), ".", ".")[:3] if ":" in each else (".", each, ".")
+        )
+        lift = pitch[2:] or "_"
+        voice.append(_Symbol(rhythm, (100, 140), pitch[:2], position, lift))
+    left = with_the_clef_in_force(voice, lambda _clef: printed)
+    assert left[:3] == voice[:3]
+    said = {"clef": lambda each: each.rhythm, "note": lambda each: each.pitch + each.lift}
+    return " ".join(said.get(each.rhythm[:4], lambda each: each.rhythm)(each) for each in left[3:])
+
+
+def test_a_line_goes_on_in_the_clef_before_it_where_the_one_read_is_not_printed():
+    line = ("newline", "upper:clef_F4", "upper:note_4:G3", "upper:note_4:A3", "upper:note_4:A3b")
+    assert _in_force(*line) == "newline E5_ F5# F5b"  # as the key has each, but for a sign's
+    assert _in_force(*line, "upper:note_4:A3b") == "newline E5_ F5# F5b F5b"
+    assert _in_force(*line, printed=True) == "newline clef_F4 G3_ A3_ A3b"
+
+
+def test_the_line_after_the_first_may_begin_with_a_made_up_clef_too():
+    lines = ("upper:note_4:G4", "newline", "upper:clef_F4", "upper:note_4:G3")
+    assert _in_force(*lines) == "G4_ newline E5_"
+
+
+def test_a_sign_read_in_the_made_up_clef_holds_for_the_bar_as_it_did_there():
+    line = ("newline", "upper:clef_F4", "upper:note_4:G3#", "upper:note_4:G3")
+    assert _in_force(*line) == "newline E5# E5_"  # the second is read with a natural
+
+
+def test_a_clef_read_again_where_it_is_in_force_is_none():
+    assert (
+        _in_force("upper:note_4:G4", "upper:clef_G2", "upper:note_4:A4", printed=True) == "G4_ A4_"
+    )
+
+
+def test_the_clef_a_line_goes_back_to_after_one_made_up_was_never_left():
+    lines = ("newline", "upper:clef_F4", "upper:note_4:G3", "newline", "upper:clef_G2")
+    assert _in_force(*lines, "upper:note_4:G4") == "newline E5_ newline G4_"
+
+
+def test_only_a_clef_that_a_line_of_its_own_hand_begins_with_may_be_made_up():
+    assert _in_force("upper:rest_4", "upper:clef_F4", "upper:note_4:G3") == "rest_4 clef_F4 G3_"
+    other = ("lower:note_4:C3", "upper:clef_F4", "upper:note_4:G3", "lower:note_4:C3")
+    assert _in_force(*other) == "C3_ E5_ C3_"

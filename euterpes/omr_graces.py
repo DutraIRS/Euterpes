@@ -7,7 +7,7 @@ and what is left over then was not read.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Collection, Iterator, Sequence
 from statistics import median
 from typing import Any
 
@@ -74,13 +74,17 @@ def _is_grace(symbol: Any) -> bool:
 def _small_heads(
     ink: Any,
     heads: tuple[Sequence[Head], Sequence[Head]],
-    notes: Sequence[tuple[float, float]],
+    notes: Collection[tuple[float, float]],
     space: float,
 ) -> list[Head]:
-    """The heads of grace notes, from the left, each with a stem up and no part of a note read."""
-    if not heads[0]:
+    """The heads of grace notes, from the left, each with a stem up and no part of a note read.
+
+    They are small beside the filled heads that notes were read at: there are none without those.
+    """
+    sizes = [_size(head) for head in heads[0] if centre(head) in notes]
+    if not sizes:
         return []
-    usual = [median(sizes) for sizes in zip(*(_size(head) for head in heads[0]), strict=True)]
+    usual = [median(each) for each in zip(*sizes, strict=True)]
     large = [centre(head) for own in heads for head in own if not _is_small(head, usual)]
     return sorted(
         head

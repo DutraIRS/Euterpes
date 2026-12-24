@@ -14,6 +14,7 @@ The strokes also say where each bar line stands on the line, which a scan's layo
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 from xml.etree import ElementTree
@@ -21,15 +22,17 @@ from xml.etree import ElementTree
 import cv2
 import numpy
 
+from euterpes.omr_lines import Lines, lines_of
 from euterpes.omr_picture import grey_picture, ink_of, opened, runs_of
 from euterpes.omr_words import Staff
 
 TALL = 0.9
 """How much of a staff's height, at least, a stroke runs to be a bar line and no piece of a
 note, a flag or a sign."""
-REACH = 0.5
+REACH = 0.25
 """How far, in staff spaces, a stroke's run may stop short of a staff's top or bottom line
-and still run the height of the staff: a scan's lines are not quite straight."""
+and still run the height of the staff. The stem of a white note in the top space begins further
+from the line, and where the ring of its head is thin nothing else tells it."""
 ATTACHED = 0.5
 """Ink reaching further than this, in staff spaces, beside a stroke on one of its rows is a
 head, a flag or a beam that hangs on it: the stroke is a stem. The thin stroke of a final
@@ -39,14 +42,18 @@ CROSSING = 6.0
 HUNG = 0.3
 """How tall, in staff spaces, what hangs on a stroke is at least: a head, a beam. A staff line
 broken in the scan, or a slur crossing a bar line, is thinner."""
+SPREAD, ON = 0.42, 0.15
+"""In a coarse scan a broken staff line may be as thick as that: what is no thicker than the one,
+in staff spaces, and no further from a line than the other is a piece of it."""
 BEGINS = 2.0
 """How far from a line's left end what joins its staves there reaches at most, bracket and all."""
 UNBROKEN = 0.9
 """How much of a bar line's height is inked at least, where the scan broke it."""
 TOGETHER = 1.2
 """Strokes nearer than this, in staff spaces, make one sign: a double bar, a final bar."""
-THICK = 2.0
-"""A stroke this many times as wide as the page's usual stroke is thick."""
+THICK = 0.4
+"""A stroke at least so wide, in staff spaces, is thick. On a coarse picture a thin one may be two
+pixels wide, a third of a space."""
 DOT = 1.3
 """How far from a sign, in staff spaces, its repeat dots stand at most."""
 DOT_SIZE = (0.25, 0.85)
@@ -54,8 +61,9 @@ DOT_SIZE = (0.25, 0.85)
 LEVEL = 0.3
 """How far apart, in staff spaces, the strokes of one sign begin, and end, at most: the stem of a
 white note right after a bar line may run a staff's height too, but not from its top line."""
-WIDEST = 1.0
-"""A stroke wider than this, in staff spaces, is no bar line: a filled shape, a dark edge."""
+WIDEST = 1.2
+"""A stroke wider than this, in staff spaces, is no bar line but a filled shape. A final bar line's
+two are one so wide where the picture is coarse."""
 
 _STYLES = {
     "||": ("light-light", None),
@@ -111,43 +119,49 @@ def find_bar_lines(page: Any, lines: list[list[Staff]], space: float) -> list[li
     grey = grey_picture(page)
     ink = ink_of(grey)
     inked = ink > 0
-    strokes = [_strokes(inked, line, space) if line else [] for line in lines]
-    widths = sorted(stroke.width for line in strokes for stroke in line)
-    usual = widths[len(widths) // 2] if widths else 1
+    drawn = [lines_of(inked, line, space) for line in lines]
+    strokes = [_strokes(inked, line, space) if line else [] for line in drawn]
     return [
         [
-            _sign(inked, _as_tall(group, line, space), line, space, THICK * usual)
+            _sign(inked, _as_tall(group, staves, space), staves, space)
             for group in _together(_without_stems(inked, found, line, space), space)
+            for staves in [_there(line, group[0].left)]
         ]
-        for found, line in zip(strokes, lines, strict=True)
+        for found, line in zip(strokes, drawn, strict=True)
     ]
 
 
-def _strokes(ink: Any, line: list[Staff], space: float) -> list[_Stroke]:
+def _there(line: Sequence[Lines], x: float) -> list[Staff]:
+    """The staves of a line of music as high as they are at ``x``: on many a scan they slope."""
+    return [replace(own.staff, top=own.height(x, -4), bottom=own.height(x, 4)) for own in line]
+
+
+def _strokes(ink: Any, line: list[Lines], space: float) -> list[_Stroke]:
     """The strokes down the page on a line of music a staff tall, with nothing attached."""
-    top = max(0, int(min(staff.top for staff in line) - space))
-    bottom = min(ink.shape[0], int(max(staff.bottom for staff in line) + space) + 1)
-    left = max(0, int(min(staff.left for staff in line) - space))
-    right = min(ink.shape[1], int(max(staff.right for staff in line) + 2 * space) + 1)
+    boxes = [own.staff for own in line]
+    top = max(0, int(min(staff.top for staff in boxes) - space))
+    bottom = min(ink.shape[0], int(max(staff.bottom for staff in boxes) + space) + 1)
+    left = max(0, int(min(staff.left for staff in boxes) - space))
+    right = min(ink.shape[1], int(max(staff.right for staff in boxes) + 2 * space) + 1)
     region = ink[top:bottom, left:right]
     # homr sees a line a little off here and there: a staff is no taller than its four spaces.
-    height = max(3, int(TALL * min(4 * space, *(staff.height for staff in line))))
+    height = max(3, int(TALL * min(4 * space, *(staff.height for staff in boxes))))
     tall = opened(region.astype(numpy.uint8), numpy.ones((height, 1), numpy.uint8))
-    found = []
+    found: list[tuple[_Stroke, list[Staff]]] = []
     for first, last in runs_of(tall.any(axis=0)):
         if last - first + 1 > WIDEST * space:
             continue
+        staves = _there(line, left + (first + last) / 2)
         rows = [
-            (a, b)
+            (a + top, b + top)
             for a, b in runs_of(tall[:, first : last + 1].any(axis=1))
-            if _spans_a_staff(a + top, b + top, line, space)
+            if b - a + 1 < bottom - top  # what goes on over and under them is the scan's dark edge
+            and _spans_a_staff(a + top, b + top, staves, space)
         ]
-        if not rows:
-            continue
-        stroke = _Stroke(first + left, last + left, rows[0][0] + top, rows[-1][1] + top)
-        if not _attached(ink, stroke, space):
-            found.append(stroke)
-    return found
+        if rows:
+            found.append((_Stroke(first + left, last + left, rows[0][0], rows[-1][1]), staves))
+    strokes = [stroke for stroke, _staves in found]
+    return [each for each, staves in found if not _attached(ink, each, strokes, staves, space)]
 
 
 def _spans_a_staff(top: int, bottom: int, line: list[Staff], space: float) -> bool:
@@ -156,21 +170,48 @@ def _spans_a_staff(top: int, bottom: int, line: list[Staff], space: float) -> bo
     return any(top <= staff.top + reach and bottom >= staff.bottom - reach for staff in line)
 
 
-def _attached(ink: Any, stroke: _Stroke, space: float) -> bool:
+def _attached(
+    ink: Any, stroke: _Stroke, strokes: Sequence[_Stroke], staves: Sequence[Staff], space: float
+) -> bool:
     """Whether something hangs on a stroke.
 
-    On some rows of it, the ink beside it reaches further than a bar line's other stroke and
-    less far than a staff line crossing it: a head, a flag, a beam.
+    On some rows of it, the ink beside it reaches further than a speck between it and the next
+    stroke, and less far than a staff line crossing it: a head, a flag, a beam. None of the
+    ``strokes`` hangs on another.
     """
     rows = ink[stroke.top : stroke.bottom + 1]
-    before = ~rows[:, : stroke.left][:, ::-1]  # the columns left of the stroke, nearest first
-    after = ~rows[:, stroke.right + 1 :]
-    left = numpy.where(before.any(axis=1), before.argmax(axis=1), before.shape[1])
-    right = numpy.where(after.any(axis=1), after.argmax(axis=1), after.shape[1])
+    others = numpy.ones(rows.shape[1], bool)
+    for each in strokes:
+        if 0 < max(each.left - stroke.right, stroke.left - each.right) <= ATTACHED * space:
+            others[each.left : each.right + 1] = False  # what crosses them goes on behind
+    left = _reach(rows[:, : stroke.left][:, others[: stroke.left]][:, ::-1])  # the nearest first
+    right = _reach(rows[:, stroke.right + 1 :][:, others[stroke.right + 1 :]])
     width = left + right + stroke.width
     beside = numpy.maximum(left, right)
     hung = (beside >= ATTACHED * space) & (width < CROSSING * space)
-    return any(last - first + 1 >= HUNG * space for first, last in runs_of(hung))
+    return any(
+        last - first + 1 >= HUNG * space
+        and not _is_a_line(first + stroke.top, last + stroke.top, staves)
+        for first, last in runs_of(hung)
+    )
+
+
+def _is_a_line(first: int, last: int, staves: Sequence[Staff]) -> bool:
+    """Whether the ink from one row to another is no more than a piece of a staff's line."""
+    return any(
+        last - first + 1 <= SPREAD * staff.height / 4
+        and any(
+            abs((first + last) / 2 - staff.top - down * staff.height / 4) <= ON * staff.height / 4
+            for down in range(5)
+        )
+        for staff in staves
+    )
+
+
+def _reach(rows: Any) -> Any:
+    """How many columns are inked at the start of each row."""
+    blank = numpy.pad(~rows, ((0, 0), (0, 1)), constant_values=True)
+    return blank.argmax(axis=1)
 
 
 def _together(strokes: list[_Stroke], space: float) -> list[list[_Stroke]]:
@@ -185,7 +226,7 @@ def _together(strokes: list[_Stroke], space: float) -> list[list[_Stroke]]:
 
 
 def _without_stems(
-    ink: Any, strokes: list[_Stroke], line: list[Staff], space: float
+    ink: Any, strokes: list[_Stroke], line: list[Lines], space: float
 ) -> list[_Stroke]:
     """The strokes that run from the first staff to the last, where bar lines there do so.
 
@@ -195,15 +236,16 @@ def _without_stems(
     """
     if len(line) < 2:
         return strokes
-    first, last = round(line[0].top), round(line[-1].bottom)
     reach = REACH * space
     whole = []
     for each in strokes:
-        if each.top <= line[0].top + reach and each.bottom >= line[-1].bottom - reach:
+        staves = _there(line, each.left)
+        first, last = round(staves[0].top), round(staves[-1].bottom)
+        if each.top <= staves[0].top + reach and each.bottom >= staves[-1].bottom - reach:
             whole.append(each)
         elif ink[first:last, each.left : each.right + 1].any(axis=1).mean() >= UNBROKEN:
             whole.append(replace(each, top=min(each.top, first), bottom=max(each.bottom, last)))
-    begins = min(staff.left for staff in line) + BEGINS * space
+    begins = min(own.staff.left for own in line) + BEGINS * space
     return whole if sum(each.left > begins for each in whole) > 1 else strokes
 
 
@@ -224,18 +266,16 @@ def _as_tall(group: list[_Stroke], line: list[Staff], space: float) -> list[_Str
     ]
 
 
-def _sign(
-    ink: Any, strokes: list[_Stroke], line: list[Staff], space: float, thick: float
-) -> BarLine:
+def _sign(ink: Any, strokes: list[_Stroke], line: list[Staff], space: float) -> BarLine:
     """What a group of strokes is, with the dots beside it."""
     left, right = strokes[0].left, strokes[-1].right
     top, bottom = min(stroke.top for stroke in strokes), max(stroke.bottom for stroke in strokes)
-    thicks = [stroke.width >= thick for stroke in strokes]
+    thicks = [stroke.width >= THICK * space for stroke in strokes]
     staves = [staff for staff in line if _spans_a_staff(top, bottom, [staff], space)]
     dots_left = _dots(ink, left - DOT * space, left, staves, space)
     dots_right = _dots(ink, right + 1, right + 1 + DOT * space, staves, space)
     if dots_left and dots_right:
-        kind = ":..:" if sum(thicks) > 1 else ":|.|:"
+        kind = ":|.|:" if len(strokes) == 3 else ":..:"  # both sides of the sign are alike
     elif dots_left:
         kind = ":|."
     elif dots_right:
@@ -255,8 +295,9 @@ def _dots(ink: Any, left: float, right: float, staves: list[Staff], space: float
     for staff in staves:
         x0, x1 = int(left - 1.5 * space), int(right + 1.5 * space)
         y0, y1 = int(staff.top - space), int(staff.bottom + space)
-        if x0 < 0 or y0 < 0 or x1 > ink.shape[1] or y1 > ink.shape[0]:
+        if y0 < 0 or y1 > ink.shape[0]:
             continue
+        x0 = max(x0, 0)
         crop = ink[y0:y1, x0:x1].astype(numpy.uint8)
         crop[crop.mean(axis=1) >= 0.7] = 0  # the staff lines, which a dot may touch
         _count, _labels, stats, _centroids = cv2.connectedComponentsWithStats(crop, connectivity=8)
@@ -359,6 +400,20 @@ def write_bar_lines(
             following.insert(0, _barline("left", *_STYLES[".|:"]))
 
 
+def beginning_at_the_left(build: Callable[[Any, Any], None]) -> Callable[[Any, Any], None]:
+    """The writer of repeats in homr, ``build``, with a repeat's start at the left of its measure.
+
+    homr has it at the right. There it is none, and the end of the repeat is not written.
+    """
+
+    def built(symbol: Any, barline: Any) -> None:
+        if symbol.rhythm == "repeatStart":
+            barline.set("location", "left")
+        build(symbol, barline)
+
+    return built
+
+
 def _end_at(measure: ElementTree.Element, sign: ElementTree.Element) -> None:
     """End a measure at a sign, unless homr ended it at a repeat.
 
@@ -373,6 +428,8 @@ def _end_at(measure: ElementTree.Element, sign: ElementTree.Element) -> None:
         return
     if own is not None:
         measure.remove(own)
+        for held in own.findall("fermata"):
+            sign.insert(1, held)
     measure.append(sign)
 
 

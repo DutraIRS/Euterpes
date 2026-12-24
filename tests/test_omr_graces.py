@@ -75,6 +75,21 @@ def test_a_small_head_that_no_note_has_is_a_grace_note():
     assert page.voice[1].lift == ""  # not told before its place on the staff is
 
 
+def test_a_grace_note_is_small_beside_the_heads_of_notes_and_not_what_looks_like_heads():
+    page = _Page()
+    page.black += [(x, 60, x + 18, 72) for x in (200, 240, 280)]  # the letters of a word, say
+    page.small(470)
+    assert page.read() == "4@100 8G@470 4@500"
+
+
+def test_where_no_note_is_at_a_filled_head_nothing_tells_how_small_a_grace_note_is():
+    page = _Page()
+    page.small(470)
+    heads = [], page.black
+    (out,) = with_graces_passed_over([page.voice], STAVES, heads, [()], page.ink > 0, SPACE)
+    assert out == page.voice
+
+
 @pytest.mark.parametrize(("beams", "length"), [(1, 8), (2, 16)])
 def test_grace_notes_are_as_short_as_their_beams_are_many(beams, length):
     page = _Page()

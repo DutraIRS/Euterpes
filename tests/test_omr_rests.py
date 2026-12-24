@@ -82,6 +82,7 @@ def test_a_block_too_small_or_with_a_hole_or_by_no_staff_is_no_rest():
     page = _page()
     _block(page, 100, 122, width=18)
     _block(page, 200, 122, height=20)
+    _block(page, 600, 122, height=10)  # a staff line that a slur runs into
     _block(page, 300, 122)
     page[125:131, 304:324] = 0
     assert _told(page) == []
@@ -122,6 +123,13 @@ def test_an_upright_of_that_size_is_no_quarter_rest():
 def test_a_figure_of_that_size_but_wide_for_its_height_is_no_quarter_rest():
     page = _page()
     _zigzag(page, 100, 112, wide=28, tall=42)
+    assert _told(page) == []
+
+
+def test_the_c_of_a_metre_is_no_quarter_rest():
+    """Its ink has spread, and hardly any is left of its thin right side."""
+    page = _page()
+    _zigzag(page, 100, 118, wide=15, tall=40)
     assert _told(page) == []
 
 
@@ -430,6 +438,19 @@ def test_a_whole_rest_that_was_not_read_begins_with_its_bar():
     assert _mended(voice, _sign(0, 500, 110)) == "4@100 4@300 | 4@400&r1w'@500 4@600 |"
     silent = [*_bar(("note_2", 100)), _symbol("barline")]
     assert _mended(silent, _sign(0, 500)) == "2@100 | r1w@500 |"
+
+
+def test_a_piece_of_a_notes_head_is_no_rest():
+    """The upper half of a whole note's ring is a block as large as a rest."""
+    voice = _bar(("note_1", 200))
+    heads = {(200, 140): (186, 130, 214, 150)}
+    pieces = [Rest((190, 130, 210, 138), 0), Rest((190, 104, 210, 112), 0)]
+    for rests, said in ((pieces[:1], "1@200 |"), (pieces, "1@200&r1w'@200 |")):
+        (out,) = with_rests_as_printed([voice], rests, [STAFF, LOWER], heads, (BARS,), SPACE)
+        assert _said(out) == said
+    heads = {(200, 140): pieces[0].box}  # a rest taken for a head
+    (out,) = with_rests_as_printed([voice], pieces[:1], [STAFF, LOWER], heads, (BARS,), SPACE)
+    assert _said(out) == "1@200&r1w'@200 |"
 
 
 def test_a_sign_far_over_or_under_its_staff_is_put_nowhere():

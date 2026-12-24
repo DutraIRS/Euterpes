@@ -65,13 +65,19 @@ from euterpes.omr_articulations import (
     take_unprinted,
     write_articulations,
 )
-from euterpes.omr_bars import BarLine, find_bar_lines, place_bar_lines, write_bar_lines
+from euterpes.omr_bars import (
+    BarLine,
+    beginning_at_the_left,
+    find_bar_lines,
+    place_bar_lines,
+    write_bar_lines,
+)
 from euterpes.omr_beams import Head as NoteHead
-from euterpes.omr_beams import beamed_together, each_head, white_heads, write_beams
+from euterpes.omr_beams import beamed_together, heads_told_apart, write_beams
 from euterpes.omr_beside import in_reading_order, regions_of
 from euterpes.omr_boxes import may_touch, merged_boxes
 from euterpes.omr_breaths import find_breaths, write_breaths
-from euterpes.omr_clefs import eights_below, lower_an_octave
+from euterpes.omr_clefs import clefs_printed, eights_below, lower_an_octave
 from euterpes.omr_dynamics import (
     dynamics_among,
     place_dynamics,
@@ -89,7 +95,7 @@ from euterpes.omr_endings import (
     write_endings,
 )
 from euterpes.omr_extenders import find_extenders, write_extenders
-from euterpes.omr_fermatas import find_fermatas, write_fermatas
+from euterpes.omr_fermatas import find_fermatas, write_fermatas, write_over_bar_lines
 from euterpes.omr_fingers import (
     MIN_SCORE,
     Box,
@@ -98,6 +104,7 @@ from euterpes.omr_fingers import (
     digit_of,
     digits,
     leans,
+    off_heads,
     off_rests,
     place_fingers,
     without_look_alikes,
@@ -119,7 +126,7 @@ from euterpes.omr_heads import at_their_heads, centre, columns_of, line_of
 from euterpes.omr_joining import joined_pages
 from euterpes.omr_left_over import REACH, with_heads_left_over
 from euterpes.omr_letters import letters_clear
-from euterpes.omr_lines import lines_of
+from euterpes.omr_lines import lines_of, with_thin_lines
 from euterpes.omr_lyrics import Note as SungNote
 from euterpes.omr_lyrics import (
     Verse,
@@ -184,7 +191,11 @@ from euterpes.omr_slurs import (
 from euterpes.omr_small import with_small_staves
 from euterpes.omr_staccato import staccato_chords, without_slur_ends_as_dots
 from euterpes.omr_staves import SideBySide, share_processors, shared, side_by_side
-from euterpes.omr_steps import as_high_as_written, with_steps_as_printed
+from euterpes.omr_steps import (
+    as_high_as_written,
+    with_steps_as_printed,
+    with_the_clef_in_force,
+)
 from euterpes.omr_tempo import outside_marks, spelled_marks
 from euterpes.omr_threes import Beams, with_triplets_beamed
 from euterpes.omr_ties import pairs_among, tie_together, tied, untie, write_ties
@@ -1230,7 +1241,8 @@ def _write_articulations(
         for sign in find_articulations(ink, clear, space)
         if not in_words(centre(sign.box), texts)
     ]
-    write_fermatas(chords, find_fermatas(clear, space), space)
+    alone = write_fermatas(chords, find_fermatas(clear, space), staves, space)
+    write_over_bar_lines(score, chords, alone, staves)
     chords = [chord for chord in chords if chord[0][0].find("rest") is None]
     places = [[where for _note, where in chord] for chord in chords]
     placed = on_their_notes(signs, places, lines_of(ink, staves, space), ink, space)
@@ -1729,10 +1741,10 @@ def _all_words(reader: Callable[..., Any], image: Any, systems: list[Any]) -> li
     space = median(space for _staff, space in measured)
     grey = grey_picture(image)
     ink = grey < (int(grey.min()) + int(grey.max())) // 2
-    filled = each_head(ink, space)
+    filled, white = heads_told_apart(ink, space)
     lone = [line for box in narrow for line in _read_box(reader, image, *box)]
     staves = [staff for staff, _space in measured]
-    return lines + without_signs(lone, staves, [*filled, *white_heads(ink, space, filled)])
+    return lines + without_signs(lone, staves, [*filled, *white])
 
 
 def _homr_config(homr: Any) -> Any:
@@ -2026,7 +2038,8 @@ def _as_printed(
 ) -> Any:
     """The symbols, each note seen at its own head and as long as its beams on the page say.
 
-    What was made of a digit over a note, one of ``digits``, is taken off it. The tremolos
+    What was made of a digit over a note, one of ``digits``, is taken off it, and what is a piece
+    of a note's head is taken out of them. The tremolos
     between two notes are added to ``trembled``. The tuplets are those that ``figures`` show, and
     the notes under each are added to ``figured``, and the bars that come out full with them to
     ``timed``; where None are given, no digit was looked for, and they stay as they were read.
@@ -2049,6 +2062,7 @@ def _as_printed(
     over: dict[tuple[float, float], str] = {}
     rests: list[Rest] = []
     staves = lines_of(ink, [staff for line in lines for staff in line], space)
+    ink = with_thin_lines(ink, staves)
     for size, own in _by_size(lines, space).items():  # a small staff's signs are small too
         near = [
             (top - REACH * size, bottom + REACH * size) for top, bottom in (reach[at] for at in own)
@@ -2061,10 +2075,9 @@ def _as_printed(
             if any(a < rest.box[1] < b for a, b in near) and not in_words(centre(rest.box), texts)
         ]
         bare = rubbed_out(ink, found)
-        filled = each_head(bare, size)
         own_heads, own_white = (
             [head for head in each if any(a < head[1] < b for a, b in near)]
-            for each in (filled, white_heads(bare, size, filled))
+            for each in heads_told_apart(bare, size)
         )
         of_line: dict[int, list[NoteHead]] = defaultdict(list)
         for head in (*own_heads, *own_white):
@@ -2081,17 +2094,19 @@ def _as_printed(
         slashed += [
             stem for stem in find_slashed(picture, size) if any(a < stem.top < b for a, b in near)
         ]
-    between = find_between(grey, lines, space)
+    between, is_printed = find_between(grey, lines, space), clefs_printed(ink, staves, space)
     black = {centre(head): head for head in heads}
     all_heads = black | {centre(head): head for head in white}
-    mended = []
+    mended, printed = [], (heads, white)
     for voice in staffs:
         voice = with_bars_ended_once(without_endings_read(from_the_clef(voice)))
-        voice = as_high_as_written(voice, staves, space)
+        voice = as_high_as_written(with_the_clef_in_force(voice, is_printed), staves, space)
         voice = at_their_heads(voice, _chords(voice), reach, heads, space, white)
-        mended.append(with_heads_left_over(voice, _chords(voice), staves, (heads, white), space))
-    mended = with_notes_passed_over(mended, staves, (heads, white), bars, ink, space)
-    mended = with_graces_passed_over(mended, staves, (heads, white), bars, ink, space)
+        mended.append(with_heads_left_over(voice, _chords(voice), staves, printed, ink, space))
+    seen = {each.image_coordinates for voice in mended for each in voice} & all_heads.keys()
+    digits[:] = off_heads(digits, [all_heads[place] for place in seen], space)
+    mended = with_notes_passed_over(mended, staves, printed, bars, ink, space)
+    mended = with_graces_passed_over(mended, staves, printed, bars, ink, space)
     staffs, mended = with_rests_as_printed(mended, rests, staves, all_heads, bars, space), []
     for voice in staffs:
         voice = with_steps_as_printed(voice, staves, signs, over)
@@ -2242,6 +2257,9 @@ def _writing_patches(
     build = getattr(generator, "build_time_signature", None)
     if build is not None:
         patches.append((generator, build.__name__, with_its_sign(build)))
+    repeat = getattr(generator, "build_repeat", None)
+    if repeat is not None:
+        patches.append((generator, repeat.__name__, beginning_at_the_left(repeat)))
     return patches
 
 

@@ -186,6 +186,87 @@ def test_the_dots_beside_a_head_are_its_notes():
     assert _said(page.read(voice)) == "4@100,140 4..@300,140 4@500,140 4@700,140"
 
 
+def test_a_note_that_was_read_without_its_dots_has_them():
+    page = _Page()
+    voice = [
+        _symbol("note_4", page.note(100, B4)),
+        _symbol("note_2", page.head(300, C5, white=True)),
+    ]
+    voice += [_symbol("note_8.", page.note(500, B4)), _symbol("note_8G", page.note(700, B4))]
+    page.dot(123, B4 - 10)
+    page.dot(323, C5)
+    page.dot(341, C5)
+    page.dot(723, B4 - 10)  # a small note's is not read
+    page.dot(200, B4)
+    assert _said(page.read(voice)) == "4.@100,140 2..@300,130 8.@500,140 8G@700,140"
+
+
+def test_the_dots_of_a_repeat_sign_are_not_the_last_notes():
+    page = _Page()
+    voice = [_symbol("note_4", page.note(100, B4))]
+    page.dot(134, B4 - 10)
+    page.dot(134, B4 + 10)
+    assert _said(page.read(voice)) == "4@100,140"
+
+
+@pytest.mark.parametrize("down", [10, 14])
+def test_a_dot_is_that_of_the_nearer_head_and_the_lower_ones_between_two(down):
+    """The stem of each of them is a third away from the other, and no stem of that one's."""
+    page = _Page()
+    voice = [_symbol("note_8", page.note(100, B4)), _symbol("chord")]
+    voice.append(_symbol("note_4", page.note(100, B4 + 20, up=False), "G4", "upper2"))
+    page.ink[B4 + down - 4 : B4 + down + 4, 119:127] = 1
+    assert _said(page.read(voice)) == "8@100,140&4.'@100,160"
+
+
+def _of_two_voices(page: _Page) -> tuple[int, int]:
+    """A head with a stem up, under a beam to the next note, and one down."""
+    page.note(300, B4)
+    page.note(360, B4)
+    page.beam(300, 360, B4 - 70)
+    page.ink[B4 : B4 + 70, 287:289] = 1
+    return 300, B4
+
+
+@pytest.mark.parametrize(("read", "other"), [("note_8", "4."), ("note_4", "8"), ("note_4.", "8")])
+def test_a_head_with_a_stem_each_way_is_a_note_of_two_voices(read, other):
+    """Each is as long as its own stem says, and the dot is the longer one's."""
+    page = _Page()
+    voice = _between_two(page)
+    voice.insert(1, _symbol("note_8", (360, B4)))
+    voice.insert(1, _symbol(read, _of_two_voices(page)))
+    page.dot(323, B4 - 10)
+    own = "8" if other == "4." else "4."
+    assert (
+        _said(page.read(voice)) == f"4@100,140 {own}@300,140&{other}'@300,140 8@360,140 4@500,140"
+    )
+
+
+def test_a_head_that_two_notes_were_read_at_gets_no_third():
+    page = _Page()
+    place = _of_two_voices(page)
+    voice = [_symbol("note_8", place), _symbol("chord"), _symbol("note_4", place, hand="upper2")]
+    voice.append(_symbol("note_8", (360, B4)))
+    assert _said(page.read(voice)) == "8@300,140&4'@300,140 8@360,140"
+    page.dot(323, B4 - 10)  # the longer one's
+    assert _said(page.read(voice)) == "8@300,140&4.'@300,140 8@360,140"
+
+
+def test_a_white_head_with_a_stem_each_way_is_as_long_as_it_was_read():
+    page = _Page()
+    voice = [_symbol("note_4", page.note(100, B4))]
+    voice.append(_symbol("note_2", page.head(300, B4, white=True)))
+    page.ink[B4 - 70 : B4, 311:313] = page.ink[B4 : B4 + 70, 287:289] = 1
+    assert _said(page.read(voice)) == "4@100,140 2@300,140"
+
+
+def test_a_dot_that_was_read_and_is_not_seen_stays():
+    page = _Page()
+    voice = [_symbol("note_4..", page.note(100, B4))]
+    page.dot(123, B4 - 10)
+    assert _said(page.read(voice)) == "4..@100,140"
+
+
 def test_what_is_not_all_of_a_note_is_none():
     page = _Page()
     voice = _between_two(page)

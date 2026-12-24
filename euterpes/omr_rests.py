@@ -23,8 +23,9 @@ from euterpes.omr_lines import Lines
 from euterpes.omr_made_up import of_rhythm
 from euterpes.omr_put_in import Hand, Music, Place, add, between, ends_a_bar, sounds, staff_at
 
-BLOCK = (1.1, 1.9), (0.4, 0.9)
-"""How wide and tall a whole or a half rest is, in staff spaces."""
+BLOCK = (1.1, 1.9), (0.54, 0.9)
+"""How wide and tall a whole or a half rest is, in staff spaces: a staff line that a slur or a ring
+runs into is not so thick."""
 SOLID = 0.9
 """How much of its box is ink at least."""
 TALL = (1.4, 5.2)
@@ -41,8 +42,9 @@ BALL = 0.42
 """How far to the left of its stem a ball goes at least, in staff spaces."""
 FITS = 0.45
 """How far from a space for each ball, and nearly one more, such a rest's height is at most."""
-QUARTER = (2.2, 3.3), (0.8, 1.35)
-"""How tall and wide a quarter rest is, in staff spaces."""
+QUARTER = (2.45, 3.3), (0.8, 1.35)
+"""How tall and wide a quarter rest is, in staff spaces: the C of a metre is two tall, and its ink
+spreads a little more."""
 NARROW = 0.48
 """How wide it is at most for its height: a figure 2 is wider."""
 INKED = (0.28, 0.55)
@@ -192,7 +194,8 @@ def with_rests_as_printed(
     read without a pitch is a rest too if there is a sign for it, and else a note that nobody
     knows, whose time is kept. A rest that has
     no sign was made up, and is left out where the page has others of its value that are told. A
-    sign that was not read is put where it stands, but for one far over or under its staff.
+    sign that was not read is put where it stands, but for one far over or under its staff. What
+    looks like a sign on the head of a note is a piece of it: a ring cut in two by its staff line.
 
     Args:
         voices: The symbols of each part, in homr's order, the notes seen at their heads.
@@ -203,6 +206,7 @@ def with_rests_as_printed(
         space: The staff space.
     """
     music = Music(voices, staves, heads, bars, space)
+    rests = _off_the_notes(rests, voices, heads)
     of_staff = [staff_at(_middle(rest.box), staves) for rest in rests]
     read = [
         each
@@ -231,6 +235,30 @@ def with_rests_as_printed(
         if hand and near and number not in signs.values():
             _put(music, rest, hand)
     return music.voices()
+
+
+def _off_the_notes(
+    rests: Sequence[Rest], voices: Sequence[Sequence[Any]], heads: Mapping[Place, Any]
+) -> list[Rest]:
+    """The rests whose middle is on the head of no note that was read.
+
+    A head that is all of a sign, no less and no more, is that rest, whatever was read there.
+    """
+    own = [
+        box
+        for voice in voices
+        for each in voice
+        if _value(each) is None and (box := heads.get(each.image_coordinates)) is not None
+    ]
+    return [
+        rest
+        for rest in rests
+        if not any(
+            box != rest.box and box[0] < x < box[2] and box[1] < y < box[3]
+            for x, y in [_middle(rest.box)]
+            for box in own
+        )
+    ]
 
 
 def _signs_of(

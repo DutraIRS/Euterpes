@@ -47,9 +47,15 @@ WHITE = 0.75
 ROUND = 0.86
 """How much of the box about it, at most, the hole in a head fills: what stems and bar lines close
 off between two staff lines is square, and fills its corners."""
-LOW = 0.6
+LOW = 0.68
 """How tall a hole is at most, in staff spaces, that is a head's whatever its corners: a small one
-has none to tell."""
+has none to tell, and between two lines, however thick, a stem closes off a taller one."""
+NARROW = 2.1
+"""How tall for its width such a taller hole is at most: one between two bars is narrower."""
+HOLLOW = 0.1
+"""How large the holes in the middle of a ring are together at least, in square staff spaces."""
+MIDDLE = 0.4, 0.35
+"""How far from the middle of a ring, along the line and down, that of a hole of it is at most."""
 ON_IT = 0.5
 """How near a head's middle a note stands that is that head's own, in staff spaces."""
 ANYWHERE = -math.inf, math.inf
@@ -152,17 +158,43 @@ def _stacked(head: Head, space: float) -> list[Head]:
     return [(left, upper, right, lower) for upper, lower in itertools.pairwise(rows)]
 
 
+def heads_told_apart(ink: Any, space: float) -> tuple[list[Head], list[Head]]:
+    """The filled heads of a page and the white ones, one by one.
+
+    Where ink has spread, half of a ring is as thick as a filled head, or its staff line is, which
+    parts the hole in two. What has a hole in its middle is no filled head all the same.
+    """
+    filled, rings = each_head(ink, space), white_heads(ink, space, [])
+    _labels, stats, centres = _holes(ink)
+    small = (stats[:, 3] <= LOW * space) & (stats[:, 4] <= WHITE * space**2)
+    holes, areas = centres[small], stats[small, 4]
+    hollow = []
+    for ring in rings:
+        middle = (ring[0] + ring[2]) / 2, (ring[1] + ring[3]) / 2
+        off = abs(holes - middle)
+        inside = (off[:, 0] <= MIDDLE[0] * space) & (off[:, 1] <= MIDDLE[1] * space)
+        if areas[inside].sum() >= HOLLOW * space**2:
+            hollow.append(ring)
+    filled = _apart_from(filled, hollow, space)
+    return filled, _apart_from(rings, filled, space)
+
+
 def white_heads(ink: Any, space: float, filled: list[Head]) -> list[Head]:
     """The heads of half and whole notes, one by one: heads once the holes in them are filled.
 
     What else holds a hole as small is among them, as a letter or the loop of a clef does.
     ``filled`` are the page's filled heads, which these are not.
     """
+    return _apart_from(each_head(_filled(ink, WHITE * space**2, LOW * space), space), filled, space)
+
+
+def _apart_from(heads: Sequence[Head], others: Sequence[Head], space: float) -> list[Head]:
+    """The heads that are on none of some others."""
     near = 0.6 * space
-    known = [((left + right) / 2, (top + bottom) / 2) for left, top, right, bottom in filled]
+    known = [((left + right) / 2, (top + bottom) / 2) for left, top, right, bottom in others]
     return [
         head
-        for head in each_head(_filled(ink, WHITE * space**2, LOW * space), space)
+        for head in heads
         if not any(
             abs((head[0] + head[2]) / 2 - x) < near and abs((head[1] + head[3]) / 2 - y) < near
             for x, y in known
@@ -175,16 +207,27 @@ def _filled(ink: Any, largest: float, low: float = math.inf) -> Any:
 
     Those taller than ``low`` pixels are filled only where they are round.
     """
+    import numpy
+
+    labels, stats, _centres = _holes(ink)
+    _x, _y, wide, tall, area = stats.T
+    is_round = (area <= ROUND * wide * tall) & (tall <= NARROW * wide)
+    small = (area <= largest) & ((tall <= low) | is_round)
+    small[0] = False
+    return (ink.astype(bool) | small[labels]).astype(numpy.uint8)
+
+
+def _holes(ink: Any) -> tuple[Any, Any, Any]:
+    """The pieces of bare paper: the number of each pixel's, their boxes and areas, their middles.
+
+    The first is no piece, but the ink.
+    """
     import cv2
     import numpy
 
-    count, labels, stats, _ = cv2.connectedComponentsWithStats(
-        (~ink.astype(bool)).astype(numpy.uint8), connectivity=4
-    )
-    small = numpy.zeros(count, bool)
-    _x, _y, wide, tall, area = stats[1:].T
-    small[1:] = (area <= largest) & ((tall <= low) | (area <= ROUND * wide * tall))
-    return (ink.astype(bool) | small[labels]).astype(numpy.uint8)
+    bare = (~ink.astype(bool)).astype(numpy.uint8)
+    _count, labels, stats, centres = cv2.connectedComponentsWithStats(bare, connectivity=4)
+    return labels, stats, centres
 
 
 def find_stem(ink: Any, head: Head, space: float) -> Stem | None:

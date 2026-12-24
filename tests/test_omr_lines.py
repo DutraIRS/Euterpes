@@ -3,7 +3,7 @@
 import numpy
 import pytest
 
-from euterpes.omr_lines import lines_of, nearest_height
+from euterpes.omr_lines import lines_of, nearest_height, with_thin_lines
 from euterpes.omr_words import Staff
 
 SPACE = 20
@@ -39,6 +39,48 @@ def test_the_lines_are_followed_down_a_page_scanned_askew():
     (lines,) = lines_of(_page(slope=0.02), [Staff(50, 195, 950, 305)], SPACE)
     assert lines.height(100, -4) == pytest.approx(201.5, abs=1)
     assert lines.height(900, -4) == pytest.approx(217.5, abs=1)
+
+
+def _spread(thick: int, slope: float = 0.0):
+    """The same page as a coarse scan has it: every line ``thick`` pixels thick."""
+    page = _page(slope=slope)
+    out = page.copy()
+    for down in range(thick - 1):
+        out[down + 1 :] |= page[: -down - 1]
+    return out
+
+
+def test_lines_whose_ink_has_spread_are_made_as_thin_as_they_are_printed():
+    """A beam, a stem and what else stands on them stay as they are."""
+    ink = _spread(5, slope=0.01)
+    ink[246:258, 300:400] = True  # a beam that lies on the fourth line
+    ink[190:300, 500:503] = True  # a bar line
+    thin = with_thin_lines(ink, lines_of(ink, [Staff(50, 190, 950, 300)], SPACE))
+    assert {int(run) for run in thin[:, 600:900].sum(axis=0)} == {15}  # five lines, three each
+    assert thin[246:258, 300:400].all()
+    assert thin[190:300, 500:503].all()
+    assert not (thin & ~ink).any()
+
+
+def test_a_line_that_wavers_is_made_thin_there_too():
+    ink = _spread(5)
+    for left, off in ((600, -3), (610, 3)):
+        ink[190:300, left : left + 10] = numpy.roll(ink[190:300, left : left + 10], off, axis=0)
+    thin = with_thin_lines(ink, lines_of(ink, [Staff(50, 190, 950, 300)], SPACE))
+    assert {int(run) for run in thin[:, 600:620].sum(axis=0)} == {15}
+
+
+def test_lines_as_thin_as_they_are_printed_stay_as_they_are():
+    ink = _page()
+    ink[195:202, 300:320] = True  # a head's edge, or a flag, on the first line
+    assert (with_thin_lines(ink, lines_of(ink, [Staff(50, 190, 950, 291)], SPACE)) == ink).all()
+
+
+def test_a_line_at_the_edge_of_the_page_stays_as_it_is():
+    ink = _spread(5)[196:]
+    thin = with_thin_lines(ink, lines_of(ink, [Staff(50, 0, 950, 95)], SPACE))
+    assert (thin[:12] == ink[:12]).all()
+    assert thin[12:, 600].sum() == 12  # the other four, three each
 
 
 def test_a_small_staff_has_its_own_space():

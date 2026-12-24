@@ -1,16 +1,23 @@
-"""The small 8 under a treble clef, which the recogniser has no sign for.
+"""The clefs of a page: the small 8 under one, and whether one was printed at all.
 
 A tenor's or a guitar's staff prints the treble clef with an 8 below it: its notes sound, and
 are written in MusicXML and LilyPond, an octave under where they stand. homr reads a plain
 treble clef, so every note of such a staff would come out an octave high.
+
+It reads a clef at the start of every line, even where the edge of the paper has cut it off.
 """
 
 from __future__ import annotations
 
 import xml.etree.ElementTree as ElementTree
+from collections.abc import Callable, Sequence
+from functools import cache
 from typing import Any
 
+from euterpes.omr_accidentals import without_lines
+from euterpes.omr_lines import Lines
 from euterpes.omr_picture import grey_picture, ink_of
+from euterpes.omr_put_in import staff_at
 from euterpes.omr_words import Staff
 
 REACH = 6.0
@@ -19,6 +26,49 @@ REACH = 6.0
 SEEN_AT = 40.0
 """The staff space a window is enlarged to before it is made black and white, in pixels: at a
 page's own size the two holes of a small 8 blur shut."""
+
+WIDE = 1.85
+"""How wide a line's first clef is at least, in staff spaces: a note without a flag is narrower."""
+TALL = {"G": 5.5, "F": 2.4, "C": 2.4}
+"""How tall each kind of clef is at least."""
+BESIDE = 3.0
+"""How far along the line from where a clef was read its ink is at most."""
+
+
+def clefs_printed(ink: Any, staves: Sequence[Lines], space: float) -> Callable[[Any], bool]:
+    """What says whether ink as large as a clef is printed on the staff where homr read one.
+
+    Args:
+        ink: The page's ink, true on false.
+        staves: The lines of its staves.
+        space: The staff space.
+    """
+
+    @cache
+    def pieces() -> list[tuple[float, float, float, float]]:
+        import cv2
+
+        clear = without_lines(ink.astype("uint8"), space)
+        _count, _labels, stats, centres = cv2.connectedComponentsWithStats(clear)
+        return [
+            (float(x), float(y), float(stat[2]), float(stat[3]))
+            for stat, (x, y) in zip(stats[1:], centres[1:], strict=True)
+        ]
+
+    def is_printed(clef: Any) -> bool:
+        at = staff_at(clef.image_coordinates, staves) if clef.image_coordinates else -1
+        if at < 0:
+            return True
+        staff, tall = staves[at], TALL[clef.rhythm[len("clef_")]]
+        return any(
+            width >= WIDE * staff.space
+            and height >= tall * staff.space
+            and abs(x - clef.image_coordinates[0]) <= BESIDE * staff.space
+            and abs(staff.down(x, y)) <= 4
+            for x, y, width, height in pieces()
+        )
+
+    return is_printed
 
 
 def eights_below(page: Any, lines: list[list[Staff]], space: float) -> list[list[bool]]:

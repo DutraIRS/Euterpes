@@ -32,6 +32,7 @@ def with_heads_left_over(
     chords: Sequence[Sequence[Any]],
     staves: Sequence[Lines],
     heads: tuple[Sequence[Head], Sequence[Head]],
+    ink: Any,
     space: float,
 ) -> list[Any]:
     """The symbols of a part, the notes without a head seen at those left over, where they fit.
@@ -41,15 +42,16 @@ def with_heads_left_over(
         chords: The same, those that begin together in one sequence.
         staves: The lines of the page's staves.
         heads: The filled heads of the page, and the white ones.
+        ink: The page's ink, true on false. A head far from a staff has the short lines to it.
         space: The staff space.
     """
     printed = {centre(head) for each in heads for head in each}
     taken = {each.image_coordinates for each in voice}
     free = [
-        (staff_of(head, staves), is_long, centre(head))
+        (staff_of(head, staves, ink), is_long, centre(head))
         for is_long, each in enumerate(heads)
         for head in each
-        if centre(head) not in taken
+        if centre(head) not in taken and _is_music(head, staves, ink)
     ]
     moved: dict[int, Any] = {}
     for own in _voices(chords):
@@ -128,6 +130,12 @@ def staff_of(head: Head, staves: Sequence[Lines], ink: Any = None) -> int:
 def _spans(staff: Lines, place: Place) -> bool:
     """Whether a staff goes on over or under a place."""
     return staff.staff.left <= place[0] <= staff.staff.right
+
+
+def _is_music(head: Head, staves: Sequence[Lines], ink: Any) -> bool:
+    """Whether what looks like a head stands at a staff, or short lines lead from one to it."""
+    at = staff_of(head, staves, ink)
+    return at >= 0 and _is_led_to(head, staves[at], ink)
 
 
 def _is_led_to(head: Head, staff: Lines, ink: Any) -> bool:

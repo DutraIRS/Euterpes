@@ -22,8 +22,10 @@ UNDER = 0.5
 """How far below it."""
 CLEAR = 0.4
 """How much room a comma has to itself on every side, in staff spaces."""
-TURN = 0.15
-"""How far left of its head a comma's tail lies, as a share of its width."""
+TURN = 0.27
+"""How far left the lower half of a comma goes on its way down, as a share of its width."""
+END = 0.12
+"""How much of its height the middle of its tail is taken over, at both ends of that half."""
 
 
 def find_breaths(
@@ -81,14 +83,17 @@ def _is_comma(shape: Any) -> bool:
         return False
     solid = shape[: int(0.45 * tall)].mean()
     right_edge = numpy.nonzero(shape[: tall // 2].any(axis=0))[0].max()
-    tail_at = numpy.nonzero(tail)[1].mean()
-    head_at = numpy.nonzero(head)[1].mean()
+    few, half = max(round(END * tall), 1), tall // 2
+    begins, ends = (
+        numpy.nonzero(shape[rows])[1].mean()
+        for rows in (slice(half, half + few), slice(-few, None))
+    )
     return bool(
         head.sum() >= 1.35 * shape[tall // 2 :].sum()
         and solid >= 0.48
         and numpy.argmax(widths) < 0.55 * tall
         and widths[2 * tall // 3 :].max() <= 0.7 * widths.max()
-        and head_at - tail_at >= TURN * wide
+        and begins - ends >= TURN * wide
         and right_edge >= 0.7 * (wide - 1)
     )
 

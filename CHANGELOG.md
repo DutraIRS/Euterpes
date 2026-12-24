@@ -100,6 +100,24 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans of real paper, coarse and a little askew, are read far better (five pages of a printed
+  flute method: notes with the right pitch from 90.8 to 98.3 %, notes invented from 65 to 8):
+  - **bar lines are found where the staves slope across the page**, each measured against the
+    staff where it stands; one at the very edge of the picture no longer costs the page all of its
+    own, and the stem of a white note in the top space is none. A thick stroke is told by its own
+    width, dirt between two strokes does not hide them, and a repeat of two thick strokes is one.
+    A repeat that begins and ends in one bar has both its signs;
+  - **a fermata over a bar line**, where a piece of a study ends, stays there: it went to a note
+    of the next line, or was lost. A MusicXML file's own are kept too;
+  - **breath marks** are told by the way a comma turns to the left, and nearly all are found;
+  - notes seen far from their heads all along a line take them by their order and heights, a
+    stretch of the line at a time, and two voices a step apart have each their own head;
+  - a ring whose ink ran is no black head, a piece of one no rest, a digit on a head no fingering,
+    what stands far from every staff no note, and a thick staff line no beam;
+  - a line that begins with a clef nobody printed, where the scan is cut off, goes on in the one
+    before it.
+- Scans: **a head with a stem up and one down is a note of both voices**, and a dot goes to the
+  head nearest to it.
 - Accuracy: 20 more Mutopia pieces drawn at random (`train5`) and 20 composed (`synthetic4`), for the
   next first run.
 - **Rests, beams and voices stand as LilyPond sets them.** A rest of an upper or a lower voice has

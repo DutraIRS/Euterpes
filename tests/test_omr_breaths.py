@@ -30,6 +30,38 @@ COMMA = (
     "##.....",
     "#......",
 )
+COARSE = (
+    ".######.",
+    "########",
+    "########",
+    "########",
+    "########",
+    "########",
+    ".#######",
+    "...#####",
+    "...#####",
+    "....####",
+    "....###.",
+    "..####..",
+    ".####...",
+    ".###....",
+)
+"""One of a scan of few pixels: as heavy a head as ever, over which its tail begins and ends."""
+NINE = (
+    "..######..",
+    ".########.",
+    "####..####",
+    "###....###",
+    "###....###",
+    "####..####",
+    ".#########",
+    "..########",
+    "......####",
+    "......####",
+    ".....####.",
+    "....####..",
+    "...####...",
+)
 WEDGE = ("#######",) * 4 + (".#####.",) * 5 + ("..###..",) * 6 + ("...#...",) * 4
 DOT = (".####.", "######", "######", "######", "######", ".####.")
 
@@ -43,16 +75,18 @@ def _page(*drawn: tuple[tuple[str, ...], int, int]):
     return ink
 
 
-def test_a_comma_over_a_staff_is_a_breath_mark():
-    found = find_breaths(_page((COMMA, 200, 90)), [STAFF], [])
+@pytest.mark.parametrize(("comma", "middle"), [(COMMA, (203.5, 99.5)), (COARSE, (204, 97))])
+def test_a_comma_over_a_staff_is_a_breath_mark(comma, middle):
+    found = find_breaths(_page((comma, 200, 90)), [STAFF], [])
 
-    assert found == [(203.5, 99.5, 0)]
+    assert found == [(*middle, 0)]
 
 
 @pytest.mark.parametrize(
     "drawn",
     [
         [(WEDGE, 200, 82)],
+        [(NINE, 200, 90)],
         [(DOT, 200, 90)],
         [(COMMA, 200, 40)],
         [(COMMA, 200, 90), (DOT, 209, 96)],

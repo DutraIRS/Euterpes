@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy
+
 from euterpes.omr_left_over import with_heads_left_over
 from euterpes.omr_lines import Lines
 from euterpes.omr_words import Staff
@@ -23,12 +25,24 @@ def _head(x: int, y: int) -> tuple[int, int, int, int]:
     return (x - 13, y - 9, x + 13, y + 9)
 
 
-def _places(notes: list[_Symbol], black, white=(), *, together: bool = False):
+def _ink(places):
+    """A page of nothing but the short lines from a staff to each head far from it."""
+    ink = numpy.zeros((800, 1000), bool)
+    for x, y in places:
+        top = 100 if y < 260 or (x == 200 and y < 330) else 340
+        lines = [*range(top - 20, y - 1, -20), *range(top + 100, y + 1, 20)]
+        for row in lines:
+            ink[row : row + 2, x - 20 : x + 20] = True
+    return ink
+
+
+def _places(notes, black, white=(), *, together: bool = False, lines: bool = True):
     """Where the notes are at last, ``black`` and ``white`` the middles of the page's heads."""
+    ink = _ink([*black, *white] if lines else [])
     first = _Symbol("note_4", (100.0, 140.0))
     heads = [_head(*each) for each in [(100, 140), *black]], [_head(*each) for each in white]
     chords = [[first], notes] if together else [[first], *([each] for each in notes)]
-    out = with_heads_left_over([first, *notes], chords, STAVES, heads, SPACE)
+    out = with_heads_left_over([first, *notes], chords, STAVES, heads, ink, SPACE)
     assert out[0].image_coordinates == (100.0, 140.0)
     return [each.image_coordinates for each in out[1:]]
 
@@ -36,6 +50,13 @@ def _places(notes: list[_Symbol], black, white=(), *, together: bool = False):
 def test_a_note_seen_at_no_head_is_at_the_one_left_over_beside_it():
     """Far under a staff homr puts a note where its own scale ends."""
     assert _places([_Symbol("note_4", (205.0, 215.0))], [(200, 240)]) == [(200, 240)]
+
+
+def test_a_blot_that_no_short_lines_lead_to_is_no_head():
+    """The letter o of a text under a staff, as large as a head and as high as one may be."""
+    note = _Symbol("note_1", (205.0, 215.0))
+    assert _places([note], [], [(200, 240)]) == [(200, 240)]
+    assert _places([note], [], [(200, 240)], lines=False) == [(205.0, 215.0)]
 
 
 def test_a_note_may_be_very_far_under_its_staff_but_not_farther_than_music_goes():

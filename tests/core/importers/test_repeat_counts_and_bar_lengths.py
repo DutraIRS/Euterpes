@@ -174,3 +174,21 @@ def test_a_bar_a_repeat_sign_divides_is_one_bar_and_the_short_last_bar_stays_sho
         (3, F(1)),
         (4, F(3, 4)),
     ]
+
+
+@pytest.mark.parametrize(("kind", "staff"), [("upright", 0), ("inverted", 1)])
+def test_a_fermata_over_a_bar_line_is_held_right_before_the_line(kind, staff):
+    """No note has it: it hangs on a rest that is not printed."""
+    piano = "<attributes><staves>2</staves></attributes>"
+    line = f'<barline location="right"><fermata type="{kind}"/></barline>'
+    begins = f'<barline location="left"><fermata type="{kind}"/></barline>'  # none a bar has
+    score = read_musicxml(_file([piano + _note("C", 4) + line, begins + _note("D", 4)]))
+    for each in (score, _rewritten(score)):
+        held = [
+            (number, event.onset, bool(event.notes))
+            for number, own in enumerate(each.staves)
+            for voice in own.voices
+            for event in voice.events
+            if "fermata" in event.articulations
+        ]
+        assert held == [(staff, F(31, 32), False)]

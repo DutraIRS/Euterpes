@@ -95,6 +95,18 @@ def test_a_page_that_prints_no_metre_goes_on_in_that_of_the_page_before(tmp_path
     assert found[1].metre == before
 
 
+def test_a_line_goes_on_in_its_clef_where_the_page_prints_no_other(tmp_path):
+    voice = _voice()
+    for symbol in voice[:14]:
+        symbol.pitch = "A2" if symbol.pitch == "F4" else symbol.pitch  # as in the bass clef
+    for at, clef in ((14, "clef_G2"), (0, "clef_F4")):
+        read = vocabulary.EncodedSymbol(clef, "_", position="upper")
+        read.image_coordinates = (40.0 if at == 0 else _across(1, 0), 240.0)
+        voice[at:at] = [vocabulary.EncodedSymbol("newline"), read] if at else [read]
+    mended, _said = _mended(_page(tmp_path), voice, lines=[[STAFF]], space=float(SPACE))
+    assert {note.pitch for note in _notes(mended)} == {"A2"}
+
+
 def test_what_only_looks_like_a_digit_on_the_picture_is_left_out(tmp_path):
     """The reader of words takes a turn for a 2, and homr's small page hardly shows a wedge."""
     picture = _page(tmp_path)
@@ -110,6 +122,31 @@ def test_what_only_looks_like_a_digit_on_the_picture_is_left_out(tmp_path):
     found[0].fingerings = (digits, [STAFF])
     omr_worker._mending({"page": 0}, found, [picture], io.StringIO())([_voice()])
     assert found[0].fingerings == ([digits[1]], [STAFF])
+
+
+def test_a_digit_read_on_the_head_of_a_note_is_a_piece_of_it(tmp_path):
+    x = _across(0, 3)
+    over = Line("4", x - 9.0, 160.0, x + 9.0, 184.0, 0.99)
+    on_it = Line("4", x - 10.0, HEAD - 10.0, x + 4.0, HEAD + 10.0, 0.99)
+    found: omr_worker.Found = defaultdict(omr_worker.PageFound)
+    found[0].lines, found[0].space = [[STAFF]], float(SPACE)
+    found[0].fingerings = ([on_it, over], [STAFF])
+    picture = _page(tmp_path)
+    page = cv2.imread(picture)
+    cv2.putText(page, "4", (x - 9, 184), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 0, 0), 2)
+    cv2.imwrite(picture, page)
+    omr_worker._mending({"page": 0}, found, [picture], io.StringIO())([_voice()])
+    assert found[0].fingerings == ([over], [STAFF])
+
+
+def test_lines_that_a_coarse_scan_made_thick_are_no_beams(tmp_path):
+    picture = _page(tmp_path)
+    page = cv2.imread(picture)
+    for line in range(200, 281, SPACE):
+        page[line - 2 : line + 4, 20:1980] = 0
+    cv2.imwrite(picture, page)
+    mended, _said = _mended(picture, _voice(), lines=[[STAFF]], space=float(SPACE))
+    assert {note.rhythm for note in _notes(mended)} == {"note_12"}
 
 
 def test_a_digit_read_over_a_note_takes_its_trill_off(tmp_path):

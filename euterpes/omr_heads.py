@@ -6,8 +6,10 @@ note several spaces off among others that are right. The notes of a line and the
 it come in one order, though, so the two are laid side by side as sequences: each column of notes
 that begin together takes a column of heads near it, none is taken twice or out of turn, and the
 whole of it is as near to where homr saw the notes as can be. Then, where as many notes as heads
-are left between two that have found each other, those are each other's however far off. A note
-with no head left for it, one whose head was missed, stays where homr saw it.
+are left between two that have found each other, those are each other's however far off. On a
+coarse picture homr may be ten spaces off all along a line: there the order and the heights of the
+notes tell, if more of them come to a head of their own pitch so. A note with no head left for it,
+one whose head was missed, stays where homr saw it.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ import copy
 import itertools
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from operator import itemgetter
 from typing import Any
 
@@ -36,6 +38,21 @@ SURE = 2.2
 """How far off a note may be, in staff spaces, and take a head that a note beside it may be too."""
 OFF = 1.6
 """How far up or down a note's head may be from where homr saw it, in staff spaces."""
+
+EXACT = 0.25
+"""How far up or down from its note a head as high as its pitch is at most, in staff spaces."""
+WRONG = 2.0
+"""What it costs a column of notes to have heads of another height, where its order tells."""
+ASTRAY = 0.04
+"""What a staff space along the line costs there."""
+FURTHEST = 12.0
+"""How far off along the line homr is there at most, in staff spaces."""
+MORE = 2
+"""How many more notes come to a head of their own pitch so, at least, where not all have one: a
+single one may by chance."""
+
+STEP = 1.6
+"""How far along the line, in staff spaces, the heads of two voices a step apart are at most."""
 
 AWAY = 8.0
 """How far along the line, in staff spaces, a head is looked for between those of a voice."""
@@ -227,12 +244,58 @@ def heads_of(
         space: The staff space.
     """
     printed = columns_of(heads, space)
+    met = _side_by_side(columns, printed, lambda notes, own: _apart(notes, own, space))
+    met = [pair for pair in met if not _contested(pair, met, columns, printed, space)]
+    met += _between(met, columns, printed, space)
+    if _exact(met, columns, printed, space) < len(columns):
+        met = _in_order_where_better(met, columns, printed, space)
+    found: list[list[Head | None]] = [[None] * len(notes) for notes in columns]
+    for row, column in met:
+        found[row] = _one_each(columns[row], printed[column], space)
+    _with_seconds(found, columns, heads, space)
+    return found
+
+
+def _with_seconds(
+    found: list[list[Head | None]],
+    columns: Sequence[Sequence[Place]],
+    heads: Sequence[Head],
+    space: float,
+) -> None:
+    """Give a note that has the head of the step beside its own, or none, its own.
+
+    Two voices a step apart do not stand over each other, so their heads are in two columns.
+    """
+    free = {*heads} - {head for own in found for head in own}
+    for own, notes in zip(found, columns, strict=True):
+        middles = [_middle(head) for head in own if head]
+        for at, (_x, y) in enumerate(notes):
+            head = own[at]
+            if not middles or (head and abs(centre(head)[1] - y) <= EXACT * space):
+                continue
+            level = [
+                (abs(_middle(each) - middles[0]), each)
+                for each in free
+                if abs(centre(each)[1] - y) <= EXACT * space
+                and abs(_middle(each) - middles[0]) <= STEP * space
+            ]
+            if level:
+                own[at] = min(level)[1]
+                free.discard(min(level)[1])
+
+
+def _side_by_side(
+    columns: Sequence[Sequence[Place]],
+    printed: Sequence[Sequence[Head]],
+    apart_of: Callable[[Sequence[Place], Sequence[Head]], float | None],
+) -> list[tuple[int, int]]:
+    """Which column of notes takes which of heads, all in order, for the least cost in all."""
     rows, across = len(columns), len(printed)
     cost = [[(row + column) * ALONE for column in range(across + 1)] for row in range(rows + 1)]
     taken = [[False] * (across + 1) for _ in range(rows + 1)]
     for row in range(1, rows + 1):
         for column in range(1, across + 1):
-            apart = _apart(columns[row - 1], printed[column - 1], space)
+            apart = apart_of(columns[row - 1], printed[column - 1])
             alone = min(cost[row - 1][column], cost[row][column - 1]) + ALONE
             both = cost[row - 1][column - 1] + apart if apart is not None else alone
             taken[row][column] = apart is not None and both <= alone
@@ -247,12 +310,47 @@ def heads_of(
             row -= 1
         else:
             column -= 1
-    met.reverse()
-    met = [pair for pair in met if not _contested(pair, met, columns, printed, space)]
-    found: list[list[Head | None]] = [[None] * len(notes) for notes in columns]
-    for row, column in [*met, *_between(met, columns, printed, space)]:
-        found[row] = _one_each(columns[row], printed[column], space)
-    return found
+    return met[::-1]
+
+
+def _in_order_where_better(
+    met: Sequence[tuple[int, int]],
+    columns: Sequence[Sequence[Place]],
+    printed: Sequence[Sequence[Head]],
+    space: float,
+) -> list[tuple[int, int]]:
+    """Who met by where they stand, but by their order and heights where more so come to their own.
+
+    That is told apart for each stretch of the line between two pairs that met either way. Where
+    fewer notes find a head by their order, homr has the pitches wrong there and not the places.
+    """
+    in_order = _side_by_side(columns, printed, lambda notes, own: _out_of_order(notes, own, space))
+    enough = 1 if len(in_order) == len(columns) else MORE
+    both = sorted({*met} & {*in_order})
+    chosen = list(both)
+    for (first, _), (last, _) in itertools.pairwise([(-1, -1), *both, (len(columns), -1)]):
+        by_place, by_order = ([p for p in each if first < p[0] < last] for each in (met, in_order))
+        more = _exact(by_order, columns, printed, space) - _exact(by_place, columns, printed, space)
+        chosen += by_order if more >= enough and len(by_order) >= len(by_place) else by_place
+    return sorted(chosen)
+
+
+def _exact(
+    met: Sequence[tuple[int, int]],
+    columns: Sequence[Sequence[Place]],
+    printed: Sequence[Sequence[Head]],
+    space: float,
+) -> int:
+    """How many columns of notes have heads as high as their pitches."""
+    return sum(_aside(columns[row], printed[column], space) <= EXACT for row, column in met)
+
+
+def _out_of_order(notes: Sequence[Place], heads: Sequence[Head], space: float) -> float | None:
+    """How ill a column of notes fits one of heads by their heights and order; None: too far."""
+    along = _along(notes, heads, space)
+    if along > FURTHEST:
+        return None
+    return ASTRAY * along + WRONG * (_aside(notes, heads, space) > EXACT)
 
 
 def _contested(

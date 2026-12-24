@@ -29,6 +29,12 @@ ALIKE = 0.998
 """How much of the most ink a comb of another size has under it that fits as well."""
 CLEAR = 0.45
 """How much ink the five lines of a staff have under them, at least, to be believed."""
+PRINTED = 0.13
+"""How thick a line is printed at most, in the staff's spaces."""
+SPREAD = 0.4
+"""How thick a line whose ink has spread is at most, in the staff's spaces: a beam is thicker."""
+OFF = 0.15
+"""How far from where a line is measured to be its ink is at most, in the staff's spaces."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +76,51 @@ def lines_of(ink: Any, staves: Sequence[Staff], space: float) -> list[Lines]:
         space: The staff space of the page.
     """
     return [_measured(ink, staff, space) or _in_the_box(staff, space) for staff in staves]
+
+
+def with_thin_lines(ink: Any, lines: Sequence[Lines]) -> Any:
+    """The ink with no staff line thicker than one is printed.
+
+    In a coarse scan a line may be as thick as half a beam is, and a stem that ends at one looks
+    like a quaver's. The lines of a staff that are no thicker than they should be stay as they are.
+
+    Args:
+        ink: The page's ink, true on false.
+        lines: The lines of its staves.
+    """
+    thin = ink.copy(order="K")
+    for staff in lines:
+        for down in range(-4, 5, 2):
+            _thin(thin, ink, staff, down)
+    return thin
+
+
+def _thin(thin: Any, ink: Any, lines: Lines, down: int) -> None:
+    """Take from ``thin`` what one line of a staff has too much of, but where something is on it."""
+    import numpy
+
+    left, right = max(round(lines.staff.left), 0), min(round(lines.staff.right), ink.shape[1])
+    across = numpy.arange(left, right)
+    middle = numpy.interp(across, lines.middles, lines.tops) + (4 + down) * lines.space / 2
+    reach, near = math.ceil(lines.space / 2), math.ceil(OFF * lines.space)
+    rows = middle.round().astype(int) + numpy.arange(-reach, reach + 1)[:, None]
+    if not across.size or rows.min() < 0 or rows.max() >= ink.shape[0]:
+        return
+    seen = ink[rows, across]
+    from_it = sorted(range(-near, near + 1), key=abs)
+    at = numpy.array(from_it)[seen[[reach + off for off in from_it]].argmax(axis=0)] + reach
+    index = numpy.arange(len(rows))[:, None]
+    first = numpy.where(~seen & (index < at), index, -1).max(axis=0) + 1
+    after = numpy.where(~seen & (index > at), index, len(rows)).min(axis=0)
+    thick = after - first
+    inked = seen[at, numpy.arange(len(across))]
+    engraved = math.ceil(PRINTED * lines.space)
+    if not inked.any() or numpy.median(thick[inked]) <= engraved:
+        return
+    begins = first + (thick - engraved) // 2
+    more = seen & ((index < begins) | (index >= begins + engraved)) & (index >= first)
+    more &= (index < after) & inked & (thick <= SPREAD * lines.space)
+    thin[rows[more], numpy.broadcast_to(across, rows.shape)[more]] = False
 
 
 def _in_the_box(staff: Staff, space: float) -> Lines:

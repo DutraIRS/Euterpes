@@ -1,10 +1,12 @@
 """The 8 under a treble clef: found on the page, written into the recogniser's score."""
 
 import xml.etree.ElementTree as ElementTree
+from types import SimpleNamespace
 
 import pytest
 
-from euterpes.omr_clefs import eights_below, lower_an_octave
+from euterpes.omr_clefs import clefs_printed, eights_below, lower_an_octave
+from euterpes.omr_lines import Lines
 from euterpes.omr_words import Staff
 
 SPACE = 20
@@ -53,3 +55,32 @@ def test_the_treble_staff_with_an_eight_sounds_an_octave_lower() -> None:
     lower_an_octave(score, [[True, True], [True, False], [False, False]])
     assert [octave.text for octave in score.iter("octave")] == ["4", "3"]
     assert [clef.findtext("clef-octave-change") for clef in score.iter("clef")] == ["-1", None]
+
+
+@pytest.mark.parametrize(
+    ("clef", "x", "width", "height", "is_one"),
+    [
+        ("clef_F4", 100, 42, 60, True),
+        ("clef_C3", 100, 42, 60, True),
+        ("clef_G2", 100, 42, 60, False),  # a bass clef is no treble clef
+        ("clef_G2", 100, 42, 120, True),
+        ("clef_F4", 100, 32, 88, False),  # a black note and its stem on a coarse picture
+        ("clef_F4", 100, 42, 40, False),  # a whole note, and the ink of the line it is on
+        ("clef_F4", 200, 42, 60, False),
+    ],
+)
+def test_a_clef_is_printed_where_there_is_ink_as_large_as_one(clef, x, width, height, is_one):
+    numpy = pytest.importorskip("numpy")
+    pytest.importorskip("cv2")
+    ink = numpy.zeros((400, 400), bool)
+    for line in range(100, 181, SPACE):
+        ink[line : line + 2, 20:380] = True
+    ink[141 - height // 2 : 141 + height // 2, x - width // 2 : x + width // 2] = True
+    staves = [Lines(Staff(20, top, 380, top + 80), (20,), (top,), SPACE) for top in (100, 300)]
+    is_printed = clefs_printed(ink, staves, SPACE)
+    read = SimpleNamespace(rhythm=clef, image_coordinates=(110.0, 150.0))
+    assert is_printed(read) == is_one
+    read.image_coordinates = (110.0, 340.0)
+    assert not is_printed(read)  # that of the staff over it
+    read.image_coordinates = None
+    assert is_printed(read)  # as far as is known

@@ -122,6 +122,9 @@ _BAR_STYLES = {
 SPACER_VOICE = "~spacers"
 """The voice holding spacer rests, sorted after every voice of the file."""
 
+_BEFORE_THE_BAR_LINE = Fraction(1, 32)
+"""How long the spacer rest is that a mark over a bar line hangs on, right before the line."""
+
 
 class MusicXmlError(MarkedError, ValueError):
     """The file is not MusicXML the importer can read. The message is marked for translation."""
@@ -859,6 +862,7 @@ class _Marks:
     trill_span: tuple[str, ...] = ()
     dynamic_above: bool = False
     hairpin_above: bool = False
+    articulations: tuple[str, ...] = ()
 
 
 class _Reader:
@@ -1062,6 +1066,7 @@ class _Reader:
             if at < furthest:
                 self._to_spacer(part, staff, state)
         self._barlines.update(self._measure_end_signs(measure, furthest))
+        self._held_at_the_end(part, measure, furthest, state.staves)
         self._endings(measure, start, furthest)
         return furthest
 
@@ -1584,6 +1589,20 @@ class _Reader:
                 return {end: style}
         return {}
 
+    def _held_at_the_end(
+        self, part: int, measure: ElementTree.Element, end: Fraction, staves: int
+    ) -> None:
+        """A fermata over the bar line a measure ends at, on a spacer rest right before it."""
+        for barline in measure.findall("barline"):
+            if barline.get("location", "right") != "right":
+                continue
+            for sign in barline.findall("fermata"):
+                staff = staves if sign.get("type") == "inverted" else 1
+                marks = _Marks(articulations=("fermata",))
+                self._spacers.setdefault((part, staff), []).append(
+                    (end - _BEFORE_THE_BAR_LINE, marks, "")
+                )
+
     def _overlong(self, changes: tuple[TimeChange, ...]) -> list[tuple[Fraction, Fraction]]:
         """The measures with notes that start after their time signature's length is used up.
 
@@ -1798,6 +1817,7 @@ class _Reader:
             hairpin_text=marks.hairpin_text,
             hairpin_above=marks.hairpin_above,
             pedal=marks.pedal,
+            articulations=marks.articulations,
         )
 
     def _join_across(self) -> None:

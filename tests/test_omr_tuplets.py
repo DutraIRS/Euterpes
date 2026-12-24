@@ -876,6 +876,19 @@ def test_heads_on_one_stem_are_one_chord_whatever_voice_homr_gave_them(goes_down
     assert sum(len(voice) for _staff, voice in page.timed[-1].voices) == chords
 
 
+def test_a_note_known_to_have_a_stem_down_is_not_on_the_one_that_goes_up():
+    page = _in_common_time()
+    page.bar((4, "note_4"))
+    first = page.parts[0][-8]
+    x, y = first.image_coordinates
+    below = page._symbol("note_4", x, 0)
+    below.position, below.image_coordinates, below.turned = "upper2", (x, y + 20), False
+    page.heads[x, y + 20] = (int(x) - 12, int(y) + 11, int(x) + 12, int(y) + 29)
+    page.together = {id(first): [first, below]}
+    page.read()
+    assert sum(len(voice) for _staff, voice in page.timed[-1].voices) == 5
+
+
 def test_a_head_that_two_voices_share_is_a_note_of_each_with_its_own_stem():
     page = _in_common_time()
     page.bar((4, "note_4"))

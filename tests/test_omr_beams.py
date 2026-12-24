@@ -12,6 +12,7 @@ from euterpes.omr_beams import (
     beamed_together,
     each_head,
     filled_heads,
+    heads_told_apart,
     run_through,
     stem_of,
     white_heads,
@@ -244,6 +245,73 @@ def test_the_head_of_a_half_note_is_found_on_a_line_or_between_two(line):
     assert len(filled) == 1
     assert abs((white[0] + white[2]) / 2 - 150) <= 2
     assert abs((white[1] + white[3]) / 2 - 100 - line) <= 2
+
+
+def test_the_hole_of_a_whole_note_of_few_pixels_fills_its_box_and_is_one():
+    """A coarse scan made larger: its ring is drawn in squares four pixels wide."""
+    ring = ["..####..", ".##..##.", "##....##", "##....##", ".##..##.", "..####.."]
+    small = numpy.array([[each == "#" for each in row] for row in ring], numpy.uint8)
+    small[2:4, 2:6] = 0
+    small[1, 2:6] = small[4, 2:6] = (0, 0, 0, 0)
+    small[0, 1:7] = small[5, 1:7] = 1
+    small[1, 1] = small[1, 6] = small[4, 1] = small[4, 6] = 1
+    small[1, 2] = small[4, 5] = 1
+    ink = numpy.zeros((200, 300), numpy.uint8)
+    ink[80:104, 100:132] = numpy.kron(small, numpy.ones((4, 4), numpy.uint8))
+    (white,) = white_heads(ink > 0, 24.6, [])
+    assert abs((white[0] + white[2]) / 2 - 116) <= 2
+
+
+def _thick_ring(line: int):
+    """A whole note of a coarse scan about a staff line, and a filled head with ink worn off."""
+    ink = numpy.zeros((240, 300), numpy.uint8)
+    for x in (80, 200):
+        cv2.ellipse(ink, (x, 100), (17 if x == 80 else 13, 11), 0, 0, 360, 1, -1)
+    cv2.ellipse(ink, (80, 100), (6, 7), 0, 0, 360, 0, -1)
+    ink[100 - line // 2 : 100 + line - line // 2, 40:260] = 1
+    ink[97:103, 197:203] = 0
+    return ink > 0
+
+
+@pytest.mark.parametrize("line", [2, 4, 6])
+def test_a_ring_whose_hole_a_thick_staff_line_parts_is_no_filled_head(line):
+    ink = _thick_ring(line)
+    (black,), (white,) = heads_told_apart(ink, 20)
+    assert abs((black[0] + black[2]) / 2 - 200) <= 2
+    assert abs((white[0] + white[2]) / 2 - 80) <= 2
+
+
+def test_a_hole_beside_a_filled_head_or_over_it_makes_that_no_ring():
+    ink = numpy.zeros((240, 300), numpy.uint8)
+    cv2.ellipse(ink, (80, 100), (13, 9), 0, 0, 360, 1, -1)
+    ink[93:108, 86:102], ink[96:105, 90:98] = 1, 0
+    cv2.ellipse(ink, (200, 100), (13, 9), 0, 0, 360, 1, -1)
+    ink[84:94, 190:210], ink[86:92, 194:206] = 1, 0
+    black, white = heads_told_apart(ink > 0, 20)
+    assert (len(black), white) == (2, [])
+
+
+def test_what_a_bar_line_close_after_a_filled_head_closes_off_makes_that_no_ring():
+    """The staff lines over and under the head close it too: it is taller than a hole in a head."""
+    ink = numpy.zeros((240, 300), numpy.uint8)
+    for y in range(80, 161, 20):
+        ink[y : y + 2] = 1
+    cv2.ellipse(ink, (200, 111), (12, 9), -20, 0, 360, 1, -1)
+    ink[60:160, 216:220] = 1
+    black, white = heads_told_apart(ink > 0, 20)
+    assert (len(black), white) == (1, [])
+
+
+def test_what_two_bars_close_off_between_two_staff_lines_is_no_hole_of_a_head():
+    """In a coarse scan its corners are round, and it is as tall as a staff space."""
+    ink = numpy.zeros((240, 300), numpy.uint8)
+    for y in range(80, 161, 20):
+        ink[y - 1 : y + 2] = 1
+    ink[80:160, 100:108] = ink[80:160, 114:122] = 1
+    for y in range(80, 160, 20):
+        for x in (108, 113):
+            ink[y + 2 : y + 6, x] = ink[y + 14 : y + 19, x] = 1
+    assert heads_told_apart(ink > 0, 20) == ([], [])
 
 
 def test_a_bar_line_near_the_stem_of_a_half_note_hides_no_head():

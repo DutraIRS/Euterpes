@@ -12,12 +12,13 @@ import copy
 import math
 import re
 from collections import Counter
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
 from euterpes.omr_accidentals import PLAIN
 from euterpes.omr_lines import Lines, nearest_height
+from euterpes.omr_made_up import without
 
 Place = tuple[float, float]
 
@@ -74,6 +75,51 @@ class _Reading:
     def is_tied_over(self, hand: str, step: int, lift: str) -> bool:
         """Whether a note may be altered so by a tie from the bar before, with no sign printed."""
         return (hand, step) not in self.said and self.before.get((hand, step)) == lift
+
+
+def with_the_clef_in_force(voice: Sequence[Any], is_printed: Callable[[Any], bool]) -> list[Any]:
+    """The symbols homr read of a part, no line of it begun with another clef that is not there.
+
+    homr makes a clef up where the edge of the paper has cut it off. The line goes on in the clef
+    before it, and each note there is the one that this has on the same line or space.
+
+    Args:
+        voice: The symbols, in homr's order.
+        is_printed: Whether a clef homr read is printed there.
+    """
+    out: list[Any] = []
+    gone: set[int] = set()
+    begun: set[str] = set()
+    read, true = _Reading(), _Reading()
+    for at, symbol in enumerate(voice):
+        hand = _hand(symbol)
+        force = true.middle.get(hand)
+        read.take(symbol)
+        if symbol.rhythm == "newline":
+            begun.clear()
+        elif symbol.rhythm.startswith(("note", "rest")):
+            begun.add(hand)
+        elif symbol.rhythm.startswith("clef") and force is not None:
+            made_up = hand not in begun and not is_printed(symbol)
+            if made_up or read.middle.get(hand) == force:
+                gone.add(at)
+        if at not in gone:
+            true.take(symbol)
+        out.append(_as_in_force(symbol, hand, read, true))
+    return without(out, gone)
+
+
+def _as_in_force(symbol: Any, hand: str, read: _Reading, true: _Reading) -> Any:
+    """A note read by one clef, as the clef in force has it on the same line or space."""
+    step, middle, force = step_of(symbol.pitch), read.middle.get(hand), true.middle.get(hand)
+    if step is None or middle is None or force is None or middle == force:
+        return symbol
+    plain = read.lift(hand, step)
+    read.said[hand, step] = symbol.lift
+    step += force - middle
+    moved = _named(symbol, step, true.lift(hand, step) if symbol.lift == plain else None)
+    true.said[hand, step] = moved.lift
+    return moved
 
 
 def as_high_as_written(voice: Sequence[Any], staves: Sequence[Lines], space: float) -> list[Any]:

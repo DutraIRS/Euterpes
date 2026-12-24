@@ -130,6 +130,77 @@ def test_a_note_whose_head_was_missed_takes_no_other():
     assert heads_of(seen, heads, SPACE) == [[heads[0]], [None], [None], [heads[2]]]
 
 
+def test_where_homr_is_far_off_all_along_the_heights_and_the_order_tell():
+    """On a coarse picture the notes were seen up to nine spaces before their heads."""
+    heights = [100, 90, 80, 100, 110, 90, 100]
+    heads = [_head(100 + 90 * at, y) for at, y in enumerate(heights)]
+    seen = [[(100.0 + 60 * at, float(y))] for at, y in enumerate(heights)]
+    assert heads_of(seen, heads, SPACE) == [[head] for head in heads]
+    seen[4] = [(340.0, 80.0)]  # read as another note, it is there all the same
+    assert heads_of(seen, heads, SPACE) == [[head] for head in heads]
+
+
+def test_far_off_too_a_head_no_note_was_read_at_is_left():
+    """The heights tell which it is, and of two as high the one that is further off."""
+    heights = [100, 90, 80, 80, 100, 110, 90, 100]
+    heads = [_head(100 + 90 * at, y) for at, y in enumerate(heights)]
+    for missed in (3, 5):
+        left = [at for at in range(len(heads)) if at != missed]
+        seen = [[(100.0 + 60 * at, float(heights[at]))] for at in left]
+        assert heads_of(seen, heads, SPACE) == [[heads[at]] for at in left]
+
+
+def test_one_note_more_at_its_own_head_tells_where_every_note_has_one():
+    """The last was seen past the head before its own."""
+    heads = [_head(x, y) for x, y in ((100, 100), (190, 80), (280, 90))]
+    seen = [[(100.0, 100.0)], [(150.0, 80.0)], [(180.0, 90.0)]]
+    assert heads_of(seen, heads, SPACE) == [[head] for head in heads]
+
+
+def _a_step_too_high(x):
+    """Four heads going down, and the notes homr read at them, each a step higher."""
+    heads = [_head(x + 40 * at, 80 + 10 * at) for at in range(4)]
+    return heads, [[(float(x + 40 * at), 90.0 + 10 * at)] for at in range(4)]
+
+
+def test_notes_read_a_step_off_stay_where_they_were_seen():
+    """In their order three would have heads of their own pitch, and the fourth none."""
+    heads, seen = _a_step_too_high(100)
+    assert heads_of(seen, heads, SPACE) == [[head] for head in heads]
+
+
+def test_each_stretch_of_a_line_goes_by_the_order_or_by_the_places():
+    heights = [100, 90, 80, 100, 110, 90, 100]
+    heads = [_head(100 + 90 * at, y) for at, y in enumerate(heights)]
+    seen = [[(100.0 + 60 * at, float(y))] for at, y in enumerate(heights)]
+    between = _head(760, 60)
+    others, stepped = _a_step_too_high(880)
+    seen += [[(760.0, 60.0)], *stepped]
+    heads += [between, *others]
+    assert heads_of(seen, heads, SPACE) == [[head] for head in heads]
+
+
+def test_in_their_order_too_notes_are_not_half_a_line_from_their_heads():
+    heads = [_head(400, 100), _head(440, 90)]
+    assert heads_of([[(100.0, 100.0)], [(140.0, 90.0)]], heads, SPACE) == [[None], [None]]
+
+
+def test_a_note_of_another_voice_a_step_away_has_its_own_head_beside_the_chords():
+    """Two voices a step apart do not stand over each other."""
+    under, step, over = _head(96, 110), _head(120, 100), _head(120, 60)
+    seen = [[(116.0, 60.0), (116.0, 110.0)]]
+    assert heads_of(seen, [under, step, over], SPACE) == [[over, under]]
+    assert heads_of(seen, [step, over], SPACE) == [[over, step]]
+    for other in (_head(80, 110), _head(96, 80)):  # too far, or at another height
+        assert heads_of(seen, [other, step, over], SPACE) == [[over, step]]
+
+
+def test_a_head_beside_a_chord_that_is_another_notes_stays_that_ones():
+    under, step, over = _head(96, 110), _head(120, 100), _head(120, 60)
+    seen = [[(94.0, 110.0)], [(118.0, 60.0), (118.0, 110.0)]]
+    assert heads_of(seen, [under, step, over], SPACE) == [[under], [over, step]]
+
+
 def test_a_step_up_or_down_tells_more_than_a_space_along():
     heads = [_head(100, 100), _head(130, 90)]
     assert heads_of([[(104.0, 90.0)]], heads, SPACE) == [[heads[1]]]

@@ -14,6 +14,7 @@ that chord.
 from __future__ import annotations
 
 import copy
+import re
 from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
@@ -24,10 +25,11 @@ from euterpes.omr_beams import Head, Stem, are_one, stem_of
 from euterpes.omr_heads import centre, is_white
 from euterpes.omr_left_over import staff_of
 from euterpes.omr_lines import Lines
-from euterpes.omr_put_in import Group, Hand, Music, Place
+from euterpes.omr_made_up import of_rhythm
+from euterpes.omr_put_in import Group, Hand, Music, Place, add
 from euterpes.omr_steps import NOT_TOLD, step_of
 from euterpes.omr_unisons import with_a_head_each
-from euterpes.omr_values import beams_at, flags_at
+from euterpes.omr_values import beams_at, beams_read, flags_at
 
 ALIKE = 0.12
 """How much larger or smaller than the page's other heads one is at most, as a share."""
@@ -43,8 +45,9 @@ in staff spaces."""
 
 DOT = 0.2, 0.55
 """How wide and tall a dot is, in staff spaces."""
-BESIDE = 1.2
-"""How far right of a head, or of the dot before it, a dot begins at most, in staff spaces."""
+BESIDE = 0.7
+"""How far right of a head, or of the dot before it, a dot begins at most, in staff spaces: those of
+a repeat sign after the bar's last note are farther."""
 LEVEL = 0.8
 """How far over or under the middle of its head a dot is at most: that of a note on a line is in
 the space beside it."""
@@ -52,10 +55,11 @@ the space beside it."""
 
 @dataclass(frozen=True, slots=True)
 class _Page:
-    """What the notes passed over are looked for on: the ink, true on false, and its dots."""
+    """What the notes passed over are looked for on: the ink, true on false, its dots and heads."""
 
     ink: Any
     dots: Sequence[Head]
+    heads: Sequence[Head]
     space: float
 
     def stem(self, *heads: Head) -> Stem | None:
@@ -64,19 +68,34 @@ class _Page:
 
     def rhythm(self, head: Head, stem: Stem) -> str:
         """How long a black note is, as the page's reader spells it: by its beams, flags, dots."""
+        return f"note_{self.length(head, stem)}{'.' * self.dots_beside(head)}"
+
+    def stems_both_ways(self, head: Head) -> list[Stem]:
+        """The stem up from a head and the one down, those of them that are there."""
+        stems = (stem_of(self.ink, [head], self.space, up) for up in (True, False))
+        return [stem for stem in stems if stem is not None]
+
+    def length(self, head: Head, stem: Stem) -> int:
+        """Which part of a whole note a black one is, by the beams or the flags at its stem."""
         beams = beams_at(self.ink, stem, [head], self.space)
         many = beams.count
         if not beams.all and not many:
             many = flags_at(self.ink, stem, head, self.space)
-        return f"note_{4 * 2**many}{'.' * self._dots_beside(head)}"
+        return 4 << many
 
-    def _dots_beside(self, head: Head) -> int:
-        """How many dots stand in a row right after a head."""
-        edge, middle, found = head[2], centre(head)[1], 0
+    def dots_beside(self, head: Head) -> int:
+        """How many dots stand in a row right after a head, none nearer to one over or under it.
+
+        One between two heads is the lower one's: a note on a line has its dot over the line.
+        """
+        edge, (x, y), found = head[2], centre(head), 0
+        column = [each[1::2] for each in self.heads if abs(centre(each)[0] - x) < self.space]
         for dot in self.dots:
-            level = abs(centre(dot)[1] - middle) <= LEVEL * self.space
-            if level and 0 < dot[0] - edge <= BESIDE * self.space:
-                edge, found = dot[2], found + 1
+            level = centre(dot)[1]
+            if 0 < dot[0] - edge <= BESIDE * self.space and abs(level - y) <= LEVEL * self.space:
+                own = min(column, key=lambda side: (abs(sum(side) / 2 - level), -side[0]))
+                if own == head[1::2]:
+                    edge, found = dot[2], found + 1
         return found
 
 
@@ -103,7 +122,7 @@ def with_notes_passed_over(
     voices = [[copy.copy(each) for each in voice] for voice in voices]
     of_page = {centre(head): head for own in heads for head in own}
     music = Music(voices, staves, of_page, bars, space)
-    page = _Page(ink, _dots(ink, space), space)
+    page = _Page(ink, _dots(ink, space), [*of_page.values()], space)
     for part in music.parts:
         taken = {each.image_coordinates for voice in voices for each in voice}
         with_a_head_each([group for line in part for group in line], heads, taken, ink, space)
@@ -114,9 +133,50 @@ def with_notes_passed_over(
             continue
         if stem is not None and not _takes_a_head(music, hand, centre(head), staves[staff]):
             music.put_in(_note(music, hand, page.rhythm(head, stem), head), hand)
+    for group in (group for lines in music.parts for line in lines for group in line):
+        _with_both_voices(group, of_page, page)
+        _with_their_dots(group, of_page, page)
     for lines in music.parts:
         lines[:] = [_without_made_up(line, of_page, space) for line in lines]
     return music.voices()
+
+
+def _with_both_voices(group: Group, of_page: Mapping[Place, Head], page: _Page) -> None:
+    """Add the second note of each head with a stem up and one down that only one was read at.
+
+    Each is as long as what is at its own stem says. Of two that are not as long as each other
+    the dots are the longer one's.
+    """
+    at = Counter(each.image_coordinates for each in group)
+    for note in [each for each in group if _is_black(each) and at[each.image_coordinates] == 1]:
+        head = of_page.get(note.image_coordinates)
+        stems = page.stems_both_ways(head) if head else []
+        if head is None or len(stems) < 2:
+            continue
+        lengths = [page.length(head, stem) for stem in stems]
+        dots, longest = "." * page.dots_beside(head), min(lengths)
+        own, other = (f"note_{each}{dots if each == longest else ''}" for each in lengths)
+        if lengths[1] == 4 * 2 ** beams_read(note):
+            own, other = other, own
+        group[group.index(note)] = of_rhythm(note, own)
+        add(group, of_rhythm(note, other), note.position[:5])
+
+
+def _with_their_dots(group: Group, of_page: Mapping[Place, Head], page: _Page) -> None:
+    """Dot each note that has more dots beside its head than were read.
+
+    Of two notes at one head they are the longer one's.
+    """
+    for place in {each.image_coordinates for each in group} & of_page.keys():
+        long = {
+            int(each.rhythm.rstrip(".").removeprefix("note_")): each
+            for each in group
+            if each.image_coordinates == place and re.fullmatch(r"note_\d+\.*", each.rhythm)
+        }
+        seen = page.dots_beside(of_page[place])
+        if long and seen > max(each.rhythm.count(".") for each in long.values()):
+            note = long[min(long)]
+            group[group.index(note)] = of_rhythm(note, note.rhythm.rstrip(".") + "." * seen)
 
 
 def _without_made_up(line: list[Group], of_page: Mapping[Place, Head], space: float) -> list[Group]:

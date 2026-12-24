@@ -10,6 +10,7 @@ from euterpes.omr_fingers import (
     digit_boxes,
     digits,
     leans,
+    off_heads,
     off_rests,
     place_fingers,
     without_look_alikes,
@@ -623,6 +624,18 @@ def test_a_rest_read_as_a_digit_is_no_fingering():
     over_a_note = Line("2", 200.0, 60.0, 212.0, 80.0, 0.95)
     rests = [(108.0, 114.0), (206.0, 130.0), (306.0, 124.0)]
     assert off_rests([on_it, its_upper_half, over_a_note], rests) == [over_a_note]
+
+
+def test_half_of_a_whole_notes_ring_is_no_fingering():
+    """Without the staff lines the ring falls in two; a finger's 4 is set at the head's edge."""
+    head = (100.0, 95.0, 118.0, 105.0)
+    left, right = (
+        Line("4", 100.0, 94.0, 106.0, 106.0, 0.98),
+        Line("5", 112.0, 94.0, 118.0, 106.0, 0.9),
+    )
+    close = Line("4", 104.0, 84.0, 114.0, 107.0, 0.98)
+    beside = Line("4", 90.0, 94.0, 100.0, 106.0, 0.98)
+    assert off_heads([left, close, right, beside], [head], 10) == [close, beside]
 
 
 def test_the_rows_of_two_hands_keep_their_own_order():

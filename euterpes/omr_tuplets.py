@@ -331,8 +331,8 @@ def _on_one_stem(chords: list[list[Any]], drawn: Drawn) -> list[list[Any]]:
 def _share_a_stem(own: Sequence[Any], other: Sequence[Any], drawn: Drawn) -> bool:
     """Whether the heads of two chords of a staff are all on one stem.
 
-    A note that two voices share is on two, and so are two side by side whose stems, one up and
-    one down, are in line.
+    A note that two voices share is on two, each voice's on the one that is known to be its, and
+    so are two side by side whose stems, one up and one down, are in line.
     """
     if own[0].position[:5] != other[0].position[:5]:
         return False
@@ -344,7 +344,11 @@ def _share_a_stem(own: Sequence[Any], other: Sequence[Any], drawn: Drawn) -> boo
         return False
     alone = [_stem(heads, drawn) for heads in both]
     heads = (*both[0], *both[1])
-    return are_one(heads, alone, drawn.stem(heads, None), drawn.space)
+    stem = drawn.stem(heads, None)
+    known = {getattr(each, "turned", None) for each in (*own, *other)} - {None}
+    if stem is not None and known - {stem.up}:
+        return False
+    return are_one(heads, alone, stem, drawn.space)
 
 
 def _stem(heads: Sequence[Place], drawn: Drawn, up: bool | None = None) -> Stem | None:

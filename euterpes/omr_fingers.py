@@ -17,7 +17,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import replace
 from fractions import Fraction
 from itertools import combinations, count
@@ -99,6 +99,9 @@ MIN_SCORE = 0.8
 it is a piece of a note, a stem or a rest, which the reader takes for a 1, a 0 or a 2."""
 VOUCHED_SCORE = 0.5
 """How sure the reader must be of a digit standing in a row with one it is sure of."""
+INSIDE = 0.1
+"""How far inside a note's head, in staff spaces, the middle of a digit is that is a piece of it:
+that of a fingering set close to its note is at the head's edge at most."""
 LEVEL = 2.0
 """How far up or down from a digit, in digit heights, another stands in its row: the
 fingerings of a passage follow their notes, one over a high note's beam up to two heights
@@ -694,6 +697,25 @@ def off_rests(lines: list[Line], rests: list[tuple[float, float]]) -> list[Line]
             and abs(y - (line.top + line.bottom) / 2) <= line.height
             for x, y in rests
         )
+    ]
+
+
+def off_heads(lines: Sequence[Line], heads: Iterable[Box], space: float) -> list[Line]:
+    """The digits that are no piece of a note's head.
+
+    A ring without the staff lines it stands on is in two halves, each read as a 4 or a 5.
+
+    Args:
+        lines: The digits, from :func:`digits`.
+        heads: The boxes of the heads that notes were read at, in the same pixels.
+        space: The staff space.
+    """
+    inside = INSIDE * space
+    boxes = [(a + inside, b + inside, c - inside, d - inside) for a, b, c, d in heads]
+    return [
+        line
+        for line in lines
+        if not any(a < line.middle[0] < c and b < line.middle[1] < d for a, b, c, d in boxes)
     ]
 
 

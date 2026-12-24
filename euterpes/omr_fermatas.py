@@ -1,7 +1,8 @@
 """The fermatas of a page: arches with a dot in the middle, which nothing else on it is.
 
 homr's model misses few of them, but writes one at many a turn, mordent or trill. So they are
-looked for on the picture, and those of the model that are not there go.
+looked for on the picture, and those of the model that are not there go. One may stand over a bar
+line, where a piece of a study ends: homr has no place for that.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from euterpes.omr_words import notations_of
+from euterpes.omr_words import Staff, notations_of
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
 _ARCH = ((1.6, 3.4), (0.8, 2.2))
@@ -61,10 +62,15 @@ def find_fermatas(clear: Any, space: float) -> list[Fermata]:
 def write_fermatas(
     chords: Sequence[Sequence[tuple[ElementTree.Element, Place]]],
     signs: Sequence[Fermata],
+    staves: Sequence[Staff],
     space: float,
-) -> None:
-    """Write each fermata at the chord or rest it stands over or under, and at no other."""
-    held = {id(chord) for sign in signs if (chord := _held_by(sign, chords, space)) is not None}
+) -> list[Fermata]:
+    """Write each fermata at the chord or rest it stands over or under, and at no other.
+
+    Those that are left are of none.
+    """
+    of_chords = [(sign, _held_by(sign, chords, staves, space)) for sign in signs]
+    held = {id(chord) for _sign, chord in of_chords if chord is not None}
     for chord in chords:
         for note, _where in chord:
             for notations in note.findall("notations"):
@@ -72,17 +78,79 @@ def write_fermatas(
                     notations.remove(mark)
         if id(chord) in held:
             ElementTree.SubElement(notations_of(chord[0][0]), "fermata")
+    return [sign for sign, chord in of_chords if chord is None]
+
+
+def write_over_bar_lines(
+    score: ElementTree.Element,
+    chords: Sequence[Sequence[tuple[ElementTree.Element, Place]]],
+    signs: Sequence[Fermata],
+    staves: Sequence[Staff],
+) -> None:
+    """Write each fermata between the last chord of a measure and the next one's over the bar line.
+
+    Args:
+        score: The score the chords are of.
+        chords: The page's chords and rests, each note with where it was seen.
+        signs: The fermatas that are of none of them.
+        staves: The page's staves, in the same pixels.
+    """
+    measures = {note: measure for measure in score.iter("measure") for note in measure}
+    for sign in signs:
+        staff = _staff_of(sign, staves)
+        if staff is None:
+            continue
+        row = [(x, note) for ((note, (x, y)), *_) in chords if staff is _nearest(staves, y)]
+        before = max(
+            (each for each in row if each[0] < sign.x), key=lambda each: each[0], default=None
+        )
+        after = min(
+            (each for each in row if each[0] > sign.x), key=lambda each: each[0], default=None
+        )
+        if before is None or (after is not None and measures[after[1]] is measures[before[1]]):
+            continue
+        _over_the_end(measures[before[1]], sign)
+
+
+def _over_the_end(measure: ElementTree.Element, sign: Fermata) -> None:
+    """Set a fermata over the bar line that a measure ends at."""
+    end = measure.find("barline[@location='right']")
+    if end is None:
+        end = ElementTree.SubElement(measure, "barline", location="right")
+    held = ElementTree.Element("fermata", type="inverted" if sign.under else "upright")
+    end.insert(len(end.findall("bar-style")), held)
+
+
+def _staff_of(sign: Fermata, staves: Sequence[Staff]) -> Staff | None:
+    """The staff a fermata stands over, or under, if any: the nearest on that side."""
+    beyond = [
+        each for each in staves if (each.bottom < sign.y if sign.under else each.top > sign.y)
+    ]
+    return min(beyond, key=lambda each: abs(each.top - sign.y), default=None)
+
+
+def _nearest(staves: Sequence[Staff], y: float) -> Staff:
+    """The staff whose middle is nearest to a height."""
+    return min(staves, key=lambda each: abs(each.top + each.bottom - 2 * y))
 
 
 def _held_by(
-    sign: Fermata, chords: Sequence[Sequence[tuple[ElementTree.Element, Place]]], space: float
+    sign: Fermata,
+    chords: Sequence[Sequence[tuple[ElementTree.Element, Place]]],
+    staves: Sequence[Staff],
+    space: float,
 ) -> Sequence[tuple[ElementTree.Element, Place]] | None:
-    """The chord or rest a fermata is of: the nearest on the side its arch is open to."""
+    """The chord or rest a fermata is of: the nearest on the side its arch is open to.
+
+    None is past the staff the sign stands over or under: that is the next line's.
+    """
+    staff, down = _staff_of(sign, staves), -1 if sign.under else 1
     near = [
         (away, at)
         for at, chord in enumerate(chords)
         for _note, (x, y) in chord
         if abs(x - sign.x) <= _ASIDE * space
-        and 0 < (away := sign.y - y if sign.under else y - sign.y) <= _AWAY * space
+        and 0 < (away := down * (y - sign.y)) <= _AWAY * space
+        and (staff is None or down * (_nearest(staves, y).top - staff.top) <= 0)
     ]
     return chords[min(near)[1]] if near else None
