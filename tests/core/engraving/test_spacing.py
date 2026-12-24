@@ -94,10 +94,14 @@ def test_a_longer_time_never_asks_for_less_room():
 
 
 CONSTANT_SPEED_DIGESTS = {
-    "minuet": "407feea71443beb5",
+    "minuet": "215e859f3abcecef",
     "mozart-menuet-kv-2": "d129d2ec4db0d294",
 }
-"""The digests of the constant-speed display lists as they were before E4-1."""
+"""The digests of the constant-speed display lists: every place along the line is as before E4-1.
+
+The minuet's is that of 2026-12-24: its tempo mark is drawn larger and its staff stands higher, and
+no ``x`` of it moved.
+"""
 
 
 @pytest.mark.parametrize("name", sorted(CONSTANT_SPEED_DIGESTS))

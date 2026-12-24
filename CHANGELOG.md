@@ -104,6 +104,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The reference drawings of the five test pieces, and the minuet's constant-speed reference, are
+  today's: tenuto lines, dots and accents on LilyPond's side of the note, ties and slurs as they
+  are now shaped, a clef change before its bar line, the larger tempo mark, and no bar number
+  where a line begins inside a cadenza. Set side by side with those of 23 December and approved by
+  the owner: the notes are the same, and no place along the line moved in the constant-speed
+  layout.
 - **No file of yours is opened by Pillow any more.** A picture's resolution is read from its
   header by Euterpes itself (PNG, JPEG, BMP and TIFF), and the pages of a TIFF file are taken
   apart by OpenCV, in the reader's own process and a page at a time, where the program opened
