@@ -157,7 +157,7 @@ def current(score: Score) -> PageDress:
         lines=score.footer,
         head=score.head,
         staff_points=score.page_staff_size or score.staff_size or 20.0,
-        laid_out=any(place.y_offset is not None for place in score.system_places),
+        laid_out=score.places_lines,
         drop=score.page_number_drop,
     )
 

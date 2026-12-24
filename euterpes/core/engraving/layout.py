@@ -19,6 +19,7 @@ from euterpes.core.engraving.analysis import Analysis, analyse, positions_kept
 from euterpes.core.engraving.arcs import along, bulge, outside, width
 from euterpes.core.engraving.canvas import TEXT_SIZE, Drawn, Head, ink_box, text_width
 from euterpes.core.engraving.drawing import SystemDrawer, group_signs, opening_signs
+from euterpes.core.engraving.manner import HOUSE, Manner, manner_of
 from euterpes.core.engraving.marks import (
     ARTICULATION_SIDES,
     BOX_LINE,
@@ -479,7 +480,7 @@ def layout_score(
             header=tuple(header),
             leaves=leaves,
         )
-    analysis = analyse(score)
+    analysis = analyse(score, _manner(score, options))
     names = [] if options.single_line else instrument_names(score, options)
     short_names = [] if options.single_line else instrument_names(score, options, short=True)
     plans, rough, first, later, gap = _set_lines(
@@ -515,7 +516,8 @@ def layout_score(
             before = (counted[0] + dy, lines.staff_tops[-1] + dy, offset, counted[1] + dy)
         dx = margin + (first if number == 0 else later)
         system = replace(_system(number, plan, lines, analysis, (dx, dy)), y_offset=offset)
-        system = _names_of_line(system, score, names if number == 0 else short_names, dx - gap)
+        its_names = names if number == 0 else short_names
+        system = _names_of_line(system, score, its_names, dx - gap, analysis.manner.instrument)
         systems.append(system)
         targets.extend((box.moved(dx, dy), event_id, note) for box, event_id, note in lines.targets)
         boxes.update({event_id: box.moved(dx, dy) for event_id, box in lines.boxes.items()})
@@ -553,6 +555,11 @@ def layout_score(
         boxes=boxes,
         stems=tuple(stem for system in systems for stem in _stems(system)),
     )
+
+
+def _manner(score: Score, options: LayoutOptions) -> Manner:
+    """How the words are set: at constant speed the lines are the program's, and so are they."""
+    return HOUSE if options.spacing is Spacing.CONSTANT_SPEED else manner_of(score)
 
 
 def _rough(
@@ -654,9 +661,9 @@ def _sign_reach(signs: Iterable[Primitive]) -> float:
     return reach
 
 
-def name_size(staff: Staff) -> float:
+def name_size(staff: Staff, size: float) -> float:
     r"""The size a staff's full instrument name is set at, larger by its ``\fontsize``."""
-    return NAME_SIZE * magnified(staff.instrument_size)
+    return size * magnified(staff.instrument_size)
 
 
 def instrument_names(
@@ -669,13 +676,14 @@ def instrument_names(
     A name set on two lines has them joined by a line break, and the width is the widest line's.
     """
     measure = options.text_width
+    usual = _manner(score, options).instrument
     found = []
     for staff in score.staves:
         name = staff.short_instrument if short else staff.instrument
         full = not (short and name)
         if short and not name and options.repeat_instrument_names:
             name = staff.instrument
-        size = name_size(staff) if full else NAME_SIZE
+        size = name_size(staff, usual) if full else usual
 
         def width(text: str, size: float = size) -> float:
             if measure is not None:
@@ -716,12 +724,16 @@ def _indent(
 
 
 def _names_of_line(
-    system: System, score: Score, names: list[tuple[int, str, float]], right: float
+    system: System,
+    score: Score,
+    names: list[tuple[int, str, float]],
+    right: float,
+    usual: float,
 ) -> System:
     """A line with its staves' names before it, as LilyPond sets them.
 
     The full names stand before the first line and the short ones before the others; ``names``
-    holds the ones of this line.
+    holds the ones of this line, and ``usual`` is the size of one that asks for none.
     """
     if not names:
         return system
@@ -736,9 +748,8 @@ def _names_of_line(
         and not any(staff in named_staves for staff in group.staves[1:])
     }
     sizes = {  # a full name, also one repeated where no short name was given, keeps its size
-        staff.number: name_size(staff)
+        staff.number: name_size(staff, usual) if full or not staff.short_instrument else usual
         for staff in score.staves
-        if full or not staff.short_instrument
     }
     return _named(system, names, right, braces, sizes)
 

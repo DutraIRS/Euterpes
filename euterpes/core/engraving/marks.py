@@ -22,8 +22,14 @@ from euterpes.core.engraving.primitives import (
 )
 from euterpes.core.model import Event, Staff, TempoMark, TextMark
 
-LILYPOND_WORDS = 2.2
-"""LilyPond's size of the same words: 11 points to a staff of 20, in staff spaces."""
+NEAR_GAP = 0.5
+"""How far words stand off the staff where they stand as near as LilyPond's."""
+NEAR_INK = 0.4
+"""And off the notes and signs over or under them: about ``outside-staff-padding``."""
+NEAR_STEP = 0.1
+"""How finely the nearest place is looked for."""
+NEAR_TEMPO = 1.1
+"""How far over the staff a tempo mark stands there."""
 TEXT_LINE = 2.0
 """The distance between two lines of words, when one would run into another."""
 FINGER_PAD = 0.5
@@ -44,9 +50,6 @@ BOX_PAD = 0.35
 """The room between a rehearsal mark's letters and its frame, in staff spaces."""
 BOX_LINE = 0.16
 """The thickness of a rehearsal mark's frame, in staff spaces."""
-
-TEMPO_SIZE = 1.8
-"""The size of a tempo mark's words, in staff spaces: a little larger than other words."""
 
 TEMPO_RISE = 2.6
 """How far above the top staff line a tempo mark sits, in staff spaces."""
@@ -264,14 +267,23 @@ def _dynamic_box(name: str) -> Box:
     )
 
 
+def _slant(mark: TextMark, width: float) -> float:
+    r"""How much further turned words (``\rotate``) reach, over their line and under it."""
+    return abs(math.sin(math.radians(mark.angle))) * width / 2
+
+
 def tempo_words(mark: TempoMark) -> str:
     """A tempo mark as it reads: ``Allegro ♩ = 120``, the word or the number alone."""
-    parts = [mark.text] if mark.text else []
-    if mark.per_minute is not None:
-        sign = (Duration.from_length(mark.beat) or QUARTER).sign
-        last = "" if mark.up_to is None else f"\u2013{mark.up_to:g}"
-        parts.append(f"{sign} = {mark.per_minute:g}{last}")
-    return " ".join(parts)
+    return " ".join(filter(None, (mark.text, _beats(mark))))
+
+
+def _beats(mark: TempoMark) -> str:
+    """How fast a tempo mark's beat goes, ``♩ = 120``; empty where it gives only words."""
+    if mark.per_minute is None:
+        return ""
+    sign = (Duration.from_length(mark.beat) or QUARTER).sign
+    last = "" if mark.up_to is None else f"\u2013{mark.up_to:g}"
+    return f"{sign} = {mark.per_minute:g}{last}"
 
 
 class MarkDrawer:
@@ -753,14 +765,8 @@ class MarkDrawer:
                 self._place_column(event, staff, centre, sides, mark)
 
     def _word_scale(self, mark: TextMark) -> float:
-        r"""How large a mark's words are set, against :data:`TEXT_SIZE`.
-
-        A file that places its own lines of music is set to match its edition, so its words
-        take LilyPond's size, as its paragraphs do.
-        """
-        places = self._canvas.score.system_places
-        laid_out = any(place.y_offset is not None for place in places)
-        return magnified(mark.size) * (LILYPOND_WORDS / TEXT_SIZE if laid_out else 1.0)
+        """How large a mark's words are set, against :data:`TEXT_SIZE`."""
+        return magnified(mark.size) * self._canvas.manner.words / TEXT_SIZE
 
     def _place_words(
         self, event: Event, staff: int, centre: float, high: float, low: float
@@ -775,21 +781,14 @@ class MarkDrawer:
             stack = () if mark.below else mark.glyphs
             rise = STACK_STEP * len(stack)  # the signs stand under the words, nearest the notes
             right = left + max(text_width(mark.text) * scale + sign, 1.6 if stack else 0.0)
-            line = self._canvas.free_line((staff, mark.below), left, right)
-            y = low + line * TEXT_LINE if mark.below else high - 0.3 - line * TEXT_LINE
-            if mark.below:
-                y += cap - TEXT_CAP  # larger words hang lower, their tops where small ones' are
-            if mark.boxed and not mark.below:
-                y -= BOX_PAD  # the frame keeps clear of the notes, as the words do
-            slant = abs(math.sin(math.radians(mark.angle))) * (right - left) / 2  # \rotate
-            if mark.below:  # under the notes and signs already there, not through them
-                letters = Box(left, -cap - slant, right, TEXT_TAIL * scale + slant)
-                lower = self._clear_of_ink(left, right, letters, y)
-                y = lower if lower - y <= TEXT_DROP else y  # but not far from its note
+            slant = _slant(mark, right - left)
+            height = (cap + rise if mark.text or mark.dynamic else rise + 0.4) + slant
+            tail = _dynamic_box(mark.dynamic).bottom if mark.dynamic else 0.0  # f's foot
+            reach = Box(left, -height, right, max(tail, 0.1) + slant)
+            if self._canvas.manner.near:
+                y = self._near(staff, mark, reach)
             else:
-                height = (cap + rise if mark.text or mark.dynamic else rise + 0.4) + slant
-                tail = _dynamic_box(mark.dynamic).bottom if mark.dynamic else 0.0  # f's foot
-                y = self._canvas.clear_upwards(left, right, height, max(tail, 0.1) + slant, y)
+                y = self._clear(staff, mark, reach, low if mark.below else high)
             for place, name in enumerate(stack):
                 small = STACK_SMALL if "ornamentTurn" in stack and name != "ornamentTurn" else 1.0
                 x = centre - 0.5 * metrics.advance(name) * small
@@ -807,6 +806,38 @@ class MarkDrawer:
                     x += metrics.advance(glyph)
             if mark.boxed:
                 self._frame(left, right, y, event.id, cap)
+
+    def _clear(self, staff: int, mark: TextMark, reach: Box, side: float) -> float:
+        """The baseline of words in the first free line past the notes, which end at ``side``.
+
+        ``reach`` is how far the words come from that line.
+        """
+        line = self._canvas.free_line((staff, mark.below), reach.left, reach.right)
+        if not mark.below:
+            y = side - 0.3 - line * TEXT_LINE
+            if mark.boxed:
+                y -= BOX_PAD  # the frame keeps clear of the notes, as the words do
+            return self._canvas.clear_upwards(reach.left, reach.right, -reach.top, reach.bottom, y)
+        scale = self._word_scale(mark)
+        slant = _slant(mark, reach.width)
+        cap = TEXT_CAP * scale
+        y = side + line * TEXT_LINE + cap - TEXT_CAP  # larger words' tops hang where small ones' do
+        letters = Box(reach.left, -cap - slant, reach.right, TEXT_TAIL * scale + slant)
+        lower = self._clear_of_ink(reach.left, reach.right, letters, y)
+        return lower if lower - y <= TEXT_DROP else y  # but not far from its note
+
+    def _near(self, staff: int, mark: TextMark, reach: Box) -> float:
+        """The baseline nearest the staff where words meet no ink, their own reach given."""
+        top = self._canvas.tops[staff]
+        left, right, rise, drop = reach.left, reach.right, -reach.top, reach.bottom
+        frame = BOX_PAD if mark.boxed else 0.0
+        if mark.below:
+            meant = top + 4.0 + NEAR_GAP + rise + frame
+            rise += NEAR_INK + frame
+            return self._canvas.clear_downwards(left, right, rise, drop, meant, NEAR_STEP)
+        meant = top - NEAR_GAP - frame
+        drop += NEAR_INK + frame
+        return self._canvas.clear_upwards(left, right, rise, drop, meant, NEAR_STEP)
 
     def _place_column(
         self, event: Event, staff: int, centre: float, sides: tuple[float, float], mark: TextMark
@@ -912,7 +943,11 @@ class MarkDrawer:
             self._canvas.add(Line(x1, y1, x2, y2, BOX_LINE, event_id))
 
     def tempos(self) -> None:
-        """Tempo marks over the top staff, at the notes they start from, the word in bold."""
+        """Tempo marks over the top staff, at the notes they start from, the word in bold.
+
+        Where the words of a file stand as LilyPond's do, one at a time signature starts with it
+        and the number after a word is in plain letters.
+        """
         canvas = self._canvas
         if not canvas.drawn.staff_numbers:
             return
@@ -926,11 +961,19 @@ class MarkDrawer:
             words = mark.text if shown == "words" else tempo_words(mark)
             if not words:
                 continue
-            left = x - 0.6
-            right = left + text_width(words) * TEMPO_SIZE / TEXT_SIZE
+            size, near = canvas.manner.tempo, canvas.manner.near
+            left = canvas.times.get(mark.position, x - 0.6) if near else x - 0.6
+            right = left + text_width(words) * size / TEXT_SIZE
             line = canvas.free_line((staff, False), left, right)
             above = canvas.ink_top(left, right, top + 4.0) - TEMPO_GAP  # over high notes too
-            y = min(top - TEMPO_RISE, above) - line * TEXT_LINE
+            rise = NEAR_TEMPO if near else TEMPO_RISE
+            y = min(top - rise, above) - line * TEXT_LINE
             style = text_style(mark.bold, mark.italic)
             right_by, down_by = mark.shift
-            canvas.add(Text(left + right_by, y + down_by, words, TEMPO_SIZE, Anchor.LEFT, style))
+            left, y = left + right_by, y + down_by
+            beats = _beats(mark) if near and mark.text and shown != "words" else ""
+            if beats:
+                words = mark.text
+                after = left + canvas.words_width(words + "\u00a0", size, bold=mark.bold)
+                canvas.add(Text(after, y, f"({beats})", size))
+            canvas.add(Text(left, y, words, size, Anchor.LEFT, style))

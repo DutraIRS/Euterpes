@@ -47,6 +47,10 @@ def text_style(bold: bool, italic: bool) -> TextStyle:
     return TextStyle.ITALIC if italic else TextStyle.REGULAR
 
 
+BOLD_WIDTH = 1.15
+"""How much wider bold words are than the plain ones a measure of the font tells of."""
+
+
 def magnified(steps: float) -> float:
     r"""How much larger words are set some of LilyPond's size steps up: 6 steps double them."""
     return float(2 ** (steps / 6))

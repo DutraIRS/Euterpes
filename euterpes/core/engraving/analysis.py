@@ -17,6 +17,7 @@ from fractions import Fraction
 from itertools import groupby
 
 from euterpes.core.engraving import metrics
+from euterpes.core.engraving.manner import HOUSE, Manner, manner_of
 from euterpes.core.engraving.notation import (
     Accidentals,
     Reminders,
@@ -81,13 +82,11 @@ GRACE_ACCIDENTAL = 0.8
 """The room more for a grace note with an accidental."""
 GRACE_GAP = 0.6
 """The clear room between the last grace note (its flag and slash) and its main note."""
-LYRIC_SIZE = 1.7
-"""The size lyrics are set in, in staff spaces."""
 
 
-def lyric_width(text: str) -> float:
+def lyric_width(text: str, size: float) -> float:
     """About how wide a syllable is set, in staff spaces: an average letter is half its size."""
-    return len(text) * LYRIC_SIZE * 0.52
+    return len(text) * size * 0.52
 
 
 ACCIDENTAL_ROOM = 1.15
@@ -135,6 +134,8 @@ class Analysis:
     """Everything about a score the layout needs before it places things."""
 
     score: Score
+    manner: Manner = HOUSE
+    """How the score's words are set."""
     shown: dict[tuple[int, int], int] = field(default_factory=dict)
     """The alteration to print before a note, by (event id, note index)."""
     courtesy: set[tuple[int, int]] = field(default_factory=set)
@@ -218,9 +219,12 @@ class Analysis:
         return iter(self._by_bar[1].get(bar.index, ()))
 
 
-def analyse(score: Score) -> Analysis:
-    """Work out accidentals, stems, beams and columns for a score."""
-    analysis = Analysis(score)
+def analyse(score: Score, manner: Manner | None = None) -> Analysis:
+    """Work out accidentals, stems, beams and columns for a score.
+
+    Its words are set in ``manner``, or in the one its file asks for (:func:`manner_of`).
+    """
+    analysis = Analysis(score, manner or manner_of(score))
     for staff in score.staves:
         for voice in staff.voices:
             analysis.placed.extend(
@@ -585,6 +589,7 @@ def _room(analysis: Analysis, item: Placed) -> tuple[float, float]:
     if flag is not None and up and event.id not in analysis.beamed:
         tail += metrics.box(flag).width
     if event.lyrics:  # a syllable needs its own width under the note, half on either side
-        half = max(lyric_width(syllable.text) for syllable in event.lyrics) / 2 + 0.3
+        size = analysis.manner.lyrics
+        half = max(lyric_width(syllable.text, size) for syllable in event.lyrics) / 2 + 0.3
         lead, tail = max(lead, half), max(tail, half)
     return lead, tail

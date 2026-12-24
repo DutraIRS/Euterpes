@@ -985,6 +985,11 @@ class Score:
         return self.bars[-1].end if self.bars else Fraction(0)
 
     @property
+    def places_lines(self) -> bool:
+        """Whether the file says where on the page its lines of music stand."""
+        return any(place.y_offset is not None for place in self.system_places)
+
+    @property
     def title(self) -> str:
         """The title from the header, or an empty string."""
         return self.header_field("title")

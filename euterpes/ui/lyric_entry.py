@@ -14,8 +14,8 @@ from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QLineEdit
 
 from euterpes.core.anchors import renumbered
-from euterpes.core.engraving.analysis import LYRIC_SIZE
 from euterpes.core.engraving.drawing import LYRIC_TOP
+from euterpes.core.engraving.manner import HOUSE
 from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.lyric_edits import find_singable_note, set_syllable, singable_notes
@@ -127,7 +127,7 @@ class LyricEntry(QObject):
         above = [y for y in tops if y <= rect.center().y() + 3 * z]
         staff = max(above) if above else tops[0]
         width = max(int(6 * z), 60)
-        height = max(int(LYRIC_SIZE * z * 1.6), 22)
+        height = max(int(HOUSE.lyrics * z * 1.6), 22)
         self._box.setGeometry(
             int(rect.center().x() - width / 2), int(staff + (LYRIC_TOP - 1.6) * z), width, height
         )

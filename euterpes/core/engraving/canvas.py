@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 
@@ -11,7 +11,15 @@ from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, Placed
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.planning import Plan
-from euterpes.core.engraving.primitives import UNDERLINE, Glyph, Line, Polygon, Primitive, Text
+from euterpes.core.engraving.primitives import (
+    BOLD_WIDTH,
+    UNDERLINE,
+    Glyph,
+    Line,
+    Polygon,
+    Primitive,
+    Text,
+)
 from euterpes.core.model import Event, EventKind, Staff
 
 TEXT_SIZE = 1.6
@@ -130,6 +138,7 @@ class Canvas:
     Attributes:
         analysis: What the score's notes need, wherever the line breaks fall.
         score: The score.
+        manner: How large its words are set, and how near.
         plan: Where the line's columns and bar lines stand.
         bars: The bars of the line.
         start: The written position the line starts at.
@@ -140,10 +149,17 @@ class Canvas:
     """
 
     def __init__(
-        self, analysis: Analysis, plan: Plan, shown: Sequence[Staff], tops: dict[int, float]
+        self,
+        analysis: Analysis,
+        plan: Plan,
+        shown: Sequence[Staff],
+        tops: dict[int, float],
+        measure: Callable[[str, float], float] | None = None,
     ) -> None:
         self.analysis = analysis
         self.score = analysis.score
+        self.manner = analysis.manner
+        self._measure = measure
         self.plan = plan
         self.bars = [self.score.bars[index] for index in plan.bars]
         self.start = self.bars[0].start
@@ -155,6 +171,8 @@ class Canvas:
             staff_numbers=[staff.number for staff in shown],
             begins=plan.prefix,
         )
+        self.times: dict[Fraction, float] = {}
+        """The left edge of the time signature drawn at a position of this line."""
         self._inks: list[tuple[float, float, float, float]] = []
         """The bounds of the ink drawn, in the order of :attr:`drawn`'s items (those with ink)."""
         self._columns: dict[int, list[int]] = {}
@@ -172,6 +190,16 @@ class Canvas:
             | None
         ) = None
         """Words placed so far in this line, by staff and side: (left, right, line)."""
+
+    def words_width(self, text: str, size: float | None = None, bold: bool = False) -> float:
+        """How wide words are at a size, or at that of this score's words, in staff spaces.
+
+        They are measured where the font is known, else reckoned by their letters.
+        """
+        size = self.manner.words if size is None else size
+        if self._measure is None:
+            return text_width(text) * size / TEXT_SIZE
+        return self._measure(text, size) * (BOLD_WIDTH if bold else 1.0)
 
     def add(self, item: Primitive) -> None:
         """Draw one more thing."""
@@ -273,14 +301,43 @@ class Canvas:
         self._indexed = len(items)
 
     def clear_upwards(
-        self, left: float, right: float, rise: float, drop: float, baseline: float
+        self,
+        left: float,
+        right: float,
+        rise: float,
+        drop: float,
+        baseline: float,
+        step: float = 0.5,
     ) -> float:
-        """The nearest baseline at or over ``baseline`` where words or signs meet no ink."""
+        """The nearest baseline at or over ``baseline`` where words or signs meet no ink.
+
+        It is looked for one ``step`` at a time.
+        """
         y = baseline
-        for _ in range(28):  # bounded: past fourteen spaces it stays where it was meant
+        for _ in range(round(14 / step)):  # past fourteen spaces it stays where it was meant
             if not self.ink_between(left, right, y - rise, y + drop):
                 return y
-            y -= 0.5
+            y -= step
+        return baseline
+
+    def clear_downwards(
+        self,
+        left: float,
+        right: float,
+        rise: float,
+        drop: float,
+        baseline: float,
+        step: float = 0.5,
+    ) -> float:
+        """The nearest baseline at or under ``baseline`` where words or signs meet no ink.
+
+        Past fourteen spaces they stay where they were meant, as over a staff.
+        """
+        y = baseline
+        for _ in range(round(14 / step)):
+            if not self.ink_between(left, right, y - rise, y + drop):
+                return y
+            y += step
         return baseline
 
     def ink_top(self, left: float, right: float, lowest: float) -> float:

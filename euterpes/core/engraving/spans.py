@@ -7,7 +7,7 @@ from fractions import Fraction
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, positions
-from euterpes.core.engraving.canvas import TEXT_SIZE, THIN_LINE, Canvas, text_width
+from euterpes.core.engraving.canvas import THIN_LINE, Canvas
 from euterpes.core.engraving.marks import dynamic_glyphs, dynamic_width
 from euterpes.core.engraving.notation import y_of
 from euterpes.core.engraving.primitives import Anchor, Glyph, Line, Text, TextStyle
@@ -132,8 +132,8 @@ class SpanDrawer:
                 left -= 0.6
                 style = TextStyle.ITALIC
                 at = (left + right_by, y + 0.5 + down_by)
-                canvas.add(Text(*at, words, TEXT_SIZE, Anchor.LEFT, style, event.id))
-                left += text_width(words) + 0.4
+                canvas.add(Text(*at, words, canvas.manner.words, Anchor.LEFT, style, event.id))
+                left += canvas.words_width(words) + 0.4
             if event.hairpin_line:
                 self._dashes(left + right_by, right - gap + right_by, y + down_by, event.id)
             if opens:
@@ -221,14 +221,13 @@ class SpanDrawer:
         left = canvas.plan.centres.get(first.event.onset, canvas.plan.prefix) - 0.8
         right = canvas.plan.centres.get(run[-1].event.onset, left) + 1.0
         words = first.event.ottava_text or OTTAVA_SIGNS[shift]
-        end = max(right, left + text_width(words) + 0.3 + DASH)
+        end = max(right, left + canvas.words_width(words) + 0.3 + DASH)
         if above:  # over the words and notes already there, not through them
             y = canvas.clear_upwards(left, end, 1.0, 0.8, y)
         label = len(canvas.drawn.items)
-        canvas.add(
-            Text(left, y + 0.4, words, TEXT_SIZE, Anchor.LEFT, TextStyle.ITALIC, first.event.id)
-        )
-        start = left + text_width(words) + 0.3
+        size = canvas.manner.words
+        canvas.add(Text(left, y + 0.4, words, size, Anchor.LEFT, TextStyle.ITALIC, first.event.id))
+        start = left + canvas.words_width(words) + 0.3
         self._dashes(start, end, y, first.event.id)
         canvas.add(Line(end, y, end, y + (0.8 if above else -0.8), THIN_LINE, first.event.id))
         self._remember_word_line(label)
@@ -318,13 +317,12 @@ class SpanDrawer:
         y = min([top, *heads]) - OTTAVA_CLEAR
         left = plan.centres.get(first.event.onset, plan.prefix) - 0.6
         reach = plan.centres.get(last.event.onset, plan.right) if last is not None else plan.right
-        right = max(reach + 0.4, left + text_width(words) + 0.3 + DASH)
+        right = max(reach + 0.4, left + canvas.words_width(words) + 0.3 + DASH)
         y = canvas.clear_upwards(left, right, 1.0, 0.8, y)
         label = len(canvas.drawn.items)
-        canvas.add(
-            Text(left, y + 0.4, words, TEXT_SIZE, Anchor.LEFT, TextStyle.ITALIC, first.event.id)
-        )
-        self._dashes(left + text_width(words) + 0.3, right, y, first.event.id)
+        size = canvas.manner.words
+        canvas.add(Text(left, y + 0.4, words, size, Anchor.LEFT, TextStyle.ITALIC, first.event.id))
+        self._dashes(left + canvas.words_width(words) + 0.3, right, y, first.event.id)
         canvas.add(Line(right, y, right, y + 0.8, THIN_LINE, first.event.id))
         self._remember_word_line(label)
 

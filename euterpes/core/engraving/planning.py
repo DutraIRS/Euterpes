@@ -244,8 +244,9 @@ class Planner:
             return False
         if current and self._laid_out(current, bar.index, forced, room):
             return False
+        # The syllables of a line the file fixes may touch, as they may in print: its notes count.
         return not self._is_fixed(bar) or not self._fits(
-            [*current, bar.index], room, SQUEEZE_LIMIT
+            [*current, bar.index], room, -SQUEEZE_LIMIT
         )
 
     def _forced_starts(self) -> set[int]:

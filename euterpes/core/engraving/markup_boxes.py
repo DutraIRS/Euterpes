@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from euterpes.core.engraving.primitives import (
+    BOLD_WIDTH,
     Anchor,
     Glyph,
     Line,
@@ -25,8 +26,6 @@ from euterpes.core.model import MarkupBox
 RULE_WIDTH = 0.12
 WORD_GAP = 0.6
 GLYPH_WIDTH = 1.8
-BOLD_WIDTH = 1.15
-"""How much wider bold words are than the plain ones ``measure`` tells of."""
 PICTURE_SHAPE = 0.75
 """The height per width taken for a picture whose file cannot be measured."""
 _GLYPHS = {

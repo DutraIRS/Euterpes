@@ -19,7 +19,6 @@ from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import (
     BARLINE_WIDTHS,
     GRACE_ROOM,
-    LYRIC_SIZE,
     SIGN_GAP,
     Analysis,
     Placed,
@@ -102,8 +101,19 @@ REST_GAP = 0.7
 """The least room between a rest and a note of another voice, in staff spaces, past its head."""
 LYRIC_TOP = 8.2
 """How far below a staff's top line the first line of lyrics stands: under the dynamics."""
-LYRIC_LINE = 2.3
-"""The distance between two lines of lyrics."""
+LYRIC_GAP = 0.5
+"""The room lyrics keep from the staff and its ink, where they stand as near as LilyPond's."""
+LYRIC_IDEAL = 7.5
+"""How far below a staff's top line they stand where nothing asks for more or for less."""
+LYRIC_UNDER = 1.55
+"""The room they keep over the top line of the next staff, which draws them nearer their own."""
+LYRIC_CAP, LYRIC_LOW = 0.72, 0.47
+"""How far tall letters and low ones (``a``, ``n``) reach over their line, per unit of size."""
+_LOW_LETTERS = frozenset("acegmnopqrsuvwxyz.,")
+LYRIC_MOST = 8.0
+"""The furthest such lyrics go down to clear what is over them, in staff spaces."""
+BAR_NUMBER_RISE = 1.05
+"""How far over its staff a bar number stands where the file places its own lines."""
 LYRIC_CLEARANCE = 3.0
 """The least room from the last line of lyrics under a staff to the next staff's top line."""
 PEDAL_TO_LYRICS = 2.2
@@ -210,7 +220,7 @@ class SystemDrawer:
         """How far the staff under a staff stands, by its number, where the file says it for this
         line (``alignment-distances``): it holds whatever the ink does, as in LilyPond."""
         self._tops = self._staff_tops(4 + options.staff_distance if stride is None else stride)
-        self._canvas = Canvas(analysis, plan, self._shown, self._tops)
+        self._canvas = Canvas(analysis, plan, self._shown, self._tops, options.text_width)
         self._drawn = self._canvas.drawn
         self._markings = MarkDrawer(self._canvas)
         self._beaming = BeamDrawer(self._canvas)
@@ -274,7 +284,8 @@ class SystemDrawer:
                 y += self._set[staff.number]
                 continue
             words = verses.get(staff.number, 0)
-            under = LYRIC_TOP + (words - 1) * LYRIC_LINE + LYRIC_CLEARANCE if words else 0.0
+            verse = self._analysis.manner.verse
+            under = LYRIC_TOP + (words - 1) * verse + LYRIC_CLEARANCE if words else 0.0
             if words and staff.number in pedalled:
                 under += PEDAL_ROOM
             if following is not None:
@@ -529,6 +540,8 @@ class SystemDrawer:
                 self._score, self._start, self._shown, self._tops, self._plan.time_at_start
             )
         )
+        if self._plan.time_at_start and any(staff.time_signatures for staff in self._shown):
+            self._canvas.times[self._start] = _opening_columns(self._score, self._start)[1]
         first = self._bars[0].index if self._bars else 0
         if self._score.bar_lines and opens_repeat(self._score, first):
             x = self._plan.prefix - BARLINE_WIDTHS[Barline.REPEAT_START]
@@ -543,7 +556,9 @@ class SystemDrawer:
     def _time(self, staff: Staff, x: float, position: Fraction | None = None) -> None:
         if not (self._score.time_signatures and staff.time_signatures):
             return
-        time = self._score.time_at(self._start if position is None else position)
+        position = self._start if position is None else position
+        time = self._score.time_at(position)
+        self._canvas.times.setdefault(position, x)
         numeric = self._score.numeric_time if staff.numeric_time is None else staff.numeric_time
         self._drawn.items.extend(time_signature(time, x, self._top(staff), numeric))
 
@@ -588,17 +603,46 @@ class SystemDrawer:
                 if item.staff is staff and not item.event.grace
                 for syllable in item.event.lyrics
             ]
+            if self._canvas.manner.near:
+                first = self._near_lyrics(staff, sung)
             for verse in sorted({syllable.verse for _x, syllable in sung}):
                 line = [(x, s) for x, s in sung if s.verse == verse]
-                y = first + verse * LYRIC_LINE
-                self._lyric_line(line, y)
+                self._lyric_line(line, first + verse * self._canvas.manner.verse)
+
+    def _near_lyrics(self, staff: Staff, sung: list[tuple[float, Syllable]]) -> float:
+        """The first line lyrics can stand on under a staff, clear of all that reaches below it.
+
+        As in LilyPond they keep to one distance from their staff, less where the next one is
+        near.
+        """
+        manner = self._canvas.manner
+        nearest = self._top(staff) + LYRIC_IDEAL
+        following = self._shown[self._shown.index(staff) + 1 :]
+        if following and sung:
+            last = max(syllable.verse for _x, syllable in sung) * manner.verse
+            nearest = min(nearest, self._top(following[0]) - LYRIC_UNDER - last)
+        spans = [
+            (x - half, x + half, syllable.verse * manner.verse, LYRIC_GAP + manner.lyrics * tall)
+            for x, syllable in sung
+            for half in [lyric_width(syllable.text, manner.lyrics) / 2]
+            for tall in [LYRIC_LOW if _LOW_LETTERS.issuperset(syllable.text) else LYRIC_CAP]
+        ]
+        for step in range(round(LYRIC_MOST * 10)):
+            y = nearest + step / 10
+            if not any(
+                self._canvas.ink_between(left, right, y + down - rise, y + down)
+                for left, right, down, rise in spans
+            ):
+                return y
+        return nearest
 
     def _lyric_line(self, line: list[tuple[float, Syllable]], y: float) -> None:
+        size = self._canvas.manner.lyrics
         for index, (x, syllable) in enumerate(line):
-            self._add(Text(x, y, syllable.text, LYRIC_SIZE, Anchor.CENTRE))
-            end = x + lyric_width(syllable.text) / 2
+            self._add(Text(x, y, syllable.text, size, Anchor.CENTRE))
+            end = x + lyric_width(syllable.text, size) / 2
             following = (
-                line[index + 1][0] - lyric_width(line[index + 1][1].text) / 2
+                line[index + 1][0] - lyric_width(line[index + 1][1].text, size) / 2
                 if (index + 1 < len(line))
                 else self._plan.right
             )
@@ -689,8 +733,11 @@ class SystemDrawer:
     def _bar_number(self) -> None:
         halfway = is_continuation(self._score.bars, self._bars[0].index)
         if not self._first and self._score.bar_numbers and not halfway:
-            number = str(self._bars[0].number)
-            self._add(Text(PREFIX_START, -2.0, number, 1.3, Anchor.LEFT, TextStyle.ITALIC))
+            number, size = str(self._bars[0].number), self._canvas.manner.number
+            if self._canvas.manner.near:
+                self._add(Text(0.0, -BAR_NUMBER_RISE, number, size, Anchor.RIGHT))
+            else:
+                self._add(Text(PREFIX_START, -2.0, number, size, Anchor.LEFT, TextStyle.ITALIC))
 
     # Events -------------------------------------------------------------------------------------
 
@@ -756,9 +803,7 @@ class SystemDrawer:
             # each voice's out of the others' way, as LilyPond's \voiceOne to \voiceFour set.
             below = up if item.number == 0 else not up
             stem = (1 if up else -1) if has_stem(event.duration) else 0
-            self._drawn.heads[(event.id, index)] = Head(
-                x, x + width, y, below, stem, position
-            )
+            self._drawn.heads[(event.id, index)] = Head(x, x + width, y, below, stem, position)
             rights.append(x + width)
         edge = left - (width - STEM_THICKNESS) if any(far) and not up else left
         reached = self._accidentals(item, event, places, edge, top)
@@ -1096,6 +1141,19 @@ class SystemDrawer:
             shift += 2 if up else -2
 
 
+def _opening_columns(score: Score, position: Fraction) -> tuple[float, float]:
+    """Where the key signatures and the time signatures of a line begin, across."""
+    clef_room = max(
+        metrics.advance(CLEF_GLYPHS[staff.clef_at(position)][0]) for staff in score.staves
+    )
+    key_x = PREFIX_START + clef_room + PREFIX_GAP
+    keys = max(
+        len(key_positions(staff.key_at(position), staff.clef_at(position)))
+        for staff in score.staves
+    )
+    return key_x, key_x + (keys * KEY_STEP + PREFIX_GAP if keys else 0.0)
+
+
 def opening_signs(
     score: Score,
     position: Fraction,
@@ -1109,15 +1167,7 @@ def opening_signs(
     as in a line of music before the layout moves it into place. The key signatures of all
     staves start at one x, as do the time signatures, whichever staves are drawn.
     """
-    clef_room = max(
-        metrics.advance(CLEF_GLYPHS[staff.clef_at(position)][0]) for staff in score.staves
-    )
-    key_x = PREFIX_START + clef_room + PREFIX_GAP
-    keys = max(
-        len(key_positions(staff.key_at(position), staff.clef_at(position)))
-        for staff in score.staves
-    )
-    time_x = key_x + (keys * KEY_STEP + PREFIX_GAP if keys else 0.0)
+    key_x, time_x = _opening_columns(score, position)
     items: list[Primitive] = []
     for staff in staves:
         clef = staff.clef_at(position)

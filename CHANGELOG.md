@@ -100,6 +100,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Words in a file that places its own lines of music, as every scan does, are set as LilyPond sets
+  them: lyrics, tempo marks, bar numbers, instrument names and words at notes have its sizes and
+  its distances from the staff, and lyrics come nearer where the next staff is near. A line the
+  file fixes is no longer broken in two for the width of its syllables.
 - **Among several voices each voice's marks stand on its own side**, past its stems, as LilyPond
   sets them: the upper voice's dots, accents, fermatas and trills above, the lower voice's below,
   the fermata upside down. They used to run into each other between the voices, and two trills at
