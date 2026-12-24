@@ -26,9 +26,11 @@ from euterpes.core.musicxml_names import (
     NOTE_TYPES,
     OPEN_TIES,
     PAGE_NUMBER,
+    SIDELESS,
     STAFF_NAMES,
     TEXT_CREDIT,
     TEXT_UNDER_CREDIT,
+    stand_on_side,
 )
 from euterpes.core.pitch import Key, Pitch
 
@@ -142,6 +144,8 @@ class Sounding:
         tuplet: The tuplet it sits in, as (notes, in the time of), or None.
         around: The tuplet that ``tuplet`` is a part of, or None.
         marks: Names of :data:`MARKS`, and the ties with one end, of ``OPEN_TIES``.
+        marks_below: Those of ``marks`` that are printed under it, the others standing over it;
+            None where nothing says it.
         dynamic_above: Whether its dynamic stands over the staff.
         words: Words at the note, each with whether they stand below the staff.
         hairpin: ``crescendo``, ``diminuendo`` or ``stop``, beginning at the note; a hairpin set
@@ -183,6 +187,7 @@ class Sounding:
     slur_starts: int = 0
     slur_stops: int = 0
     marks: tuple[str, ...] = ()
+    marks_below: tuple[str, ...] | None = None
     dynamic: str = ""
     dynamic_above: bool = False
     words: tuple[tuple[str, bool], ...] = ()
@@ -1223,7 +1228,7 @@ def _notations(element: ElementTree.Element, note: Sounding, tied: bool, first: 
             or note.strokes
         )
     )
-    marks = [MARKS[mark] for mark in note.marks if mark in MARKS] if first else []
+    marks = [mark for mark in note.marks if mark in MARKS] if first else []
     open_ties = [OPEN_TIES[mark] for mark in note.marks if mark in OPEN_TIES] if first else []
     if not (wanted or marks or open_ties):
         return
@@ -1239,7 +1244,7 @@ def _notations(element: ElementTree.Element, note: Sounding, tied: bool, first: 
     for _slur in range(note.slur_starts):
         ElementTree.SubElement(notations, "slur", type="start")
     _tuplet_marks(notations, note)
-    _marked(notations, marks, note.strokes, TREMOLO_TYPES[note.tremolo_pair])
+    _marked(notations, marks, note)
 
 
 def _tuplet_marks(notations: ElementTree.Element, note: Sounding) -> None:
@@ -1269,13 +1274,11 @@ def _tuplet_marks(notations: ElementTree.Element, note: Sounding) -> None:
         ElementTree.SubElement(notations, "tuplet", type="stop")
 
 
-def _marked(
-    notations: ElementTree.Element, marks: list[str], strokes: int, kind: str = "single"
-) -> None:
+def _marked(notations: ElementTree.Element, marks: list[str], note: Sounding) -> None:
     """Write the marks of a note, and the strokes of a tremble across its stem."""
-    for path in marks:
+    for own in marks:
         holder = notations
-        *groups, name = path.split("/")
+        *groups, name = MARKS[own].split("/")
         for group in groups:
             found = holder.find(group)
             holder = found if found is not None else ElementTree.SubElement(holder, group)
@@ -1284,11 +1287,14 @@ def _marked(
         mark.text = text or None
         if name == "glissando":
             mark.set("type", "start")
-    if strokes:
+        if note.marks_below is not None and own not in SIDELESS:
+            stand_on_side(mark, below=own in note.marks_below)
+    if note.strokes:
         ornaments = notations.find("ornaments")
         if ornaments is None:
             ornaments = ElementTree.SubElement(notations, "ornaments")
-        ElementTree.SubElement(ornaments, "tremolo", type=kind).text = str(strokes)
+        kind = TREMOLO_TYPES[note.tremolo_pair]
+        ElementTree.SubElement(ornaments, "tremolo", type=kind).text = str(note.strokes)
 
 
 def _lyrics(element: ElementTree.Element, note: Sounding) -> None:

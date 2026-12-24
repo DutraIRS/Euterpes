@@ -351,3 +351,14 @@ def test_a_pages_picture_is_looked_at_and_its_signs_are_written(cv2, numpy, tmp_
 def test_a_page_with_no_picture_has_its_turns_named_right(tmp_path) -> None:
     turned = _note("C", "<ornaments><inverted-turn/></ornaments>")
     assert "<turn" in _page_written(tmp_path, turned, omr_worker.PageFound())
+
+
+def test_a_sign_is_said_to_stand_over_its_note_or_under_it():
+    score = ElementTree.fromstring(
+        f'<score><part><measure number="1">{_note("C")}{_note("D")}</measure></part></score>'
+    )
+    notes = list(score.iter("note"))
+    signs = [Ornament("turn", 100, 60), Ornament("turn", 200, 140)]
+    seen = list(zip(notes, [(100.0, 100.0), (200.0, 100.0)], strict=True))
+    write_ornaments(score, signs, SPACE, lambda _: seen)
+    assert [mark.get("placement") for mark in score.iter("turn")] == ["above", "below"]

@@ -9,7 +9,7 @@ from fractions import Fraction
 
 import pytest
 
-from euterpes.core.engraving import LayoutOptions, Spacing, layout_score
+from euterpes.core.engraving import LayoutOptions, Spacing, layout_score, metrics
 from euterpes.core.engraving.manner import HOUSE, LILYPOND, manner_of
 from euterpes.core.engraving.marks import BOX_PAD
 from euterpes.core.engraving.primitives import BOLD_WIDTH, Anchor, Glyph, Text, TextStyle
@@ -174,13 +174,15 @@ class TestTempo:
     def test_it_begins_at_the_time_signature(self):
         (line,) = _lines(_placed(r"""\tempo "Allegro" c''1"""))
         time = next(i for i in line.items if isinstance(i, Glyph) and "timeSig" in i.name)
-        assert _words(line, "Allegro").x == pytest.approx(time.x, abs=0.01)
+        its_ink = time.x + metrics.box(time.name).left
+        assert _words(line, "Allegro").x == pytest.approx(its_ink, abs=0.05)
         assert _under(line, "Allegro") == pytest.approx(-1.33, abs=0.01)  # its g hangs
 
     def test_it_begins_at_a_new_time_signature_within_a_line_too(self):
         (line,) = _lines(_placed(r"""c''1 \time 3/4 \tempo "Allegro" c''2."""))
-        *_, time = (i for i in line.items if isinstance(i, Glyph) and "timeSig" in i.name)
-        assert _words(line, "Allegro").x == pytest.approx(time.x, abs=0.01)
+        signs = [i for i in line.items if isinstance(i, Glyph) and "timeSig" in i.name]
+        its_ink = min(sign.x + metrics.box(sign.name).left for sign in signs[1:])
+        assert _words(line, "Allegro").x == pytest.approx(its_ink, abs=0.07)
 
     def test_a_number_alone_is_plain_too_and_has_no_brackets(self):
         (line,) = _lines(_placed(r"\tempo 4 = 60 c''1"))

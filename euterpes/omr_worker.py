@@ -199,6 +199,7 @@ from euterpes.omr_rests import (
     with_rests_as_printed,
 )
 from euterpes.omr_ringing import open_stretches, say_open, write_ringing
+from euterpes.omr_sides import say_sides
 from euterpes.omr_slurs import (
     find_curves,
     is_of_words,
@@ -1381,6 +1382,7 @@ def _write_articulations(
     places = [[where for _note, where in chord] for chord in chords]
     placed = on_their_notes(signs, places, lines_of(ink, staves, space), ink, space)
     write_articulations([[note for note, _where in chord] for chord in chords], placed)
+    say_sides(chords, ((index, sign.kind, centre(sign.box)[1]) for index, sign in placed))
 
 
 def _write_staccatos(
@@ -1402,7 +1404,7 @@ def _write_staccatos(
             chords.append([(note, where)])
         else:
             chords.append([])
-    dotted: list[int] = []
+    dotted: dict[int, float] = {}
     if picture:
         places = [[where for _note, where in chord] for chord in chords]
         dotted = staccato_chords(grey_picture(picture), places, digits, space, words)
@@ -1411,6 +1413,7 @@ def _write_staccatos(
     own = [[note for note, _where in chord] for chord in chords]
     take_unprinted(own, "staccato", dotted)
     without_slur_ends_as_dots(own, dotted)
+    say_sides(chords, ((index, "staccato", y) for index, y in dotted.items()))
 
 
 def _write_pedals(score: ElementTree.Element, pedals: PageWords) -> None:

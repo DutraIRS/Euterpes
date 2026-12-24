@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from euterpes.core.musicxml_names import stand_on_side
 from euterpes.omr_accidentals import without_lines
 from euterpes.omr_picture import grey_picture, ink_of, opened
 from euterpes.omr_tremolo import Seen
@@ -182,7 +183,8 @@ def write_ornaments(
             if abs(where[0] - sign.x) <= _ASIDE * space and abs(where[1] - sign.y) <= _AWAY * space
         ]
         if near:
-            _write(chords[id(notes[min(near)[1]][0])], sign.name)
+            note, where = notes[min(near)[1]]
+            _write(chords[id(note)], sign.name, below=sign.y > where[1])
 
 
 def _chords(score: ElementTree.Element) -> dict[int, list[ElementTree.Element]]:
@@ -217,13 +219,13 @@ def _renamed(note: ElementTree.Element) -> None:
             _ornaments(note).append(mark)
 
 
-def _write(chord: Sequence[ElementTree.Element], name: str) -> None:
+def _write(chord: Sequence[ElementTree.Element], name: str, *, below: bool) -> None:
     """Give a chord a sign, in the place of the one the model named, on whichever note it was."""
     for note in chord:
         for marks in note.findall("notations/ornaments"):
             for mark in [each for each in marks if each.tag in (*NAMES, "trill-mark")]:
                 marks.remove(mark)
-    ElementTree.SubElement(_ornaments(chord[0]), name)
+    stand_on_side(ElementTree.SubElement(_ornaments(chord[0]), name), below=below)
 
 
 def _ornaments(note: ElementTree.Element) -> ElementTree.Element:

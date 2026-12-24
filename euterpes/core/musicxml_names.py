@@ -5,6 +5,8 @@ Each table maps the program's own name to MusicXML's; a reader turns it round.
 
 from __future__ import annotations
 
+from xml.etree.ElementTree import Element
+
 NOTE_TYPES = {
     -3: "maxima",
     -2: "long",
@@ -69,6 +71,9 @@ TECHNICAL = {
 }
 """The marks written inside ``technical``."""
 
+SIDELESS = frozenset({"arpeggio", "breathe", "caesura", "glissando", *OPEN_TIES})
+"""The marks of a note that stand neither over it nor under it."""
+
 TEXT_CREDIT = "text"
 """The type of a credit that is a text between the titles and the music, no title or name."""
 
@@ -80,3 +85,19 @@ MARGIN_CREDITS = "euterpes-"
 
 PAGE_NUMBER = "euterpes-page-number"
 """The field with the first page's number, where it stands and whether that page prints it."""
+
+
+def stand_on_side(mark: Element, *, below: bool) -> None:
+    """Write whether a mark of a note is printed under it or over it."""
+    if mark.tag == "fermata":
+        mark.set("type", "inverted" if below else "upright")
+    else:
+        mark.set("placement", "below" if below else "above")
+
+
+def side_of(mark: Element) -> str:
+    """The side of its note that a mark is said to be printed on: ``above``, ``below`` or empty."""
+    if mark.tag == "fermata":
+        return {"inverted": "below", "upright": "above"}.get(mark.get("type", ""), "")
+    side = mark.get("placement", "")
+    return side if side in ("above", "below") else ""

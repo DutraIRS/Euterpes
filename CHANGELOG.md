@@ -100,6 +100,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDF export and the page view set **a changed clef, key or time and what a line begins with as
+  LilyPond does** in files with a page of their own: a clef stands before the bar line it takes
+  effect at, repeat signs at the beginning of a line keep their room, and ties and slurs that go
+  on from the line before begin beside the last sign there.
+- Imported scans and PDFs keep **the side of the staff that accents, staccato dots, fermatas and
+  ornaments are printed on**. MusicXML files that are exported say it too.
 - PDFs of **orchestral parts**: rests of more than ten bars are read, with the changes of key, clef
   and time that stand before them, and so is a drum's staff of one line inside a score.
 - PDFs of **worksheets and articles**: empty bars to write in, blanks, one-line rhythms and lines

@@ -87,8 +87,10 @@ def test_a_fermata_goes_to_the_nearest_note_on_the_side_it_is_open_to():
     chords = _score([(100, 60)], [(100, 200)], [(100, 260)])
     write_fermatas(chords, [Fermata(104, 100)], STAVES, SPACE)
     assert _held(chords) == [0, 1, 0]
+    assert chords[1][0][0].find("notations/fermata").get("type") == "upright"
     write_fermatas(chords, [Fermata(104, 230, under=True)], STAVES, SPACE)
     assert _held(chords) == [0, 1, 0]
+    assert chords[1][0][0].find("notations/fermata").get("type") == "inverted"
     write_fermatas(chords, [Fermata(104, 230)], STAVES, SPACE)
     assert _held(chords) == [0, 0, 1]
 

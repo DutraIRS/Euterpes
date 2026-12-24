@@ -88,6 +88,7 @@ class Marks:
 
     Attributes:
         scripts: (chord, a name of ``partwise.MARKS``).
+        scripts_below: Those of them that stand under their chord.
         dynamics: (chord, the dynamic).
         hairpins: (chord, ``crescendo``, ``diminuendo`` or ``stop``); ``crescendo text`` and
             ``diminuendo text`` for one set as words and dashes.
@@ -126,6 +127,7 @@ class Marks:
     endings: tuple[Ending, ...] = ()
     over_bars: tuple[OverBar, ...] = ()
     trills: TrillLines = field(default_factory=TrillLines)
+    scripts_below: frozenset[tuple[int, str]] = frozenset()
 
 
 def _span(chord: Chord) -> tuple[float, float]:
@@ -139,6 +141,12 @@ def _span(chord: Chord) -> tuple[float, float]:
 def _gap(chord: Chord, y: float) -> float:
     top, bottom = _span(chord)
     return min(abs(y - top), abs(y - bottom))
+
+
+def _is_under(chord: Chord, box: Box) -> bool:
+    """Whether a sign stands nearer the foot of a chord than its top."""
+    top, bottom = _span(chord)
+    return box.middle_y > (top + bottom) / 2
 
 
 def _staff_above(system: System, y: float) -> int:
@@ -262,6 +270,11 @@ def read_marks(
         tuple(endings),
         over_bars,
         trill_lines,
+        frozenset(
+            (chord, name)
+            for chord, name, glyph in scripts
+            if glyph is not None and _is_under(found.chords[chord], glyph.box)
+        ),
     )
 
 

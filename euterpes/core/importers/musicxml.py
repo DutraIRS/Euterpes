@@ -1468,7 +1468,11 @@ class _Reader:
         length = Fraction(0) if grace else self._length_of(element, state)
         pitch = _pitch(element)
         tie = any(tie.get("type") == "start" for tie in element.findall("tie"))
-        signs = (*_articulations(element), *state.come_from_nothing(element, pitch))
+        marked = _articulations(element)
+        signs = (*(name for name, _side in marked), *state.come_from_nothing(element, pitch))
+        above, below = (
+            tuple(name for name, side in marked if side == wanted) for wanted in ("above", "below")
+        )
         if element.get("print-object") == "no" and pitch is not None:
             lane = self._events.get((part, staff, voice), [])
             if self._goes_on(lane, element, (position, length), state):
@@ -1494,6 +1498,8 @@ class _Reader:
                     before,
                     notes=(*before.notes, self._note_of(pitch, tie, element)),
                     articulations=(*before.articulations, *more),
+                    forced_above=(*before.forced_above, *above),
+                    forced_below=(*before.forced_below, *below),
                     texts=(*before.texts, *_finger_changes(element)),
                     slur_starts=before.slur_starts + sum(1 for kind, _ in new if kind == "start"),
                     slur_ends=before.slur_ends + sum(1 for kind, _ in new if kind == "stop"),
@@ -1526,6 +1532,8 @@ class _Reader:
                 grace_slur=grace and any(s.get("type") == "start" for s in implied),
                 beam=_beam(element) if self._grid or self.beams_marked else BeamMark.AUTO,
                 articulations=signs,
+                forced_above=above,
+                forced_below=below,
                 tremolo=trembled,
                 tremolo_pair=_tremolo_pair(element, trembled),
                 dynamic=marks.dynamic,
@@ -2398,14 +2406,18 @@ def _slur_end(slur: ElementTree.Element) -> tuple[str, str]:
     return slur.get("type", ""), slur.get("number") or "1"
 
 
-def _articulations(element: ElementTree.Element) -> tuple[str, ...]:
+def _articulations(element: ElementTree.Element) -> list[tuple[str, str]]:
+    """The marks of a note, each with the side it is said to be printed on, if any."""
     found = [
-        _ARTICULATIONS[mark.tag]
+        (_ARTICULATIONS[mark.tag], xml_names.side_of(mark))
         for mark in element.findall("notations/articulations/*")
         if mark.tag in _ARTICULATIONS
     ]
-    found += [name for path, name in _NOTATIONS.items() if element.find(path) is not None]
-    others = element.findall("notations/ornaments/other-ornament")
-    names = [(mark.text or "").strip() for mark in others]
-    found += [name for name in names if name in ARTICULATIONS]
-    return tuple(found)
+    for path, name in _NOTATIONS.items():
+        if (mark := element.find(path)) is not None:
+            found.append((name, xml_names.side_of(mark)))
+    for mark in element.findall("notations/ornaments/other-ornament"):
+        name = (mark.text or "").strip()
+        if name in ARTICULATIONS:
+            found.append((name, xml_names.side_of(mark)))
+    return found

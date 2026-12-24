@@ -22,8 +22,8 @@ from euterpes.core.engraving.analysis import (
     SIGN_GAP,
     Analysis,
     Placed,
-    clef_before,
-    clef_change_at,
+    begins_again,
+    clef_printed,
     grace_room,
     key_before,
     lyric_width,
@@ -51,8 +51,6 @@ from euterpes.core.engraving.notation import (
     flag_glyph,
     has_stem,
     head_of,
-    key_glyph,
-    key_positions,
     ledger_positions,
     notehead,
     rest_glyph,
@@ -61,13 +59,18 @@ from euterpes.core.engraving.notation import (
 )
 from euterpes.core.engraving.options import LayoutOptions
 from euterpes.core.engraving.planning import (
-    KEY_STEP,
-    PREFIX_GAP,
-    PREFIX_START,
+    CLOSING_CLEF,
     Plan,
     at_line_end,
-    change_widths,
     opens_repeat,
+)
+from euterpes.core.engraving.prefatory import (
+    PREFIX_START,
+    Signs,
+    changed,
+    digits_width,
+    is_numeric,
+    key_signs,
     time_sign,
     time_width,
 )
@@ -87,6 +90,7 @@ from euterpes.core.engraving.skyline import Skyline
 from euterpes.core.engraving.spans import SpanDrawer
 from euterpes.core.engraving.voltas import draw_voltas
 from euterpes.core.model import (
+    Bar,
     Barline,
     Clef,
     Event,
@@ -380,9 +384,12 @@ class SystemDrawer:
         for number, bar in enumerate(self._bars):
             if number:
                 self._bar_start(bar.index)
+            self._closing_clef(bar)
             if self._score.bar_lines:
                 kind = at_line_end(bar.barline) if number == last else bar.barline
                 self._barline(self._plan.barlines[bar.index], kind, bar.end)
+        if self._plan.warning:  # the key and the time the next line changes to are said here
+            self._bar_start(self._bars[last].index + 1, self._plan.right)
         for item in self._canvas.placed():
             self._event(item)
         self._dots.draw()
@@ -452,7 +459,7 @@ class SystemDrawer:
         """
         owner = {item.event.id: item.staff.number for item in self._canvas.placed()}
         boxes: dict[int, list[tuple[float, float, float, float]]] = {
-            staff.number: [(0.0, self._plan.right, self._top(staff), self._top(staff) + 4.0)]
+            staff.number: [(0.0, self._plan.end, self._top(staff), self._top(staff) + 4.0)]
             for staff in self._shown
         }
         for item in self._drawn.items:
@@ -538,12 +545,12 @@ class SystemDrawer:
 
     def _lined(self, staff: Staff | None) -> list[tuple[float, float]]:
         r"""Where along this line a staff has its lines: all of it but where ``\stopStaff`` is."""
-        spans = [(0.0, self._plan.right)]
+        spans = [(0.0, self._plan.end)]
         for start, end in staff.unlined if staff is not None else ():
             if start >= self._end or (end is not None and end <= self._start):
                 continue
             west = self._x_at(start) if start > self._start else 0.0
-            east = self._x_at(end) if end is not None and end < self._end else self._plan.right
+            east = self._x_at(end) if end is not None and end < self._end else self._plan.end
             spans = [
                 piece
                 for left, right in spans
@@ -570,10 +577,15 @@ class SystemDrawer:
         self._drawn.items.extend(group_signs(self._score, self._tops))
 
     def _prefix(self) -> None:
-        time_at = _opening_columns(self._score, self._start)[1]
+        time_at = self._plan.signs.time
         begun = len(self._drawn.items)
         signs = opening_signs(
-            self._score, self._start, self._shown, self._tops, self._plan.time_at_start
+            self._score,
+            self._start,
+            self._shown,
+            self._tops,
+            self._plan.signs,
+            with_time=self._plan.time_at_start,
         )
         self._drawn.items.extend(signs)
         clefs_and_keys = (box for sign in signs if (box := ink_box(sign)) and box[0] < time_at)
@@ -582,16 +594,9 @@ class SystemDrawer:
             self._canvas.times[self._start] = time_at
         first = self._bars[0].index if self._bars else 0
         if self._score.bar_lines and opens_repeat(self._score, first):
-            x = self._plan.prefix - BARLINE_WIDTHS[Barline.REPEAT_START]
-            self._barline(x, Barline.REPEAT_START, self._start)
+            self._barline(self._plan.signs.repeat, Barline.REPEAT_START, self._start)
         inks = [box for item in self._drawn.items[begun:] if (box := ink_box(item)) is not None]
         self._canvas.opened = max((box[1] for box in inks), default=0.0)
-
-    def _key(self, staff: Staff, key: Key, x: float, cancel: Key | None = None) -> float:
-        """Draw a key signature, after naturals cancelling the old one. Returns where it ends."""
-        items, end = key_signature(key, staff.clef_at(self._start), x, self._top(staff), cancel)
-        self._drawn.items.extend(items)
-        return end
 
     def _time(self, staff: Staff, x: float, position: Fraction | None = None) -> None:
         if not (self._score.time_signatures and staff.time_signatures):
@@ -599,33 +604,50 @@ class SystemDrawer:
         position = self._start if position is None else position
         time = self._score.time_at(position)
         self._canvas.times.setdefault(position, x)
-        numeric = self._score.numeric_time if staff.numeric_time is None else staff.numeric_time
-        self._drawn.items.extend(time_signature(time, x, self._top(staff), numeric))
+        numeric = is_numeric(self._score, staff)
+        near = self._plan.signs.near
+        self._drawn.items.extend(time_signature(time, x, self._top(staff), numeric, near=near))
 
-    def _bar_start(self, index: int) -> None:
-        """Signs a bar starts with when it does not start the line: clef, key and time changes."""
+    def _closing_clef(self, bar: Bar) -> None:
+        """The clefs of the bar after this one, before the bar line between them."""
+        wide = self._analysis.columns[bar.index][-1].closing
+        left = self._plan.barlines[bar.index] - CLOSING_CLEF[1] - wide
+        for staff in self._shown:
+            if wide and not begins_again(staff, bar.end):
+                self._changed_clef(staff, bar.end, left, inked=True)
+
+    def _changed_clef(self, staff: Staff, position: Fraction, x: float, inked: bool) -> None:
+        """The clef a staff changes to, if it does; ``inked`` when ``x`` is where its ink begins."""
+        glyph = clef_printed(staff, position)
+        if glyph:
+            line = CLEF_GLYPHS[staff.clef_at(position)][2]
+            x -= metrics.box(glyph).left if inked else 0.0
+            self._add(Glyph(x, y_of(line, self._top(staff)), glyph))
+
+    def _bar_start(self, index: int, ended_at: float | None = None) -> None:
+        """Signs a bar starts with when it does not start the line: key and time changes.
+
+        The clef of a staff whose lines begin again there comes before them. Where the line has
+        ended before the bar, at ``ended_at``, the key and the time are said after that.
+        """
         bar = self._score.bars[index]
-        x = self._plan.bar_starts[index] + 0.4
-        clef_width, key_width = change_widths(self._shown, bar.start)
-        lined = [staff for staff in self._shown if not staff.rhythm]
-        for staff in lined:
-            change = clef_change_at(staff, bar.start)
-            forced = change.forced if change is not None else False
-            now = staff.clef_at(bar.start)
-            if forced or now != clef_before(staff, bar.start):
-                _glyph, small, line = CLEF_GLYPHS[now]
-                self._add(Glyph(x, y_of(line, self._top(staff)), _glyph if forced else small))
-        if clef_width:
-            x += clef_width + PREFIX_GAP
-        for staff in lined:
-            old_key = key_before(staff, bar.start)
-            if staff.key_at(bar.start) != old_key:
-                self._key(staff, staff.key_at(bar.start), x, cancel=old_key)
-        if key_width:
-            x += key_width + PREFIX_GAP
-        if bar.start in {change.position for change in self._score.times}:
-            for staff in self._shown:
-                self._time(staff, x, bar.start)
+        ended = ended_at is not None
+        timed = bar.start in {change.position for change in self._score.times}
+        with_time = timed and self._score.time_signatures
+        near = self._plan.signs.near
+        signs = changed(self._score, bar.start, with_time=with_time, ended=ended, near=near)
+        x = ended_at if ended_at is not None else self._plan.bar_starts[index]
+        for staff in self._shown:
+            if not ended and begins_again(staff, bar.start):
+                self._changed_clef(staff, bar.start, x + signs.clef, inked=False)
+            old, key, top = key_before(staff, bar.start), staff.key_at(bar.start), self._top(staff)
+            if not staff.rhythm and key != old:
+                clef = staff.clef_at(bar.start)
+                self._drawn.items.extend(
+                    key_signature(key, clef, x + signs.key, top, old, near=near)
+                )
+            if timed:
+                self._time(staff, x + signs.time, bar.start)
 
     def _lyrics(self) -> None:
         """The syllables under each staff, line by line, with hyphens and extender lines.
@@ -815,6 +837,8 @@ class SystemDrawer:
             bar = self._score.bar_at(event.onset)
             assert bar is not None
             left, right = self._plan.openings[bar.index], self._plan.barlines[bar.index]
+            closing = self._analysis.columns[bar.index][-1].closing
+            right -= closing + CLOSING_CLEF[1] if closing else 0.0
             if event.bars > 1:
                 self._long_rest(item, left, right)
             else:
@@ -1156,45 +1180,36 @@ class SystemDrawer:
         self._markings.rest(item, (left + right) / 2, place, box)
 
 
-def _opening_columns(score: Score, position: Fraction) -> tuple[float, float]:
-    """Where the key signatures and the time signatures of a line begin, across."""
-    clef_room = max(
-        metrics.advance(CLEF_GLYPHS[staff.clef_at(position)][0]) for staff in score.staves
-    )
-    key_x = PREFIX_START + clef_room + PREFIX_GAP
-    keys = max(
-        len(key_positions(staff.key_at(position), staff.clef_at(position)))
-        for staff in score.staves
-    )
-    return key_x, key_x + (keys * KEY_STEP + PREFIX_GAP if keys else 0.0)
-
-
 def opening_signs(
     score: Score,
     position: Fraction,
     staves: Sequence[Staff],
     tops: Mapping[int, float],
+    signs: Signs,
+    *,
     with_time: bool,
 ) -> list[Primitive]:
     """The clefs, key signatures and time signature that open a line of music at ``position``.
 
     ``tops`` holds the y of the top line of each staff drawn, by staff number; x starts at 0,
     as in a line of music before the layout moves it into place. The key signatures of all
-    staves start at one x, as do the time signatures, whichever staves are drawn.
+    staves start at one x, as do the time signatures, whichever staves are drawn: where
+    ``signs`` has them.
     """
-    key_x, time_x = _opening_columns(score, position)
     items: list[Primitive] = []
     for staff in staves:
         clef = staff.clef_at(position)
         glyph, _small, line = CLEF_GLYPHS[clef]
         top = tops[staff.number]
         if not staff.rhythm:
-            items.append(Glyph(PREFIX_START, y_of(line, top), glyph))
-            items.extend(key_signature(staff.key_at(position), clef, key_x, top)[0])
+            items.append(Glyph(signs.clef, y_of(line, top), glyph))
+            items.extend(
+                key_signature(staff.key_at(position), clef, signs.key, top, near=signs.near)
+            )
         if with_time and staff.time_signatures:
             time = score.time_at(position)
-            numeric = score.numeric_time if staff.numeric_time is None else staff.numeric_time
-            items.extend(time_signature(time, time_x, top, numeric))
+            numeric = is_numeric(score, staff)
+            items.extend(time_signature(time, signs.time, top, numeric, near=signs.near))
     return items
 
 
@@ -1247,45 +1262,32 @@ def group_signs(score: Score, tops: Mapping[int, float]) -> list[Primitive]:
 
 
 def key_signature(
-    key: Key, clef: Clef, x: float, top: float, cancel: Key | None = None
-) -> tuple[list[Primitive], float]:
-    """A key signature at ``x``, after naturals cancelling the old one, and where it ends.
+    key: Key, clef: Clef, x: float, top: float, cancel: Key | None = None, *, near: bool = False
+) -> list[Primitive]:
+    """A key signature at ``x``, after naturals cancelling the old one."""
+    signs, _end = key_signs(key, clef, cancel, near=near)
+    return [Glyph(x + off, y_of(position, top), glyph) for off, position, glyph in signs]
 
-    Only what the new key drops is cancelled, as LilyPond does: from G major to D major the F
-    sharp stays and nothing is cancelled; from D major to F major both sharps are.
+
+def time_signature(
+    time: TimeSignature, x: float, top: float, numeric: bool, *, near: bool = False
+) -> list[Primitive]:
+    """A time signature from ``x``: C or ¢, or its two numbers, each centred over the other.
+
+    ``near``, its middle is where LilyPond's narrower one has its own.
     """
-    items: list[Primitive] = []
-    if cancel is not None:
-        for position in _cancelled(cancel, key, clef):
-            items.append(Glyph(x, y_of(position, top), "accidentalNatural"))
-            x += KEY_STEP
-    for position in key_positions(key, clef):
-        items.append(Glyph(x, y_of(position, top), key_glyph(key)))
-        x += KEY_STEP
-    return items, x
-
-
-def _cancelled(old: Key, new: Key, clef: Clef) -> tuple[int, ...]:
-    """The positions of the old key's accidentals that the new key does not keep."""
-    positions = key_positions(old, clef)
-    if old.fifths * new.fifths > 0:  # the same kind of accidental: the new key keeps the first
-        return positions[abs(new.fifths) :]
-    return positions
-
-
-def time_signature(time: TimeSignature, x: float, top: float, numeric: bool) -> list[Primitive]:
-    """A time signature from ``x``: C or ¢, or its two numbers, each centred over the other."""
+    if near:
+        x += (time_width(time, numeric, near=True) - time_width(time, numeric)) / 2
     if sign := time_sign(time, numeric):
         return [Glyph(x, y_of(0, top), sign)]
     width = time_width(time, numeric)
     items: list[Primitive] = []
     for number, line in ((time.numerator, 2), (time.denominator, -2)):
-        digits = str(number)
-        used = sum(metrics.advance(f"timeSig{digit}") for digit in digits)
-        cursor = x + (width - used) / 2
-        for digit in digits:
-            items.append(Glyph(cursor, y_of(line, top), f"timeSig{digit}"))
-            cursor += metrics.advance(f"timeSig{digit}")
+        cursor = x + (width - digits_width(number)) / 2
+        for digit in str(number):
+            glyph = f"timeSig{digit}"
+            items.append(Glyph(cursor, y_of(line, top), glyph))
+            cursor += metrics.advance(glyph)
     return items
 
 

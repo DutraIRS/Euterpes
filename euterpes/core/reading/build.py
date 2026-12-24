@@ -1344,6 +1344,7 @@ def _sounding(
         around_stop=chord.closes_around,
         chord=extras.before + number + 1,
         marks=tuple(sorted(signs)),
+        marks_below=tuple(sorted(name for n, name in marks.scripts_below if n == number)),
         trill_line=" ".join(sorted((e for n, e in marks.trills.ends if n == number), reverse=True)),
         line_words=next((t.text for n, t in extras.words.lines.begun if n == number), ""),
         line_ends=number in extras.words.lines.ended,

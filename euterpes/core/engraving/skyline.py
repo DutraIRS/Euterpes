@@ -34,6 +34,8 @@ _CAP = 0.72
 """How far capital letters rise over their line, in times their size."""
 _TAIL = 0.22
 """How far letters such as g hang under it."""
+_TOUCH = 0.005
+"""Ink that shares no more than this of a place is beside it, not over or under it."""
 
 
 class Skyline:
@@ -64,13 +66,15 @@ class Skyline:
     def edge(self, left: float, right: float) -> float:
         """The y of the highest ink between two x, infinitely low where there is none.
 
+        What only touches the place from beside it does not count.
+
         Of the feet it is the lowest, infinitely high where there is none.
         """
         found = (
             y
             for column in range(int(left // _COLUMN), int(right // _COLUMN) + 1)
             for start, end, y in self._columns.get(column, ())
-            if end > left and start < right
+            if end - left > _TOUCH and right - start > _TOUCH
         )
         return max(found, default=-math.inf) if self._down else min(found, default=math.inf)
 

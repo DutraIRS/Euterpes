@@ -18,6 +18,7 @@ from euterpes.core.engraving.dynamic_lines import DYNAMIC_LINE
 from euterpes.core.engraving.notation import has_stem, staff_position
 from euterpes.core.engraving.rest_places import rest_place
 from euterpes.core.engraving.rests import hung
+from euterpes.core.engraving.scripts import is_above, is_script
 from euterpes.core.importers.mark_places import moved_lines
 from euterpes.core.model import Event, EventKind, Score, Voice
 
@@ -134,11 +135,14 @@ class AsPrinted:
         rests: The rests, by id, that stand at another height than their voice gives them.
         dynamics: How high the line of the dynamic or hairpin of an event stands over the middle
             of the staff, where LilyPond would set it elsewhere.
+        marks: The marks that stand on the other side of their note than they would by
+            themselves, by the event's id: each with ``^`` for over it, or ``_``.
     """
 
     stems: Mapping[int, str]
     rests: Collection[int]
     dynamics: Mapping[int, float] = field(default_factory=dict)
+    marks: Mapping[int, Mapping[str, str]] = field(default_factory=dict)
 
 
 def as_printed(score: Score, gathered: Score) -> AsPrinted:
@@ -148,7 +152,9 @@ def as_printed(score: Score, gathered: Score) -> AsPrinted:
     each note on the staff it is printed on.
     """
     placed = score.places_lines and any(event.place(DYNAMIC_LINE) for event in score.events())
-    if not placed and not any(event.stem or event.rest_pitch for event in score.events()):
+    sided = any(event.forced_above or event.forced_below for event in score.events())
+    turned = any(event.stem or event.rest_pitch for event in score.events())
+    if not (placed or sided or turned):
         return AsPrinted({}, ())
     lanes: list[tuple[Voice, Numbers]] = []
     for staff in gathered.staves:
@@ -168,10 +174,27 @@ def as_printed(score: Score, gathered: Score) -> AsPrinted:
         ]
         found |= _turned(stems, numbers)
     raised = any(event.rest_pitch for event in score.events())
-    told = _left_to(score, own, stems=True) if placed or raised else None
-    if told is None:
+    if not (placed or raised or sided):
         return AsPrinted(found, ())
-    return AsPrinted(found, _raised(score, told), moved_lines(told) if placed else {})
+    told = _left_to(score, own, stems=True)
+    lines = moved_lines(told) if placed else {}
+    return AsPrinted(found, _raised(score, told), lines, _on_other_sides(told))
+
+
+def _on_other_sides(analysis: Analysis) -> dict[int, dict[str, str]]:
+    """The marks whose side has to be said, by the event they are at."""
+    found: dict[int, dict[str, str]] = {}
+    for item in analysis.placed:
+        event = item.event
+        if not (event.forced_above or event.forced_below):
+            continue
+        free = replace(item, event=replace(event, forced_above=(), forced_below=()))
+        up = analysis.up.get(event.id, True)
+        for names, above in ((event.forced_above, True), (event.forced_below, False)):
+            for name in names:
+                if is_script(name) and is_above(free, name, up) != above:
+                    found.setdefault(event.id, {})[name] = "^" if above else "_"
+    return found
 
 
 def _own_side(event: Event, after: Event | None, ups: Mapping[int, bool]) -> int:

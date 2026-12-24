@@ -804,7 +804,8 @@ class _VoiceWriter:
             self._slurs.append(phrase)
             starts += "\\(" if phrase else "("
         flag = r"\noBeam" if event.id in self._flagged else ""
-        return _after(event, ends + starts) + flag
+        sides = self.moves.turned.marks.get(event.id, {})
+        return _after(event, ends + starts, sides) + flag
 
     def _tuplet(self, events: Sequence[Event], start: int, depth: int) -> int:
         r"""Write ``\tuplet n/d { }`` around the events sharing their first ``depth`` tuplets.
@@ -1093,8 +1094,11 @@ def _flagged_alone(events: Sequence[Event]) -> frozenset[int]:
 _BEAMS = {BeamMark.START: "[", BeamMark.END: "]"}
 
 
-def _after(event: Event, slurs: str) -> str:
-    """What follows a note's duration: its tremolo and tie, then its marks and words."""
+def _after(event: Event, slurs: str, sides: Mapping[str, str]) -> str:
+    """What follows a note's duration: its tremolo and tie, then its marks and words.
+
+    ``sides`` has the ``^`` or ``_`` of the marks that need one.
+    """
     text = f":{event.tremolo}" if event.tremolo and not event.tremolo_pair else ""
     if event.notes and (
         all(note.tie for note in event.notes) if len(event.notes) > 1 else event.notes[0].tie
@@ -1105,7 +1109,8 @@ def _after(event: Event, slurs: str) -> str:
     text += _more_fingers(event.notes)
     text += slurs + _BEAMS.get(event.beam, "")
     for name in event.articulations:
-        text += _ARTICULATIONS.get(name, f"\\{name}")
+        mark = _ARTICULATIONS.get(name, f"\\{name}")
+        text += sides[name] + mark.removeprefix("-") if name in sides else mark
     if event.hairpin_end and not event.hairpin_start and not event.dynamic:
         text += "\\!"
     if event.dynamic:

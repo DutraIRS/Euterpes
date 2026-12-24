@@ -12,7 +12,7 @@ i in its word, those of a dotted line in a row closer than notes ever are.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any
 from xml.etree import ElementTree
 
@@ -86,8 +86,8 @@ def staccato_chords(
     digits: Sequence[Line],
     space: float,
     words: Sequence[Line] = (),
-) -> list[int]:
-    """The chords with a staccato dot, by their numbers.
+) -> dict[int, float]:
+    """The chords with a staccato dot, by their numbers, and how high the dot of each is.
 
     Args:
         grey: The page's picture, in grey.
@@ -102,7 +102,7 @@ def staccato_chords(
     letters = [line for line in sure if any(map(str.isalpha, line.text))]
     ink = ink_of(grey)
     dots, coarse = _dots(grey, ink, space, letters)
-    found = set()
+    found: dict[int, float] = {}
     for dot in dots:
         if _paired(dot, dots, space) or _of_a_digit(dot, digits, space) or in_words(dot, words):
             continue
@@ -114,12 +114,12 @@ def staccato_chords(
             if chord and (how := _stands_at(dot, chord, None if dot in coarse else ink, space))
         ]
         if near:
-            found.add(min(near)[1])
-    return sorted(found)
+            found.setdefault(min(near)[1], dot[1])
+    return dict(sorted(found.items()))
 
 
 def without_slur_ends_as_dots(
-    chords: Sequence[Sequence[ElementTree.Element]], dotted: Sequence[int]
+    chords: Sequence[Sequence[ElementTree.Element]], dotted: Collection[int]
 ) -> None:
     """Take the staccatos out of a score that homr made of the ends of slurs.
 

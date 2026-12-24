@@ -51,6 +51,15 @@ def test_scripts_go_to_their_notes():
         (upper[2], "tenuto"),
         (upper[4], "fermata"),
     )
+    assert not marks.scripts_below
+
+
+def test_a_sign_is_under_its_chord_or_over_it():
+    head = _whole(50, 42)
+    over, under = _sign("scripts.sforzato", 50.4, 34), _sign("scripts.staccato", 50.4, 52)
+    marks = _made([head, over, under])[1]
+    assert marks.scripts == ((0, "accent"), (0, "staccato"))
+    assert marks.scripts_below == {(0, "staccato")}
 
 
 def test_letters_side_by_side_are_one_dynamic():

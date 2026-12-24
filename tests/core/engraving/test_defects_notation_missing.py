@@ -60,7 +60,6 @@ def _bar_line_after(items: list, head: Glyph) -> Line:
     return next(line for line in _bar_lines(items) if line.x1 > head.x)
 
 
-@pytest.mark.xfail(strict=True, reason="F007")
 def test_f007_a_clef_change_at_a_bar_end_stands_before_the_bar_line():
     items = _items("F007", 0)
     heads = _heads(items)
@@ -73,7 +72,6 @@ def test_f027_a_repeated_time_signature_is_printed_each_time():
     assert len(_glyphs(_items("F027"), "timeSig")) == 3
 
 
-@pytest.mark.xfail(strict=True, reason="F047")
 def test_f047_a_clef_change_at_a_bar_end_stands_before_the_bar_line_of_a_whole_note():
     items = _items("F047")
     heads = _heads(items)
@@ -97,7 +95,6 @@ def test_f079_a_cross_staff_chord_puts_one_head_in_each_staff():
     assert any(head.y > system.staff_tops[1] for head in heads)
 
 
-@pytest.mark.xfail(strict=True, reason="F087")
 def test_f087_a_clef_at_the_end_of_a_line_is_drawn_after_its_last_note():
     items = _items("F087", 0)
     clefs = _glyphs(items, "ClefChange")
@@ -120,7 +117,6 @@ def test_f098_a_double_repeat_bar_is_two_thick_lines_with_no_thin_one_between():
     assert [line.width > 0.3 for line in between] == [True, True]
 
 
-@pytest.mark.xfail(strict=True, reason="F099")
 def test_f099_a_clef_change_before_a_break_draws_a_cautionary_clef_at_the_line_end():
     items = _items("F099", 0)
     clefs = _glyphs(items, "ClefChange")

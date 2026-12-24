@@ -42,7 +42,7 @@ def _dot(page: Any, x: int, y: int, size: int = 4) -> None:
 
 
 def _found(page: Any, *chords: list[tuple[int, int]], words: Sequence[Line] = ()) -> list[int]:
-    return staccato_chords(page, list(chords), [], SPACE, words)
+    return list(staccato_chords(page, list(chords), [], SPACE, words))
 
 
 @pytest.mark.parametrize("y", [228, 270, 284, 291], ids=["over", "under", "further", "furthest"])
@@ -102,9 +102,9 @@ def test_a_piece_of_a_digit_that_was_read_is_no_dot():
     _note(page, 300, 310)
     _dot(page, 298, 336)
     digit = Line("3", 308, 326, 318, 350)
-    assert staccato_chords(page, [[(300, 310)]], [digit], SPACE) == []
+    assert list(staccato_chords(page, [[(300, 310)]], [digit], SPACE)) == []
     below = Line("3", 294, 346, 310, 370)  # one under the dot is a fingering of its own
-    assert staccato_chords(page, [[(300, 310)]], [below], SPACE) == [0]
+    assert list(staccato_chords(page, [[(300, 310)]], [below], SPACE)) == [0]
 
 
 def test_a_dot_right_over_a_fingering_is_a_staccato():
@@ -332,14 +332,14 @@ def test_the_dot_of_an_i_is_no_staccato():
     _note(page, 300, 310)
     _dot(page, 300, 336)
     sung = Line("prian", 270, 328, 340, 356, 0.99)
-    assert staccato_chords(page, [[(300, 310)]], [], SPACE, [sung]) == []
+    assert list(staccato_chords(page, [[(300, 310)]], [], SPACE, [sung])) == []
     for text, score in (
         ("-S", 0.99),
         ("ひo", 0.99),
         ("ofae", 0.4),
     ):  # what stands by a dot, misread
         misread = Line(text, 270, 328, 340, 356, score)
-        assert staccato_chords(page, [[(300, 310)]], [], SPACE, [misread]) == [0]
+        assert list(staccato_chords(page, [[(300, 310)]], [], SPACE, [misread])) == [0]
 
 
 def test_a_chord_whose_notes_were_not_seen_gets_no_dot():

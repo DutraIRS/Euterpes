@@ -79,8 +79,10 @@ class Drawn:
     staff_tops: list[float] = field(default_factory=list)
     staff_numbers: list[int] = field(default_factory=list)
     stops: list[tuple[Fraction, float]] = field(default_factory=list)
-    begins: float = 0.0
-    """Where the line's music starts, past its clef and signatures."""
+    ties: tuple[float, float] = (0.0, 0.0)
+    """Where a tie from the line before begins, and where one to the next line ends."""
+    slurs: tuple[float, float] = (0.0, 0.0)
+    """The same of a slur."""
     fingered: dict[int, float] = field(default_factory=dict)
     """The top of the fingerings over an event, which a tuplet number above it must clear."""
     word_lines: dict[int, tuple[int, ...]] = field(default_factory=dict)
@@ -173,7 +175,8 @@ class Canvas:
         self.drawn = Drawn(
             staff_tops=list(tops.values()),
             staff_numbers=[staff.number for staff in shown],
-            begins=plan.prefix,
+            ties=plan.ties,
+            slurs=plan.slurs,
         )
         self.signed = 0.0
         """Where the clefs and key signatures that open the line end."""

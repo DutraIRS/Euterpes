@@ -43,7 +43,15 @@ from euterpes.core.model import (
     TimeSignature,
     grace_slurs,
 )
-from euterpes.core.musicxml_names import ARTICULATIONS, CREATORS, NOTE_TYPES, ORNAMENTS, TECHNICAL
+from euterpes.core.musicxml_names import (
+    ARTICULATIONS,
+    CREATORS,
+    NOTE_TYPES,
+    ORNAMENTS,
+    SIDELESS,
+    TECHNICAL,
+    stand_on_side,
+)
 from euterpes.core.pitch import Key, Pitch, instrument_pitch
 from euterpes.core.repeats import volta_numbers
 
@@ -941,23 +949,31 @@ def _marks(
         ("technical", TECHNICAL),
     )
     for group, tags in groups:
-        written = [tags[name] for name in names if name in tags]
+        written = [name for name in names if name in tags]
         ornaments = group == "ornaments"
         others = [name for name in names if name not in _NAMED] if ornaments else []
         trembles = ornaments and event.tremolo
         if written or others or trembles:
             container = SubElement(notations, group)
-            for tag in written:
-                SubElement(container, tag)
+            for name in written:
+                _on_its_side(SubElement(container, tags[name]), event, name)
             for name in others:  # no element of their own: by their LilyPond name
-                _text(container, "other-ornament", name)
+                mark = SubElement(container, "other-ornament")
+                mark.text = name
+                _on_its_side(mark, event, name)
             if trembles:
                 strokes = event.duration.tremolo_strokes(event.tremolo)
                 kind = {1: "start", 2: "stop"}.get(event.tremolo_pair, "single")
                 SubElement(container, "tremolo", type=kind).text = str(strokes)
     for name, tag in (("fermata", "fermata"), ("arpeggio", "arpeggiate")):
         if name in names:
-            SubElement(notations, tag)
+            _on_its_side(SubElement(notations, tag), event, name)
+
+
+def _on_its_side(mark: Element, event: Event, name: str) -> None:
+    """Say which side of its note a mark stands on, where the score itself does."""
+    if name not in SIDELESS and name in (*event.forced_above, *event.forced_below):
+        stand_on_side(mark, below=name in event.forced_below)
 
 
 def _tuplet_marks(

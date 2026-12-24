@@ -30,7 +30,8 @@ from euterpes.core.engraving.marks import (
 from euterpes.core.engraving.markup_boxes import set_box
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.options import LayoutOptions, Spacing
-from euterpes.core.engraving.planning import PREFIX_GAP, PREFIX_START, Plan, Planner
+from euterpes.core.engraving.planning import Plan, Planner
+from euterpes.core.engraving.prefatory import opening
 from euterpes.core.engraving.primitives import (
     Anchor,
     Curve,
@@ -850,15 +851,10 @@ def pinned_signs(
         for number, top in zip(system.staff_numbers, system.staff_tops, strict=False)
         if number in by_number
     }
-    signs = opening_signs(score, position, [by_number[n] for n in tops], tops, with_time=True)
-    right = PREFIX_GAP + max(
-        (
-            item.x + metrics.advance(item.name) * item.scale
-            for item in signs
-            if isinstance(item, Glyph)
-        ),
-        default=PREFIX_START,
-    )
+    places = opening(score, position, with_time=True)
+    shown = [by_number[number] for number in tops]
+    signs = opening_signs(score, position, shown, tops, places, with_time=True)
+    right = places.music
     items: list[Primitive] = [
         Line(0.0, top + line, right, top + line, _STAFF_LINE)
         for top in system.staff_tops
@@ -926,7 +922,7 @@ def _system(
         top=top,
         bottom=bottom,
         left=dx,
-        right=plan.right + dx,
+        right=plan.end + dx,
         start=start,
         end=score.bars[bars[-1]].end,
         bars=tuple(bars),
@@ -1848,18 +1844,19 @@ def _slur(
         return
     for number in range(first_line, last_line + 1):  # a piece on every line it passes over
         line = drawn[number]
-        left = centre_start if number == first_line else line.begins
+        left = centre_start if number == first_line else line.slurs[0]
         if number == last_line:
-            left = min(left, centre_end - _BROKEN_REACH)
+            left = min(left, centre_end - _BROKEN_REACH[analysis.manner.near])
             right, y = centre_end, end_y
         else:
-            right = line.stops[-1][1] + 0.6 if line.stops else left + _BROKEN_REACH
+            right = line.slurs[1]
             y = start_y
         line.items.append(_arc(left, right, y, below, event_id))
 
 
-_BROKEN_REACH = 3.0
-"""The least length of the piece of a slur on a line that it does not start on."""
+_BROKEN_REACH = 3.0, 1.5
+"""The least length of the piece of a slur on a line that it does not start on, in the house's
+manner and in LilyPond's."""
 
 
 def _reach(line: Drawn, event_id: int, head: Head, below: bool) -> tuple[float, float]:

@@ -15,11 +15,13 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import groupby
+from typing import NamedTuple
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.long_rests import more_room
 from euterpes.core.engraving.manner import HOUSE, Manner, manner_of
 from euterpes.core.engraving.notation import (
+    CLEF_GLYPHS,
     Accidentals,
     Reminders,
     beam_groups,
@@ -115,6 +117,14 @@ class Column:
     """The part of ``lead`` taken by a small clef when the clef changes here, leftmost."""
     sign: float = 0.0
     """The part of ``lead`` taken, after the clef, by a repeat sign inside the bar."""
+    closing: float = 0.0
+    """How wide the clef is that stands after the bar's last column, for the bar after it."""
+    head: float = 0.6
+    """The part of ``lead`` that is half the head of its note, or half its rest."""
+    own: float = 0.6
+    """The part of ``lead`` that its notes take with their accidentals, without their words."""
+    graces: float = 0.0
+    """The part of ``lead`` taken by the grace notes before it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -505,8 +515,7 @@ def _bars_of(event: Event) -> int:
 
 def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
     """The columns of one bar, with the room each needs."""
-    leads: dict[Fraction, float] = {}
-    tails: dict[Fraction, float] = {}
+    needs: dict[Fraction, _Needs] = {}
     graces: dict[tuple[Fraction, int], float] = {}
     for item in analysis.events_in(bar):
         onset = item.event.onset
@@ -514,12 +523,13 @@ def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
             key = (onset, id(item.voice))
             graces[key] = graces.get(key, 0.0) + grace_room(analysis, item.event)
             continue
-        lead, tail = _room(analysis, item)
-        leads[onset] = max(leads.get(onset, 0.0), lead)
-        tails[onset] = max(tails.get(onset, 0.0), tail)
+        mine = _needs(analysis, item)
+        needs[onset] = _Needs(*map(max, needs.get(onset, mine), mine))
+    leads = {onset: need.lead for onset, need in needs.items()}
+    before: dict[Fraction, float] = {}
     for (onset, _), room in graces.items():
         leads[onset] = max(leads.get(onset, 0.6), 0.6) + room + GRACE_GAP
-        tails.setdefault(onset, 0.6)
+        before[onset] = before.get(onset, 0.0) + room + GRACE_GAP
     clefs: dict[Fraction, float] = {}
     for onset in _clef_changes_inside(analysis.score, bar):
         if onset in leads:  # room for the small clef before the notes it applies to
@@ -537,14 +547,19 @@ def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
         # Nothing else is drawn there: what begins later in another voice is a spacer.
         onsets, ends = [bar.start], [bar.start + bar.length / resting.bars]
     more = more_room(resting) if resting is not None else 0.0
+    closing = closing_clef(analysis.score, bar)
     return [
         Column(
             onset,
             leads.get(onset, 0.6),
-            tails.get(onset, 0.6),
+            needs.get(onset, _BARE).tail,
             space(end - onset, analysis.shortest) + more,
             clefs.get(onset, 0.0),
             signs.get(onset, 0.0),
+            closing if onset == onsets[-1] else 0.0,
+            needs.get(onset, _BARE).head,
+            needs.get(onset, _BARE).own,
+            before.get(onset, 0.0),
         )
         for onset, end in zip(onsets, ends, strict=True)
     ]
@@ -602,6 +617,37 @@ def clef_change_at(staff: Staff, position: Fraction) -> ClefChange | None:
     return change if change is not None and change.position == position else None
 
 
+def clef_printed(staff: Staff, position: Fraction) -> str:
+    r"""The glyph of the clef a staff changes to at a position; empty where none is printed.
+
+    One asked for by ``\set Staff.forceClef`` is as large as at the start of a line.
+    """
+    change = clef_change_at(staff, position)
+    if change is None or staff.rhythm:
+        return ""
+    full, small, _line = CLEF_GLYPHS[change.clef]
+    if change.forced:
+        return full
+    return small if change.clef != clef_before(staff, position) else ""
+
+
+def begins_again(staff: Staff, position: Fraction) -> bool:
+    r"""Whether a staff's lines begin again there (``\startStaff``): its clef comes after them."""
+    return any(end == position for _start, end in staff.unlined)
+
+
+def closing_clef(score: Score, bar: Bar) -> float:
+    """How wide the clef is that ends a bar: the change to it stands before the bar line."""
+    return max(
+        (
+            metrics.box(glyph).width
+            for staff in score.staves
+            if not begins_again(staff, bar.end) and (glyph := clef_printed(staff, bar.end))
+        ),
+        default=0.0,
+    )
+
+
 def key_before(staff: Staff, position: Fraction) -> Key:
     """The key in force just before a position."""
     earlier = bisect_left(staff.keys, position, key=lambda change: change.position)
@@ -618,7 +664,20 @@ def _clef_changes_inside(score: Score, bar: Bar) -> set[Fraction]:
     }
 
 
-def _room(analysis: Analysis, item: Placed) -> tuple[float, float]:
+class _Needs(NamedTuple):
+    """The room an event needs left and right of its column's centre line: see :class:`Column`."""
+
+    head: float
+    own: float
+    lead: float
+    tail: float
+
+
+_BARE = _Needs(0.6, 0.6, 0.6, 0.6)
+"""The room of a column with nothing in it."""
+
+
+def _needs(analysis: Analysis, item: Placed) -> _Needs:
     """The room an event needs left and right of its column's centre line."""
     event = item.event
     dots = DOT_ROOM * event.duration.dots + (0.3 if event.duration.dots else 0.0)
@@ -628,7 +687,7 @@ def _room(analysis: Analysis, item: Placed) -> tuple[float, float]:
             if event.kind is EventKind.REST
             else 0.5
         )
-        return half, half + dots
+        return _Needs(half, half, half, half + dots)
     head = metrics.box(notehead(event.duration)).width
     up = analysis.up[event.id]
     far = any(second_sides(positions(event, item.staff), up))
@@ -636,6 +695,7 @@ def _room(analysis: Analysis, item: Placed) -> tuple[float, float]:
     lead = head / 2 + min(accidentals, 3) * ACCIDENTAL_ROOM + (head if far and not up else 0.0)
     if "arpeggio" in event.articulations:
         lead += ARPEGGIO_ROOM
+    own = lead
     tail = head / 2 + (head if far and up else 0.0) + dots
     flag = flag_glyph(event.duration, up) if has_stem(event.duration) else None
     if flag is not None and up and event.id not in analysis.beamed:
@@ -644,4 +704,4 @@ def _room(analysis: Analysis, item: Placed) -> tuple[float, float]:
         size = analysis.manner.lyrics
         half = max(lyric_width(syllable.text, size) for syllable in event.lyrics) / 2 + 0.3
         lead, tail = max(lead, half), max(tail, half)
-    return lead, tail
+    return _Needs(head / 2, own, lead, tail)

@@ -153,11 +153,10 @@ def _draw(drawn: list[Drawn], tie: _Tie, event_id: int, below: bool, outer: bool
         return
     over = _stands_over(start, 0.0, outer)
     left = _after(start, below, over and outer)
-    stops = drawn[first].stops
-    edge = max(stops[-1][1] + 0.6 if stops else 0.0, left + SHORTEST)
+    edge = max(drawn[first].ties[1], left + SHORTEST)
     drawn[first].items.append(_curve(left, edge, _height(start, below, over), below, event_id))
     right = _before(end, below, over and outer)
-    begins = min(drawn[last].begins, right - SHORTEST)
+    begins = min(drawn[last].ties[0], right - SHORTEST)
     drawn[last].items.append(_curve(begins, right, _height(end, below, over), below, event_id))
 
 

@@ -130,7 +130,7 @@ def stacked(item: Placed, up: bool, above: bool) -> tuple[list[str], list[str]]:
         (
             name
             for name in item.event.articulations
-            if _is_script(name) and is_above(item, name, up) == above
+            if is_script(name) and is_above(item, name, up) == above
         ),
         key=lambda name: _ORDER.get(name, 0),
     )
@@ -138,7 +138,8 @@ def stacked(item: Placed, up: bool, above: bool) -> tuple[list[str], list[str]]:
     return names[:first], names[first:]
 
 
-def _is_script(name: str) -> bool:
+def is_script(name: str) -> bool:
+    """Whether a mark is one of those that stand over a note or under it."""
     return name in ARTICULATIONS or name in ARTICULATION_SIDES["above"] or name == "espressivo"
 
 

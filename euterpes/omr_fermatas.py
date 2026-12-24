@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from euterpes.core.musicxml_names import stand_on_side
 from euterpes.omr_words import Staff, notations_of
 
 # Lengths are in staff spaces: the distance between two lines of a staff.
@@ -70,14 +71,15 @@ def write_fermatas(
     Those that are left are of none.
     """
     of_chords = [(sign, _held_by(sign, chords, staves, space)) for sign in signs]
-    held = {id(chord) for _sign, chord in of_chords if chord is not None}
+    held = {id(chord): sign for sign, chord in of_chords if chord is not None}
     for chord in chords:
         for note, _where in chord:
             for notations in note.findall("notations"):
                 for mark in notations.findall("fermata"):
                     notations.remove(mark)
         if id(chord) in held:
-            ElementTree.SubElement(notations_of(chord[0][0]), "fermata")
+            mark = ElementTree.SubElement(notations_of(chord[0][0]), "fermata")
+            stand_on_side(mark, below=held[id(chord)].under)
     return [sign for sign, chord in of_chords if chord is None]
 
 
