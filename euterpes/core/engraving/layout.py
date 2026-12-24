@@ -1736,9 +1736,11 @@ def _grace_slurs(
     """The slur of each acciaccatura and appoggiatura, which no mark in the text asks for."""
     for staff in analysis.score.staves:
         for voice in staff.voices:
+            sides = {event.id: event.slur_side for event in voice.events if event.grace}
             for pair in grace_slurs(voice.events):
                 if all(end in where for end in pair):
-                    _slur(analysis, drawn, where[pair[0]], where[pair[1]], pair, grace=True)
+                    ends, side = (where[pair[0]], where[pair[1]]), sides[pair[0]]
+                    _slur(analysis, drawn, *ends, pair, side=side, grace=True)
 
 
 def _slur(
@@ -1756,12 +1758,14 @@ def _slur(
 
     Each end stands at its own note, and the arc bows as far as the notes it passes over
     (``passed``: their event, line and heads) need.
-    A ``side`` asked for (1 above, -1 below) wins over the one the stems leave free.
-    A slur from a ``grace`` note runs head to head, whichever way the stems point.
+    A ``side`` asked for (1 above, -1 below) wins over the one the stems leave free: below, where
+    every stem under it goes up, and above as soon as one goes down.
+    A slur from a ``grace`` note runs head to head below them, whichever way the stems point.
     """
     (first_line, starts), (last_line, ends) = source, landing
     event_id, last_id = ids
-    below = side < 0 if side else starts[0].below
+    under = (event_id, *(each for each, _line, _heads in passed), last_id)
+    below = side < 0 if side else grace or all(analysis.up.get(each, True) for each in under)
     pick = max if below else min
     start = pick(starts, key=lambda head: head.y)
     end = pick(ends, key=lambda head: head.y)

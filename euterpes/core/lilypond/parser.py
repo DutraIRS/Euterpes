@@ -98,6 +98,7 @@ from euterpes.core.lilypond.syntax import (
     PartialNode,
     PitchMode,
     PitchSyntax,
+    PlaceNode,
     RepeatCommandsNode,
     RepeatNode,
     RestNode,
@@ -418,6 +419,12 @@ _EXTRA_OFFSET = re.compile(
     r"(?:\w+\.)*?(\w+)\.extra-offset(?:=#?'?\(\s*(-?[\d.]+)\s*\.\s*(-?[\d.]+)\s*\))?"
 )
 r"""``Score.MetronomeMark.extra-offset=#'(6 . 4)`` or its ``\revert``: the object, x and y."""
+
+_PLACED = {"Beam.positions": 2, "Rest.staff-position": 1, "MultiMeasureRest.staff-position": 1}
+"""The properties that say where something stands, each with how many numbers it takes."""
+_PLACE = re.compile(r"(?:\w+\.)?(\w+)(?:\.|#')([a-z-]+)(?:=(#?'?[-\d.\s()]+))?")
+r"""``Beam.positions=#'(1 . 2.5)``, ``Rest#'staff-position=#-2`` or the like of a ``\revert``."""
+_NUMBERS = re.compile(r"-?(?:\d+\.?\d*|\.\d+)")
 
 
 def _one_way(sides: str) -> str:
@@ -1837,13 +1844,23 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if dashes is not None:
             line = not (dashes[2] or "").startswith("-") and dashes[4] != "none"
             return HairpinStyleNode(self._end(start), line=line, once=once)
+        path = written.removeprefix("Voice.").removeprefix("Staff.")
+        if path.startswith("TimeSignature.style"):
+            return TimeStyleNode(self._end(start), "numbered" in written)
+        return self._placing(name, written, start, once)
+
+    def _placing(self, name: str, written: str, start: int, once: bool) -> Node | None:
+        """What an override says of where marks stand: how far they are moved, or the place."""
         moved = _EXTRA_OFFSET.fullmatch(written)
         if moved is not None and moved[1] in _MOVABLE:
             across, rise = (float(moved[2]), float(moved[3])) if moved[2] else (0.0, 0.0)
             return OffsetNode(self._end(start), moved[1], across, 0.0 - rise, once)
-        path = written.removeprefix("Voice.").removeprefix("Staff.")
-        if path.startswith("TimeSignature.style"):
-            return TimeStyleNode(self._end(start), "numbered" in written)
+        place = _PLACE.fullmatch(written)
+        if place is not None:
+            property_name = f"{place[1]}.{place[2]}"
+            numbers = tuple(float(number) for number in _NUMBERS.findall(place[3] or ""))
+            if len(numbers) == (_PLACED.get(property_name) if name == "override" else 0):
+                return PlaceNode(self._end(start), property_name, numbers, once)
         return None
 
     def _skip_numbers(self) -> None:

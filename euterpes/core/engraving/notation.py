@@ -133,11 +133,6 @@ def rest_glyph(duration: Duration) -> str:
     return _REST_GLYPHS[min(max(duration.log2, -2), 7)]
 
 
-def rest_position(duration: Duration) -> int:
-    """The staff position a rest's origin sits on: a whole rest hangs from the fourth line."""
-    return 2 if duration.log2 == 0 else 0
-
-
 def flag_glyph(duration: Duration, up: bool) -> str | None:
     """The flag of an unbeamed note, or None for values without one."""
     name = _FLAG_NAMES.get(duration.log2)

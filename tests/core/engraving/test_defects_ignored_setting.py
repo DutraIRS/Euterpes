@@ -132,7 +132,6 @@ def test_f013_a_metronome_mark_follows_its_extra_offset():
     assert abs(moved[0].x - kept[0].x) > 1.0
 
 
-@pytest.mark.xfail(strict=True, reason="F019")
 def test_f019_a_rest_follows_its_staff_position_and_a_pitched_rest_stands_at_its_pitch():
     rests = _glyphs(_laid(_blocks("F019")[0]), "rest")
     assert len({round(rest.y, 3) for rest in rests}) > 1

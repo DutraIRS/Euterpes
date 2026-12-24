@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -51,7 +50,7 @@ class Head:
         left: The left edge of the head.
         right: The right edge of the head.
         y: The y of its centre.
-        below: Whether a tie or a slur from it curves below or above.
+        below: Whether a tie from it curves below or above.
         stem: Which way its stem points: 1 up, -1 down, 0 without one.
         place: How many steps over the staff's middle line it stands, below it negative.
     """
@@ -180,16 +179,11 @@ class Canvas:
         self._indexed = 0
         """How many of the drawn items are in ``_inks``."""
         self._lanes: dict[tuple[int, bool], list[tuple[float, float, int]]] = {}
+        """Words placed so far in this line, by staff and side: (left, right, line)."""
         self._placed: list[Placed] | None = None
         self._by_staff: dict[int, list[Placed]] | None = None
-        self._notes_by_staff: (
-            dict[
-                int,
-                list[tuple[object, tuple[Event, ...], tuple[Fraction, ...], tuple[Fraction, ...]]],
-            ]
-            | None
-        ) = None
-        """Words placed so far in this line, by staff and side: (left, right, line)."""
+        self._notes_begun: dict[tuple[int, Fraction], list[tuple[object, Event]]] | None = None
+        """The notes of the line that begin at each moment, each with its voice, by staff."""
 
     def words_width(self, text: str, size: float | None = None, bold: bool = False) -> float:
         """How wide words are at a size, or at that of this score's words, in staff spaces.
@@ -227,37 +221,16 @@ class Canvas:
                 self._by_staff.setdefault(item.staff.number, []).append(item)
         return self._by_staff.get(staff, [])
 
-    def notes_during(
-        self, staff: int, voice: object, start: Fraction, end: Fraction
-    ) -> list[Event]:
-        """Notes in other voices overlapping an interval, found with per-voice time ranges."""
-        if self._notes_by_staff is None:
-            grouped: dict[tuple[int, int], list[Placed]] = {}
-            voices: dict[int, object] = {}
+    def notes_at(self, staff: int, voice: object, onset: Fraction) -> list[Event]:
+        """The notes of the other voices of a staff that begin at a moment."""
+        if self._notes_begun is None:
+            self._notes_begun = {}
             for placed in self.placed():
                 if placed.event.kind is EventKind.NOTE and not placed.event.grace:
-                    key = (placed.staff.number, id(placed.voice))
-                    grouped.setdefault(key, []).append(placed)
-                    voices[id(placed.voice)] = placed.voice
-            self._notes_by_staff = {}
-            for (staff_number, voice_id), members in grouped.items():
-                events = tuple(item.event for item in members)
-                self._notes_by_staff.setdefault(staff_number, []).append(
-                    (
-                        voices[voice_id],
-                        events,
-                        tuple(event.onset for event in events),
-                        tuple(event.onset + event.length for event in events),
-                    )
-                )
-        found: list[Event] = []
-        for own, events, onsets, ends in self._notes_by_staff.get(staff, ()):
-            if own is voice:
-                continue
-            first = bisect_right(ends, start)
-            last = bisect_left(onsets, end)
-            found.extend(events[first:last])
-        return found
+                    key = placed.staff.number, placed.event.onset
+                    self._notes_begun.setdefault(key, []).append((placed.voice, placed.event))
+        begun = self._notes_begun.get((staff, onset), ())
+        return [event for own, event in begun if own is not voice]
 
     def record(self, event: Event, box: Box, note: int | None) -> None:
         """Remember where an event is, for the mouse."""

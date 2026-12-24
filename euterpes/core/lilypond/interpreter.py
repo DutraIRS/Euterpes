@@ -68,6 +68,7 @@ from euterpes.core.lilypond.syntax import (
     PitchMode,
     PitchSyntax,
     PitchUse,
+    PlaceNode,
     RepeatCommandsNode,
     RepeatNode,
     RestNode,
@@ -230,13 +231,22 @@ class _Voice:
 
     def __init__(self, name: str) -> None:
         self.name = name
+        self._lanes: list[list[Event]] = []
+        self._numbers: dict[int, int] = {}
+        r"""The number the voice had at each event (``\voiceOne``), by the event's id."""
+        self.renew()
+
+    def renew(self) -> None:
+        """Forget every setting: the voice is as one just made, but for the notes it has."""
         self.number = 0
         self.stem = 0
         r"""The stem direction asked for by ``\stemUp`` or ``\stemDown``; 0 when free."""
+        self.stem_free = False
+        r"""Whether ``\stemNeutral`` has freed the stems from the side of the voice."""
         self.dynamic_side = 0
         r"""The side asked for by ``\dynamicUp`` or ``\dynamicDown``; 0 when free."""
         self.slur_side = 0
-        r"""The side asked for by ``\slurUp`` or ``\slurDown``; 0 when free."""
+        r"""The side of the voice, or that of ``\slurUp`` or ``\slurDown``; 0 when free."""
         self.double_slurs = False
         """Whether the slurs that begin from here are drawn twice, above and below."""
         self.doubled = 0
@@ -297,9 +307,17 @@ class _Voice:
         r"""How far ``\override X.extra-offset`` moves each kind of mark, right and down."""
         self.next_offsets: dict[str, tuple[float, float]] = {}
         r"""What ``\once \override X.extra-offset`` moves on the next event only."""
-        self._lanes: list[list[Event]] = []
-        self._numbers: dict[int, int] = {}
-        r"""The number the voice had at each event (``\voiceOne``), by the event's id."""
+        self.places: dict[str, tuple[float, ...]] = {}
+        """Where overrides set what begins on this voice, by property: ``Beam.positions``."""
+        self.next_places: dict[str, tuple[float, ...]] = {}
+        r"""The same after ``\once``: for the next event only."""
+
+    def take_side(self, number: int) -> None:
+        r"""``\voiceOne`` and its like, or ``\oneVoice`` (0): the sides set before are undone."""
+        self.number = number
+        self.stem = 0
+        self.stem_free = False
+        self.slur_side = 0 if number == 0 else (1 if number % 2 else -1)
 
     def add(self, event: Event) -> int:
         """Add an event. Returns the id of the event holding it: its own, or the chord's."""
@@ -474,6 +492,18 @@ class _Staff:
         r"""The words of ``\mark`` and where they stand, for the next note from there on."""
         self.voices: list[_Voice] = [self.default]
         self._named: dict[str, _Voice] = {}
+
+    def side(self, number: int, around: _Voice) -> _Voice:
+        r"""The voice of one side of ``<< … \\ … >>``: each time a new one, but for its name.
+
+        One inside a side of the same number is that side, and keeps its settings.
+        """
+        voice = self.voice(str(number))
+        if voice is not around:
+            voice.renew()
+            voice.fingers_beside = self.default.fingers_beside
+        voice.take_side(number)
+        return voice
 
     def voice(self, name: str = "", number: int | None = None) -> _Voice:
         """The voice of this name, made if it is new; a nameless call makes a new voice."""
@@ -945,7 +975,8 @@ class _Interpreter:
             return max(ends)
         staff = self._staff_for(where)
         for index, group in enumerate(node.groups):
-            inner = replace(where, staff=staff, voice=staff.voice(str(index + 1), index + 1))
+            side = staff.side(index + 1, self._home_voice(where))
+            inner = replace(where, staff=staff, voice=side)
             inner = replace(inner, settled=True)
             ends += [self._walk(item, inner, position) for item in group]
         self._opened = None
@@ -1074,6 +1105,7 @@ class _Interpreter:
         return staff
 
     def _voice_number(self, node: VoiceNumberNode, where: _Where, position: Fraction) -> Fraction:
+        self._home_voice(where).take_side(node.number)
         self._voice_for(where).number = node.number
         return position
 
@@ -1083,13 +1115,17 @@ class _Interpreter:
             home.next_stem = node.direction
         else:
             home.stem = node.direction
+            home.stem_free = not node.direction
         return position
 
-    def _stem_now(self, where: _Where) -> int:
-        r"""The stem direction of the note being made; a ``\once`` one is used up by it."""
+    def _stem_now(self, where: _Where) -> tuple[int, bool]:
+        r"""The stem direction of the note being made, and whether its voice has no say in it.
+
+        A ``\once`` one is used up by it.
+        """
         home = self._home_voice(where)
         once, home.next_stem = home.next_stem, None
-        return home.stem if once is None else once
+        return (home.stem, home.stem_free) if once is None else (once, not once)
 
     def _break(self, node: BreakNode, _where: _Where, position: Fraction) -> Fraction:
         self._breaks[position] = self._breaks.get(position, False) or node.page
@@ -1556,6 +1592,18 @@ class _Interpreter:
         (home.next_offsets if node.once else home.offsets)[node.grob] = move
         return position
 
+    def _place(self, node: PlaceNode, where: _Where, position: Fraction) -> Fraction:
+        r"""``\override Beam.positions``: the next beam, or all from here, stands where told."""
+        home = self._home_voice(where)
+        (home.next_places if node.once else home.places)[node.name] = node.numbers
+        return position
+
+    def _places_of(self, where: _Where) -> tuple[tuple[str, tuple[float, ...]], ...]:
+        r"""Where the voice's overrides set what begins at its next event; ends a ``\once``."""
+        home = self._home_voice(where)
+        once, home.next_places = home.next_places, {}
+        return tuple(each for each in {**home.places, **once}.items() if each[1])
+
     def _offsets_of(self, where: _Where, marks: Marks) -> dict[str, tuple[float, float]]:
         r"""What moves an event's marks: the voice's overrides (a ``\once`` is used up), tweaks."""
         home = self._home_voice(where)
@@ -1668,6 +1716,8 @@ class _Interpreter:
         elif number == 0 and not left:
             notes = _fingers_split(node, notes)
         event = self._event(node, where, position, _Value(kind, length, shape, notes))
+        if node.rest and pitches:
+            event = replace(event, rest_pitch=pitches[0])
         self._add(event, where, self._syntax_of(node, where, reference, (uses, copies)))
         return position + length
 
@@ -1712,6 +1762,7 @@ class _Interpreter:
         placed = self._offsets_of(where, marks)
         counts = self._home_voice(where).beam_counts if value.kind is EventKind.NOTE else {}
         as_text, words, line = self._hairpin_drawn(marks, where)
+        stem, stem_free = self._stem_now(where)
         event = Event(
             id=self._next_id,
             kind=value.kind,
@@ -1748,6 +1799,7 @@ class _Interpreter:
             dynamic_shift=placed.get("DynamicText", marks.dynamic_shift),
             tie_shift=marks.tie_shift,
             offsets=tuple((kind, *move) for kind, move in placed.items()),
+            places=self._places_of(where),
             hairpin_start=marks.hairpin_start,
             hairpin_end=marks.hairpin_end,
             texts=self._sided(_moved(_texts(marks, value), placed, marks), where),
@@ -1763,7 +1815,8 @@ class _Interpreter:
             tremolo=_tremolo_of(node, where, marks, value),
             tremolo_pair=self._next_in_pair(where, value),
             span=node.span,
-            stem=self._stem_now(where),
+            stem=stem,
+            stem_free=stem_free,
             hidden=self._is_hidden(where, value.kind),
         )
         self._next_id += 1
@@ -2336,6 +2389,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     HiddenRestsNode: _Interpreter._hidden_rests,
     MarkNode: _Interpreter._mark,
     OffsetNode: _Interpreter._offset,
+    PlaceNode: _Interpreter._place,
     GraceNode: _Interpreter._grace,
     TimeNode: _Interpreter._time,
     KeyNode: _Interpreter._key,

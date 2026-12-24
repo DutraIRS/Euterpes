@@ -228,7 +228,8 @@ class BeamDrawer:
             BeamedStem(stem.x - left, stem.heads, stem.beams, up, first.top - stem.top)
             for stem in stems
         ]
-        left_y, right_y = beam_positions(beamed, span, QUANT_BEAM, QUANT_LINE)
+        given = group[0].place("Beam.positions")  # by hand, in the same frame
+        left_y, right_y = given or beam_positions(beamed, span, QUANT_BEAM, QUANT_LINE)
         middle = y_of(0, first.top)
 
         def beam_y(x: float) -> float:

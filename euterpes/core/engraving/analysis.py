@@ -444,7 +444,7 @@ def _stems(analysis: Analysis, staff: Staff) -> None:
             up = (
                 asked.pop() > 0
                 if len(asked) == 1 and 0 not in asked
-                else stem_up(every, voice.number_at(group[0]))
+                else stem_up(every, 0 if group[0].stem_free else voice.number_at(group[0]))
             )
             analysis.beams.append((staff, group))
             for event in group:
@@ -459,7 +459,8 @@ def _stems(analysis: Analysis, staff: Staff) -> None:
             elif event.stem:
                 analysis.up[event.id] = event.stem > 0
             else:
-                analysis.up[event.id] = stem_up(positions(event, staff), number)
+                side = 0 if event.stem_free else number
+                analysis.up[event.id] = stem_up(positions(event, staff), side)
 
 
 def grace_room(analysis: Analysis, event: Event) -> float:

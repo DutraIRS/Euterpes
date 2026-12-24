@@ -139,21 +139,17 @@ def test_f269_a_high_first_group_stays_below_the_heading():
     assert laid.systems[0].top > heading_bottom
 
 
-@pytest.mark.xfail(strict=True, reason="F029")
 def test_f029_a_beam_positions_override_makes_a_level_beam():
     assert _level_beam("F029")
 
 
-@pytest.mark.xfail(strict=True, reason="F033")
 def test_f033_a_beam_positions_override_sets_the_beam_slope():
     assert _level_beam("F033")
 
 
-@pytest.mark.xfail(strict=True, reason="F039")
 def test_f039_a_beam_positions_override_sets_the_beam_slope_on_any_page():
     assert _level_beam("F039")
 
 
-@pytest.mark.xfail(strict=True, reason="F191")
 def test_f191_a_beam_positions_override_sets_the_stem_lengths():
     assert _level_beam("F191")

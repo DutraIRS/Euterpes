@@ -100,6 +100,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Rests, beams and voices stand as LilyPond sets them.** A rest of an upper or a lower voice has
+  LilyPond's height and moves only as far as the notes that begin with it need. A rest written at a
+  pitch (`g'4\rest`) and one placed by `Rest.staff-position` stand there, and so do the ends of a
+  beam that `Beam.positions` sets.
+- `\voiceOne` to `\voiceFour` and `\oneVoice` undo the `\stemUp` or `\slurDown` before them, and
+  `\stemNeutral` in a voice lets the pitch decide. Each `<< … \\ … >>` begins with voices of its
+  own: what was set in the one before no longer runs on into it.
+- A slur lies above as soon as one stem under it goes down, and the slur of a grace note below it.
 - **PDFs that Euterpes made are read from their own signs**, nearly note for note: beams drawn in
   pieces, the notes of a third or a sixth (a PDF's text leaves out the second of two like heads
   close together), fingerings, the figures of tuplets and the clef with an 8 under it.

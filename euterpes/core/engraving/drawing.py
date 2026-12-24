@@ -29,6 +29,7 @@ from euterpes.core.engraving.analysis import (
     lyric_width,
     positions,
 )
+from euterpes.core.engraving.beam_quanting import unbeamed_stem_end
 from euterpes.core.engraving.beams import BEAM_STEP, BEAM_THICKNESS, BeamDrawer
 from euterpes.core.engraving.canvas import (
     STEM_THICKNESS,
@@ -52,8 +53,8 @@ from euterpes.core.engraving.notation import (
     ledger_positions,
     notehead,
     rest_glyph,
-    rest_position,
     second_sides,
+    staff_position,
     y_of,
 )
 from euterpes.core.engraving.options import LayoutOptions
@@ -77,6 +78,7 @@ from euterpes.core.engraving.primitives import (
     Text,
     TextStyle,
 )
+from euterpes.core.engraving.rests import HEAD, WHOLE, clear_place, hung, usual_place
 from euterpes.core.engraving.spans import SpanDrawer
 from euterpes.core.model import (
     Barline,
@@ -93,12 +95,6 @@ from euterpes.core.pitch import Key
 
 GRACE_SCALE = 0.65
 GRACE_STEM = 2.5
-REST_SHIFT = 4
-"""How far the rests of an upper or lower voice move away from the middle, in half spaces."""
-STEM_REACH = 6
-"""How far past its end note a stem reaches, in half spaces, for keeping rests off it."""
-REST_GAP = 0.7
-"""The least room between a rest and a note of another voice, in staff spaces, past its head."""
 LYRIC_TOP = 8.2
 """How far below a staff's top line the first line of lyrics stands: under the dynamics."""
 LYRIC_GAP = 0.5
@@ -754,14 +750,14 @@ class SystemDrawer:
         elif event.kind is EventKind.NOTE:
             self._note(item, centre)
         elif event.kind is EventKind.REST:
-            self._rest(item, centre, rest_glyph(event.duration), rest_position(event.duration))
+            self._rest(item, centre, rest_glyph(event.duration))
         elif event.kind is EventKind.SKIP:
             self._markings.spacer(item, centre)
         elif event.kind is EventKind.MEASURE_REST:
             bar = self._score.bar_at(event.onset)
             assert bar is not None
             middle = (self._plan.bar_starts[bar.index] + self._plan.barlines[bar.index]) / 2
-            self._rest(item, middle, "restWhole", 2)
+            self._rest(item, middle, "restWhole")
 
     def _note(self, item: Placed, centre: float) -> None:
         event = item.event
@@ -799,7 +795,7 @@ class SystemDrawer:
                         )
                     )
             self._canvas.record(event, metrics.box(head).moved(x, y), index)
-            # Ties and slurs go opposite the stem; among several voices, on the stem's side,
+            # Ties go opposite the stem; among several voices, on the stem's side,
             # each voice's out of the others' way, as LilyPond's \voiceOne to \voiceFour set.
             below = up if item.number == 0 else not up
             stem = (1 if up else -1) if has_stem(event.duration) else 0
@@ -1093,52 +1089,47 @@ class SystemDrawer:
 
     # Rests ------------------------------------------------------------------------------------
 
-    def _rest(self, item: Placed, centre: float, glyph: str, position: int) -> None:
-        number = item.number
-        shift = 0 if number == 0 else (REST_SHIFT if number % 2 else -REST_SHIFT)
-        shift = self._rest_clear_of_notes(item, glyph, position, shift)
+    def _rest(self, item: Placed, centre: float, glyph: str) -> None:
+        place = self._rest_place(item)
         box = metrics.box(glyph)
         x = centre - box.width / 2 - box.left
-        y = y_of(position + shift, self._top(item.staff))
+        y = y_of(place, self._top(item.staff))
         self._add(Glyph(x, y, glyph, event_id=item.event.id))
         self._canvas.record(item.event, box.moved(x, y), None)
         if item.event.kind is not EventKind.MEASURE_REST:  # a whole rest, whatever the metre
-            self._dots(item.event, [position + shift + 1], x + box.right, self._top(item.staff))
-        self._markings.rest(item, centre, position + shift, box)
+            self._dots(item.event, [place], x + box.right, self._top(item.staff))
+        self._markings.rest(item, centre, place, box)
 
-    def _rest_clear_of_notes(self, item: Placed, glyph: str, position: int, shift: int) -> int:
-        """How far a rest moves, in half spaces, to stay clear of the other voices' notes.
+    def _rest_place(self, item: Placed) -> int:
+        """Where a rest stands: where the file sets it, else on its voice's side, clear of notes.
 
-        The notes of other voices sounding on the same staff while the rest lasts push it
-        away, a whole space at a time so it stays on a line: an upper voice's rest above
-        them, a lower voice's below. A rest of the only voice sounding stays where it was.
+        Only notes that begin with it are in its way; the rest of a whole bar, set in its middle,
+        gives way to none. In a voice that has no side the stem direction asked for is the way.
         """
-        event = item.event
-        end = event.onset + event.length
-        sounding = self._canvas.notes_during(item.staff.number, item.voice, event.onset, end)
-        if not sounding:
-            return shift
-        heads = [place for other in sounding for place in positions(other, item.staff)]
-        if event.stem:  # \stemUp or \stemDown: the voice keeps to its side
-            up = event.stem > 0
-        else:
-            up = shift > 0 or (shift == 0 and sum(heads) / len(heads) < 0)
-        others = list(heads)
-        for other in sounding:  # a stem pointing the rest's way reaches out to it too
-            places = positions(other, item.staff)
-            stem_up = self._analysis.up.get(other.id, True)
-            if stem_up and up and other.duration.log2 >= 1:
-                others.append(max(places) + STEM_REACH)
-            elif not stem_up and not up and other.duration.log2 >= 1:
-                others.append(min(places) - STEM_REACH)
-        box = metrics.box(glyph)
-        while True:
-            y = y_of(position + shift, 0.0)
-            if up and y + box.bottom <= y_of(max(others), 0.0) - REST_GAP:
-                return shift
-            if not up and y + box.top >= y_of(min(others), 0.0) + REST_GAP:
-                return shift
-            shift += 2 if up else -2
+        event, staff = item.event, item.staff
+        whole_bar = event.kind is EventKind.MEASURE_REST
+        log = WHOLE if whole_bar else event.duration.log2
+        given = event.place(
+            "MultiMeasureRest.staff-position" if whole_bar else "Rest.staff-position"
+        )
+        if event.rest_pitch is not None:
+            return hung(staff_position(event.rest_pitch, staff.clef_at(event.onset)), log)
+        if given:
+            return hung(given[0], log)
+        side = 0 if item.number == 0 else (1 if item.number % 2 else -1)
+        place = usual_place(log, side)
+        beside = self._canvas.notes_at(staff.number, item.voice, event.onset)
+        if whole_bar or not beside:
+            return place
+        ends: list[float] = []
+        for other in beside:
+            heads = positions(other, staff)
+            up = self._analysis.up.get(other.id, True)
+            ends += (min(heads) - HEAD, max(heads) + HEAD)
+            if has_stem(other.duration):
+                flags = beam_count(other.duration)
+                ends.append(unbeamed_stem_end((min(heads), max(heads)), up, flags))
+        return clear_place(log, place, side or event.stem or -1, (min(ends), max(ends)))
 
 
 def _opening_columns(score: Score, position: Fraction) -> tuple[float, float]:

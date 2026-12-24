@@ -370,7 +370,8 @@ class Event:
         slur_ends: How many slurs end here.
         phrase_starts: How many phrasing slurs (``\\(``) begin here.
         phrase_ends: How many phrasing slurs end here.
-        slur_side: The side asked for the slurs that begin here: 1 above, -1 below, 0 free.
+        slur_side: The side of the slurs that begin here, their voice's or one asked for: 1 above,
+            -1 below, 0 where the stems decide.
         phrase_side: The same for the phrasing slurs that begin here.
         articulations: Names such as ``"staccato"``, ``"accent"`` and ``"fermata"``.
         dynamic: A dynamic that starts here, such as ``"p"`` or ``"mf"``. Empty if none.
@@ -423,6 +424,11 @@ class Event:
     offsets: tuple[tuple[str, float, float], ...] = ()
     r"""How far each kind of mark of the event is moved, as ``extra-offset`` asks: the
     LilyPond object (``Fingering``, ``DynamicTextSpanner``), right and down in staff spaces."""
+    rest_pitch: Pitch | None = None
+    r"""The pitch at whose height a rest is set (``g'8\\rest``); None where the voice says."""
+    places: tuple[tuple[str, tuple[float, ...]], ...] = ()
+    r"""Where the file itself sets what begins at the event, as LilyPond's properties do: the
+    property (``Beam.positions``) and its numbers, in staff spaces up from the middle line."""
     hairpin_start: str = ""
     """``"cresc"`` or ``"dim"`` when a hairpin begins on this event, empty otherwise."""
     hairpin_end: bool = False
@@ -460,6 +466,9 @@ class Event:
     stem: int = 0
     r"""The stem direction the text asks for: 1 for ``\stemUp``, -1 for ``\stemDown``, 0 to
     let the voice and the pitch decide."""
+    stem_free: bool = False
+    r"""Whether ``\\stemNeutral`` has freed its stem from the side of its voice, so that the pitch
+    alone decides."""
     voice_number: int | None = None
     r"""The number its voice has here, where it is not :attr:`Voice.number`: 0 in the bars a voice
     is written to have the staff to itself (``\oneVoice``)."""
@@ -482,6 +491,10 @@ class Event:
             if kind == grob:
                 return right, down
         return 0.0, 0.0
+
+    def place(self, name: str) -> tuple[float, ...]:
+        """The numbers a property is set to at the event, or nothing: see :attr:`places`."""
+        return dict(self.places).get(name, ())
 
     @property
     def tuplet_ratio(self) -> Fraction:

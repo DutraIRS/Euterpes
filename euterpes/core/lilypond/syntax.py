@@ -686,6 +686,18 @@ class OffsetNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class PlaceNode(Node):
+    r"""``\override Beam.positions = #'(l . r)``: where what begins from here on stands."""
+
+    name: str
+    """The LilyPond property, without its context: ``Beam.positions``."""
+    numbers: tuple[float, ...] = ()
+    r"""Its numbers, in staff spaces up from the middle line; none for ``\revert``."""
+    once: bool = False
+    r"""Whether it was written after ``\once``: for what begins at the next moment only."""
+
+
+@dataclass(frozen=True, slots=True)
 class FingerSideNode(Node):
     r"""``\set fingeringOrientations = #'(left)``: the side a chord's fingerings stand on."""
 
