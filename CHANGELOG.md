@@ -574,6 +574,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Android: a LaTeX block with a blank line inside a list, a centred passage or a group is drawn. It
+  was refused as not closed. A comment after a line break is no longer printed.
 - Measuring the input delay: a click you let pass, or answer very late, no longer keeps every tap
   after it from being counted, and the bar is full when the measure is done.
 - Practice: a note with a trill, a mordent, a turn or a tremolo is asked for once. Before, Wait for

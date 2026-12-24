@@ -190,6 +190,7 @@ _TYPED = (
 )
 
 _COMMAND = re.compile(r"\\([A-Za-z]+\*?|.)", re.DOTALL)
+_BLANK_LINE = re.compile(r"\n[ \t]*\n\s*")
 _ITEM = "\x00"  # where a list's \item starts one, until the list is written
 
 
@@ -222,36 +223,44 @@ class _Reader:
     def __init__(self, text: str, mathml: MathML) -> None:
         self.mathml = mathml
         # A % starts a comment, unless it is \%: it takes the line's end too, unless a blank
-        # line follows, which still starts a paragraph.
-        self.text = re.sub(r"(?<!\\)%[^\n]*(?:\n[ \t]*(?![\n \t]))?", "", text)
+        # line follows, which still starts a paragraph. The \\ before a % is a line break.
+        comment = r"(?<!\\)((?:\\\\)*)%[^\n]*(?:\n[ \t]*(?![\n \t]))?"
+        self.text = re.sub(comment, r"\1", text).strip()
         self.at = 0
 
     def paragraphs(self) -> str:
         """The whole block, a paragraph wherever a line is left blank."""
-        parts = re.split(r"\n[ \t]*\n\s*", self.text.strip())
-        written = []
-        for part in parts:
-            reader = _Reader(part, self.mathml)
-            words = reader.until(None)
-            if words.strip():
-                written.append(f'<div class="par">{words}</div>')
-        return "".join(written)
+        written = [""]
+        while self.at < len(self.text):
+            blank = _BLANK_LINE.match(self.text, self.at)
+            if blank:
+                self.at = blank.end()
+                written.append("")
+            else:
+                written[-1] += self.next_piece()
+        return "".join(f'<div class="par">{words}</div>' for words in written if words.strip())
 
-    def until(self, closing: str | None) -> str:
-        """Read up to ``closing`` (or the end), and past it; return what was read, as HTML."""
+    def until(self, closing: str) -> str:
+        """Read up to ``closing`` and past it; return what was read, as HTML."""
         out: list[str] = []
         while self.at < len(self.text):
-            if closing is not None and self.text.startswith(closing, self.at):
+            if self.text.startswith(closing, self.at):
                 self.at += len(closing)
                 return "".join(out)
             out.append(self.next_piece())
-        if closing is not None:
-            raise LatexPageError(UNCLOSED, opened=closing)
-        return "".join(out)
+        raise LatexPageError(UNCLOSED, opened=closing)
 
     def next_piece(self) -> str:
-        """Read the next thing: a formula, a group, a command, or a letter."""
+        """Read the next thing: a formula, a group, a command, a letter, or a blank line.
+
+        A blank line met here is inside a group or an environment, whose tag it cannot close to
+        begin a paragraph: it begins a line.
+        """
         text, at = self.text, self.at
+        blank = _BLANK_LINE.match(text, at)
+        if blank:
+            self.at = blank.end()
+            return "<br>"
         for opening, closing, display in _FORMULAS:
             if text.startswith(opening, at):
                 return self.math(len(opening), closing, display)
@@ -376,7 +385,7 @@ class _Reader:
             return f'<div style="{_BLOCKS[name]}">{inner}</div>'
         if name in ("itemize", "enumerate"):
             inner = self.until(end)
-            items = [item for item in inner.split(_ITEM) if item.strip()]
+            items = [item for item in inner.split(_ITEM) if re.sub(r"<br>|\s", "", item)]
             tag = "ul" if name == "itemize" else "ol"
             return f"<{tag}>" + "".join(f"<li>{item}</li>" for item in items) + f"</{tag}>"
         raise LatexPageError(UNKNOWN_ENVIRONMENT, name=name)
