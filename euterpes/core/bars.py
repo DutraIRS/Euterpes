@@ -6,7 +6,7 @@ The LilyPond reader and the tests both need this, so it lives apart from either.
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
 from fractions import Fraction
 from itertools import pairwise
@@ -94,6 +94,38 @@ def split_bars(
                 start = at
         split.append(replace(bar, index=len(split), start=start, length=bar.end - start))
     return tuple(split)
+
+
+def joined_bars(
+    bars: Sequence[Bar],
+    moments: Iterable[Fraction],
+    joins: Callable[[Fraction], bool],
+) -> tuple[tuple[int, int], ...]:
+    """The bars that print as one: the first of each such run and how many there are.
+
+    As LilyPond joins them, for the sake of rests of several bars: from a bar where joining is
+    on to the next moment at which anything in the score begins or ends, be it a mark or the
+    rest of another staff. A long note holds no bar line up either.
+
+    Args:
+        bars: The bars of the score.
+        moments: Where anything begins or ends, a rest of several bars as one thing.
+        joins: Whether joining is on at a position.
+    """
+    turns = sorted(moments)
+    found = []
+    index = 0
+    while index < len(bars):
+        start, last = bars[index].start, index + 1
+        if joins(start):
+            at = bisect_right(turns, start)
+            until = turns[at] if at < len(turns) else bars[-1].end
+            while last < len(bars) and bars[last].start < until:
+                last += 1
+        if last > index + 1:
+            found.append((index, last - index))
+        index = last
+    return tuple(found)
 
 
 def is_continuation(bars: Sequence[Bar], index: int) -> bool:

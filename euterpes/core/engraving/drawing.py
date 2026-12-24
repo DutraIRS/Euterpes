@@ -39,6 +39,7 @@ from euterpes.core.engraving.canvas import (
     Head,
     ink_box,
 )
+from euterpes.core.engraving.long_rests import long_rest
 from euterpes.core.engraving.marks import MarkDrawer
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.notation import (
@@ -756,8 +757,11 @@ class SystemDrawer:
         elif event.kind is EventKind.MEASURE_REST:
             bar = self._score.bar_at(event.onset)
             assert bar is not None
-            middle = (self._plan.bar_starts[bar.index] + self._plan.barlines[bar.index]) / 2
-            self._rest(item, middle, "restWhole")
+            left, right = self._plan.openings[bar.index], self._plan.barlines[bar.index]
+            if event.bars > 1:
+                self._long_rest(item, left, right)
+            else:
+                self._rest(item, (left + right) / 2, "restWhole")
 
     def _note(self, item: Placed, centre: float) -> None:
         event = item.event
@@ -1099,6 +1103,21 @@ class SystemDrawer:
         if item.event.kind is not EventKind.MEASURE_REST:  # a whole rest, whatever the metre
             self._dots(item.event, [place], x + box.right, self._top(item.staff))
         self._markings.rest(item, centre, place, box)
+
+    def _long_rest(self, item: Placed, left: float, right: float) -> None:
+        """A rest of several bars printed as one, its number over it once for the staff."""
+        event, top = item.event, self._top(item.staff)
+        place = self._rest_place(item) - 2  # where a whole rest hangs is the line over it
+        beside = self._analysis.events_between(item.staff.number, event.onset, event.end)
+        first = next(each.event.id for each in beside if each.event.bars > 1)
+        signs = long_rest(event, left, right, y_of(place, top), top, numbered=first == event.id)
+        for sign in signs:
+            self._add(sign)
+        boxes = [box for box in map(ink_box, signs) if box is not None]
+        x1, x2, y1, y2 = zip(*boxes, strict=True)
+        box = Box(min(x1), min(y1), max(x2), max(y2))
+        self._canvas.record(event, box, None)
+        self._markings.rest(item, (left + right) / 2, place, box)
 
     def _rest_place(self, item: Placed) -> int:
         """Where a rest stands: where the file sets it, else on its voice's side, clear of notes.

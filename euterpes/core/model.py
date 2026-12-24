@@ -429,6 +429,9 @@ class Event:
     places: tuple[tuple[str, tuple[float, ...]], ...] = ()
     r"""Where the file itself sets what begins at the event, as LilyPond's properties do: the
     property (``Beam.positions``) and its numbers, in staff spaces up from the middle line."""
+    bars: int = 1
+    """How many bars a rest of whole bars stands for where it is drawn: more than one only in the
+    score the engraver folds for the page (:attr:`Score.joined`)."""
     hairpin_start: str = ""
     """``"cresc"`` or ``"dim"`` when a hairpin begins on this event, empty otherwise."""
     hairpin_end: bool = False
@@ -935,6 +938,9 @@ class Score:
     fixed_pages: tuple[tuple[Fraction, Fraction], ...] = ()
     r"""The stretches where a page begins only where the file says (``\autoBreaksOff``,
     ``\autoPageBreaksOff``), in order."""
+    joined: tuple[tuple[int, int], ...] = ()
+    r"""The rests of several bars that are printed as one with their number
+    (``\compressMMRests``): the index of the first bar of each, and how many bars it is long."""
     paper_mm: tuple[float, float] | None = None
     r"""The sheet the file asks to be printed on (``\paper`` sizes, ``set-paper-size``), width
     and height in millimetres; None for the reader's choice."""

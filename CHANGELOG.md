@@ -100,6 +100,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Rests of several bars print as one, with their number**, where the file asks for it
+  (`\compressMMRests`, `\compressEmptyMeasures`, `skipBars`): the thick bar, or the old signs of
+  eight, four, two and one bars up to ten, as `MultiMeasureRest.expand-limit` says. At constant
+  speed every bar is still drawn, so that the cursor keeps its pace.
 - Scans of real paper, coarse and a little askew, are read far better (five pages of a printed
   flute method: notes with the right pitch from 90.8 to 98.3 %, notes invented from 65 to 8):
   - **bar lines are found where the staves slope across the page**, each measured against the

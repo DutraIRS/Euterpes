@@ -19,6 +19,7 @@ from euterpes.core.engraving.analysis import Analysis, analyse, positions_kept
 from euterpes.core.engraving.arcs import along, bulge, outside, width
 from euterpes.core.engraving.canvas import TEXT_SIZE, Drawn, Head, ink_box, text_width
 from euterpes.core.engraving.drawing import SystemDrawer, group_signs, opening_signs
+from euterpes.core.engraving.long_rests import folded
 from euterpes.core.engraving.manner import HOUSE, Manner, manner_of
 from euterpes.core.engraving.marks import (
     ARTICULATION_SIDES,
@@ -468,6 +469,9 @@ def layout_score(
     if by_time and seconds_at is None:
         raise ValueError("constant-speed spacing needs the seconds of each position")
     header = _header(score, options) if options.title else []
+    printed = None
+    if not by_time and not options.single_line:
+        score, printed = folded(score)
     margin = GROUP_MARGIN if score.groups else LEFT_MARGIN
     if not score.bars or not score.staves:  # words alone are set as they are over music
         header, _foot, leaves = _above_music(score, options, header, margin)
@@ -516,6 +520,9 @@ def layout_score(
             before = (counted[0] + dy, lines.staff_tops[-1] + dy, offset, counted[1] + dy)
         dx = margin + (first if number == 0 else later)
         system = replace(_system(number, plan, lines, analysis, (dx, dy)), y_offset=offset)
+        if printed is not None:  # the bars of the score, not of the folded one
+            its_bars = tuple(bar for index in system.bars for bar in printed[index])
+            system = replace(system, bars=its_bars)
         its_names = names if number == 0 else short_names
         system = _names_of_line(system, score, its_names, dx - gap, analysis.manner.instrument)
         systems.append(system)

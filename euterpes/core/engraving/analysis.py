@@ -17,6 +17,7 @@ from fractions import Fraction
 from itertools import groupby
 
 from euterpes.core.engraving import metrics
+from euterpes.core.engraving.long_rests import more_room
 from euterpes.core.engraving.manner import HOUSE, Manner, manner_of
 from euterpes.core.engraving.notation import (
     Accidentals,
@@ -469,6 +470,10 @@ def grace_room(analysis: Analysis, event: Event) -> float:
     return GRACE_ROOM + (GRACE_ACCIDENTAL if marked else 0.0)
 
 
+def _bars_of(event: Event) -> int:
+    return event.bars
+
+
 def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
     """The columns of one bar, with the room each needs."""
     leads: dict[Fraction, float] = {}
@@ -498,12 +503,16 @@ def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
             leads[onset] += signs[onset]
     onsets = sorted(leads) or [bar.start]
     ends = [*onsets[1:], bar.end]
+    resting = max((item.event for item in analysis.events_in(bar)), key=_bars_of, default=None)
+    if resting is not None and resting.bars > 1:  # room as for one bar, and what the rest adds
+        ends = [bar.start + bar.length / resting.bars]
+    more = more_room(resting) if resting is not None else 0.0
     return [
         Column(
             onset,
             leads.get(onset, 0.6),
             tails.get(onset, 0.6),
-            space(end - onset, analysis.shortest),
+            space(end - onset, analysis.shortest) + more,
             clefs.get(onset, 0.0),
             signs.get(onset, 0.0),
         )

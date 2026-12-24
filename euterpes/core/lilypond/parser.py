@@ -73,6 +73,7 @@ from euterpes.core.lilypond.syntax import (
     ChordModeNode,
     ChordNameNode,
     ClefNode,
+    CompressedNode,
     ContextNode,
     DoubleSlursNode,
     DynamicSideNode,
@@ -85,6 +86,7 @@ from euterpes.core.lilypond.syntax import (
     HiddenNotesNode,
     HiddenRestsNode,
     KeyNode,
+    LongRestsNode,
     MarkNode,
     Marks,
     ModeNode,
@@ -162,6 +164,7 @@ r"""``Rest.transparent = ##t`` as overridden, or ``Rest.transparent`` as reverte
 _REPEAT_COMMANDS = re.compile(r"(?:Score\.)?repeatCommands=#?['`]?(\(.*\))")
 _VOLTA_COMMAND = re.compile(r"\(\s*volta\s*(?:\"([^\"]*)\"|(#f))\s*\)")
 r"""``(volta "1.")``, which opens the bracket of an ending, or ``(volta #f)``, which closes it."""
+_SKIP_BARS = re.compile(r"(?:Score\.)?skipBars=##([tf])")
 SHOWN_TIME = re.compile(
     r"(?:Score\.|Timing\.)*timeSignatureFraction=#'\(([1-9]\d*)\s*\.\s*([1-9]\d*)\)"
 )
@@ -210,6 +213,7 @@ _SWITCH_NODES = (
     | type[BreakNode]
     | type[StaffLinesNode]
     | type[NoBreakNode]
+    | type[LongRestsNode]
 )
 _SWITCHES: dict[str, tuple[_SWITCH_NODES, bool]] = {
     "startStaff": (StaffLinesNode, True),
@@ -223,6 +227,10 @@ _SWITCHES: dict[str, tuple[_SWITCH_NODES, bool]] = {
     "break": (BreakNode, False),
     "pageBreak": (BreakNode, True),
     "noBreak": (NoBreakNode, False),
+    "compressEmptyMeasures": (LongRestsNode, True),
+    "compressFullBarRests": (LongRestsNode, True),
+    "expandEmptyMeasures": (LongRestsNode, False),
+    "expandFullBarRests": (LongRestsNode, False),
 }
 _AUTO_BREAKS = re.compile("auto(Line|Page|)Breaks(On|Off)")
 _HAIRPIN_STYLES: dict[str, tuple[str, str]] = {
@@ -329,8 +337,7 @@ NOTHING_TO_SHOW = frozenset(
 NOT_FOLLOWED = frozenset(
     {"tieUp", "tieDown", "tieNeutral", "slurDashed", "slurDotted", "slurSolid"}
     | {"fine", "voiceNeutralStyle"}
-    | {"compressMMRests", "compressEmptyMeasures", "compressFullBarRests"}
-    | {"expandEmptyMeasures", "shiftOn", "shiftOff", "shiftOnn", "shiftOnnn"}
+    | {"shiftOn", "shiftOff", "shiftOnn", "shiftOnnn"}
     | {"mergeDifferentlyHeadedOn", "mergeDifferentlyDottedOn"}
     | {"crescTextCresc", "dimTextDim", "crescHairpin", "dimHairpin"}
     | {"textSpannerUp", "textSpannerDown", "textSpannerNeutral"}
@@ -420,7 +427,12 @@ _EXTRA_OFFSET = re.compile(
 )
 r"""``Score.MetronomeMark.extra-offset=#'(6 . 4)`` or its ``\revert``: the object, x and y."""
 
-_PLACED = {"Beam.positions": 2, "Rest.staff-position": 1, "MultiMeasureRest.staff-position": 1}
+_PLACED = {
+    "Beam.positions": 2,
+    "Rest.staff-position": 1,
+    "MultiMeasureRest.staff-position": 1,
+    "MultiMeasureRest.expand-limit": 1,
+}
 """The properties that say where something stands, each with how many numbers it takes."""
 _PLACE = re.compile(r"(?:\w+\.)?(\w+)(?:\.|#')([a-z-]+)(?:=(#?'?[-\d.\s()]+))?")
 r"""``Beam.positions=#'(1 . 2.5)``, ``Rest#'staff-position=#-2`` or the like of a ``\revert``."""
@@ -447,6 +459,7 @@ _PARAGRAPH_PADDING = re.compile(
 )
 """``markup-markup-spacing.padding = #2`` or its padding in the alist form, tokens joined."""
 
+_LONG_RESTS = frozenset({"\\compressEmptyMeasures", "\\compressFullBarRests"})
 _BAR_NUMBERS_HIDDEN = re.compile(
     r"\\(?:omit|hide)(?:Score\.)?BarNumber(?![.\w])"
     r"|BarNumber\.(?:stencil=##f|transparent=##t)"
@@ -1019,6 +1032,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             reading.bar_lines = False
         if _TIME_HIDDEN.search(words):
             reading.time_signatures = False
+        if _LONG_RESTS & commands or "skipBars=##t" in words.replace(" ", ""):
+            reading.long_rests = True
         if "\\numericTimeSignature" in commands:  # in a \layout: its score's, or every one's
             reading.numeric_time = True
         if "\\RemoveAllEmptyStaves" in commands:
@@ -1881,6 +1896,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         | FingerSideNode
         | ForceClefNode
         | DoubleSlursNode
+        | LongRestsNode
         | OttavaWordsNode
         | PartialNode
         | RepeatCommandsNode
@@ -1929,7 +1945,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _sign_setting(
         self, start: int, written: str
-    ) -> DoubleSlursNode | RepeatCommandsNode | TimeNode | None:
+    ) -> DoubleSlursNode | LongRestsNode | RepeatCommandsNode | TimeNode | None:
         r"""What a ``\set`` says of slurs, repeat signs or the time signature's numbers."""
         repeats = _REPEAT_COMMANDS.fullmatch(written)
         if repeats is not None:
@@ -1945,6 +1961,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             )
         if written.removeprefix("Staff.").removeprefix("Voice.").startswith("doubleSlurs"):
             return DoubleSlursNode(self._end(start), "##t" in written)
+        joins = _SKIP_BARS.fullmatch(written)
+        if joins is not None:
+            return LongRestsNode(self._end(start), joins[1] == "t")
         shown = SHOWN_TIME.fullmatch(written)
         if shown is None:
             return None
@@ -2116,6 +2135,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         r"""``\parallelMusic`` written inside music: it defines the variables, and is no music."""
         self._parallel_music()
         return None
+
+    def _compress_rests(self) -> CompressedNode:
+        start = self._take().start
+        body = self._body()
+        return CompressedNode(self._end(start), body)
 
     def _unfold_repeats(self) -> Node | None:
         r"""``\unfoldRepeats music``: the repeats in it are written out, not marked."""
@@ -2539,6 +2563,7 @@ _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
     "context": _Parser._context,
     "repeat": _Parser._repeat,
     "unfoldRepeats": _Parser._unfold_repeats,
+    "compressMMRests": _Parser._compress_rests,
     "partcombine": _Parser._partcombine,
     "parallelMusic": _Parser._parallel_music_here,
     "simultaneous": _Parser._simultaneous_command,

@@ -15,7 +15,7 @@ from fractions import Fraction
 from itertools import pairwise
 from typing import Any, NamedTuple
 
-from euterpes.core.bars import build_bars, split_bars
+from euterpes.core.bars import build_bars, joined_bars, split_bars
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_of
 from euterpes.core.jumps import find_jump, is_jump, with_jump
@@ -38,6 +38,7 @@ from euterpes.core.lilypond.syntax import (
     ChordModeNode,
     ChordNameNode,
     ClefNode,
+    CompressedNode,
     ContextNode,
     Diagnostic,
     DoubleSlursNode,
@@ -51,6 +52,7 @@ from euterpes.core.lilypond.syntax import (
     HiddenNotesNode,
     HiddenRestsNode,
     KeyNode,
+    LongRestsNode,
     LyricsNode,
     LyricToken,
     MarkNode,
@@ -148,7 +150,9 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
     Diagnostics found while interpreting are added to ``parsed.diagnostics``.
     """
     try:
-        score, syntax = _Interpreter(parsed.diagnostics).run(parsed.music, parsed.header)
+        score, syntax = _Interpreter(parsed.diagnostics).run(
+            parsed.music, parsed.header, parsed.long_rests
+        )
     except RecursionError:  # variables inside one another can nest what no braces show
         assert parsed.music is not None
         span = parsed.music.span
@@ -775,6 +779,8 @@ class _Where:
     """Inside a two-note tremolo: how many times its two notes repeat."""
     struck: int = 0
     """Inside a tremolo of one note: how many times it is struck."""
+    joined: bool = False
+    r"""Inside ``\compressMMRests``: each rest of whole bars prints as one."""
     settled: bool = False
     """Whether the music has gone into a voice, so that a new one beside it is only a visit."""
 
@@ -821,6 +827,12 @@ class _Interpreter:
         r"""From where lines break only by hand (``\autoLineBreaksOff``), True, or not, False."""
         self._fixed_pages: dict[Fraction, bool] = {}
         """The same of pages."""
+        self._long_rests: dict[Fraction, bool] = {}
+        r"""From where rests of several bars print as one (``\compressEmptyMeasures``), or not."""
+        self._joined: set[Fraction] = set()
+        r"""Where the rests of whole bars within ``\compressMMRests`` begin."""
+        self._moments: set[Fraction] = set()
+        """Where anything written begins or ends, a rest of several bars as one thing."""
         self._cadenzas: dict[Fraction, bool] = {}
         self._checks: dict[Span, Fraction] = {}
         self._repeats: list[Repeat] = []
@@ -837,8 +849,9 @@ class _Interpreter:
         self._pair_place = 0
 
     def run(
-        self, music: Node | None, header: dict[str, str]
+        self, music: Node | None, header: dict[str, str], long_rests: bool = False
     ) -> tuple[Score, dict[int, NoteSyntax]]:
+        self._long_rests[Fraction(0)] = long_rests
         if music is not None:
             self._walk(music, _Where(), Fraction(0))
             self._read_asides()
@@ -1141,6 +1154,27 @@ class _Interpreter:
             if said:
                 fixed[position] = not node.on
         return position
+
+    def _switch_long_rests(
+        self, node: LongRestsNode, _where: _Where, position: Fraction
+    ) -> Fraction:
+        self._long_rests[position] = node.on
+        return position
+
+    def _compressed(self, node: CompressedNode, where: _Where, position: Fraction) -> Fraction:
+        inner = replace(where, joined=True)
+        return self._walk(node.body, inner, position) if node.body else position
+
+    def _joins(self, position: Fraction) -> bool:
+        """Whether the rests of several bars that begin at a position print as one."""
+        said = [at for at in self._long_rests if at <= position]
+        return position in self._joined or (bool(said) and self._long_rests[max(said)])
+
+    def _printed_as_one(self, bars: tuple[Bar, ...]) -> tuple[tuple[int, int], ...]:
+        """See :attr:`Score.joined`."""
+        if not self._joined and not any(self._long_rests.values()):
+            return ()
+        return joined_bars(bars, self._moments, self._joins)
 
     def _staff_lines(self, node: StaffLinesNode, where: _Where, position: Fraction) -> Fraction:
         self._staff_for(where).line_switches[position] = node.on
@@ -1722,7 +1756,7 @@ class _Interpreter:
         return position + length
 
     def _rest(self, node: RestNode, where: _Where, position: Fraction) -> Fraction:
-        duration = node.duration
+        duration, start = node.duration, position
         count = 1
         if node.kind is EventKind.MEASURE_REST and duration.multiplier.denominator == 1:
             count, duration = self._rested_bars(duration, position)
@@ -1732,6 +1766,10 @@ class _Interpreter:
             value = _Value(node.kind, length, duration)
             self._add(self._event(node, where, position, value), where, syntax)
             position += length
+        if node.kind is EventKind.MEASURE_REST:
+            self._moments.update((start, position))
+            if where.joined:
+                self._joined.add(start)
         return position
 
     def _rested_bars(self, duration: Duration, position: Fraction) -> tuple[int, Duration]:
@@ -1849,6 +1887,8 @@ class _Interpreter:
         staff = self._staff_for(where)
         if staff.waiting and event.kind is not EventKind.SKIP and not event.grace:
             event = replace(event, texts=event.texts + staff.take_waiting(event.onset))
+        if event.kind is not EventKind.MEASURE_REST:
+            self._moments.update((event.onset, event.end))
         held = voice.add(event)
         if held == event.id:
             self._syntax[event.id] = syntax
@@ -2048,6 +2088,7 @@ class _Interpreter:
             held=tuple(sorted(at for at in self._held - set(self._breaks) if 0 < at < length)),
             fixed_lines=_stretches(self._fixed_lines, length),
             fixed_pages=_stretches(self._fixed_pages, length),
+            joined=self._printed_as_one(bars),
             system_places=tuple(place for _at, place in sorted(self._places.items())),
         )
 
@@ -2410,6 +2451,8 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     SystemPlaceNode: _Interpreter._system_place,
     ExtensionNode: _Interpreter._extension,
     StaffLinesNode: _Interpreter._staff_lines,
+    LongRestsNode: _Interpreter._switch_long_rests,
+    CompressedNode: _Interpreter._compressed,
     OttavaNode: _Interpreter._ottava,
     OttavaWordsNode: _Interpreter._ottava_words,
     ChangeNode: _Interpreter._change,

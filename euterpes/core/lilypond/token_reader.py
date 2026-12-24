@@ -61,6 +61,8 @@ class ParsedFile:
     pages_numbered: bool = True
     r"""False where ``print-page-number`` is off: no page number, whatever the headers."""
     page_number_drop: float = 0.0
+    long_rests: bool = False
+    r"""Whether a ``\layout`` prints rests of several bars as one; see :attr:`Score.joined`."""
     head: tuple[FooterLine, ...] = ()
     """See :attr:`Score.head`."""
     footer: tuple[FooterLine, ...] = ()

@@ -93,6 +93,8 @@ class Plan:
     time_at_start: bool
     centres: dict[Fraction, float] = field(default_factory=dict)
     bar_starts: dict[int, float] = field(default_factory=dict)
+    openings: dict[int, float] = field(default_factory=dict)
+    """Where the music of each bar begins, after the signs it opens with, by bar index."""
     barlines: dict[int, float] = field(default_factory=dict)
     right: float = 0.0
     final_x: float = 0.0
@@ -447,7 +449,9 @@ class Planner:
             bar = self._score.bars[index]
             columns = self._analysis.columns[index]
             plan.bar_starts[index] = x
-            x += (self._changes_width(bar) + BAR_AFTER_PADDING if number else LINE_START_PADDING)
+            x += self._changes_width(bar) if number else 0.0
+            plan.openings[index] = x
+            x += BAR_AFTER_PADDING if number else LINE_START_PADDING
             x += columns[0].lead
             for column, following in zip(columns, [*columns[1:], None], strict=True):
                 plan.centres[column.onset] = x
@@ -483,7 +487,9 @@ class Planner:
             bar = self._score.bars[index]
             columns = self._analysis.columns[index]
             plan.bar_starts[index] = x
-            x += (self._changes_width(bar) if number else 0.0) + BAR_PADDING + columns[0].lead
+            x += self._changes_width(bar) if number else 0.0
+            plan.openings[index] = x
+            x += BAR_PADDING + columns[0].lead
             factor = _factor_for(columns, edge - x)
             for column, following in zip(columns, [*columns[1:], None], strict=True):
                 plan.centres[column.onset] = x
@@ -625,6 +631,9 @@ class Planner:
             else:
                 padding = COLUMN_GAP + self._changes_width(bar)
                 plan.bar_starts[index] = x_of(bar.start) - padding - lead
+            opens = plan.bar_starts[index]
+            opens += 0.0 if index == first.index else self._changes_width(bar)
+            plan.openings[index] = opens
             for column in self._analysis.columns[index]:
                 plan.centres[column.onset] = x_of(column.onset)
             after = BARLINE_GAP if index == last.index else self._after(index)

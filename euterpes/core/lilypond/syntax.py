@@ -626,6 +626,20 @@ class BreakNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class LongRestsNode(Node):
+    r"""``\compressEmptyMeasures``, or ``skipBars``: rests of several bars print as one, or not."""
+
+    on: bool
+
+
+@dataclass(frozen=True, slots=True)
+class CompressedNode(Node):
+    r"""``\compressMMRests music``: the rests of whole bars in this music print as one each."""
+
+    body: Node | None
+
+
+@dataclass(frozen=True, slots=True)
 class TimeStyleNode(Node):
     r"""Whether this staff's 4/4 and 2/2 print as numbers, not as C and ¢.
 

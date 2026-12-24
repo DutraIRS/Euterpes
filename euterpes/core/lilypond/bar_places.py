@@ -17,6 +17,7 @@ from euterpes.core.lilypond.lexer import significant
 from euterpes.core.lilypond.parser import parse_tokens
 from euterpes.core.lilypond.syntax import (
     BarCheckNode,
+    CompressedNode,
     ContextNode,
     LyricsNode,
     ModeNode,
@@ -127,7 +128,7 @@ class Places:
         Not the music of ``\relative`` and the like, nor what a name stands for: those are
         written elsewhere, or must stay where they are.
         """
-        if isinstance(item, ContextNode | ModeNode | TransposeNode):
+        if isinstance(item, CompressedNode | ContextNode | ModeNode | TransposeNode):
             return False
         inside = braces.span.start <= item.span.start and item.span.end <= braces.span.end
         return inside and not self._text[: item.span.start].rstrip().endswith("=")
