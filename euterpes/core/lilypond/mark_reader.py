@@ -89,7 +89,7 @@ _FINGERS = 5
 """The highest finger number shown; 0 is the thumb of some books, or an open string."""
 
 
-class _Markup(NamedTuple):
+class MarkupRead(NamedTuple):
     """A markup as read."""
 
     dynamic: str
@@ -130,6 +130,7 @@ def text_mark(words: str, found: MarkupText) -> TextMark:
         italic=found.italic,
         bold=found.bold,
         boxed=found.boxed,
+        circled=found.circled,
         size=found.size,
         colour=found.colour,
         shift=found.shift,
@@ -253,7 +254,7 @@ class MarkCollector:
         else:
             self.phrase_ends += 1
 
-    def markup(self, read: _Markup, below: bool, neutral: bool = False) -> None:
+    def markup(self, read: MarkupRead, below: bool, neutral: bool = False) -> None:
         """Take a markup: a dynamic in it is drawn as the sign, other words stay words."""
         dynamic, found, signs, fingers, marks = read
         if fingers:
@@ -464,7 +465,7 @@ class MarkReader(MarkupReader):
     def __init__(self, tokens: Sequence[Token]) -> None:
         super().__init__(tokens)
         self._mark_variables: dict[str, MarkCollector] = {}
-        self._markup_variables: dict[str, _Markup] = {}
+        self._markup_variables: dict[str, MarkupRead] = {}
         self._in_chord = False  # whether the marks being read are a chord note's
         self._hand_fingers = {"rightHandFinger"} | {
             found[1]
@@ -692,7 +693,7 @@ class MarkReader(MarkupReader):
             return None
         return float(pair[1]), 0.0 - float(pair[2])  # LilyPond counts upwards
 
-    def _read_markup(self) -> _Markup:
+    def _read_markup(self) -> MarkupRead:
         r"""Read what follows ``\markup``: the dynamic in it, and its words."""
         dynamic = self._markup_command_string("dynamic")
         start = self._index
@@ -712,7 +713,7 @@ class MarkReader(MarkupReader):
             align = _COLUMN_ALIGN.search(written)
             if align is not None:
                 found = replace(found, align="centre" if align[1] == "center" else "right")
-        return _Markup(dynamic, found, signs, fingers, self._marks_between(start, end))
+        return MarkupRead(dynamic, found, signs, fingers, self._marks_between(start, end))
 
     def _marks_between(self, start: int, end: int) -> tuple[str, ...]:
         r"""The articulations a markup draws with ``\musicglyph "scripts.trill"``, in order."""

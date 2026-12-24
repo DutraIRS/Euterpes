@@ -133,7 +133,8 @@ r"""The X11 colours (``#(x11-color 'Name)``) a CSS name of the same spelling wou
 
 
 DRAWN_MARKUP = frozenset(
-    {"markup", "etc", "italic", "bold", "box", "with-color", "with-url"}
+    {"markup", "etc", "italic", "bold", "box", "circle", "with-color"}
+    | {"with-url"}
     | {"fontsize", "magnify", "abs-fontsize", *FONT_SIZES, *FONT_STEPS}
     | {"column", "center-column", "left-column", "right-column", "fill-line", "line", "concat"}
     | {"justify", "justify-string", "dynamic", "note-by-number", "note", "musicglyph"}
@@ -210,7 +211,8 @@ class _Shaping:
             text,
             "italic" in styles,
             "bold" in styles,
-            "box" in styles,
+            not styles.isdisjoint({"box", "rounded-box"}),
+            "circle" in styles,
             self.size,
             self.colour,
             bool(styles & {"normal-text", "medium"}),
@@ -227,6 +229,7 @@ class MarkupText:
     italic: bool = False
     bold: bool = False
     boxed: bool = False
+    circled: bool = False
     size: float = 0.0
     """In LilyPond's steps: 6 doubles the size."""
     colour: str = ""

@@ -312,7 +312,6 @@ def test_f226_a_layout_that_removes_the_bar_number_engraver_prints_no_bar_number
     assert not [t for t in _texts(layout) if t.text.isdigit()]
 
 
-@pytest.mark.xfail(strict=True, reason="F226")
 def test_f226_the_text_end_mark_command_is_known():
     problems = [d for d in parse(_blocks("F226")[1]).diagnostics if d.severity is not Severity.INFO]
     assert not problems

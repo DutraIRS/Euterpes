@@ -54,6 +54,7 @@ from euterpes.core.model import (
     GroupKind,
     KeyChange,
     Note,
+    OverBar,
     Paragraph,
     Score,
     Staff,
@@ -1488,6 +1489,9 @@ class _Reader:
     ) -> None:
         _marks_of_direction(element, staff, state)
         _dynamics_of(element, staff, state)
+        over = _over_the_bar(element, position)
+        if over:
+            state.pending_texts.setdefault(staff, []).extend(over)
         words = element.findall("direction-type/words")
         metronome = element.find("direction-type/metronome")
         sound = element.find("sound")
@@ -1972,14 +1976,35 @@ def _duration(
     return Duration.from_length(plain) or Duration(2, 0, plain * 4 if plain else Fraction(1))
 
 
-def _text_mark(words: ElementTree.Element, below: bool) -> TextMark:
-    """Words of a direction as words at a note, in italics or bold as they are set."""
+def _text_mark(words: ElementTree.Element, below: bool, enclosure: str = "none") -> TextMark:
+    """Words of a direction as words at a note, in italics, bold or a frame as they are set."""
+    frame = words.get("enclosure", enclosure)
     return TextMark(
         (words.text or "").strip(),
         below=below,
         italic=words.get("font-style") == "italic",
         bold=words.get("font-weight") == "bold",
+        boxed=frame in ("square", "rectangle"),
+        circled=frame in ("circle", "oval"),
     )
+
+
+def _over_the_bar(element: ElementTree.Element, position: Fraction) -> list[TextMark]:
+    """The rehearsal marks and the segno or coda of a direction, which stand over a bar line.
+
+    A rehearsal mark is in a square where the file does not say, as MusicXML has it.
+    """
+    below, over = element.get("placement") == "below", OverBar(position)
+    marks = [
+        replace(_text_mark(words, below, "square"), over_bar=over)
+        for words in element.findall("direction-type/rehearsal")
+        if (words.text or "").strip()
+    ]
+    return marks + [
+        TextMark("", below, marks=(sign,), over_bar=over)
+        for sign in ("segno", "coda")
+        if element.find(f"direction-type/{sign}") is not None
+    ]
 
 
 _FINGERS = frozenset({"0", "1", "2", "3", "4", "5"})

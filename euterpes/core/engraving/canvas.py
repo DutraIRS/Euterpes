@@ -170,6 +170,8 @@ class Canvas:
             staff_numbers=[staff.number for staff in shown],
             begins=plan.prefix,
         )
+        self.signed = 0.0
+        """Where the clefs and key signatures that open the line end."""
         self.times: dict[Fraction, float] = {}
         """The left edge of the time signature drawn at a position of this line."""
         self._inks: list[tuple[float, float, float, float]] = []

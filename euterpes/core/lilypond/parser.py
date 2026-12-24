@@ -25,7 +25,14 @@ from euterpes.core.lilypond.beat_settings import beats_of, metre_of_parts, struc
 from euterpes.core.lilypond.extensions import COMMANDS, SPACE, numbers
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 from euterpes.core.lilypond.lyric_reader import LyricReader
-from euterpes.core.lilypond.mark_reader import DYNAMICS, MarkCollector, MarkReader, text_mark
+from euterpes.core.lilypond.mark_names import is_formatter
+from euterpes.core.lilypond.mark_reader import (
+    DYNAMICS,
+    MarkCollector,
+    MarkReader,
+    MarkupRead,
+    text_mark,
+)
 from euterpes.core.lilypond.markup_boxes import markup_boxes
 from euterpes.core.lilypond.markup_reader import (
     PATH_COMMANDS,
@@ -87,6 +94,8 @@ from euterpes.core.lilypond.syntax import (
     HiddenRestsNode,
     KeyNode,
     LongRestsNode,
+    MarkCountNode,
+    MarkLookNode,
     MarkNode,
     Marks,
     ModeNode,
@@ -164,6 +173,23 @@ r"""``Rest.transparent = ##t`` as overridden, or ``Rest.transparent`` as reverte
 _REPEAT_COMMANDS = re.compile(r"(?:Score\.)?repeatCommands=#?['`]?(\(.*\))")
 _VOLTA_COMMAND = re.compile(r"\(\s*volta\s*(?:\"([^\"]*)\"|(#f))\s*\)")
 r"""``(volta "1.")``, which opens the bracket of an ending, or ``(volta #f)``, which closes it."""
+_MARK_FORMATTER = re.compile(r"(?:rehearsalMarkF|markF)ormatter=#'?([\w-]+)")
+r"""``Score.rehearsalMarkFormatter = #format-mark-box-letters``, tokens joined."""
+_MARK_NUMBER = re.compile(r"(?:Score\.)?rehearsalMark=#?(\d+)")
+_MARK_LOOK = re.compile(
+    r"(?:Score\.)?RehearsalMark(?:\.|#')"
+    r"(self-alignment-X|direction|break-visibility|extra-offset|font-size)(?:=(.+))?"
+)
+r"""``Score.RehearsalMark.self-alignment-X = #RIGHT``, or its ``\revert``."""
+_TEXT_MARKS = {
+    "textMark": ("left", False, -1.5),
+    "textEndMark": ("right", True, -1.5),
+    "sectionLabel": ("left", False, -0.5),
+}
+r"""The commands of words over a bar line: the end of them that stands there, whether they close
+what came before, and how much larger they are set than those of ``\mark``."""
+_SIGN_MARKS = {"segnoMark": ("segno", -4.4), "codaMark": ("coda", -2.0)}
+r"""The commands of a sign over a bar line, and how much larger it is than in a ``\mark``."""
 _SKIP_BARS = re.compile(r"(?:Score\.)?skipBars=##([tf])")
 SHOWN_TIME = re.compile(
     r"(?:Score\.|Timing\.)*timeSignatureFraction=#'\(([1-9]\d*)\s*\.\s*([1-9]\d*)\)"
@@ -350,7 +376,7 @@ KEPT_BLOCKS = frozenset(
     {"lyricmode", "lyrics", "addlyrics", "chordmode", "chords", "drummode", "drums"}
     | {"figuremode", "figures", "notemode", "markuplist"}
 )
-ONE_ARGUMENT = frozenset({"mark", "textMark", "sectionLabel", "jump", "tag", "barNumberCheck"})
+ONE_ARGUMENT = frozenset({"mark", "jump", "tag", "barNumberCheck"})
 NUMBER_TAKERS = frozenset(
     {"after", "shiftDurations", "voices", "magnifyMusic", "magnifyStaff", "enablePolymeter"}
     | {"overrideTimeSignatureSettings", "revertTimeSignatureSettings"}
@@ -1034,6 +1060,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             reading.time_signatures = False
         if _LONG_RESTS & commands or "skipBars=##t" in words.replace(" ", ""):
             reading.long_rests = True
+        formatter = _MARK_FORMATTER.search(words.replace(" ", ""))
+        if formatter is not None:
+            reading.mark_formatter = formatter[1]
         if "\\numericTimeSignature" in commands:  # in a \layout: its score's, or every one's
             reading.numeric_time = True
         if "\\RemoveAllEmptyStaves" in commands:
@@ -1645,6 +1674,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return self._ottava()
         if base == "mark" or base in DYNAMICS:
             return self._standalone_mark()
+        if name in _TEXT_MARKS or name in _SIGN_MARKS:
+            return self._text_mark_command(name)
         return self._other_command(name)
 
     def _extension(self, name: str) -> ExtensionNode:
@@ -1866,6 +1897,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _placing(self, name: str, written: str, start: int, once: bool) -> Node | None:
         """What an override says of where marks stand: how far they are moved, or the place."""
+        look = _MARK_LOOK.fullmatch(written)
+        if look is not None and (name == "override") == (look[2] is not None):
+            return MarkLookNode(self._end(start), look[1], look[2] or "", once)
         moved = _EXTRA_OFFSET.fullmatch(written)
         if moved is not None and moved[1] in _MOVABLE:
             across, rise = (float(moved[2]), float(moved[3])) if moved[2] else (0.0, 0.0)
@@ -1897,6 +1931,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         | ForceClefNode
         | DoubleSlursNode
         | LongRestsNode
+        | MarkCountNode
         | OttavaWordsNode
         | PartialNode
         | RepeatCommandsNode
@@ -1945,7 +1980,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _sign_setting(
         self, start: int, written: str
-    ) -> DoubleSlursNode | LongRestsNode | RepeatCommandsNode | TimeNode | None:
+    ) -> DoubleSlursNode | LongRestsNode | MarkCountNode | RepeatCommandsNode | TimeNode | None:
         r"""What a ``\set`` says of slurs, repeat signs or the time signature's numbers."""
         repeats = _REPEAT_COMMANDS.fullmatch(written)
         if repeats is not None:
@@ -1964,6 +1999,12 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         joins = _SKIP_BARS.fullmatch(written)
         if joins is not None:
             return LongRestsNode(self._end(start), joins[1] == "t")
+        formatter = _MARK_FORMATTER.search(written)
+        if formatter is not None and is_formatter(formatter[1]):
+            return MarkCountNode(self._end(start), formatter=formatter[1])
+        next_mark = _MARK_NUMBER.fullmatch(written)
+        if next_mark is not None:
+            return MarkCountNode(self._end(start), number=int(next_mark[1]))
         shown = SHOWN_TIME.fullmatch(written)
         if shown is None:
             return None
@@ -2008,7 +2049,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         return HairpinStyleNode(self._end(start), sign, words=words, once=once)
 
     def _standalone_mark(self) -> MarkNode | None:
-        r"""Read ``\mark`` as a fermata glyph or words at the current position.
+        r"""Read ``\mark``: a fermata over the last note's end, words or a sign, or a count.
 
         A dynamic here, parted from its note by an override, goes to the note before it.
         """
@@ -2022,17 +2063,64 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             if glyph in ("scripts.ufermata", "scripts.dfermata"):
                 self._skip_markup()
                 return MarkNode(self._end(start), articulations=("fermata",))
-            found = self._markup_words()
-            if found is None:
-                self._kept("mark", start)
-                return None
-            return MarkNode(self._end(start), texts=(text_mark(found.text, found),))
-        token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
-        if token is None:
-            self._skip_argument()
+            return self._mark_of(self._mark_words(self._read_markup()), start)
+        if self._at_command("default"):
+            self._take()
+            return MarkNode(self._end(start), number=0)
+        number = self._accept(TokenKind.NUMBER) or self._accept(TokenKind.SCHEME)
+        if number is not None and number.text.strip("# ").isdigit():
+            return MarkNode(self._end(start), number=int(number.text.strip("# ")))
+        if number is not None:
             self._kept("mark", start)
             return None
-        return MarkNode(self._end(start), texts=(TextMark(unquoted(token.text)),))
+        return self._mark_of(self._plain_mark(), start)
+
+    def _mark_of(self, text: TextMark | None, start: int) -> MarkNode | None:
+        r"""A ``\mark`` of these words; None, and noted as kept, where none were read."""
+        if text is None:
+            self._kept("mark", start)
+            return None
+        return MarkNode(self._end(start), texts=(text,))
+
+    @staticmethod
+    def _mark_words(read: MarkupRead) -> TextMark | None:
+        """The words of a markup, or the one sign it is, such as a segno; None for neither."""
+        if not read.text.text and len(read.marks) != 1:
+            return None
+        return replace(text_mark(read.text.text, read.text), marks=read.marks)
+
+    def _plain_mark(self) -> TextMark | None:
+        r"""The words of a ``\mark`` without ``\markup``: a string, or what a name stands for."""
+        token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
+        if token is not None and token.text not in self._markup_variables:
+            return TextMark(unquoted(token.text))
+        named = token or self._accept(TokenKind.COMMAND)
+        if named is None:
+            self._skip_argument()
+            return None
+        name = named.text.removeprefix("\\")
+        if name in self._markup_variables:
+            return self._mark_words(self._markup_variables[name])
+        return TextMark(self._strings[name]) if name in self._strings else None
+
+    def _text_mark_command(self, name: str) -> MarkNode | None:
+        r"""``\textMark "Trio"``, ``\sectionLabel "Coda"``, ``\segnoMark \default`` or the like."""
+        start = self._take().start
+        if name in _SIGN_MARKS:
+            self._skip_argument()
+            sign, step = _SIGN_MARKS[name]
+            return MarkNode(self._end(start), texts=(TextMark("", marks=(sign,), size=step),))
+        align, ends, step = _TEXT_MARKS[name]
+        if self._at_command("markup"):
+            self._take()
+            text = self._mark_words(self._read_markup())
+        else:
+            text = self._plain_mark()
+        if text is None:
+            self._kept(name, start)
+            return None
+        text = replace(text, size=text.size + step)
+        return MarkNode(self._end(start), texts=(text,), align=align, ends=ends)
 
     def _skip_arguments(self, name: str) -> bool:
         """Skip what a command that is only kept takes. False for a command not known."""

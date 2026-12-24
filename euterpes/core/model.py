@@ -271,6 +271,27 @@ class Paragraph:
     r"""Whether it is of a ``\bookpart`` with no music, whose pages carry no header or footer."""
 
 
+MARK_STEPS = 2.0
+r"""How many of LilyPond's steps the words of a ``\mark`` are larger than those at a note."""
+
+
+@dataclass(frozen=True, slots=True)
+class OverBar:
+    r"""Where a ``\mark`` stands: over the whole score, at a bar line rather than at a note.
+
+    Attributes:
+        moment: The written position it is said of.
+        align: Which end of it stands there, ``left`` or ``right``, or ``centre``. Empty is
+            LilyPond's way: its middle over a bar line, its left end where a line starts.
+        ends: Whether it closes the music before it, as *Fine* does, and so stays at the end of
+            a line when the next one starts there.
+    """
+
+    moment: Fraction
+    align: str = ""
+    ends: bool = False
+
+
 @dataclass(frozen=True, slots=True)
 class TextMark:
     """Words written at a note: a direction, an expression, a comment, an emoji.
@@ -282,6 +303,7 @@ class TextMark:
         italic: Whether they are set in italics, as LilyPond's ``italic`` command asks.
         bold: Whether they are set in bold, as its ``bold`` command asks.
         boxed: Whether they are framed, as its ``box`` command asks: a rehearsal mark.
+        circled: Whether that frame is a circle.
     """
 
     text: str
@@ -297,7 +319,8 @@ class TextMark:
     """SMuFL signs stacked under the words, top to bottom: the turn with its accidentals."""
     marks: tuple[str, ...] = ()
     r"""The articulations and ornaments drawn among the words (``\musicglyph "scripts.trill"``), by
-    the names the event's own have. They are kept, and not drawn yet."""
+    the names the event's own have. They are kept, and drawn only where they stand alone in a
+    ``\mark``: a segno, a coda."""
     neutral: bool = False
     r"""Whether they were written with ``-``, which leaves the side to the voice: above in
     ``\voiceOne`` and ``\voiceThree``, below elsewhere."""
@@ -317,6 +340,9 @@ class TextMark:
     align: str = ""
     r"""How the lines of a column stand on one another: ``centre`` (``\center-column``),
     ``right`` (``\right-column``), or empty for flush left."""
+    circled: bool = False
+    over_bar: OverBar | None = None
+    r"""Where words written with ``\mark`` stand; None for those of a note, which stand at it."""
     angle: float = 0.0
     r"""How far they are turned about their middle, in degrees anticlockwise (``\rotate``)."""
     fingering: bool = False

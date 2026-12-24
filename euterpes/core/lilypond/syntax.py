@@ -178,6 +178,38 @@ class MarkNode(Node):
     texts: tuple[TextMark, ...] = ()
     dynamic: str = ""
     """A dynamic written apart from its note: it goes to the last note before it."""
+    number: int | None = None
+    r"""For a mark that is counted, its number: 0 for the next one (``\mark \default``)."""
+    align: str = ""
+    ends: bool = False
+    r"""See :class:`OverBar`: what ``\textMark`` and ``\textEndMark`` are."""
+
+
+@dataclass(frozen=True, slots=True)
+class MarkCountNode(Node):
+    r"""How marks are counted from here on, or the number of the next one.
+
+    ``\set Score.rehearsalMarkFormatter = #format-mark-box-letters`` and
+    ``\set Score.rehearsalMark = #4``.
+    """
+
+    formatter: str = ""
+    number: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MarkLookNode(Node):
+    r"""``\override Score.RehearsalMark.self-alignment-X = #RIGHT`` or the like, or its revert.
+
+    Attributes:
+        name: The property, without its object.
+        value: What it is set to, as written; empty for a ``\revert``.
+        once: Whether it is for the next mark only.
+    """
+
+    name: str
+    value: str = ""
+    once: bool = False
 
 
 @dataclass(frozen=True, slots=True)

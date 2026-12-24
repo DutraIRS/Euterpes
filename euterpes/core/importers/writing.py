@@ -41,6 +41,7 @@ from euterpes.core.model import (
     EventKind,
     GroupKind,
     Note,
+    OverBar,
     Paragraph,
     Score,
     Staff,
@@ -668,7 +669,10 @@ class _VoiceWriter:
             )
             self._previous = event.duration  # a grace note's duration is inherited too
             return
+        marks = [(mark, over) for mark in event.texts if (over := mark.over_bar) is not None]
+        self._line.extend(_mark_command(m, over) for m, over in marks if over.moment < event.end)
         self._pair_word(event, text)
+        self._line.extend(_mark_command(m, over) for m, over in marks if over.moment >= event.end)
         self._advance(event.end, check)
 
     def _pair_word(self, event: Event, text: str) -> None:
@@ -984,7 +988,7 @@ def _after(event: Event, slurs: str) -> str:
         text += PEDAL_FORMS_OF[state]
     for span in event.trill_span:
         text += r"\startTrillSpan" if span == "start" else r"\stopTrillSpan"
-    return text + "".join(_text_mark(mark) for mark in event.texts)
+    return text + "".join(_text_mark(mark) for mark in event.texts if mark.over_bar is None)
 
 
 _DYNAMIC_WORD = re.compile(r"[sr]?f+[pz]*|pf")
@@ -999,19 +1003,45 @@ def _text_mark(mark: TextMark) -> str:
         return f'{side}\\markup \\finger {tied}"{mark.text}"'
     if _DYNAMIC_WORD.fullmatch(mark.text) and mark.text not in DYNAMICS:
         return f'{side}\\markup \\dynamic "{mark.text}"'
+    return side + _styled(mark)
+
+
+def _mark_command(mark: TextMark, over: OverBar) -> str:
+    r"""Words or a sign over a bar line: ``\mark \markup { \bold \box "A" }``."""
+    asked = [
+        f"\\once \\override Score.RehearsalMark.{name} = #{value}"
+        for name, value, on in (
+            ("direction", "DOWN", mark.below),
+            ("self-alignment-X", _ALIGNED.get(over.align, ""), bool(over.align)),
+            ("break-visibility", "begin-of-line-invisible", over.ends),
+        )
+        if on
+    ]
+    what = _styled(mark) if mark.text else f'\\markup \\musicglyph "scripts.{mark.marks[0]}"'
+    return " ".join([*asked, "\\mark", what])
+
+
+_ALIGNED = {"left": "LEFT", "centre": "CENTER", "right": "RIGHT"}
+
+
+def _styled(mark: TextMark) -> str:
+    """The words of a mark: a string, or a markup when they are styled or in several lines."""
     rows = [row.strip() for row in mark.text.split("\n") if row.strip()]
     styles = [
         command
-        for command, on in (("\\italic", mark.italic), ("\\bold", mark.bold), ("\\box", mark.boxed))
+        for command, on in (
+            ("\\italic", mark.italic),
+            ("\\bold", mark.bold),
+            ("\\box", mark.boxed),
+            ("\\circle", mark.circled),
+        )
         if on
     ]
     if len(rows) > 1:  # a column, spelt as the parser reads it back: no braces around it
         column = "\\column { " + " ".join(f'"{_escape(row)}"' for row in rows) + " }"
-        return f"{side}\\markup {' '.join([*styles, column])}"
+        return f"\\markup {' '.join([*styles, column])}"
     quoted = f'"{_escape(mark.text)}"'
-    if not styles:
-        return side + quoted
-    return f"{side}\\markup {{ {' '.join(styles)} {quoted} }}"
+    return f"\\markup {{ {' '.join(styles)} {quoted} }}" if styles else quoted
 
 
 def _tempo(mark: TempoMark) -> str:

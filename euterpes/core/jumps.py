@@ -65,20 +65,42 @@ def find_jump(events: list[Event], bars: tuple[Bar, ...], length: Fraction) -> J
         return None
     event, match = found
     at = _bar_end(bars, event.onset, length)
-    segnos = [e.onset for e in written if "segno" in e.articulations]
+    segnos = [start for start, _end in _signs(written, "segno", bars, length)]
     if match[2] and not segnos:
         return None  # a D.S. with no segno to go back to: played as written
     to = segnos[0] if match[2] else Fraction(0)
     tail = match[3].lower()
-    codas = [e.onset for e in written if "coda" in e.articulations and e.onset >= to]
+    codas = [sign for sign in _signs(written, "coda", bars, length) if sign[0] >= to]
     if "coda" in tail and len(codas) >= 2:  # the sign to leave at, then the coda itself
-        return Jump(at, to, _bar_end(bars, codas[0], length), _bar_start(bars, codas[1]))
+        return Jump(at, to, codas[0][1], _bar_start(bars, codas[1][0]))
     fines = [
         e.onset for e in written if e.onset >= to and any(_FINE.match(t.text) for t in e.texts)
     ]
     if "fine" in tail and fines:
         return Jump(at, to, _bar_end(bars, fines[0], length), None)
     return Jump(at, to, at, None)
+
+
+def _signs(
+    events: list[Event], name: str, bars: tuple[Bar, ...], length: Fraction
+) -> list[tuple[Fraction, Fraction]]:
+    r"""The signs of a name: where the music comes back to each, and where it leaves from it.
+
+    One at a note is the note's, and the player leaves at the end of its bar; one written with
+    ``\mark`` stands over a bar line, and is both.
+    """
+    found = [
+        (event.onset, _bar_end(bars, event.onset, length))
+        for event in events
+        if name in event.articulations
+    ]
+    found += [
+        (text.over_bar.moment, text.over_bar.moment)
+        for event in events
+        for text in event.texts
+        if text.over_bar is not None and name in text.marks
+    ]
+    return sorted(found)
 
 
 def with_jump(

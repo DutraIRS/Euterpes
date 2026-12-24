@@ -149,7 +149,7 @@ _STRETCH = 4.0
 
 def _written_under(event: Event) -> bool:
     """Whether an event has a dynamic or words that stand under its staff."""
-    return bool(event.dynamic) or any(mark.below for mark in event.texts)
+    return bool(event.dynamic) or any(mark.below and mark.over_bar is None for mark in event.texts)
 
 
 def _head_key(item: Placed, index: int) -> _HeadKey:
@@ -307,7 +307,7 @@ class SystemDrawer:
             if item.staff is not upper:
                 continue
             onset = item.event.onset
-            words = any(mark.below for mark in item.event.texts)
+            words = any(mark.below and mark.over_bar is None for mark in item.event.texts)
             reach = _NEAR * (4 if words else 1)  # words run on past the notes after theirs
             near = [
                 other
@@ -390,6 +390,7 @@ class SystemDrawer:
         self._spanning.text_spans()
         self._markings.place_texts()
         self._markings.tempos()
+        self._markings.over_bars()
         self._lyrics()
         self._spanning.hairpins()
         self._spanning.ottavas()
@@ -532,13 +533,15 @@ class SystemDrawer:
         self._drawn.items.extend(group_signs(self._score, self._tops))
 
     def _prefix(self) -> None:
-        self._drawn.items.extend(
-            opening_signs(
-                self._score, self._start, self._shown, self._tops, self._plan.time_at_start
-            )
+        time_at = _opening_columns(self._score, self._start)[1]
+        signs = opening_signs(
+            self._score, self._start, self._shown, self._tops, self._plan.time_at_start
         )
+        self._drawn.items.extend(signs)
+        clefs_and_keys = (box for sign in signs if (box := ink_box(sign)) and box[0] < time_at)
+        self._canvas.signed = max((box[1] for box in clefs_and_keys), default=0.0)
         if self._plan.time_at_start and any(staff.time_signatures for staff in self._shown):
-            self._canvas.times[self._start] = _opening_columns(self._score, self._start)[1]
+            self._canvas.times[self._start] = time_at
         first = self._bars[0].index if self._bars else 0
         if self._score.bar_lines and opens_repeat(self._score, first):
             x = self._plan.prefix - BARLINE_WIDTHS[Barline.REPEAT_START]

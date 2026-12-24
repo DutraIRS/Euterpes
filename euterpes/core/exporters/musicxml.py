@@ -26,6 +26,7 @@ from xml.etree.ElementTree import Element, SubElement, indent, tostring
 
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import NAMES
+from euterpes.core.jumps import is_jump
 from euterpes.core.model import (
     Barline,
     Clef,
@@ -650,14 +651,29 @@ class _Part:
         return direction
 
     def _words(self, mark: TextMark, lane: _Lane) -> Element:
-        """Words at a note (dolce, rit.) as a direction, in italics or bold as written."""
+        """Words at a note (dolce, rit.) as a direction, in italics or bold as written.
+
+        One written over a bar line is a rehearsal mark, unless it is a jump; or a segno, a coda.
+        """
         direction = Element("direction", placement="below" if mark.below else "above")
-        words = SubElement(SubElement(direction, "direction-type"), "words")
-        words.text = mark.text
-        if mark.italic:
-            words.set("font-style", "italic")
-        if mark.bold:
-            words.set("font-weight", "bold")
+        kind = SubElement(direction, "direction-type")
+        if mark.over_bar is not None and not mark.text:
+            sign = mark.marks[0]
+            if sign in ("segno", "coda"):
+                SubElement(kind, sign)
+            else:
+                _text(kind, "other-direction", sign)
+        else:
+            rehearsal = mark.over_bar is not None and not is_jump(mark.text)
+            words = SubElement(kind, "rehearsal" if rehearsal else "words")
+            words.text = mark.text
+            if mark.italic:
+                words.set("font-style", "italic")
+            if mark.bold:
+                words.set("font-weight", "bold")
+            if rehearsal or mark.boxed or mark.circled:
+                frame = "circle" if mark.circled else "rectangle" if mark.boxed else "none"
+                words.set("enclosure", frame)
         if self._multi:
             _text(direction, "staff", lane.staff)
         return direction

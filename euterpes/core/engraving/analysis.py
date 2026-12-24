@@ -39,8 +39,10 @@ from euterpes.core.model import (
     ClefChange,
     Event,
     EventKind,
+    OverBar,
     Score,
     Staff,
+    TextMark,
     Voice,
 )
 from euterpes.core.pitch import Key
@@ -162,6 +164,21 @@ class Analysis:
         default=None, repr=False
     )
     _grouped: tuple[int, dict[int, list[int]]] | None = field(default=None, repr=False)
+    _over: tuple[int, list[tuple[Event, TextMark, OverBar]]] | None = field(
+        default=None, repr=False
+    )
+
+    def over_bars(self) -> list[tuple[Event, TextMark, OverBar]]:
+        r"""The marks written with ``\mark`` and the event each came with. Found once."""
+        if self._over is None or self._over[0] != len(self.placed):
+            found = [
+                (item.event, mark, mark.over_bar)
+                for item in self.placed
+                for mark in item.event.texts
+                if mark.over_bar is not None
+            ]
+            self._over = (len(self.placed), sorted(found, key=lambda each: each[2].moment))
+        return self._over[1]
 
     def beams_of(self, ids: Iterable[int]) -> list[tuple[Staff, list[Event]]]:
         """The beam groups that hold any of these events, in the order of :attr:`beams`.
@@ -545,6 +562,13 @@ BARLINE_WIDTHS = {
     Barline.INVISIBLE: 0.0,
 }
 """The width each kind of bar line takes."""
+
+
+def barline_middle(kind: Barline) -> float:
+    """How far the middle of a bar line's strokes, without its dots, is from where it begins."""
+    dots_before = _DOTS if kind.name.startswith("REPEAT_END") else 0.0
+    dots_after = _DOTS if kind.name.startswith("REPEAT") and kind is not Barline.REPEAT_END else 0.0
+    return dots_before + (BARLINE_WIDTHS[kind] - dots_before - dots_after) / 2
 
 
 def clef_before(staff: Staff, position: Fraction) -> Clef:

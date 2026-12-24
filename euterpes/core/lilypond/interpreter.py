@@ -21,6 +21,7 @@ from euterpes.core.general_midi import program_of
 from euterpes.core.jumps import find_jump, is_jump, with_jump
 from euterpes.core.lilypond.chord_names import NO_CHORD, chord_name
 from euterpes.core.lilypond.extensions import BARS, PLACES, numbers, numbers_by_bar
+from euterpes.core.lilypond.mark_names import DEFAULT_FORMATTER, looked, names_of, with_name
 from euterpes.core.lilypond.mark_reader import DYNAMICS
 from euterpes.core.lilypond.markup_reader import finger_row
 from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS, TOO_DEEP
@@ -55,6 +56,8 @@ from euterpes.core.lilypond.syntax import (
     LongRestsNode,
     LyricsNode,
     LyricToken,
+    MarkCountNode,
+    MarkLookNode,
     MarkNode,
     Marks,
     ModeNode,
@@ -111,6 +114,7 @@ from euterpes.core.model import (
     KeyChange,
     LyricLine,
     Note,
+    OverBar,
     Score,
     Section,
     Span,
@@ -151,7 +155,7 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
     """
     try:
         score, syntax = _Interpreter(parsed.diagnostics).run(
-            parsed.music, parsed.header, parsed.long_rests
+            parsed.music, parsed.header, parsed.long_rests, parsed.mark_formatter
         )
     except RecursionError:  # variables inside one another can nest what no braces show
         assert parsed.music is not None
@@ -540,11 +544,27 @@ class _Staff:
         self.waiting = [each for each in self.waiting if each not in due]
         return tuple(text for _place, texts in due for text in texts)
 
-    def place_waiting(self) -> None:
-        r"""Words of a ``\mark`` with no note after it, or a jump, go on the note before it."""
-        for place, texts in self.waiting:
-            self.mark_last(texts=texts, position=place)
-        self.waiting = []
+    def place_waiting(self) -> list[tuple[Fraction, tuple[TextMark, ...]]]:
+        r"""Words of a ``\mark`` with no note after it, or a jump, go on the note before it.
+
+        Returns those of a staff that has no such note either.
+        """
+        waiting, self.waiting = self.waiting, []
+        return [each for each in waiting if not self.mark_last(each[0], texts=each[1])]
+
+    def mark_next(self, position: Fraction, texts: tuple[TextMark, ...]) -> bool:
+        """Add words to the first note or rest that begins at a position or after it."""
+        candidates = [
+            (event.onset, number, index, lane)
+            for number, lane in enumerate(lane for voice in self.voices for lane in voice._lanes)
+            for index, event in enumerate(lane)
+            if event.kind is not EventKind.SKIP and not event.grace and event.onset >= position
+        ]
+        if not candidates:
+            return False
+        _onset, _number, index, lane = min(candidates, key=lambda item: item[:3])
+        lane[index] = replace(lane[index], texts=lane[index].texts + texts)
+        return True
 
     def mark_last(
         self,
@@ -804,8 +824,17 @@ class _Interpreter:
         self._beats: list[tuple[Fraction, BeatSettings | None]] = []
         r"""The beats set for the whole score, in text order; None where a ``\time`` undoes them."""
         self._tempos: list[TempoMark] = []
-        self._marked: set[Fraction] = set()
-        r"""Where a ``\\mark`` is printed already."""
+        self._marked: set[tuple[Fraction, str]] = set()
+        r"""Where a ``\mark`` is printed already, and which end of its words stands there."""
+        self._mark_numbers: dict[Fraction, int] = {}
+        """The marks that are counted, by where they stand: the number given, or 0."""
+        self._mark_counts: dict[Fraction, int] = {}
+        r"""The numbers ``\set Score.rehearsalMark`` gives the next mark, by where it is asked."""
+        self._mark_formatters: dict[Fraction, str] = {Fraction(0): DEFAULT_FORMATTER}
+        """How the marks that are counted print, by where it is asked."""
+        self._mark_looks: dict[str, str] = {}
+        self._next_mark_looks: dict[str, str] = {}
+        r"""The overrides of ``RehearsalMark`` in force, and those for the next one alone."""
         self._tempo_shift = (0.0, 0.0)
         self._sign_texts: dict[Fraction, bool] = {}
         """Whether the whole score's words are set in the font of figures, by where it is asked."""
@@ -849,9 +878,15 @@ class _Interpreter:
         self._pair_place = 0
 
     def run(
-        self, music: Node | None, header: dict[str, str], long_rests: bool = False
+        self,
+        music: Node | None,
+        header: dict[str, str],
+        long_rests: bool = False,
+        mark_formatter: str = "",
     ) -> tuple[Score, dict[int, NoteSyntax]]:
         self._long_rests[Fraction(0)] = long_rests
+        if mark_formatter:
+            self._mark_formatters[Fraction(0)] = mark_formatter
         if music is not None:
             self._walk(music, _Where(), Fraction(0))
             self._read_asides()
@@ -1479,10 +1514,47 @@ class _Interpreter:
             staff.mark_last(position, articulations=node.articulations)
         if node.dynamic:
             staff.mark_last(position, dynamic=node.dynamic)
-        if node.texts and position not in self._marked:
-            self._marked.add(position)  # words stand where they are written: over what comes next
-            staff.waiting.append((position, node.texts))
+        texts = node.texts if node.number is None else (TextMark(""),)
+        if texts:
+            looks = {**self._mark_looks, **self._next_mark_looks}
+            self._next_mark_looks = {}
+            over = OverBar(position, node.align, node.ends)
+            if (position, node.align) not in self._marked:
+                self._marked.add((position, node.align))
+                if node.number is not None:
+                    self._mark_numbers[position] = node.number
+                staff.waiting.append((position, tuple(looked(t, over, looks) for t in texts)))
         return position
+
+    def _mark_count(self, node: MarkCountNode, _where: _Where, position: Fraction) -> Fraction:
+        if node.formatter:
+            self._mark_formatters[position] = node.formatter
+        if node.number is not None:
+            self._mark_counts[position] = node.number
+        return position
+
+    def _mark_look(self, node: MarkLookNode, _where: _Where, position: Fraction) -> Fraction:
+        (self._next_mark_looks if node.once else self._mark_looks)[node.name] = node.value
+        return position
+
+    def _named_marks(self, staves: list[Staff], bars: tuple[Bar, ...]) -> list[Staff]:
+        r"""The staves with every mark that is counted given its letter or its number.
+
+        They are counted in the order they are printed, whichever parts write them.
+        """
+        if not self._mark_numbers:
+            return staves
+        names = names_of(self._mark_numbers, self._mark_counts, self._mark_formatters, bars)
+        return [
+            replace(
+                staff,
+                voices=tuple(
+                    replace(voice, events=tuple(with_name(event, names) for event in voice.events))
+                    for voice in staff.voices
+                ),
+            )
+            for staff in staves
+        ]
 
     def _grace(self, node: GraceNode, where: _Where, position: Fraction) -> Fraction:
         if node.body is not None:
@@ -2018,10 +2090,20 @@ class _Interpreter:
 
     # The score -----------------------------------------------------------------------------
 
+    def _place_marks(self, staves: list[_Staff]) -> None:
+        r"""Every ``\mark`` with no note after it: on its staff, or else on the first that has one.
+
+        It is the whole score's, so one written beside an empty staff is not lost.
+        """
+        lost = [each for context in self._staves for each in context.place_waiting()]
+        for position, texts in lost:
+            for context in staves:
+                if context.mark_next(position, texts) or context.mark_last(position, texts=texts):
+                    break
+
     def _assemble(self, header: dict[str, str]) -> Score:
         staves = [staff for staff in self._staves if not (staff.implicit and staff.empty)]
-        for context in staves:
-            context.place_waiting()
+        self._place_marks(staves)
         built = [
             replace(
                 staff,
@@ -2050,6 +2132,7 @@ class _Interpreter:
         self._check_bars(bars, length)
         bars = split_bars(bars, self._breaks, lines)
         self._check_edges(bars)
+        built = self._named_marks(built, bars)
         events = [event for staff in built for voice in staff.voices for event in voice.events]
         sections = with_jump(sections, straight, find_jump(events, bars, length))
         numbers = {id(staff): number for number, staff in enumerate(staves)}
@@ -2429,6 +2512,8 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     HiddenNotesNode: _Interpreter._hidden_notes,
     HiddenRestsNode: _Interpreter._hidden_rests,
     MarkNode: _Interpreter._mark,
+    MarkCountNode: _Interpreter._mark_count,
+    MarkLookNode: _Interpreter._mark_look,
     OffsetNode: _Interpreter._offset,
     PlaceNode: _Interpreter._place,
     GraceNode: _Interpreter._grace,

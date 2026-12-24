@@ -202,6 +202,8 @@ def _datum_end(text: str, offset: int) -> int:
     if char == "{" and offset > 0 and text[offset - 1] == "#":
         close = text.find("#}", offset + 1)
         return len(text) if close < 0 else close + 2
+    if char == "#" and text[offset + 1 : offset + 2] == "(":  # a vector: #'#(#t #t #f)
+        return _balanced_end(text, offset + 1)
     if char in _BRACKETS:
         return _balanced_end(text, offset)
     return _while(text, offset, lambda c: not c.isspace() and c not in '(){}[]"')

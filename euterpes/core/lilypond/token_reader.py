@@ -63,6 +63,8 @@ class ParsedFile:
     page_number_drop: float = 0.0
     long_rests: bool = False
     r"""Whether a ``\layout`` prints rests of several bars as one; see :attr:`Score.joined`."""
+    mark_formatter: str = ""
+    r"""How a ``\layout`` prints the marks that are counted (``rehearsalMarkFormatter``)."""
     head: tuple[FooterLine, ...] = ()
     """See :attr:`Score.head`."""
     footer: tuple[FooterLine, ...] = ()

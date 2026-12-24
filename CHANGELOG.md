@@ -100,6 +100,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Marks over the bar lines are drawn as LilyPond draws them**: `\mark \default` and `\mark #5`
+  with their letters or numbers, boxed or circled as the file asks, `\mark "Trio"`, a segno or a
+  coda, `\textMark`, `\textEndMark`, `\sectionLabel`. They were left out, or set small over the
+  next note. A segno and a coda written so are followed when the music is played, and the
+  rehearsal marks, segnos and codas of a MusicXML file are read, and written.
+- A Scheme vector such as `##(#t #t #f)` no longer makes the reader report errors after it.
 - **Rests of several bars print as one, with their number**, where the file asks for it
   (`\compressMMRests`, `\compressEmptyMeasures`, `skipBars`): the thick bar, or the old signs of
   eight, four, two and one bars up to ten, as `MultiMeasureRest.expand-limit` says. At constant
