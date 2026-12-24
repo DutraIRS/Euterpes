@@ -8,8 +8,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from euterpes.core.engraving import LayoutOptions, layout_score
 from euterpes.core.engraving.canvas import ink_box
 from euterpes.core.engraving.primitives import Curve, Glyph
