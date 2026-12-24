@@ -104,6 +104,64 @@ def test_a_measure_of_two_bars_on_every_staff_is_parted() -> None:
     assert numbers == ["1", "2", "3", "4"] * 2
 
 
+def _placed(score: ElementTree.Element, *widths: str, apart: int = 40) -> ElementTree.Element:
+    """The page with its measures so wide, and each note so many tenths from the one before."""
+    for part in score.findall("part"):
+        for measure, width in zip(part.findall("measure"), widths, strict=True):
+            if width:
+                measure.set("width", width)
+            for at, note in enumerate(measure.findall("note")):
+                note.set("default-x", str(20 + apart * at))
+    write_ringing(score, [range(1, 99)])
+    return score
+
+
+def _shares(score: ElementTree.Element) -> list[tuple[str | None, list[str | None]]]:
+    return [
+        (measure.get("width"), [note.get("default-x") for note in measure.iter("note")])
+        for measure in score.findall("part")[-1].findall("measure")
+    ]
+
+
+def test_the_bars_of_a_measure_that_is_parted_share_its_width_and_its_notes_places() -> None:
+    """The second begins 15 tenths before its first printed note; the note held on has no place."""
+    score = _placed(_score("1 | 2 1 2 | 1", "1 | 2 1 2 | 1"), "50", "150", "60")
+    assert _shares(score) == [
+        ("50", ["20"]),
+        ("85.00", ["20", "60"]),
+        ("65.00", [None, "15.00"]),
+        ("60", ["20"]),
+    ]
+
+
+def test_the_bars_of_a_measure_parted_twice_share_its_width_from_its_left() -> None:
+    score = _placed(_score("1 | 2 1 1 2 | 1", "1 | 2 1 1 2 | 1"), "50", "190", "60")
+    assert _shares(score)[1:4] == [
+        ("85.00", ["20", "60"]),
+        ("40.00", [None, "15.00"]),
+        ("65.00", [None, "15.00"]),
+    ]
+
+
+def test_between_notes_near_one_another_a_bar_begins_halfway() -> None:
+    page = _score("1 | 2 1 1 2 | 1", "1 | 2 1 1 2 | 1")
+    score = _placed(page, "50", "110", "60", apart=20)
+    assert _shares(score)[1:4] == [
+        ("50.00", ["20", "40"]),
+        ("20.00", [None, "10.00"]),
+        ("40.00", [None, "10.00"]),
+    ]
+
+
+def test_a_measure_without_a_width_has_none_to_share() -> None:
+    """The next line of music begins in it: the width of the bar before is of another line."""
+    score = _score("1 | 2 1 2 | 1", "1 | 2 1 2 | 1")
+    for part in score.findall("part"):
+        part.findall("measure")[1].insert(0, ElementTree.Element("print"))
+    _placed(score, "50", "", "")
+    assert [width for width, _notes in _shares(score)] == ["50", None, None, None]
+
+
 def test_what_ends_a_measure_that_is_parted_ends_its_last_bar() -> None:
     score = _score("2. 2 2. | 1 | 1", "2 1 2 | 1 | 1", more="<barline><repeat/></barline>")
     write_ringing(score, [range(1, 99)])
@@ -267,7 +325,7 @@ def test_a_note_is_held_from_one_page_to_the_next(tmp_path: Path) -> None:
 def test_a_page_says_that_its_staves_are_open(tmp_path: Path, open_staves: bool) -> None:
     file = tmp_path / "page.musicxml"
     ElementTree.ElementTree(_score("2 1 | 2 | 1", STEADY)).write(file)
-    found = omr_worker.PageFound(open=open_staves)
+    found = omr_worker.PageFound(open=[[90.0]] if open_staves else [])
     omr_worker._write_found(found, file, io.StringIO())
     page = ElementTree.parse(file).getroot()
     assert open_stretches([page]) == ([range(1, 4)] if open_staves else [])

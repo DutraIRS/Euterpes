@@ -31,7 +31,7 @@ from euterpes.core.engraving.notation import notehead, rest_glyph
 from euterpes.core.engraving.planning import at_line_end
 from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond import parse
-from euterpes.core.model import Bar, Score, SystemPlace
+from euterpes.core.model import Bar, Score
 from euterpes.core.page_scale import staff_space_mm
 
 type Columns = tuple[tuple[float, ...], ...]
@@ -75,13 +75,14 @@ def placed_as_printed(score: Score, printed: Printed) -> Score:
     It is set to put the staff there as Euterpes engraves the line, with the line's notes where
     they are printed. A line the layout does not place keeps its place as given.
     """
-    score = _with_lines_begun(score)
+    written = _as_written(score, printed.staff_tops)
+    score = _with_bar_lines(score, written)
     staff_tops = printed.staff_tops
     if not staff_tops or not score.system_places or not score.bars:
         return score
-    written = _as_written(score, staff_tops)
     columns = _columns(score, written, printed.notes)
-    score, written = _with_columns(score, columns), _with_columns(written, columns)
+    score = _with_columns(score, columns)
+    written = _on_the_lines_of(written, score)
     layout = layout_score(written, LayoutOptions(width=line_width(score)))
     # A beam across two staves, its stems and marks do not count for where a line stands.
     reaches = {
@@ -99,29 +100,47 @@ def placed_as_printed(score: Score, printed: Printed) -> Score:
     return replace(score, system_places=places)
 
 
-def _with_lines_begun(score: Score) -> Score:
-    """The score with each bar line where it begins.
+def _with_bar_lines(score: Score, written: Score) -> Score:
+    """The score with the bar lines its file has, each where it begins.
 
     A layout tells the middle of a bar line, or of the lines of a double bar or a repeat sign.
     """
-    places: list[SystemPlace] = []
-    starts = [place.position for place in score.system_places]
-    ends = [*starts[1:], score.length][: len(starts)]
-    for place, end in zip(score.system_places, ends, strict=True):
-        kinds = [bar.barline for bar in score.bars if place.position <= bar.start < end]
-        if place.bar_edges and len(kinds) == len(place.bar_edges):
-            kinds[-1] = at_line_end(kinds[-1])
-            edges = zip(place.bar_edges, kinds, strict=True)
-            begun = tuple(round(edge - barline_middle(kind), 2) for edge, kind in edges)
+    bars = folded(written)[0].bars
+    places = []
+    for place, until in zip(score.system_places, _line_ends(score), strict=True):
+        own = [bar for bar in bars if place.position <= bar.start < until]
+        if place.bar_edges and len(own) == len(place.bar_edges):
+            kinds = [*(bar.barline for bar in own[:-1]), at_line_end(own[-1].barline)]
+            begun = tuple(
+                round(edge - barline_middle(kind), 2)
+                for kind, edge in zip(kinds, place.bar_edges, strict=True)
+            )
             place = replace(place, bar_edges=begun)
         places.append(place)
     return replace(score, system_places=tuple(places))
+
+
+def _line_ends(score: Score) -> list[Fraction]:
+    """Where each placed line of music ends: where the next begins, or the score ends."""
+    starts = [place.position for place in score.system_places]
+    return [*starts[1:], score.length][: len(starts)]
 
 
 def _with_columns(score: Score, columns: Mapping[Fraction, Columns]) -> Score:
     """The score with the notes of each line at the places given."""
     places = (replace(p, columns=columns.get(p.position, ())) for p in score.system_places)
     return replace(score, system_places=tuple(places))
+
+
+def _on_the_lines_of(written: Score, score: Score) -> Score:
+    """The score as its file reads back, with the bar lines and the notes where the score has."""
+    given = {place.position: place for place in score.system_places}
+    places = tuple(
+        replace(place, columns=own.columns, bar_edges=own.bar_edges)
+        for place in written.system_places
+        if (own := given.get(place.position, place))
+    )
+    return replace(written, system_places=places)
 
 
 def _columns(score: Score, written: Score, notes: Mapping[int, float]) -> dict[Fraction, Columns]:
@@ -138,8 +157,7 @@ def _columns(score: Score, written: Score, notes: Mapping[int, float]) -> dict[F
     found = {}
     written = folded(written)[0]
     moments = analyse(written).columns
-    ends = [*(place.position for place in score.system_places[1:]), score.bars[-1].end]
-    for place, end in zip(score.system_places, ends, strict=True):
+    for place, end in zip(score.system_places, _line_ends(score), strict=True):
         own = [bar for bar in written.bars if place.position <= bar.start < end]
         if len(own) != len(place.bar_edges):
             continue
@@ -202,7 +220,7 @@ def _as_written(score: Score, staff_tops: Mapping[Fraction, float]) -> Score:
         read = parse(write_score(marked)).score
     except Exception:  # a score the writer cannot spell is measured as it is
         return marked
-    return read if read.bars and len(read.bars) == len(score.bars) else marked
+    return read if read.bars and read.length == score.length else marked
 
 
 def line_width(score: Score) -> float:

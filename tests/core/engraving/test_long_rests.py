@@ -56,6 +56,13 @@ def test_which_rests_print_as_one(music, runs):
     assert _joined(music) == runs
 
 
+def test_spacers_beside_a_joined_rest_change_nothing():
+    music = r"{ \time 3/4 c''2. \compressMMRests R2.*3 c''2. }"
+    beside = rf"<< {music} \\ {{ s2. s1*2 s4 s2. }} >>"
+    assert _joined(beside) == ((1, 3),)
+    assert _bar_lines(beside) == _bar_lines(music)
+
+
 def test_anything_that_begins_in_another_staff_ends_a_joined_rest():
     r"""``\compressMMRests`` joins what begins with its rest, ``skipBars`` the rest after too."""
     staves = "<< \\new Staff { %s R1*8 } \\new Staff { R1*3 R1*5 } >>"

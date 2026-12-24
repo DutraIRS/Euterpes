@@ -470,9 +470,7 @@ def _read(root: ElementTree.Element, fit_bars: bool) -> tuple[Score, Printed]:
     fields = root.iterfind("identification/miscellaneous/miscellaneous-field")
     if any(entry.get("name") == UNNUMBERED for entry in fields):
         score = replace(score, first_page_numbered=False)
-    else:
-        score = with_margins(score, root)
-    return score, printed
+    return with_margins(score, root), printed
 
 
 def _placed(
@@ -1278,17 +1276,19 @@ class _Reader:
         )
         self._across[event.id] = (measure, middle)
 
-    def _system_places(self) -> tuple[tuple[SystemPlace, ...], Printed]:
+    def _system_places(self, bars: Sequence[Bar]) -> tuple[tuple[SystemPlace, ...], Printed]:
         """Where each line a program's layout places stands, and what it says to place it by.
 
         The distances between a line's staves are from middle line to middle line. Its bar
-        lines are where its measures' widths put them, when every measure of the line has one.
+        lines are where its measures' widths put them, when every measure of the line has one;
+        two measures that a repeat sign parts are one bar, with the sign inside it.
         Its staff's top line is so many staff spaces below the top margin, by position: the
         ``Y-offset`` that puts it there is fitted once the score is engraved
         (:func:`~euterpes.core.importers.placing.placed_as_printed`), and its notes are placed
         there too.
         """
         starts = sorted(self._systems)
+        ends = {bar.end for bar in bars}
         if not starts:
             return (), Printed({}, {})
         measures = sorted(self._widths)
@@ -1309,7 +1309,9 @@ class _Reader:
                     lefts[measure] = total / 10
                     total += self._widths[measure]
                     # Else a sign inside the bar, or a bar inside a rest of several.
-                    if after not in self._rests_of_bars and after not in self._within_rests:
+                    if after in self._rests_of_bars or after in self._within_rests:
+                        continue
+                    if after is None or after in ends:
                         edges += (round(total / 10, 2),)
             if staff_top is not None or distances or edges:
                 places.append(SystemPlace(at, None, distances, edges))
@@ -1912,7 +1914,7 @@ class _Reader:
                 numbers.append(len(staves))
                 staves.append(self._staff(part, staff, len(staves)))
             groups += self._groups_of(part, numbers)
-        places, printed = self._system_places()
+        places, printed = self._system_places(bars)
         breaks = tuple(sorted(at for at in self._breaks if 0 < at < length))
         # A page whose every line has its place is laid out: its lines hold what they hold there.
         placed = {Fraction(0), *breaks} <= printed.staff_tops.keys()
@@ -2112,6 +2114,7 @@ class _Reader:
         keys.setdefault(Fraction(0), C_MAJOR)
         sounding = self._sounding.get((part, staff), {})
         changed = tuple(sorted(sounding.items())) if any(sounding.values()) else ()
+        program = program_for_name(full) if full else None  # what the page calls it
         return Staff(
             number=number,
             voices=voices,
@@ -2119,7 +2122,7 @@ class _Reader:
             sounding_changes=changed,
             clefs=tuple(ClefChange(at, clef) for at, clef in sorted(clefs.items())),
             keys=tuple(KeyChange(at, key) for at, key in sorted(keys.items())),
-            program=self._sounds.get(self._names[part]),
+            program=self._sounds.get(self._names[part]) if program is None else program,
             name="" if printed else name,
             instrument=full or (name if printed else ""),
             short_instrument=short,

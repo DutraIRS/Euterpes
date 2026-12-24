@@ -31,6 +31,8 @@ Chord = list[ElementTree.Element]
 _OPEN = "Mensurstrich"
 """What MusicXML calls bar lines that stand between the staves of a group, not through them."""
 _NONE, _HALF = Fraction(0), Fraction(1, 2)
+_BEFORE_NOTE = 15.0
+"""How far before a note a bar begins at most where no line is drawn, in tenths of a space."""
 _WRONG = 2
 """What a bar costs that does not come out, and a note that ends at the bar line after all."""
 _FULL = 1
@@ -111,9 +113,48 @@ def write_ringing(score: ElementTree.Element, stretches: Sequence[range]) -> Non
     for stretch in stretches:
         _ring([_bars_of(part, stretch) for part in parts], parts)
     if stretches:  # bars were added
+        _share_widths(parts)
         for part in parts:
             for number, measure in enumerate(part.findall("measure"), 1):
                 measure.set("number", str(number))
+
+
+def _share_widths(parts: Sequence[ElementTree.Element]) -> None:
+    """Give the bars that a measure was parted into their shares of its width.
+
+    No line is drawn between them: the first ends a little before what is printed next on any
+    staff. The places of the notes of the others are from the left of the whole measure still.
+    """
+    left: float | None = None  # of the bar before, in the measure it was parted from
+    for column in zip(*(part.findall("measure") for part in parts), strict=False):
+        if any(bar.get("width") for bar in column):
+            left, before = 0.0, column
+            continue
+        if left is None or any(bar.find("print") is not None for bar in column):
+            left = None  # a measure of a line whose bars have no widths
+            continue
+        starts = [note for bar in column for note in _places(bar)]
+        ends = [note for bar in before for note in _places(bar)]
+        if not starts:
+            left = None
+            continue
+        first, last = min(starts), left + max(ends, default=0.0)
+        edge = max(first - _BEFORE_NOTE, (first + last) / 2)
+        for bar, old in zip(column, before, strict=True):
+            whole = float(old.get("width") or 0)
+            old.set("width", f"{edge - left:.2f}")
+            bar.set("width", f"{whole - (edge - left):.2f}")
+            for note in bar.iter("note"):
+                if place := note.get("default-x"):
+                    note.set("default-x", f"{float(place) - edge:.2f}")
+        left, before = edge, column
+
+
+def _places(bar: ElementTree.Element) -> list[float]:
+    """Where the printed notes of a bar stand along it, in tenths of a staff space."""
+    return [
+        float(note.get("default-x", "")) for note in bar.iter("note") if "default-x" in note.attrib
+    ]
 
 
 def _ring(staves: list[list[_Bar]], parts: Sequence[ElementTree.Element]) -> None:

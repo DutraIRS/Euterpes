@@ -39,6 +39,7 @@ from euterpes.core.engraving.canvas import (
     Head,
     ink_box,
 )
+from euterpes.core.engraving.dots import DotDrawer
 from euterpes.core.engraving.long_rests import long_rest
 from euterpes.core.engraving.manner import HOUSE, WORDS
 from euterpes.core.engraving.marks import MarkDrawer
@@ -239,10 +240,7 @@ class SystemDrawer:
         self._fingers_right: list[tuple[Placed, int, float, float]] = []
         """The fingers still to draw right of their heads: the item, the note, the head's right
         edge, its middle. Drawn once the dots stand, which they clear."""
-        self._dot_columns: dict[tuple[int, Fraction], float] = {}
-        """Where each staff's dots start at a moment: the right edge of its heads."""
-        self._dotted: list[tuple[Placed, list[int], float]] = []
-        """The dots still to be placed: the event, its positions, the right of its heads."""
+        self._dots = DotDrawer(self._canvas)
         """The note heads drawn so far, by the stretch of the line they stand in."""
 
     def _shared_heads(self) -> dict[_HeadKey, int]:
@@ -387,7 +385,7 @@ class SystemDrawer:
                 self._barline(self._plan.barlines[bar.index], kind, bar.end)
         for item in self._canvas.placed():
             self._event(item)
-        self._place_dots()
+        self._dots.draw()
         self._place_fingers_beside()
         # What hangs over or under the notes comes after all their ink, beams included, and
         # each kind clears what was placed before it.
@@ -831,7 +829,7 @@ class SystemDrawer:
         width = metrics.box(head).width
         far = second_sides(places, up)
         left = self._clear_head_left(item, centre, places, up)
-        rights = []
+        heads = []
         for index, (position, aside) in enumerate(zip(places, far, strict=True)):
             other_side = (width - STEM_THICKNESS) if up else -(width - STEM_THICKNESS)
             x = left + other_side if aside else left
@@ -863,14 +861,18 @@ class SystemDrawer:
             below = up if item.number == 0 else not up
             stem = (1 if up else -1) if has_stem(event.duration) else 0
             self._drawn.heads[(event.id, index)] = Head(x, x + width, y, below, stem, position)
-            rights.append(x + width)
+            heads.append((position, x, x + width))
         edge = left - (width - STEM_THICKNESS) if any(far) and not up else left
         reached = self._accidentals(item, event, places, edge, top)
         if "arpeggio" in event.articulations:
             self._arpeggio(event, places, reached - ARPEGGIO_GAP, top)
-        self._dotted.append((item, places, max(rights)))
+        self._dots.add(item.staff.number, event, heads, down=item.number != 0 and not up)
         if has_stem(event.duration):
             self._beaming.stem(event, places, left, width, up, top)
+            end = self._beaming.stem_ends.get(event.id)  # known at once where it has no beam
+            if up and end is not None and flag_glyph(event.duration, up):
+                edge = left + width - STEM_THICKNESS
+                self._dots.add_flag(item.staff.number, event, beam_count(event.duration), edge, end)
         elif event.tremolo and not event.tremolo_pair:
             self._beaming.whole_tremolo(event, centre, y_of(max(places), top))
         self._markings.note(item, left + width / 2, up)
@@ -980,28 +982,6 @@ class SystemDrawer:
             self._accidental_ink[moment] = min(best, ink) if best is not None else ink
         return reached
 
-    def _place_dots(self) -> None:
-        """The dots of the notes, after all heads: voices that sound together share a column."""
-        columns: dict[tuple[int, Fraction], float] = {}
-        for item, _places, right in self._dotted:
-            key = (item.staff.number, item.event.onset)
-            columns[key] = max(right, columns.get(key, right))
-        self._dot_columns = columns  # where the fingers set right of a chord must stand past
-        for item, places, _right in self._dotted:
-            event = item.event
-            lower = item.number != 0 and not self._analysis.up[event.id]
-            right = columns[(item.staff.number, event.onset)]
-            self._dots(event, places, right, self._top(item.staff), -1 if lower else 1)
-
-    def _dots(
-        self, event: Event, places: list[int], right: float, top: float, off_line: int = 1
-    ) -> None:
-        """The dots after a head; one on a line moves ``off_line``, into a space."""
-        for position in places:
-            y = y_of(position + off_line if position % 2 == 0 else position, top)
-            for dot in range(event.duration.dots):
-                self._add(Glyph(right + 0.3 + dot * 0.5, y, "augmentationDot", event_id=event.id))
-
     def _place_fingers_beside(self) -> None:
         """The fingers set beside their heads, once every accidental and dot of the line stands.
 
@@ -1024,13 +1004,9 @@ class SystemDrawer:
         for entries in right.values():
             item = entries[0][0]
             edge = max(x for _it, _index, x, _y in entries)
-            column = self._dot_columns.get((item.staff.number, item.event.onset))
-            if column is not None and item.event.duration.dots:
-                count = item.event.duration.dots
-                edge = max(
-                    edge,
-                    column + 0.3 + (count - 1) * 0.5 + metrics.box("augmentationDot").right,
-                )
+            dots = self._dots.end(item.staff.number, item.event.onset)
+            if dots is not None and item.event.duration.dots:
+                edge = max(edge, dots)
             self._markings.fingers_right(
                 [(item2.event, index, x, y) for item2, index, x, y in entries], edge, 1.0
             )
@@ -1160,7 +1136,8 @@ class SystemDrawer:
         self._add(Glyph(x, y, glyph, event_id=item.event.id))
         self._canvas.record(item.event, box.moved(x, y), None)
         if item.event.kind is not EventKind.MEASURE_REST:  # a whole rest, whatever the metre
-            self._dots(item.event, [place], x + box.right, self._top(item.staff))
+            sides = x + box.left, x + box.right
+            self._dots.add(item.staff.number, item.event, [(place, *sides)], down=False)
         self._markings.rest(item, centre, place, box)
 
     def _long_rest(self, item: Placed, left: float, right: float) -> None:

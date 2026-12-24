@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from euterpes.omr_letters import letters_clear
+from euterpes.omr_letters import letters_clear, number_boxes
 from euterpes.omr_words import Line, Staff
 
 SPACE = 20.0
@@ -28,6 +28,9 @@ class _Page:
 
     def letters(self, *words: Line) -> list[Any]:
         return letters_clear(self.ink, [UPPER, LOWER], words, SPACE)
+
+    def numbers(self, *words: Line) -> list[Any]:
+        return number_boxes(self.ink, [[UPPER], [LOWER]], words, SPACE)
 
 
 def test_shapes_side_by_side_are_the_letters_of_one_dynamic():
@@ -122,3 +125,49 @@ def test_what_is_a_little_farther_off_is_no_part_of_a_word():
     page.shape(106, 206, 10, 6)  # a staccato dot
     page.shape(106, 264, 10, 6)  # what is under it
     assert page.letters() == [(100, 230, 124, 260)]
+
+
+@pytest.mark.parametrize(
+    ("x", "y", "found"),
+    [
+        (52, 10, True),  # at the left edge of the music
+        (926, 10, True),
+        (490, 500, True),  # in the middle, under it
+        (250, 10, False),  # nowhere in particular
+        (52, 30, False),  # too near the staff
+        (490, 440, False),
+    ],
+)
+def test_a_page_number_stands_at_an_edge_or_in_the_middle(x, y, found):
+    page = _Page()
+    page.shape(x, y, 20, 30)
+    assert page.numbers() == ([(x, y, x + 20, y + 30)] if found else [])
+
+
+def test_the_figures_of_a_page_number_are_read_together():
+    page = _Page()
+    page.shape(52, 10, 14, 30)
+    page.shape(70, 10, 14, 30)
+    assert page.numbers() == [(52, 10, 84, 40)]
+    assert page.numbers(Line("12", 50, 8, 86, 42)) == []  # read already
+
+
+@pytest.mark.parametrize("tall", [16, 56])
+def test_ink_too_low_or_too_tall_is_no_page_number(tall):
+    page = _Page()
+    page.shape(52, 500, 20, tall)
+    assert page.numbers() == []
+
+
+def test_a_page_number_stands_at_the_right_edge_of_the_music_whatever_the_margins():
+    page = _Page()
+    page.shape(840, 10, 20, 30)
+    narrow = [[Staff(50, 100, 860, 180)], [Staff(50, 300, 860, 380)]]
+    assert number_boxes(page.ink, narrow, [], SPACE) == [(840, 10, 860, 40)]
+
+
+def test_a_page_whose_lines_all_end_early_has_its_number_at_the_sheets_edge():
+    page = _Page()
+    page.shape(926, 10, 20, 30)
+    short = [[Staff(50, 100, 700, 180)], [Staff(50, 300, 700, 380)]]
+    assert number_boxes(page.ink, short, [], SPACE) == [(926, 10, 946, 40)]

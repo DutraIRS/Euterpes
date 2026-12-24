@@ -2,6 +2,8 @@
 
 from dataclasses import replace
 
+import pytest
+
 from euterpes.core.reading.margins import read_margins
 from euterpes.core.reading.page import Box, Page, Stroke, Word
 from euterpes.core.reading.staves import find_systems
@@ -138,3 +140,9 @@ def test_a_tall_sign_in_a_footers_row_does_not_put_it_out_of_the_footer():
     top, end = footer_top(*_laid([TITLE, row])[0]), row.box.right
     bar = replace(row, text="|", box=Box(end + 1, top - 0.3, end + 2, 280.4))
     assert [line.text for line in _margins([TITLE, row, bar]).lines] == ["Typeset |"]
+
+
+@pytest.mark.parametrize("address", ["www.hall.org", "http://hall.org/", "https://hall.org."])
+def test_a_footer_begins_at_a_line_with_an_address_of_the_web(address):
+    lines = _margins([TITLE, _word("See", 20, 276), _word(address, 40, 280), _word("too", 20, 284)])
+    assert [line.text for line in lines.lines] == [address, "too"]

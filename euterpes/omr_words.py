@@ -696,14 +696,24 @@ def numbered(lines: list[Line], height: float) -> bool:
 
 def write_unnumbered(musicxml: ElementTree.Element) -> None:
     """Say in a MusicXML score that its first page carries no number."""
-    identification = musicxml.find("identification")
-    if identification is None:
-        identification = ElementTree.Element("identification")
-        musicxml.insert(1 if musicxml.find("work") is not None else 0, identification)
-    miscellaneous = identification.find("miscellaneous")
-    if miscellaneous is None:
-        miscellaneous = ElementTree.SubElement(identification, "miscellaneous")
-    ElementTree.SubElement(miscellaneous, "miscellaneous-field", name=UNNUMBERED).text = "yes"
+    fields = miscellaneous(musicxml)
+    ElementTree.SubElement(fields, "miscellaneous-field", name=UNNUMBERED).text = "yes"
+
+
+def miscellaneous(musicxml: ElementTree.Element) -> ElementTree.Element:
+    """Where a score's fields that MusicXML has no element for are, made if it has none."""
+    known = _identified(musicxml)
+    own = known.find("miscellaneous")
+    return ElementTree.SubElement(known, "miscellaneous") if own is None else own
+
+
+def _identified(musicxml: ElementTree.Element) -> ElementTree.Element:
+    """Where a score says who made it, made if it does not."""
+    known = musicxml.find("identification")
+    if known is None:
+        known = ElementTree.Element("identification")
+        musicxml.insert(1 if musicxml.find("work") is not None else 0, known)
+    return known
 
 
 def _title(musicxml: ElementTree.Element, text: str) -> None:
@@ -727,15 +737,12 @@ def _identification(musicxml: ElementTree.Element, header: Header) -> None:
     }
     if not any((*names.values(), *more.values())):
         return
-    identification = musicxml.find("identification")
-    if identification is None:
-        identification = ElementTree.Element("identification")
-        musicxml.insert(1 if musicxml.find("work") is not None else 0, identification)
+    identification = _identified(musicxml)
     for kind, name in names.items():
         if name and identification.find(f"creator[@type='{kind}']") is None:
             ElementTree.SubElement(identification, "creator", type=kind).text = name
     if any(more.values()):
-        own = ElementTree.SubElement(identification, "miscellaneous")
+        own = miscellaneous(musicxml)
         for name, text in more.items():
             if text:
                 ElementTree.SubElement(own, "miscellaneous-field", name=name).text = text

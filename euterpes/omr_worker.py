@@ -43,7 +43,7 @@ from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field, replace
 from fractions import Fraction
 from functools import cache, partial
-from itertools import accumulate
+from itertools import accumulate, zip_longest
 from pathlib import Path
 from statistics import median, multimode
 from typing import Any, TextIO
@@ -132,9 +132,10 @@ from euterpes.omr_heads import at_their_heads, centre, columns_of, line_of
 from euterpes.omr_joining import joined_pages
 from euterpes.omr_left_over import REACH, with_heads_left_over
 from euterpes.omr_letter_places import figure_beside, read_along
-from euterpes.omr_letters import letters_clear
+from euterpes.omr_letters import letters_clear, number_boxes
 from euterpes.omr_line_picture import about_its_ink, alone, of_whole_letters
 from euterpes.omr_lines import lines_of, with_thin_lines
+from euterpes.omr_lyric_looks import write_lyric_looks
 from euterpes.omr_lyrics import Note as SungNote
 from euterpes.omr_lyrics import (
     Verse,
@@ -152,6 +153,7 @@ from euterpes.omr_made_up import (
     with_chords_of_one_length,
     without_made_up_triplets,
 )
+from euterpes.omr_margins import say_lines, write_margins
 from euterpes.omr_metre import (
     lengths_as_drawn,
     lengths_printed,
@@ -211,6 +213,7 @@ from euterpes.omr_slurs import (
 )
 from euterpes.omr_small import with_small_staves
 from euterpes.omr_staccato import staccato_chords, without_slur_ends_as_dots
+from euterpes.omr_staff_names import write_names
 from euterpes.omr_staves import SideBySide, share_processors, shared, side_by_side
 from euterpes.omr_steps import (
     as_high_as_written,
@@ -909,7 +912,8 @@ class PageFound:
         trembled: The tremolos between two notes.
         repeats: The signs that say the beat or the bar before once more.
         ornaments: The staff space and the turns, mordents and pralls.
-        open: Whether the bar lines stand between the staves only, as in editions of old music.
+        open: Where bar lines stand between the staves only, as in editions of old music, on each
+            line of music that has a staff; empty where they go through the staves.
         breaths: The breath marks, with the page's staves.
         endings: The brackets of a repeat's endings.
         extenders: Each ``cresc.`` or ``dim.`` with a dashed line, with the page's staves.
@@ -917,6 +921,8 @@ class PageFound:
         dynamics: The dynamics read by themselves; None before they were looked for.
         sung: The staves that are sung, here or on the page before
             (:func:`~euterpes.omr_lyrics.sung_on`).
+        verses: The verses written of it.
+        numbers: The figures alone in its margins, where a page's number stands.
     """
 
     header: Header | None = None
@@ -944,7 +950,7 @@ class PageFound:
     shifts: list[Shift] | None = None
     slashed: tuple[float, list[Slashed]] | None = None
     ornaments: tuple[float, list[Ornament]] | None = None
-    open: bool = False
+    open: list[list[float]] = field(default_factory=list)
     trembled: list[Trembled] | None = None
     repeats: list[Repeat] | None = None
     breaths: tuple[list[tuple[float, float, int]], list[Staff]] | None = None
@@ -953,6 +959,8 @@ class PageFound:
     beams: tuple[float, str] | None = None
     dynamics: list[Line] | None = None
     sung: dict[tuple[int, int], tuple[float, int]] = field(default_factory=dict)
+    verses: list[Verse] = field(default_factory=list)
+    numbers: list[Line] = field(default_factory=list)
 
 
 Found = dict[int, PageFound]
@@ -1112,7 +1120,7 @@ def _read_the_picture(picture: str, found: PageFound, progress: TextIO) -> None:
         ("octave signs", "shifts", lambda: find_shifts(picture, words, lines, space)),
         ("tremolos", "slashed", lambda: (space, find_slashed(picture, space))),
         ("ornaments", "ornaments", lambda: (space, find_ornaments(picture, space))),
-        ("open staves", "open", lambda: any(find_between(grey_picture(picture), lines, space))),
+        ("open staves", "open", lambda: _bars_between(picture, lines, space)),
         ("breath marks", "breaths", lambda: (_breaths(picture, staves, words, space), staves)),
         (
             "dashed lines",
@@ -1131,6 +1139,21 @@ def _read_the_picture(picture: str, found: PageFound, progress: TextIO) -> None:
             setattr(found, field_name, reader())
         except Exception as error:  # whatever goes wrong, the notes go on
             progress.write(f"{what} not read: {error}\n")
+
+
+def _bars_between(picture: str, lines: list[list[Staff]], space: float) -> list[list[float]]:
+    """Where bar lines stand between the staves only, by line of music; empty where none does."""
+    places = find_between(grey_picture(picture), lines, space)
+    return places if any(places) else []
+
+
+def _bar_places(found: PageFound) -> list[list[float]]:
+    """Where each of a page's lines of music has its bar lines, those between its staves too."""
+    between = iter(found.open)
+    return [
+        sorted([*(sign.x for sign in signs), *(next(between, []) if line else [])])
+        for line, signs in zip_longest(found.lines or [], found.barlines or [], fillvalue=[])
+    ]
 
 
 def _bars_of_lines(found: PageFound) -> list[list[BarLine]]:
@@ -1260,11 +1283,7 @@ def _verses(
     score: ElementTree.Element, found: PageFound
 ) -> tuple[list[Verse], list[ElementTree.Element]]:
     """The verses sung on a page, and the notes that they count, each chord's first."""
-    seen = [
-        (note, where)
-        for note, where in _notes_seen(score)
-        if all(note.find(other) is None for other in ("rest", "chord", "grace"))
-    ]
+    seen = _notes_sung(score)
     held = _held_over(score)
     places = [SungNote(x, y, note in held) for note, (x, y) in seen]
     space = found.space or 0.0
@@ -1272,10 +1291,22 @@ def _verses(
     return found_verses, [note for note, _where in seen]
 
 
+def _notes_sung(
+    score: ElementTree.Element,
+) -> list[tuple[ElementTree.Element, tuple[float, float]]]:
+    """The notes a syllable may stand under, each chord's first, with where each was seen."""
+    return [
+        (note, where)
+        for note, where in _notes_seen(score)
+        if all(note.find(other) is None for other in ("rest", "chord", "grace"))
+    ]
+
+
 def _write_verses(score: ElementTree.Element, found: PageFound) -> None:
     """Write the verses of a page into a score, and keep which of its staves are sung."""
     sung, notes = _verses(score, found)
     write_lyrics(sung, notes)
+    found.verses = sung
     found.sung |= sung_on(sung, found.space or 0.0)
 
 
@@ -1535,6 +1566,9 @@ def _page_changes(found: PageFound) -> list[tuple[str, Callable[[ElementTree.Ele
         changes.append(("octave signs", lambda score: _write_shifts(score, shifts, lines)))
     if len(lines) > 1 or number > 0:
         changes.append(("breaks", lambda score: _write_breaks(score, lines, number)))
+    if found.signs and found.space:
+        words, space = found.signs, found.space
+        changes.append(("names", lambda score: _write_names(score, words, lines, space, number)))
     if found.heads:
         heads = found.heads
         changes.append(("pieces", lambda score: _write_heads(score, heads, lines)))
@@ -1574,7 +1608,6 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
     assert found.lines and found.size
     lines = [line for line in found.lines if line]
     space = found.space or median(staff.height for line in lines for staff in line) / 4
-    bars = found.barlines or []
     width, height = map(float, found.size)
     dpi = believed(found.dpi, space)
     if dpi is None:
@@ -1589,7 +1622,7 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
         dpi,
         space,
         staves,
-        [[sign.x for sign in signs] for signs in bars],
+        _bar_places(found),
     )
     titles = {}
     if found.page == 0 and found.header and found.signs and found.beams:
@@ -1608,6 +1641,12 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
         measures.append(own)
     write_layout(score, layout, measures, found.page == 0, _notes_seen)
     write_titles(score, titles, layout)
+    if found.beams and found.signs:
+        words = found.signs + found.numbers
+        say_lines(score, words, found.header, found.beams[1], layout)
+    if found.beams and found.verses:
+        sung = [note for note, _where in _notes_sung(score)]
+        write_lyric_looks(score, found.verses, sung, found.beams[1], layout)
     if found.beams and dpi:
         _write_bar_numbers(score, found, layout)
 
@@ -1684,6 +1723,22 @@ def _write_breaks(score: ElementTree.Element, lines: list[list[Staff]], page: in
                 mark.set("new-page" if new_page else "new-system", "yes")
                 measure.insert(0, mark)
             last = max(last, at)
+
+
+def _write_names(
+    score: ElementTree.Element,
+    words: list[Line],
+    lines: list[list[Staff]],
+    space: float,
+    page: int,
+) -> None:
+    """Write what the staves of a page are called into a score homr wrote."""
+
+    def line_of(measure: ElementTree.Element) -> int | None:
+        seen = _notes_seen(measure)
+        return _line_of(lines, seen[0][1][1]) if seen else None
+
+    write_names(score, words, lines, line_of, space, first_page=page == 0)
 
 
 def _write_heads(score: ElementTree.Element, heads: list[Head], lines: list[list[Staff]]) -> None:
@@ -2078,6 +2133,7 @@ def _mending(
             picture = pictures[state["page"]]
             if page.dynamics is None:
                 _take_letters(page, _letters_read(picture, page, progress))
+            page.numbers = _numbers_read(picture, page, progress)
             if page.dynamics:
                 staffs = [without_dynamics_read(each, page.dynamics, page.space) for each in staffs]
             if page.fingerings:
@@ -2134,6 +2190,29 @@ def _letters_read(picture: str, found: PageFound, progress: TextIO) -> list[Line
         return [line for lines in read for line in lines]
     except Exception as error:  # whatever the reader raises, the notes go on
         progress.write(f"letters not read: {error}\n")
+        return []
+
+
+def _numbers_read(picture: str, found: PageFound, progress: TextIO) -> list[Line]:
+    """The figures that stand alone in a page's margins, where its number does."""
+    lines = [line for line in found.lines or [] if line]
+    reader, space = _words, found.space
+    if reader is None or not space or not lines:
+        return []
+    try:
+        image = picture_of(picture)
+        ink = ink_of(grey_picture(picture)) > 0
+        boxes = number_boxes(ink, lines, found.signs or [], space)
+        margin = round(space / 2)
+        read = side_by_side(lambda box: _read_box(reader, image, *box, margin=margin), boxes)
+        return [
+            line
+            for each in read
+            for line in each
+            if line.score >= MIN_SCORE and line.text.strip().isdecimal()
+        ]
+    except Exception as error:  # whatever the reader raises, the notes go on
+        progress.write(f"page number not read: {error}\n")
         return []
 
 
@@ -2510,8 +2589,9 @@ def _join(written: list[str], output: Path) -> None:
     """
     pages = [ElementTree.parse(page).getroot() for page in written]
     stretches = open_stretches(pages)
+    changed = write_margins(pages)
     join_curves(pages)
-    if not join_hairpins(pages) and len(written) == 1 and not stretches:
+    if not join_hairpins(pages) and len(written) == 1 and not (stretches or changed):
         Path(written[0]).replace(output)
     else:
         joined = joined_pages(pages)

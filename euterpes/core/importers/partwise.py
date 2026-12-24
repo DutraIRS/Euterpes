@@ -566,7 +566,7 @@ def to_musicxml(
             _title_credit(root, name, header[name], line, sheet)
     _texts(root, dress.texts, sheet)
     if dress.margins is not None:
-        _margins(root, dress.margins, sheet)
+        write_margins(root, dress.margins, sheet)
     part_list = ElementTree.SubElement(root, "part-list")
     for number, part in enumerate(parts, 1):
         entry = ElementTree.SubElement(part_list, "score-part", id=f"P{number}")
@@ -686,7 +686,7 @@ def _title_credit(
     words.set("default-y", _tenths(sheet, sheet.height - line.base))
 
 
-def _margins(root: ElementTree.Element, margins: Margins, sheet: Sheet | None) -> None:
+def write_margins(root: ElementTree.Element, margins: Margins, sheet: Sheet | None) -> None:
     """The lines of the pages' margins, and where their number stands."""
     for line in margins.lines:
         words = _credit(root, f"{MARGIN_CREDITS}{line.edge}-{line.pages}", line.text, line)

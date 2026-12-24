@@ -7,10 +7,11 @@ import pytest
 
 from euterpes.core.engraving import LayoutOptions, layout_score
 from euterpes.core.importers import placing
+from euterpes.core.importers.musicxml import read_musicxml
 from euterpes.core.importers.placing import DEFAULT_WIDTH, Printed, line_width, placed_as_printed
 from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond import parse
-from euterpes.core.model import SystemPlace
+from euterpes.core.model import Barline, SystemPlace
 
 
 def _score():
@@ -125,7 +126,7 @@ def test_a_rest_of_several_bars_is_one_bar_among_the_places():
     assert columns == ((8.0, 14.0), (), (45.0,))
     back = parse(write_score(fitted))
     assert not back.diagnostics, "the file has a place for each bar that is printed"
-    assert back.score.system_places[0].bar_edges == (20.0, 40.0, 60.0)
+    assert back.score.system_places[0].bar_edges == (19.92, 39.92, 59.92)
     assert back.score.system_places[0].columns == columns
 
 
@@ -221,3 +222,61 @@ def test_a_line_that_begins_inside_a_note_of_every_voice_is_said_by_the_first():
         replace(score, staves=(replace(score.staves[0], voices=score.staves[0].voices[:1]),))
     )
     assert text.count("\\break") == 1
+
+
+def _measured(*measures):
+    """Music in 2/4 read from a scan: each measure its eighths, width and bar line.
+
+    A measure without a bar line begins a line of music.
+    """
+    text = ""
+    for at, (count, width, line) in enumerate(measures):
+        head = ""
+        if at == 0:
+            head = (
+                "<attributes><divisions>2</divisions><time><beats>2</beats><beat-type>4"
+                "</beat-type></time></attributes>"
+            )
+        printed = ""
+        if at == 0 or line is None:
+            printed = (
+                "<print new-system='yes'><system-layout><top-system-distance>99"
+                "</top-system-distance></system-layout></print>"
+            )
+        notes = "".join(
+            f"<note default-x='{20 + 25 * n}'><pitch><step>C</step><octave>5</octave></pitch>"
+            "<duration>1</duration><type>eighth</type></note>"
+            for n in range(count)
+        )
+        said = printed + head + notes + (line or "")
+        text += f"<measure number='{at + 1}' width='{width}'>{said}</measure>"
+    layout = (
+        "<defaults><scaling><millimeters>8</millimeters><tenths>40</tenths></scaling>"
+        "<page-layout><page-height>1400</page-height><page-width>1000</page-width></page-layout>"
+        "</defaults>"
+    )
+    page = f"{layout}<part-list/><part id='P1'>{text}</part>"
+    return read_musicxml(f"<score-partwise>{page}</score-partwise>".encode(), fit_bars=True)
+
+
+AGAIN = "<barline location='right'><repeat direction='backward'/></barline>"
+
+
+def test_two_measures_a_repeat_sign_parts_are_one_bar_with_the_sign_inside():
+    """The line keeps its places: a bar line is told for each bar, and none for the sign."""
+    score = _measured((4, 150, ""), (3, 110, AGAIN), (1, 60, ""), (4, 150, ""))
+    (place,) = score.system_places
+    assert [bar.length for bar in score.bars] == [Fraction(1, 2)] * 3
+    assert place.bar_edges == (14.92, 31.92, 46.92)
+    assert [len(bar) for bar in place.columns] == [4, 4, 4]
+    back = parse(write_score(score)).score
+    assert back.system_places[0].bar_edges == place.bar_edges
+    assert [sign for _at, sign in back.inner_signs] == [Barline.REPEAT_END]
+
+
+def test_a_bar_whose_repeat_sign_ends_a_line_has_a_part_on_each_line():
+    score = _measured((4, 150, ""), (3, 110, AGAIN), (1, 60, None), (4, 150, ""))
+    first, second = score.system_places
+    assert [len(bar) for bar in first.columns] == [4, 3]
+    assert [len(bar) for bar in second.columns] == [1, 4]
+    assert second.bar_edges == (5.92, 20.92)

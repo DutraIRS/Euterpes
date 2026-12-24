@@ -1178,6 +1178,33 @@ def test_a_digit_that_was_read_is_not_read_again_among_the_letters(tmp_path, mon
     assert sorted(left for left, *_rest in read) == [200, 300, 400]
 
 
+def test_only_figures_the_reader_is_sure_of_are_page_numbers(tmp_path, monkeypatch):
+    page = numpy.full((400, 700), 255, numpy.uint8)
+    said = {54: "12", 350: "p", 628: "3"}
+    for x in said:
+        page[10:40, x : x + 20] = 0
+    picture = tmp_path / "page.png"
+    pytest.importorskip("cv2").imwrite(str(picture), page)
+    monkeypatch.setattr(omr_worker, "_words", object())
+
+    def read(_reader, _page, left, *box, margin):
+        assert margin == 10
+        return [Line(said[left], left, *box, 0.5 if left == 628 else 0.9)]
+
+    monkeypatch.setattr(omr_worker, "_read_box", read)
+    found = omr_worker.PageFound(lines=[[], [Staff(50, 100, 650, 180)]], space=20.0)
+    numbers = omr_worker._numbers_read(str(picture), found, io.StringIO())
+    assert [(line.text, line.left) for line in numbers] == [("12", 54)]
+
+
+def test_no_page_number_is_looked_for_on_a_page_without_staves(monkeypatch):
+    monkeypatch.setattr(omr_worker, "_words", object())
+    progress = io.StringIO()
+    found = omr_worker.PageFound(lines=[[]], space=20.0)
+    assert omr_worker._numbers_read("none.png", found, progress) == []
+    assert not progress.getvalue()
+
+
 def test_a_grace_note_passed_over_is_among_the_symbols_as_printed(tmp_path):
     """The steps that mend what homr read are run on the page, one after the other."""
     cv2, numpy = pytest.importorskip("cv2"), pytest.importorskip("numpy")

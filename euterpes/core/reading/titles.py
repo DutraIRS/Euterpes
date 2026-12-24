@@ -132,7 +132,8 @@ def footer_top(page: Page, systems: Sequence[System]) -> float:
     """Where the footer of a page begins; infinity when it has none.
 
     It begins at the first line under the last system that credits the typesetter, gives the
-    licence or has the page's number at an edge of the music, and takes every line below it.
+    licence or an address of the web, or has the page's number at an edge of the music, and takes
+    every line below it.
     """
     last = systems[-1]
     below = last.staves[-1].bottom
@@ -143,6 +144,7 @@ def footer_top(page: Page, systems: Sequence[System]) -> float:
         if w.box.middle_y > below
         and (
             w.text.lower().strip(".,:;") in _FOOTER_WORDS
+            or w.text.lower().startswith(("www.", "http:", "https:"))
             or (
                 w.text.isdigit()
                 and w.box.top > below + 4 * last.space

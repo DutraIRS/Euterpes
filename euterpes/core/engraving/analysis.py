@@ -534,7 +534,8 @@ def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
     ends = [*onsets[1:], bar.end]
     resting = max((item.event for item in analysis.events_in(bar)), key=_bars_of, default=None)
     if resting is not None and resting.bars > 1:  # room as for one bar, and what the rest adds
-        ends = [bar.start + bar.length / resting.bars]
+        # Nothing else is drawn there: what begins later in another voice is a spacer.
+        onsets, ends = [bar.start], [bar.start + bar.length / resting.bars]
     more = more_room(resting) if resting is not None else 0.0
     return [
         Column(

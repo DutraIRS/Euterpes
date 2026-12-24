@@ -100,6 +100,17 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Imported scans: **bar lines stand where the page has them**, and the notes that ring under a
+  chord take their own widths; a bar's ends are measured on the page and no longer guessed from
+  its notes. A repeat's beginning, too, is placed by its dots.
+- Imported scans keep **the names before the staves**, the whole one before the first line and the
+  short one before the others; the instrument that plays them is chosen by the name. A name that
+  stands before one line only, such as that of a ground bass, is not repeated at every line.
+- Imported scans keep the size, slant and weight of **lyrics and verse numbers**, and more of the
+  headers and footers, web addresses included.
+- **Dots of dotted notes stand where LilyPond sets them** in files with a page of their own: in
+  one column at the right of a chord, each in the space beside its head.
+- A note that a long rest shares a moment with no longer stops a page from being drawn.
 - PDFs of **orchestra, choir and chamber scores**: the instruments have their names, short names
   and groups, and those that transpose their own keys. A staff that is left out of a line while it
   rests goes on in its own place when it comes back, and a solo part on a smaller staff is read.

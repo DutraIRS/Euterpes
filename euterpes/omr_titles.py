@@ -98,7 +98,7 @@ def titles_printed(
     for (name, words), line in own.items():
         found = printed(page, line)
         if found is not None:
-            size = _stepped(found.size, layout.space)
+            size = stepped(found.size, layout.space)
             top = found.base - rise_of(words, size)
             said[name, words] = replace(found, size=size, top=top)
     return said
@@ -132,7 +132,7 @@ def write_titles(
         after += 1
 
 
-def _stepped(size: float, space: float) -> float:
+def stepped(size: float, space: float) -> float:
     """A size measured, or that of LilyPond's step it is about at, beside staves so spaced."""
     steps = 6 * math.log2(size / (WORDS * space))
     if abs(steps - round(steps)) > _A_STEP:

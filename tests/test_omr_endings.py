@@ -287,6 +287,17 @@ def test_the_bar_lines_go_with_the_lines_of_music_that_have_a_staff() -> None:
     assert omr_worker._bars_of_lines(found) == [signs]
 
 
+def test_the_bar_lines_of_old_music_are_those_between_its_staves_too() -> None:
+    """Each of the lines that have a staff has its own, from the left."""
+    signs = _bars((300, "|"), (700, "|"))[0]
+    lines, bars = [[], [STAVES[0]], [STAVES[0]]], [[], signs, signs[:1]]
+    found = omr_worker.PageFound(lines=lines, barlines=bars, open=[[200.0, 500.0], []])
+    first, second = (sign.x for sign in signs)
+    assert omr_worker._bar_places(found) == [[], [200.0, first, 500.0, second], [first]]
+    unread = omr_worker.PageFound(lines=[[STAVES[0]]], open=[[200.0]])
+    assert omr_worker._bar_places(unread) == [[200.0]]
+
+
 def test_a_note_homr_joins_to_an_ending_stands_alone() -> None:
     read = [
         "note_8",
