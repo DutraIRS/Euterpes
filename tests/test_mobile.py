@@ -1173,6 +1173,23 @@ def test_notes_let_go_too_soon_are_counted_and_cost_half_as_on_the_desktop(pract
     assert summary["accuracy"] == 50
 
 
+def test_the_pedal_holds_the_keys_let_go_as_on_the_desktop(practice):
+    record = {"title": "Two staves", "text": mobile._current().text, "microphone": False}
+    _run(mode="tempo", keys=True, record=record)
+    json.loads(mobile.practice_tick("[[-1, 1, 0]]"))
+    for pitch in (60, 62, 64, 65):
+        json.loads(mobile.practice_tick(f"[[-1, 0, 0], [-1, 1, 0], [{pitch}, 90, 0]]"))
+        practice.time += 0.1
+        json.loads(mobile.practice_tick(f"[[{pitch}, 0, 0]]"))
+        practice.time += 0.9
+    practice.time += 5
+    summary = json.loads(mobile.practice_tick())["summary"]
+    assert (summary["found"], summary["wrong"], summary["short"]) == (4, 0, 0)
+    session = mobile._state.practice
+    keys = session.takes.load(session.keep()).keys  # the recording holds the keys alone
+    assert {key.pitch for key in keys} == {60, 62, 64, 65}
+
+
 def test_a_loop_repeats_and_speeds_up_until_stopped(practice):
     loop = {"from": 1, "to": 1, "slower": True, "start": 50, "step": 25}
     state = _run(mode="tempo", loop=loop)

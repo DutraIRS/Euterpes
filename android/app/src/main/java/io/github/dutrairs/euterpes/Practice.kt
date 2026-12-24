@@ -243,12 +243,13 @@ class PracticeRun(
     }
 
     private fun openMidi() {
+        pedalDown = false
         val name = input.removePrefix(MIDI_INPUT)
         if (name == input) {
             midi.close()
             return
         }
-        midi.open(name, ::midiNote) { state.flash(context.getString(R.string.midi_failed, name)) }
+        midi.open(name, ::midiNote, ::midiPedal) { state.flash(context.getString(R.string.midi_failed, name)) }
     }
 
     private fun midiNote(pitch: Int, velocity: Int, at: Long) {
@@ -261,6 +262,14 @@ class PracticeRun(
             voices.noteOff(pitch)
         }
         if (running) keys += Triple(pitch, velocity, at)
+    }
+
+    /** The MIDI keyboard's sustain pedal: while it is down, a key let go is still held. */
+    private var pedalDown = false
+
+    private fun midiPedal(down: Boolean, at: Long) {
+        pedalDown = down
+        if (running) keys += Triple(PEDAL, if (down) 1 else 0, at)
     }
 
     /** The input delay measured by tapping along with clicks, in milliseconds. */
@@ -441,7 +450,7 @@ class PracticeRun(
     private var generation = 0
     private val writing = Mutex()
 
-    /** Keys pressed and released since the last tick: pitch, velocity and when. */
+    /** Keys pressed and released since the last tick: pitch ([PEDAL] for the pedal), velocity and when. */
     private val keys = mutableListOf<Triple<Int, Int, Long>>()
 
     /** The keys held now, to light them on the keyboard. */
@@ -497,6 +506,7 @@ class PracticeRun(
         picture.clear()
         last = null
         keys.clear()
+        midiPedal(pedalDown, SystemClock.elapsedRealtimeNanos()) // it may be down as the run starts
         if (look.bars && !game) picture.loadBars(state, scope) // a game's bars have none
         state.followMetronome()
         scope.launch {
@@ -653,9 +663,7 @@ class PracticeRun(
         sound.stop()
         hints = emptySet()
         picture.clear()
-        taking?.close()
-        taking = null
-        microphone.writeTo(null)
+        dropTake()
         position = 0f
         scope.launch {
             state.guarded {

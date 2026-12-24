@@ -574,6 +574,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Android: the sustain pedal of a MIDI keyboard counts in practice, as on the desktop. A note held
+  by the pedal was called too short. Leaving the page during a recorded run deletes what the
+  microphone had written.
 - A loop over the end of a repeat plays the bars chosen: with bars 1 and 2 repeated, looping bars 2
   to 3 played bar 2 and then bar 1, and bar 3 was never heard.
 - Android: a LaTeX block with a blank line inside a list, a centred passage or a group is drawn. It
