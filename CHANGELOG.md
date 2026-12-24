@@ -584,6 +584,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Android: the screen stays lit through a practice run on a MIDI keyboard, and while the metronome,
+  the tuning tone or a recording sounds. It went dark after the phone's usual moment without a
+  touch, and that stopped the run or the metronome.
 - Android: writing on a score by hand keeps every stroke. Each stroke had the whole score sent and
   drawn anew, and one begun or finished meanwhile, as in writing a word, was broken off or answered
   with “The score changed while drawing”. A mark drawn, moved, changed or deleted now shows at
