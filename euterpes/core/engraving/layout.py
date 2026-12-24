@@ -43,9 +43,10 @@ from euterpes.core.engraving.primitives import (
     magnified,
     text_style,
 )
+from euterpes.core.engraving.ties import THICKNESS as TIE_THICKNESS
+from euterpes.core.engraving.ties import draw_ties
 from euterpes.core.model import (
     Event,
-    EventKind,
     GroupKind,
     Paragraph,
     Score,
@@ -80,7 +81,6 @@ HIT_SIDEWAYS = 0.6
 """How far to the side of a note head a click still finds it, in staff spaces."""
 STEM_REACH = 0.45
 """How far to the side of a stem a click finds its note."""
-_TIE = metrics.default("tieMidpointThickness")
 _STEM_WIDTH = metrics.default("stemThickness")
 _STAFF_LINE = metrics.default("staffLineThickness")
 _THIN = metrics.default("thinBarlineThickness")
@@ -489,7 +489,7 @@ def layout_score(
         _drawn(analysis, plan, options, number == 0, line)
         for number, (plan, line) in enumerate(zip(plans, rough, strict=True))
     ]
-    _ties(analysis, drawn)
+    draw_ties(analysis, drawn)
     ties = {id(item) for line in drawn for item in line.items if isinstance(item, Curve)}
     _slurs(analysis, drawn)
     _nest_arcs(analysis, drawn, ties)
@@ -1665,28 +1665,6 @@ def _overlap(a: tuple[float, float, float, float], b: tuple[float, float, float,
     return a[1] > b[0] and a[0] < b[1] and a[3] > b[2] and a[2] < b[3]
 
 
-def _ties(analysis: Analysis, drawn: list[Drawn]) -> None:
-    """Draw every tie: within a line, or as two halves across a line break."""
-    where: dict[tuple[int, int], tuple[int, Head]] = {}
-    for number, lines in enumerate(drawn):
-        for key, head in lines.heads.items():
-            where[key] = (number, head)
-    for item in analysis.placed:
-        event = item.event
-        if event.kind is not EventKind.NOTE or event.grace:
-            continue
-        for index, note in enumerate(event.notes):
-            _open_ties(drawn, event, where.get((event.id, index)))
-            target = (
-                _tie_target(item.voice.events, item.index, note.pitch.midi) if note.tie else None
-            )
-            source = where.get((event.id, index))
-            landing = where.get(target) if target else None
-            if source and landing:
-                below = source[1].below if note.tie_up is None else not note.tie_up
-                _tie(drawn, source, landing, event.id, below)
-
-
 def _slurs(analysis: Analysis, drawn: list[Drawn]) -> None:
     """Draw every slur, from the event that starts it to the one that ends it, in its voice.
 
@@ -1912,67 +1890,8 @@ def _arc(
         (left + third, first_lift),
         (right - third, last_lift),
         (right, last),
-        _TIE,
+        TIE_THICKNESS,
         event_id,
-    )
-
-
-OPEN_TIE_LENGTH = 1.5
-"""How far a tie with one end reaches from its head, in staff spaces."""
-
-
-def _open_ties(drawn: list[Drawn], event: Event, found: tuple[int, Head] | None) -> None:
-    r"""``\laissezVibrer`` and ``\repeatTie``: a short tie after or before a head."""
-    if found is None:
-        return
-    number, head = found
-    after = (head.right + 0.1, head.right + 0.1 + OPEN_TIE_LENGTH)
-    before = (head.left - 0.1 - OPEN_TIE_LENGTH, head.left - 0.1)
-    for name, (left, right) in (("laissez-vibrer", after), ("repeat-tie", before)):
-        if name in event.articulations:
-            arc = _curve(left, right, head.y, head.below, event.id)
-            drawn[number].items.append(arc.moved(*event.tie_shift))
-
-
-def _tie_target(events: Sequence[Event], index: int, midi: int) -> tuple[int, int] | None:
-    """Where a tie from a note lands: the same pitch in the next main event, if it touches."""
-    current = events[index]
-    following = next((later for later in events[index + 1 :] if not later.grace), None)
-    if following is None or following.kind is not EventKind.NOTE or following.onset != current.end:
-        return None
-    for number, note in enumerate(following.notes):
-        if note.pitch.midi == midi:
-            return following.id, number
-    return None
-
-
-def _tie(
-    drawn: list[Drawn],
-    source: tuple[int, Head],
-    landing: tuple[int, Head],
-    event_id: int,
-    below: bool,
-) -> None:
-    (first_line, start), (last_line, end) = source, landing
-    if first_line == last_line:
-        drawn[first_line].items.append(
-            _curve(start.right + 0.1, end.left - 0.1, start.y, below, event_id)
-        )
-        return
-    stops = drawn[first_line].stops
-    edge = stops[-1][1] + 0.6 if stops else start.right + 2.0
-    drawn[first_line].items.append(_curve(start.right + 0.1, edge, start.y, below, event_id))
-    drawn[last_line].items.append(_curve(end.left - 2.2, end.left - 0.1, end.y, below, event_id))
-
-
-def _curve(left: float, right: float, y: float, below: bool, event_id: int) -> Curve:
-    side = 1.0 if below else -1.0
-    base = y + side * 0.45
-    height = min(1.0, 0.25 + 0.12 * max(right - left, 0.0))
-    third = (right - left) / 3
-    lift = base + side * height
-    return Curve(
-        (left, base), (left + third, lift), (right - third, lift), (right, base), _TIE, event_id
     )
 
 

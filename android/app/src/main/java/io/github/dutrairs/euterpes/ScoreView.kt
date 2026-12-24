@@ -321,6 +321,9 @@ private class Inks(
     val aids: Map<String, Int> = emptyMap(),
 )
 
+/** How thick a tie or a slur is at its ends, in staff spaces: primitives.py's CURVE_ENDS. */
+private const val CURVE_ENDS = 0.1f
+
 /** Draws engraved primitives on an Android canvas, with the Bravura font and a serif for words. */
 internal class Painter(music: Typeface) {
     val glyph = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = music }
@@ -376,19 +379,22 @@ internal class Painter(music: Typeface) {
         canvas.drawPath(path, fill)
     }
 
-    /** A tie: out along the curve and back along it lifted by its thickness, filled. */
+    /** A tie or a slur: out along one edge and back along the other, filled, its ends round. */
     private fun curve(canvas: android.graphics.Canvas, c: CurveItem, left: Float, top: Float, z: Float) {
         val p = c.points
-        val bend = if (p[3] > p[1]) 1f else -1f
-        val inner = -bend * c.thickness
+        val swell = maxOf(c.thickness - CURVE_ENDS, 0f) / 0.75f / 2f
         fun x(i: Int) = left + p[i * 2] * z
         fun y(i: Int, lift: Float = 0f) = top + (p[i * 2 + 1] + lift) * z
         path.reset()
         path.moveTo(x(0), y(0))
-        path.cubicTo(x(1), y(1), x(2), y(2), x(3), y(3))
-        path.cubicTo(x(2), y(2, inner), x(1), y(1, inner), x(0), y(0))
+        path.cubicTo(x(1), y(1, swell), x(2), y(2, swell), x(3), y(3))
+        path.cubicTo(x(2), y(2, -swell), x(1), y(1, -swell), x(0), y(0))
         path.close()
+        fill.style = Paint.Style.FILL_AND_STROKE
+        fill.strokeWidth = CURVE_ENDS * z
+        fill.strokeJoin = Paint.Join.ROUND
         canvas.drawPath(path, fill)
+        fill.style = Paint.Style.FILL
     }
 
     private fun text(canvas: android.graphics.Canvas, t: TextItem, left: Float, top: Float, z: Float) {

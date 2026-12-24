@@ -100,6 +100,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Ties stand where LilyPond puts them.** The ties of a chord bow outwards, a whole note's tie
+  takes its side from the stem at its other end, and a tie starts over its head instead of far
+  beside it. Ties and slurs are as thick as the music font asks, with round ends.
 - **A voice that has the staff to itself in some bars** is one voice. Written with `\voiceOne` and
   `\oneVoice` by turns, as many files are, it was read as two, and a tie from one to the other was
   neither drawn nor held. Each note now keeps the number the voice has there.

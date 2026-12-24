@@ -42,7 +42,13 @@ from euterpes.core.engraving import (
     metrics,
 )
 from euterpes.core.engraving.pages import page_breaks as page_breaks  # the views import it here
-from euterpes.core.engraving.primitives import RAISED_LIFT, UNDERLINE, raised, underlined_runs
+from euterpes.core.engraving.primitives import (
+    CURVE_ENDS,
+    RAISED_LIFT,
+    UNDERLINE,
+    raised,
+    underlined_runs,
+)
 from euterpes.paths import resource_path
 
 image_folders: list[Path] = []
@@ -363,12 +369,16 @@ class ScorePainter:
         def point(xy: tuple[float, float], lift: float = 0.0) -> QPointF:
             return QPointF(xy[0] * zoom, (xy[1] + lift) * zoom)
 
-        bend = 1.0 if curve.control1[1] > curve.start[1] else -1.0
-        inner = -bend * curve.thickness
+        swell = curve.swell
         path = QPainterPath(point(curve.start))
-        path.cubicTo(point(curve.control1), point(curve.control2), point(curve.end))
-        path.cubicTo(point(curve.control2, inner), point(curve.control1, inner), point(curve.start))
-        painter.setPen(Qt.PenStyle.NoPen)
+        path.cubicTo(point(curve.control1, swell), point(curve.control2, swell), point(curve.end))
+        path.cubicTo(
+            point(curve.control2, -swell), point(curve.control1, -swell), point(curve.start)
+        )
+        path.closeSubpath()
+        pen = QPen(colour, CURVE_ENDS * zoom)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen)
         painter.setBrush(QBrush(colour))
         painter.drawPath(path)
 

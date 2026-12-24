@@ -10,6 +10,8 @@ import unicodedata
 from dataclasses import dataclass, replace
 from enum import Enum
 
+from euterpes.core.engraving import metrics
+
 
 class Anchor(Enum):
     """Which part of a text sits at its x."""
@@ -94,9 +96,16 @@ class Polygon:
         return replace(self, points=tuple((x + dx, y + dy) for x, y in self.points))
 
 
+CURVE_ENDS = metrics.default("tieEndpointThickness")
+"""How thick a tie or a slur is at its ends, which are round, in staff spaces."""
+
+
 @dataclass(frozen=True, slots=True)
 class Curve:
-    """A tie: a curve thicker in the middle, from ``start`` to ``end`` through two controls."""
+    """A tie or a slur, from ``start`` to ``end`` through two controls.
+
+    ``thickness`` is how thick it is in the middle; its ends are :data:`CURVE_ENDS` thick.
+    """
 
     start: tuple[float, float]
     control1: tuple[float, float]
@@ -104,6 +113,14 @@ class Curve:
     end: tuple[float, float]
     thickness: float
     event_id: int | None = None
+
+    @property
+    def swell(self) -> float:
+        """How far each edge stands off the curve at its controls, drawn with a pen of its ends.
+
+        A curve comes three quarters of the way to its controls.
+        """
+        return max(self.thickness - CURVE_ENDS, 0.0) / 0.75 / 2
 
     def moved(self, dx: float, dy: float) -> Curve:
         """The same curve, moved."""
