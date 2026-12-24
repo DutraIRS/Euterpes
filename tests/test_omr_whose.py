@@ -156,6 +156,23 @@ def test_the_marks_of_a_page_are_written_on_the_line_its_own_picture_tells(tmp_p
     assert order == "direction direction direction note direction note note note"
 
 
+def test_a_words_line_is_told_by_the_paper_about_its_letters_not_about_its_box(tmp_path):
+    """The finder of words left most of the paper under it in its box."""
+    cv2 = pytest.importorskip("cv2")
+    picture = tmp_path / "page.png"
+    cv2.imwrite(str(picture), numpy.where(_page(470, 555), 0, 255).astype("uint8"))
+    found = omr_worker.PageFound(
+        lines=[FIRST, SECOND],
+        space=SPACE,
+        beams=(SPACE, str(picture)),
+        between=([Line("dolce", 300, 492, 380, 548)], [*FIRST, *SECOND]),
+    )
+    score = _score(NOTES)
+    dict(omr_worker._changes(found))["words"](score)
+    order = " ".join(each.tag for each in score.find("part/measure"))
+    assert order == "direction note note note note"
+
+
 def test_a_hairpin_that_a_note_touches_is_written_on_that_notes_line(tmp_path):
     cv2 = pytest.importorskip("cv2")
     ink = _page(470)

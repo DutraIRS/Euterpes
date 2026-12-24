@@ -1,6 +1,6 @@
 """How a scanned page's titles are printed: measured from their ink, and written as credits."""
 
-from dataclasses import replace
+from dataclasses import fields, replace
 from xml.etree import ElementTree
 
 import pytest
@@ -153,6 +153,16 @@ def test_a_field_read_with_another_letter_is_found_and_other_words_are_not():
     page, line = _page("12 7")
     _, said = _written(Header(title="Something else"), line, page=page)
     assert not said, "a number is no title"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [each.name for each in fields(Header) if each.name != "instruction"],
+)
+def test_every_field_of_a_header_is_looked_for(name):
+    page, line = _page("Hall")
+    _, said = _written(Header(**{name: "Hall"}), line, page=page)
+    assert set(said) == {name}
 
 
 def test_words_under_the_first_line_of_music_are_no_title():

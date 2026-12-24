@@ -21,17 +21,15 @@ from dataclasses import dataclass, replace
 from math import sqrt
 from statistics import mean, median
 from types import MappingProxyType
-from typing import Any
 from xml.etree import ElementTree
 
 import numpy
 
-from euterpes.omr_words import Line, Staff, dynamic_of, footer_top, in_words
+from euterpes.omr_letter_places import HYPHENS
+from euterpes.omr_words import PEDAL, Line, Staff, dynamic_of, footer_top, in_words
 
 SURE = 0.6
 """The least confidence of the reader that a line is part of a verse, where others stand by it."""
-HYPHENS = "-‐‑–—"
-"""What a hyphen between two syllables is read as."""
 FEW = 3
 """How many syllables, at least, a row has that says something of whether it is sung."""
 TELLING = 5
@@ -66,6 +64,8 @@ OVER = 1.0
 One word may be held over many: those on one side of its own count once. Two words are not."""
 TIE = "‿"
 """The small tie under two words sung on one note, as it is written in a text."""
+HELD_ON = "＿"
+"""The line after a syllable held over several notes, as it is set in a line's text here."""
 TIED = 0.5
 """How far from its middle the room between the letters it joins is at most, in the heights of
 their line."""
@@ -73,21 +73,29 @@ HELD = 1.5
 """What it costs to sing on a note the one before is held over to, the same way."""
 HALF_A_HEAD = 0.6
 """From the middle of a note's head to its left, in staff spaces."""
-HALF_A_LETTER = 0.18
-"""From the middle of a letter to its side, in the heights of its line."""
-ROOM = 3.0
-"""What the width of a gap counts against how far it is from where two words were seen to part."""
 CAPITAL = 0.46
 """How tall a letter is at least, in the heights of the lines level with it, to be a capital."""
 VOWELS = frozenset("aeiouyàáâãäåæèéêëìíîïòóôõöøœùúûüýÿ")
 _FOR_THE_PLAYER = re.compile(
-    r"(rit|ritard|riten|rall|dim|dimin|cresc|decresc|accel|string|sost|espr|marc|legg)\."
+    r"(rit|ritard|riten|rall|dim|dimin|cresc|decresc|accel|string|sost|espr|marc|legg)[.:]"
+    r"|d\.\s?[cs]\.",
+    re.IGNORECASE,
 )
 """What is written short for the player, and is nowhere sung."""
+_NO_SYLLABLE = re.compile(r"[b-df-hj-np-tv-xz]{1,2}|[^\W\d_A-Za-zÀ-ɏ]+")
+"""Small letters without a vowel by themselves, and what is in no Latin letters: signs of the music
+that are read as letters, as heads, flats, a dynamic, or a marcato as the Greek *Λ*."""
+_BEGIN_A_WORD = re.compile(
+    r"[bcdfghjklmnpqrstvwxzçñß]|[bcfgkp][lr]|[dtvw]r|ch[rl]?|gn|kn|ph[lr]?|ps|qu|rh|sh[r]?|th[r]?"
+    r"|gh|wh|zw|tz|s[bdfgklmnpqtvw]|s[cpt]r|spl|sch[lmnrw]?"
+)
+"""The consonants that a word, and so a syllable, begins with in the languages music is sung in."""
+_OPENING = re.compile(rf"(?:{_BEGIN_A_WORD.pattern})(?![bcdfghjklmnpqrstvwxzçñß])|[^a-z]")
+"""The consonants a syllable begins with, to its vowel."""
+_PARTED = frozenset(f"s{letter}" for letter in "bdfgklmnpqtvw")
+"""What a word may begin with and yet is cut as often as not: *ro-sta*, *ros-ta*."""
 ROOMY = 1.5
 """How far apart the words of a line of text stand at most, in its height."""
-_STRETCH = re.compile(rf"[{re.escape(HYPHENS)}]+|[^\s{re.escape(HYPHENS)}]+")
-"""A run of letters, or the hyphen between two."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,89 +162,12 @@ class _Row:
     notes: tuple[int, ...]
 
 
-def letters_at(text: str, seen: Sequence[float], ink: Any) -> tuple[tuple[float, float], ...]:
-    """From where to where each letter of a line stands, the spaces left out.
-
-    The reader of words sees each letter within a letter or two of where it is. The room
-    between words, and about a hyphen, is seen in the ink: each stretch of letters begins and
-    ends there, at the widest gap near where the reader has it, and its letters share it out as
-    the reader saw them.
-
-    Args:
-        text: What the line says.
-        seen: Where along its box the reader saw each letter, its middle.
-        ink: The box's picture, true where there is ink.
-    """
-    height = float(ink.shape[0])
-    marked = ink.sum(axis=0) > 0
-    half = HALF_A_LETTER * height
-    stretches = [len(each) for each in _STRETCH.findall(text)]
-    if not seen or sum(stretches) != len(seen) or not marked.any():
-        return tuple((at - half, at + half) for at in seen)
-    gaps = _gaps(marked)
-    firsts = list(itertools.accumulate(stretches[:-1]))
-    parted = _parted(gaps, [(seen[at - 1] + seen[at]) / 2 for at in firsts], height)
-    left, last = float(gaps[0][1]), float(gaps[-1][0])
-    out: list[tuple[float, float]] = []
-    for first, count, gap in zip([0, *firsts], stretches, [*parted, None], strict=True):
-        own = seen[first : first + count]
-        right, following = gap or (last, last)
-        out += _shared(own, left, max(right, left + 1), half)
-        left = following
-    return tuple(out)
-
-
-def _gaps(marked: Any) -> list[tuple[int, int]]:
-    """The stretches of a line without ink, the margins before and after it first and last."""
-    edges = [0, *(at for at in range(1, len(marked)) if marked[at] != marked[at - 1]), len(marked)]
-    gaps = [(a, b) for a, b in itertools.pairwise(edges) if not marked[a]]
-    before = [] if gaps and gaps[0][0] == 0 else [(0, 0)]
-    after = [] if gaps and gaps[-1][1] == len(marked) else [(len(marked), len(marked))]
-    return before + gaps + after
-
-
-def _parted(
-    gaps: Sequence[tuple[int, int]], places: Sequence[float], height: float
-) -> list[tuple[float, float]]:
-    """The gap at which each word ends and the next begins, near where they were seen to part.
-
-    All are found at once, in order, each a gap of its own: the wider and the nearer the better.
-    Two words without any room between them part where they were seen to.
-    """
-    inner = gaps[1:-1]
-    best: list[list[tuple[float, tuple[tuple[float, float], ...]]]] = [
-        [(0.0, ())] * (len(inner) + 1)
-    ]
-    for place in places:
-        closed = [(cost + 0.5, (*found, (place, place))) for cost, found in best[-1]]
-        ways = [closed[0]]
-        for at, (left, right) in enumerate(inner, 1):
-            off = abs((left + right) / 2 - place) / height
-            wide = min(right - left, height / 2) / height
-            cost, found = best[-1][at - 1]
-            here = (cost + off - ROOM * wide, (*found, (float(left), float(right))))
-            ways.append(min(ways[-1], closed[at], here, key=lambda way: way[0]))
-        best.append(ways)
-    return list(best[-1][-1][1])
-
-
-def _shared(
-    seen: Sequence[float], left: float, right: float, half: float
-) -> list[tuple[float, float]]:
-    """A stretch of letters set from ``left`` to ``right``, spaced as the reader saw them."""
-    begun, wide = seen[0] - half, seen[-1] - seen[0] + 2 * half
-    scale = (right - left) / wide
-    return [(left + (at - half - begun) * scale, left + (at + half - begun) * scale) for at in seen]
-
-
 def beside_syllables(top: float, bottom: float, lines: Iterable[Line]) -> bool:
-    """Whether a box stands level with a line of syllables: three or more, or joined by hyphens."""
+    """Whether a box stands level with syllables: three or more, or some joined by hyphens."""
     middle = (top + bottom) / 2
-    return any(
-        line.top <= middle <= line.bottom and (len(cut) >= FEW or any(each.hyphen for each in cut))
-        for line in lines
-        if line.places and (cut := _cut([line]))
-    )
+    level = [line for line in lines if line.places and line.top <= middle <= line.bottom]
+    beside = [syllable for line in level for syllable in _cut([line])]
+    return len(beside) >= FEW or any(each.hyphen for each in beside)
 
 
 def is_a_syllable(line: Line) -> bool:
@@ -262,13 +193,17 @@ def with_short_syllables(lines: Sequence[Line], letters: Iterable[Line]) -> list
 def _with_an_o(line: Line, lines: Sequence[Line]) -> Line:
     """What was read by itself: a 0 level with syllables is an *o*, or an *O* where it is as tall.
 
-    The reader cannot tell them apart alone.
+    The reader cannot tell them apart alone, and is half as sure of each as of the ring it sees.
     """
-    if line.text != "0" or not beside_syllables(line.top, line.bottom, lines):
+    if line.text not in ("0", "O", "o") or not beside_syllables(line.top, line.bottom, lines):
         return line
     middle = (line.top + line.bottom) / 2
     level = median(each.height for each in lines if each.top <= middle <= each.bottom)
-    return replace(line, text="O" if line.height >= CAPITAL * level else "o")
+    return replace(
+        line,
+        text="O" if line.height >= CAPITAL * level else "o",
+        score=line.score if line.text == "0" else min(2 * line.score, 1.0),
+    )
 
 
 Sung = Mapping[tuple[int, int], tuple[float, int]]
@@ -306,6 +241,10 @@ def verses(
     a sung staff a row that does not say it for itself is in letters as large, and one of as many
     as another line has there: the words over the next staff are no verse more. A staff that is
     ``sung`` on the page before (:func:`sung_on`) is sung on this one.
+
+    A line of music whose first staff is sung may have words over it too, as where two voices
+    sing apart on one staff. The words for the player stand there as well, so that such a row
+    has to say for itself that it is sung.
     """
     rows = _rows(list(lines), systems, notes)
     itself, singers = _telling([row for under in rows for row in under], notes, space)
@@ -332,7 +271,16 @@ def verses(
         for number, row in enumerate((row for row in under if row in kept), 1):
             placed = _placed(row, notes, space)
             found.append(Verse(row.lines, row.size, row.staff, number, tuple(placed)))
-    return found
+    known = {line for verse in found for line in verse.lines}
+    over = _rows_over([line for line in lines if line not in known], systems, notes)
+    plain = _telling(over, notes, space)[0]
+    for upper in over:
+        if upper in plain and (upper.size, 0) in singers and len(upper.syllables) >= TELLING:
+            mine = set(upper.notes)
+            number = 1 + sum(any(at in mine for at, _said in verse.sung) for verse in found)
+            placed = _placed(upper, notes, space)
+            found.append(Verse(upper.lines, upper.size, 0, number, tuple(placed)))
+    return sorted(found, key=lambda verse: min(line.top for line in verse.lines))
 
 
 def _is_alike(row: _Row, letters: float, notes: Sequence[Note], space: float) -> bool:
@@ -355,32 +303,67 @@ def _rows(
 ) -> list[list[_Row]]:
     """The rows of words under each staff of a page, that may be its verses."""
     staves = [staff for system in systems for staff in system]
+    own, words = _own_notes(staves, notes), _maybe_sung(lines, staves)
+    tops = sorted(staff.top for staff in staves)
+    rows: list[list[_Row]] = []
+    for system in systems:
+        for place, staff in enumerate(system):
+            foot = next((top for top in tops if top > staff.bottom), float("inf"))
+            rows.append(
+                [
+                    _Row(tuple(row), tuple(cut), len(system), place, own[staff])
+                    for row in map(_without_abbreviations, _rows_under(words, staff, foot))
+                    if not all(PEDAL.match(line.text.strip()) for line in row)
+                    and (cut := _cut(row))
+                ]
+            )
+    return rows
+
+
+def _rows_over(
+    lines: Sequence[Line], systems: Sequence[Sequence[Staff]], notes: Sequence[Note]
+) -> list[_Row]:
+    """The rows of words over the first staff of each line of music, the page's top first."""
+    staves = [staff for system in systems for staff in system]
+    own, words = _own_notes(staves, notes), _maybe_sung(lines, staves)
+    turned = {_turned(line): line for line in words}
+    rows = []
+    for first, size in ((system[0], len(system)) for system in systems if system):
+        foot = min((-staff.bottom for staff in staves if staff.bottom < first.top), default=0.0)
+        for row in _rows_under(list(turned), _turned(first), foot):
+            own_lines = [turned[line] for line in row]
+            if cut := _cut(_without_abbreviations(own_lines)):
+                rows.append(_Row(tuple(own_lines), tuple(cut), size, 0, own[first]))
+    return rows
+
+
+def _turned[Boxed: (Line, Staff)](box: Boxed) -> Boxed:
+    """A box with the page turned over: what stood over it is under it."""
+    return replace(box, top=-box.bottom, bottom=-box.top)
+
+
+def _own_notes(staves: Sequence[Staff], notes: Sequence[Note]) -> dict[Staff, tuple[int, ...]]:
+    """The notes of each staff, from the left, by their places among those given."""
     own: dict[Staff, list[int]] = {staff: [] for staff in staves}
     for index, note in enumerate(notes):
         own[min(staves, key=lambda staff: _off_staff(note.y, staff))].append(index)
+    return {
+        staff: tuple(sorted(mine, key=lambda index: notes[index].x)) for staff, mine in own.items()
+    }
+
+
+def _maybe_sung(lines: Sequence[Line], staves: list[Staff]) -> list[Line]:
+    """The lines read that may be sung: sure ones, over the page's foot, that are no dynamics."""
     foot_of_page = footer_top(list(lines), staves)
-    words = [
+    return [
         line
         for line in lines
         if line.score >= SURE
         and line.places
         and line.bottom < foot_of_page
         and dynamic_of(line.text) is None
+        and not _NO_SYLLABLE.fullmatch(line.text.strip())
     ]
-    tops = sorted(staff.top for staff in staves)
-    rows: list[list[_Row]] = []
-    for system in systems:
-        for place, staff in enumerate(system):
-            foot = next((top for top in tops if top > staff.bottom), float("inf"))
-            mine = tuple(sorted(own[staff], key=lambda index: notes[index].x))
-            rows.append(
-                [
-                    _Row(tuple(row), tuple(cut), len(system), place, mine)
-                    for row in map(_without_abbreviations, _rows_under(words, staff, foot))
-                    if (cut := _cut(row))
-                ]
-            )
-    return rows
 
 
 def _without_abbreviations(row: Sequence[Line]) -> list[Line]:
@@ -460,38 +443,75 @@ def _cut(row: Sequence[Line]) -> list[Syllable]:
     out: list[Syllable] = []
     reached = float("-inf")
     for line in row:
-        places = iter(line.places)
-        text = ""
-        letters: list[tuple[float, float]] = []
-        for letter in _with_ties(line) + " ":
-            if letter == TIE:
-                if text:
-                    text += letter
-                    letters.append(letters[-1])
-                continue
-            place = (reached, reached) if letter.isspace() else next(places, (reached, reached))
-            if not letter.isspace() and sum(place) / 2 < reached:
-                continue
-            if letter.isspace() or letter in HYPHENS or letter == "_":
-                if text:
-                    out.append(_syllable(text, letters))
-                    text, letters = "", []
-                if out and letter in HYPHENS:
-                    out[-1] = replace(out[-1], hyphen=True)
-                elif out and letter == "_":
-                    out[-1] = replace(out[-1], drawn=True)
-                continue
-            text += letter
-            letters.append(place)
+        for text, letters, end in _stretches(line, reached):
+            if text:
+                out.append(_syllable(text, letters))
+            if out and end in HYPHENS:
+                out[-1] = replace(out[-1], hyphen=True)
+            elif out and not end.isspace():
+                out[-1] = replace(out[-1], drawn=True)
         reached = max(reached, *(ended for _begun, ended in line.places))
     return [each for each in out if any(letter.isalpha() for letter in each.text)]
 
 
-def _with_ties(line: Line) -> str:
-    """What a line says, each small tie set between the two letters it stands under.
+def _stretches(line: Line, reached: float) -> Iterator[tuple[str, list[tuple[float, float]], str]]:
+    """The letters of a line from ``reached`` on, by what parts them: a space, a hyphen, a line.
 
-    No space is left about it: the two are one syllable.
+    Each comes with where its letters stand and with what follows it.
     """
+    places = iter(line.places)
+    text = ""
+    letters: list[tuple[float, float]] = []
+    for letter in _with_signs(line) + " ":
+        if letter == TIE:
+            if text:
+                text += letter
+                letters.append(letters[-1])
+            continue
+        printed = not letter.isspace() and letter != HELD_ON
+        place = next(places, (reached, reached)) if printed else (reached, reached)
+        if printed and sum(place) / 2 < reached:
+            continue
+        parts = not printed or letter == "_" or letter in HYPHENS
+        if parts or _begins_a_word(text, letter):
+            yield text, letters, letter if parts else " "
+            text, letters = "", []
+        if not parts:
+            text += letter
+            letters.append(place)
+
+
+def _begins_a_word(before: str, letter: str) -> bool:
+    """Whether a letter with no space before it begins a word: a capital, or one after a stop."""
+    if before[-1:] in tuple(",;!?"):
+        return letter.isalpha()
+    return letter.isupper() and before[-1:].islower()
+
+
+def _with_signs(line: Line) -> str:
+    """What a line says, each small tie and each line of a held syllable set where it stands.
+
+    A tie is set between the two letters it stands under, with no space about it: the two are one
+    syllable. A line is set after the letter before it.
+    """
+    held = [sum(sum(place) / 2 < start for place in line.places) for start in line.held]
+    text = _with_ties(line)
+    for before in sorted(held, reverse=True):
+        at = _after_letters(text, before)
+        text = text[:at] + HELD_ON + text[at:]
+    return text
+
+
+def _after_letters(text: str, count: int) -> int:
+    """Where in a text its first ``count`` letters end, the ties not counted."""
+    for at, letter in enumerate(text):
+        if count == 0:
+            return at
+        count -= not letter.isspace() and letter != TIE
+    return len(text)
+
+
+def _with_ties(line: Line) -> str:
     at = [index for index, letter in enumerate(line.text) if not letter.isspace()]
     if len(at) != len(line.places) or len(at) < 2:
         return line.text
@@ -619,36 +639,58 @@ def _cut_ends(
 ) -> Iterator[tuple[int, float, _Sung]]:
     """What a word cut between the last of the first ``count`` places may be.
 
-    Each way comes with how many notes are left before it, and with what it costs.
+    Each way comes with how many notes are left before it, and with what it costs. No part is
+    sung on a note that the one before is held over to.
     """
+    if notes[places[count - 1]].held:
+        return
+    own: list[int] = []
+    on: list[tuple[Note, bool]] = []
     for first in range(count - 1, -1, -1):
-        own = places[first:count]
-        if notes[own[0]].held or notes[own[0]].x < word.left:
+        note = notes[places[first]]
+        if note.x < word.left:
             return
-        cut = _cut_between(word, [notes[index] for index in own], space) if own[1:] else None
+        if note.held:
+            continue
+        own.insert(0, places[first])
+        on.insert(0, (note, first + 1 < count and notes[places[first + 1]].held))
+        cut = _cut_between(word, on, space) if own[1:] else None
         if cut is not None:
-            yield first, CUT + cut[0], tuple(zip(own, cut[1], strict=True))
+            parts = tuple(zip(own, cut[1], strict=True))
+            over = sum(len(_over(part, index, places, notes)) for index, part in parts)
+            yield first, CUT + cut[0] + OVER * over, parts
+
+
+def _over(word: Syllable, index: int, places: Sequence[int], notes: Sequence[Note]) -> set[bool]:
+    """On which sides of its own note a word reaches over another one that nothing holds."""
+    return {
+        notes[other].x < notes[index].x
+        for other in places
+        if other != index and not notes[other].held and word.left < notes[other].x < word.right
+    }
 
 
 def _cut_between(
-    word: Syllable, on: Sequence[Note], space: float
+    word: Syllable, on: Sequence[tuple[Note, bool]], space: float
 ) -> tuple[float, tuple[Syllable, ...]] | None:
     """A word cut so that each part is set at its own note, and how far they are off in all.
 
-    Where the notes stand close, no room is left for the hyphens: the parts touch, and read as
-    one word. Each has a vowel, or it is not sung. All but the last are centred under their
-    notes, for each is sung on no other: what is held over several begins with the first of them.
+    Each note comes with whether what is sung on it is held over the next. Where the notes stand
+    close, no room is left for the hyphens: the parts touch, and read as one word. Each has a
+    vowel, or it is not sung. What is sung on one note alone is centred under it, and what is
+    held over several may begin with the first of them; of the last part that is not told.
     """
     if not any(letter in VOWELS for letter in word.text.lower()):
         return None
+    note, held = on[0]
     if len(on) == 1:
-        off = _off(word, on[0], space)
+        off = _off(word, note, space)
         return (off, (word,)) if off <= PART_AT else None
     best = None
     for at in range(1, len(word.letters)):
         before, after = word.text[:at], word.text[at:]
         part = _syllable(before, word.letters[:at], before[-1].isalpha() or before[-1] in "'’")
-        off = abs(part.middle - on[0].x) / space
+        off = _off(part, note, space) if held else abs(part.middle - note.x) / space
         if (
             off > PART_AT
             or TIE in (before[-1], after[0])
@@ -666,13 +708,18 @@ def _cut_between(
 
 
 def _parts_what_belongs_together(first: str, second: str) -> float:
-    """What it costs to cut a word as *saud-ade* or *se-e*.
+    """What it costs to cut a word as *saud-ade*, *se-e*, *swee-tly* or *noc-he*.
 
-    A consonant before a vowel begins a syllable, and the same vowel twice is one sound.
+    A consonant before a vowel begins a syllable, and the same vowel twice is one sound. Of more
+    consonants a syllable begins with as many as a word may.
     """
     last, following = first[-1].lower(), second[0].lower()
-    if following not in VOWELS or not last.isalpha():
+    if not last.isalpha():
         return 0.0
+    if following not in VOWELS:
+        opening = _OPENING.match(second.lower())
+        goes_on = _BEGIN_A_WORD.fullmatch(last + following) and last + following not in _PARTED
+        return OPEN * ((opening is None) + bool(goes_on))
     if last == following:
         return DOUBLE
     return 0.0 if last in VOWELS else OPEN

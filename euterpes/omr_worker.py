@@ -127,7 +127,9 @@ from euterpes.omr_graces import with_graces_passed_over
 from euterpes.omr_heads import at_their_heads, centre, columns_of, line_of
 from euterpes.omr_joining import joined_pages
 from euterpes.omr_left_over import REACH, with_heads_left_over
+from euterpes.omr_letter_places import figure_beside, read_along
 from euterpes.omr_letters import letters_clear
+from euterpes.omr_line_picture import about_its_ink, alone, of_whole_letters
 from euterpes.omr_lines import lines_of, with_thin_lines
 from euterpes.omr_lyrics import Note as SungNote
 from euterpes.omr_lyrics import (
@@ -135,7 +137,6 @@ from euterpes.omr_lyrics import (
     beside_syllables,
     in_a_verse,
     is_a_syllable,
-    letters_at,
     sung_on,
     verses,
     with_short_syllables,
@@ -246,10 +247,12 @@ from euterpes.omr_words import (
     Whose,
     after_the_head,
     expression_words,
+    first_page_head,
     footnotes,
     header_of,
     in_words,
     numbered,
+    parted,
     piece_heads,
     place,
     without_poet,
@@ -278,6 +281,10 @@ WORD_MODELS = (
 WIDE = 1.3
 """How many times wider than tall a box found on a page must be to be read: a fingering digit
 or a lone dynamic, which homr reads, is not; *Ped.* (1.4 to 1.6) is."""
+
+WORDS_MARGIN = 0.3
+"""The paper a line of words is given over and under its letters, in staff spaces, before the
+blank on both sides tells its line of music: about what the finder of words leaves."""
 
 DIGIT_MARGIN = 0.3
 """The white read around a fingering digit, as a share of its height. Cut to its ink, a lone
@@ -434,20 +441,19 @@ def point_homr_at(models: Path) -> None:
     configs.default_config = configs.Config()
 
 
-def _page_header(reader: Callable[..., Any], image: Any, staff_top: int) -> Header:
-    """What the first page says above its first staff."""
+def _over_the_first_staff(reader: Callable[..., Any], image: Any, staff_top: int) -> list[Line]:
+    """The lines of words above the first staff of the first page, read by themselves."""
     # Said each time: the reader keeps the last call's choices, and a box read alone turns off
     # finding, which a second reading in the same process (the phone's) would inherit.
     found = reader(
         image[:staff_top], use_det=True, use_cls=True, use_rec=True, return_word_box=False
     )
     if not found or found.txts is None:
-        return Header()
-    lines = [
-        Line(text, box[0][0], box[0][1], box[2][0], box[2][1], float(score))
+        return []
+    return [
+        Line(text, *map(float, (*box[0], *box[2])), float(score))
         for box, text, score in zip(found.boxes, found.txts, found.scores, strict=True)
     ]
-    return header_of(lines, image.shape[1], staff_top)
 
 
 def _read_lines(reader: Callable[..., Any], image: Any) -> list[Line]:
@@ -464,7 +470,10 @@ def _read_lines(reader: Callable[..., Any], image: Any) -> list[Line]:
             lines += _read_box(reader, image, left, top, right, bottom)
     level = [box for box in narrow if beside_syllables(box[1], box[3], lines)]
     return lines + [
-        word for box in level for word in _read_box(reader, image, *box) if is_a_syllable(word)
+        word
+        for box in level
+        for word in _read_box(reader, image, *box, of_words=True)
+        if is_a_syllable(word)
     ]
 
 
@@ -480,7 +489,9 @@ def _read_wide(reader: Callable[..., Any], image: Any) -> tuple[list[Line], list
             narrow.append((left, top, right, bottom))
         else:
             wide.append(((left, top, right, bottom), tuple(zip(xs, ys, strict=True))))
-    read = side_by_side(lambda each: _read_box(reader, image, *each[0], each[1]), wide)
+    read = side_by_side(
+        lambda each: _read_box(reader, image, *each[0], each[1], of_words=True), wide
+    )
     return [line for lines in read for line in lines], narrow
 
 
@@ -494,18 +505,48 @@ def _read_box(
     corners: tuple[tuple[float, float], ...] | None = None,
     margin: int = 2,
     scale: int = 1,
+    of_words: bool = False,
 ) -> list[Line]:
     """What one box found on a page says, as a line; none where it cannot be read.
 
     The box is read with a margin of white around it, within the page: a lone digit is read
     more surely with room about it than cut to its ink. With ``scale``, the box is read that
     many times its size. The small ties under its words, which the reader takes for letters or
-    for nothing, are looked for by themselves.
+    for nothing, are looked for by themselves. Of a line ``of_words``, what the music draws into
+    its box is taken out before; where that leaves less of a letter that a bar line runs through,
+    the box is read more surely as it is.
     """
     x, y = max(int(left) - margin, 0), max(int(top) - margin, 0)
-    crop = image[y : max(int(bottom) + margin, y), x : max(int(right) + margin, x)]
-    if min(crop.shape[:2]) < 4:  # the reader fails on a sliver
+    edges = x, y, max(int(right) + margin, x), max(int(bottom) + margin, y)
+    if min(image[edges[1] : edges[3], edges[0] : edges[2]].shape[:2]) < 4:
+        return []  # the reader fails on a sliver
+    if of_words:
+        moved = of_whole_letters(image, edges)
+        left, right = left + moved[0] - edges[0], right + moved[2] - edges[2]
+        x, edges = moved[0], moved
+    crop = image[edges[1] : edges[3], edges[0] : edges[2]]
+    clean, held = alone(image, edges) if of_words else (crop, ())
+    views = [clean] if held or (clean == crop).all() else [clean, crop]
+    readings = [reading for view in views for reading in _read_view(reader, view, scale)]
+    if not readings:
         return []
+    said, figure = max(readings, key=lambda reading: reading[0].score)
+    line = replace(
+        said,
+        left=left,
+        top=top,
+        right=right,
+        bottom=bottom,
+        corners=corners,
+        places=tuple((x + begun / scale, x + ended / scale) for begun, ended in said.places),
+        ties=tuple(x + at for at in said.ties),
+        held=tuple(x + at for at in held),
+    )
+    return [line] if figure is None or not of_words else list(parted(line, figure))
+
+
+def _read_view(reader: Callable[..., Any], crop: Any, scale: int) -> list[tuple[Line, int | None]]:
+    """What a line's picture says, in its own pixels, and which letter is a figure beside it."""
     crop, ties = without_small_ties(crop)
     if scale > 1:
         import cv2
@@ -514,35 +555,25 @@ def _read_box(
     read = reader(crop, use_det=False, use_cls=False, use_rec=True, return_word_box=True)
     if read is None or not read.txts:
         return []
-    return [
-        Line(
-            read.txts[0],
-            left,
-            top,
-            right,
-            bottom,
-            float(read.scores[0]),
-            corners,
-            places=tuple(
-                (x + begun / scale, x + ended / scale) for begun, ended in _places(read, crop)
-            ),
-            ties=tuple(x + at for at in ties),
-        )
-    ]
+    text, places, figure = _along(read, crop)
+    score = float(read.scores[0])
+    return [(Line(text, 0.0, 0.0, 0.0, 0.0, score, places=places, ties=ties), figure)]
 
 
-def _places(read: Any, crop: Any) -> tuple[tuple[float, float], ...]:
-    """From where to where each letter of a line just read stands in its box's picture.
+def _along(read: Any, crop: Any) -> tuple[str, tuple[tuple[float, float], ...], int | None]:
+    """What a line just read says, where its letters stand and which is a figure beside them.
 
     The reader goes along a line in even steps, and says at which it saw each letter.
     """
     letters = (getattr(read, "word_results", None) or (None,))[0]
     if letters is None or not letters.line_txt_len:
-        return ()
+        return read.txts[0], (), None
     step = crop.shape[1] / letters.line_txt_len
     seen = [(column + 0.5) * step for word in letters.word_cols for column in word]
     grey = crop.min(axis=2) if crop.ndim == 3 else crop
-    return letters_at(read.txts[0], seen, grey < (int(grey.min()) + int(grey.max())) / 2)
+    ink = grey < (int(grey.min()) + int(grey.max())) / 2
+    text, places = read_along(read.txts[0], seen, ink)
+    return text, places, figure_beside(text, places, ink)
 
 
 def _mapped(
@@ -772,6 +803,7 @@ def _to_input(to_input: ToInput, lines: list[Line]) -> list[Line]:
                 for a, b in line.places
             ),
             ties=tuple(float(to_input((at, line.top))[0]) for at in line.ties),
+            held=tuple(float(to_input((at, line.top))[0]) for at in line.held),
         )
         for line in lines
     ]
@@ -834,6 +866,7 @@ class PageFound:
 
     Attributes:
         header: The first page's title, composer and instruction.
+        above: The lines read by themselves above its first staff, on the page homr reads.
         between: The words between the staves.
         hairpins: The hairpins.
         pedals: The pedal's signs, found by the same reading as the words.
@@ -871,6 +904,7 @@ class PageFound:
     """
 
     header: Header | None = None
+    above: list[Line] = field(default_factory=list)
     between: PageWords | None = None
     hairpins: PageWedges | None = None
     pedals: PageWords | None = None
@@ -921,7 +955,9 @@ def _word_reader(
         page, staff_top = state["page"], int(top_staff.min_y)
         if _words is not None and page == 0 and staff_top >= 30:  # later pages have no header
             try:
-                found[page].header = _page_header(_words, debug.original_image, staff_top)
+                image = debug.original_image
+                found[page].above = _over_the_first_staff(_words, image, staff_top)
+                found[page].header = header_of(found[page].above, image.shape[1], staff_top)
             except Exception as error:  # whatever the reader raises, the notes go on
                 progress.write(f"words not read: {error}\n")
         header = found[page].header
@@ -930,6 +966,24 @@ def _word_reader(
         return title
 
     return read_words
+
+
+def _read_the_head(found: PageFound, above: list[Line], width: float) -> None:
+    """Tell the first page's header from the words at its first notes, by all that was read.
+
+    ``above`` are the lines read by themselves above its first staff, and ``width`` is the
+    page's, all in the input picture's pixels.
+    """
+    if not found.between or not found.between[1]:
+        return
+    words, staves = found.between
+    marks = found.tempos[0] if found.tempos else []
+    lines, apart = (
+        [line for line in outside_marks(read, marks) if not is_trill(line)]
+        for read in (found.signs or [], above)
+    )
+    found.header, noted = first_page_head(lines, apart, marks, staves, width)
+    found.between = [*words, *noted], staves
 
 
 def _between_staves(
@@ -956,6 +1010,10 @@ def _between_staves(
             found[page].signs = lines
             found[page].figures = figures
             found[page].page = page
+            if page == 0:
+                wide = float(to_input((debug.original_image.shape[1], 0.0))[0])
+                above = _to_input(to_input, found[page].above)
+                _read_the_head(found[page], above, wide)
         except Exception as error:  # whatever the reader raises, the notes go on
             progress.write(f"words not read: {error}\n")
 
@@ -1140,16 +1198,22 @@ def _notes_seen(
     return seen
 
 
-def _whose(found: PageFound, close: bool = False) -> Whose | None:
+def _whose(found: PageFound, margin: float | None = None, close: bool = False) -> Whose | None:
     """What tells whose line of music a mark of the page is, by its picture; None without one.
 
-    ``close`` says that the marks' boxes are close around them.
+    ``margin`` is how much paper, in staff spaces, a mark's box is given about its ink; ``close``
+    says that the marks' boxes are close around them.
     """
     if not found.beams:
         return None
     space, picture = found.beams
     ink = ink_of(grey_picture(picture)) > 0
-    return lambda box: on_its_own_line(box, found.lines or [], ink, space, close)
+
+    def lines(box: Box) -> Sequence[list[Staff]]:
+        own = box if margin is None else about_its_ink(box, ink, margin * space)
+        return on_its_own_line(own, found.lines or [], ink, space, close)
+
+    return lines
 
 
 def _write_between(
@@ -1162,7 +1226,7 @@ def _write_between(
     notes = _notes_seen(score)
     bars = [(bar.x, bar.top, bar.bottom) for line in found.barlines or [] for bar in line]
     where = [where for _note, where in notes]
-    placed = place(words, staves, where, found.lines or [], _whose(found), bars)
+    placed = place(words, staves, where, found.lines or [], _whose(found, WORDS_MARGIN), bars)
     write_words([(notes[i][0], word.text, above) for word, i, above in placed], score)
 
 
@@ -1315,6 +1379,9 @@ def _write_fingerings(score: ElementTree.Element, fingerings: PageWords, page: P
     figured, lines = page.figured or [], [line for line in page.lines or [] if line]
     found = without_tuplet_figures(found, score, figured, _notes_seen)
     found = without_numbers(found, page.signs or [], page.endings or [], lines)
+    if page.signs and page.space:  # the syllable *o* is read as a 0
+        sung, _notes = _verses(score, page)
+        found = [digit for digit in found if not in_a_verse(digit, sung)]
     seen = _notes_seen(score)
     notes = [(note, where) for note, where in seen if note.find("rest") is None]
     found = off_rests(found, [where for note, where in seen if note.find("rest") is not None])

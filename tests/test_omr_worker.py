@@ -476,7 +476,7 @@ def test_the_header_is_found_and_read_whatever_the_reader_was_last_asked():
         asked.append(choices)
         return types.SimpleNamespace(boxes=[], txts=None, scores=None)
 
-    omr_worker._page_header(reader, numpy.zeros((100, 200, 3), "uint8"), 50)
+    omr_worker._over_the_first_staff(reader, numpy.zeros((100, 200, 3), "uint8"), 50)
     assert asked == [{"use_det": True, "use_cls": True, "use_rec": True, "return_word_box": False}]
 
 
@@ -966,6 +966,113 @@ def test_a_box_says_where_the_small_tie_between_two_of_its_words_is():
     assert line.ties == pytest.approx([140], abs=1.5)
     (twice,) = omr_worker._to_input(lambda at: (2 * at[0], 2 * at[1]), [line])
     assert twice.ties == pytest.approx([280], abs=3)
+
+
+def _words_in_a_box(marks, reads):
+    """What a box of words is read as, with ``marks`` drawn on the page among its letters.
+
+    ``reads`` says what its picture reads as, and how surely, by whether a bar line is in it.
+    """
+    numpy = pytest.importorskip("numpy")
+    pytest.importorskip("cv2")
+    page = numpy.full((300, 500), 255, numpy.uint8)
+    for left in (110, 130, 150, 190, 210):
+        page[112:130, left : left + 14] = 0
+    for left, top, right, bottom in marks:
+        page[top:bottom, left:right] = 0
+
+    def reader(crop, **_options):
+        text, score = reads[bool((crop[:, 74:80] < 128).all(axis=0).any())]
+        letters = [n for n, each in enumerate(text) if not each.isspace()]
+        columns = types.SimpleNamespace(line_txt_len=crop.shape[1] / 4, word_cols=[letters])
+        return types.SimpleNamespace(txts=[text], scores=[score], word_results=(columns,))
+
+    return omr_worker._read_box(reader, page, 100, 100, 240, 140, of_words=True)
+
+
+BAR_LINE = (175, 60, 179, 220)
+
+
+def test_a_bar_line_through_a_line_of_words_is_kept_from_the_reader():
+    (line,) = _words_in_a_box([BAR_LINE], {True: ("moalto", 0.9), False: ("mo to", 0.95)})
+    assert (line.text, line.score) == ("mo to", 0.95)
+
+
+def test_a_box_that_reads_more_surely_as_it_is_printed_is_read_so():
+    """Where the bar line goes through a letter, that goes with it."""
+    (line,) = _words_in_a_box([BAR_LINE], {True: ("molto", 0.95), False: ("mclto", 0.91)})
+    assert line.text == "molto"
+
+
+def test_a_box_of_words_takes_in_the_letter_its_end_cuts():
+    (line,) = _words_in_a_box([(236, 112, 250, 130)], {False: ("molto", 0.95)})
+    assert line.right == pytest.approx(249, abs=2)
+    assert line.left == 100
+
+
+def test_the_line_of_a_held_syllable_is_a_mark_of_its_line_of_words():
+    marks = [BAR_LINE, (228, 128, 330, 130)]
+    (line,) = _words_in_a_box(marks, {True: ("moan.", 0.99), False: ("moan", 0.9)})
+    assert (line.text, line.held) == ("moan", (pytest.approx(228, abs=2),))
+    (twice,) = omr_worker._to_input(lambda at: (2 * at[0], 2 * at[1]), [line])
+    assert twice.held == (pytest.approx(456, abs=4),)
+
+
+def test_a_figure_beside_words_is_read_as_a_line_of_its_own():
+    numpy = pytest.importorskip("numpy")
+    pytest.importorskip("cv2")
+    page = numpy.full((300, 500), 255, numpy.uint8)
+    for left, top, right in ((110, 112, 124), (130, 104, 144), (150, 112, 164), (210, 118, 220)):
+        page[top:130, left:right] = 0
+
+    def reader(crop, **_options):
+        columns = types.SimpleNamespace(line_txt_len=crop.shape[1] / 4, word_cols=[[4, 9, 14, 29]])
+        return types.SimpleNamespace(txts=["alo 6"], scores=[0.9], word_results=(columns,))
+
+    found = omr_worker._read_box(reader, page, 100, 100, 230, 140, of_words=True)
+    assert [each.text for each in found] == ["alo", "6"]
+    (whole,) = omr_worker._read_box(reader, page, 100, 100, 230, 140)
+    assert whole.text == "alo 6", "a digit's box holds no words"
+
+
+def test_a_digit_that_is_a_piece_of_a_verse_is_no_fingering(monkeypatch):
+    """The word *o* is read as a 0 as well."""
+    score = ElementTree.fromstring(
+        "<score-partwise><part id='P1'><measure number='1'><note/></measure></part>"
+        "</score-partwise>"
+    )
+    nought, thumb = Line("0", 200, 290, 212, 308), Line("1", 200, 150, 212, 168)
+    placed = []
+    monkeypatch.setattr(
+        omr_worker,
+        "_verses",
+        lambda *_args: ([types.SimpleNamespace(lines=(Line("o", 198, 286, 216, 310),))], []),
+    )
+    monkeypatch.setattr(omr_worker, "place_fingers", lambda found, *_: placed.extend(found) or [])
+    staves = [Staff(100, 200, 900, 256)]
+    page = omr_worker.PageFound(signs=[nought, thumb], space=14.0)
+    omr_worker._write_fingerings(score, ([nought, thumb], staves), page)
+    assert placed == [thumb]
+
+
+def test_the_first_pages_header_is_told_by_all_that_was_read_on_it():
+    staves = [Staff(100, 400, 1400, 440)]
+    tempo, over = Line("Allegro", 200, 360, 300, 384), Line("legato", 700, 360, 780, 384)
+    mark = Line("Presto (♩ = 96)", 190, 350, 420, 390)
+    trill = Line("tr", 900, 380, 930, 400)
+    song = Line("Song", 700, 100, 800, 150)
+    page = omr_worker.PageFound(
+        between=([Line("dolce", 300, 460, 360, 484)], staves), signs=[tempo, over, trill]
+    )
+    omr_worker._read_the_head(page, [song], 1500.0)
+    assert page.header == omr_worker.Header("Song", instruction="Allegro")
+    assert [each.text for each in page.between[0]] == ["dolce", "legato"]
+    page = omr_worker.PageFound(between=([], staves), signs=[tempo, over], tempos=([mark], staves))
+    omr_worker._read_the_head(page, [Line("Presto", 200, 360, 300, 384)], 1500.0)
+    assert page.header == omr_worker.Header(), "the words of a mark are written with it"
+    page = omr_worker.PageFound(header=omr_worker.Header("Song"))
+    omr_worker._read_the_head(page, [song], 1500.0)
+    assert page.header == omr_worker.Header("Song"), "a page without staves keeps what it had"
 
 
 def test_a_page_can_be_looked_at_without_its_notes_being_read(homr, monkeypatch, tmp_path):

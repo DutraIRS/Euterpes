@@ -7,12 +7,12 @@ import numpy
 import pytest
 
 from euterpes import omr_worker
+from euterpes.omr_letter_places import letters_at
 from euterpes.omr_lyrics import (
     Note,
     beside_syllables,
     in_a_verse,
     is_a_syllable,
-    letters_at,
     sung_on,
     verses,
     with_short_syllables,
@@ -144,6 +144,33 @@ def test_no_half_of_a_word_is_sung_on_a_note_the_one_before_is_held_over_to():
     assert _halves("dites", 312, 342, held=(312,)) == [("dites", False)]
 
 
+def test_a_part_of_a_word_held_over_the_next_note_stands_flush_with_its_own():
+    """``Früh-ling``, its first note tied to the second."""
+    assert _halves("fruhling", 292, 330, 356, held=(330,)) == [("fruh", True), ("ling", False)]
+    assert _halves("fruhling", 292, 356) == [("fruhling", False)]
+
+
+def test_a_part_of_a_word_that_reaches_over_a_note_is_no_part():
+    """Each part is sung on one note; the whole word may be held over all of them."""
+    assert _halves("alone", 306, 336) == [("a", True), ("lone", False)]
+    assert _halves("alone", 306, 336, 350) == [("alone", False)]
+
+
+def test_a_capital_or_what_follows_a_stop_begins_a_word():
+    """Where the reader passed over the space, and the picture shows hardly any."""
+    line = _line(("one", 200), ("starJe", 372), ("so,no", 600), ("O'er", 850))
+    (verse,) = _verses([line], [[STAFF]], _notes(200, 354, 396, 588, 618, 850))
+    assert [(each.text, each.hyphen) for _note, each in verse.sung] == [
+        ("one", False),
+        ("star", False),
+        ("Je", False),
+        ("so,", False),
+        ("no", False),
+        ("O'er", False),
+    ]
+    assert _said_with("so,no", tie=None) == ["one", "and", "so, no", "all"]
+
+
 def test_two_words_that_a_small_tie_joins_are_joined_in_the_text():
     assert _said_with("te om", tie=330) == ["one", "and", "te‿om", "all"]
     assert _said_with("teom", tie=330) == ["one", "and", "te‿om", "all"]  # read as one word
@@ -170,6 +197,31 @@ def _said_with(text, *notes, tie):
     row = [_line(("one", 100), ("and", 160)), joined, _line(("all", 500))]
     (verse,) = _verses(row, [[STAFF]], _notes(100, 160, *(notes or (330,)), 500))
     return [each.text for _note, each in verse.sung]
+
+
+def test_the_line_of_a_held_syllable_parts_it_from_the_word_after():
+    """The line is in no reading: the reader is shown the words without it."""
+    held = replace(_line(("one", 200), ("two", 420)), held=(230.0,))
+    (verse,) = _verses([held, _line(("three", 690))], [[STAFF]], _notes(*XS))
+    assert [(each.text, each.drawn) for _note, each in verse.sung] == [
+        ("one", True),
+        ("two", False),
+        ("three", False),
+    ]
+    joined = replace(held, text="onetwo")
+    (verse,) = _verses([joined, _line(("three", 690))], [[STAFF]], _notes(*XS))
+    assert [each.text for _note, each in verse.sung] == ["one", "two", "three"]
+
+
+def test_a_held_line_and_a_small_tie_in_one_line_each_stand_at_their_place():
+    both = replace(_line(("oneo", 200), ("two", 420), ("si", 600)), held=(450.0,), ties=(212.0,))
+    (verse,) = _verses([both, _line(("end", 850))], [[STAFF]], _notes(*XS))
+    assert [(each.text, each.drawn) for _note, each in verse.sung] == [
+        ("one‿o", False),
+        ("two", True),
+        ("si", False),
+        ("end", False),
+    ]
 
 
 def test_no_half_of_a_word_is_without_a_vowel():
@@ -349,6 +401,30 @@ def test_what_is_written_short_for_the_player_is_no_syllable_but_where_it_ends_a
     assert _sung([line, for_the_player], _notes(*XS))[0][2][-1] == (5, "rit.")
 
 
+@pytest.mark.parametrize("text", ["Rit:", "D.C.", "d. s.", "b", "xx", "Λ"])
+def test_what_is_for_the_player_or_has_no_vowel_is_no_syllable_of_a_verse(text):
+    line = _line(*zip(HEART[:5], XS[:5], strict=True))
+    assert _sung([line, _line((text, 850))], _notes(*XS))[0][2][-1] == (4, "heart")
+
+
+def test_words_over_the_first_staff_that_stand_at_its_notes_are_a_verse_too():
+    """As where two voices sing apart on one staff, each with its own words."""
+    over = _line(*zip(("Now", "sing", "we", "all", "of", "love"), XS, strict=True), top=120)
+    under = _line(*zip(HEART, XS, strict=True))
+    found = _verses([over, under], [[STAFF]], _notes(*XS))
+    assert [(verse.number, verse.sung[0][1].text) for verse in found] == [
+        (2, "Now"),
+        (1, "How"),
+    ]
+    assert not verses([over], [[STAFF]], _notes(*XS), SPACE), "nothing else says it is sung"
+    pianos = _line(*zip(HEART, XS, strict=True), top=790)
+    notes = [*_notes(*XS), *_notes(*XS, staff=LOWER)]
+    below = verses([over, pianos], [[STAFF, LOWER]], notes, SPACE)
+    assert [verse.staff for verse in below] == [1], "it is another staff that is sung"
+    few = _line(("con", 200), ("molto", 330), ("moto", 420), top=120)
+    assert len(_sung([few, under], _notes(*XS))) == 1
+
+
 def test_a_short_syllable_read_by_itself_is_among_the_lines_for_the_piece_read_of_it():
     piece, whole = _line(("l", 200)), _line(("lu", 203))
     other = _line(("dear", 330))
@@ -370,6 +446,28 @@ def test_a_nought_is_an_o_only_level_with_other_syllables(tall, sung):
     assert with_short_syllables([_line(("dolce", 200))], [nought]) == [_line(("dolce", 200))]
 
 
+@pytest.mark.parametrize(("text", "score", "kept"), [("o", 0.4, 0.8), ("O", 0.9, 1.0)])
+def test_a_lone_o_is_as_sure_as_the_ring_it_may_be_too(text, score, kept):
+    """The reader is in doubt between the letter and the figure, and of neither is it sure."""
+    row = _line(("child", 200), ("-", 260), ("hood", 330))
+    ring = _line((text, 420), top=300, height=14, score=score)
+    (_row, sung) = with_short_syllables([row], [ring])
+    assert (sung.text, sung.score) == ("o", pytest.approx(kept))
+    assert with_short_syllables([row], [_line(("a", 420), top=300, score=0.4)]) == [row]
+
+
+def test_a_box_level_with_several_lines_that_make_up_a_verse_stands_beside_syllables():
+    lines = [_line(("How", 200)), _line(("dear", 330)), _line(("to", 420))]
+    assert beside_syllables(295.0, 320.0, lines)
+    assert not beside_syllables(295.0, 320.0, lines[:2])
+
+
+def test_a_row_of_pedal_signs_is_no_verse():
+    signs = [_line(("Ped.", x)) for x in XS]
+    assert _sung(signs, _notes(*XS)) == []
+    assert len(_sung([_line(*zip(HEART, XS, strict=True))], _notes(*XS))) == 1
+
+
 def test_a_staff_has_no_more_verses_than_it_has_elsewhere():
     """The words over the next staff, in letters as large, are no verse of the one over them."""
     line, over_the_next = _line(*zip(HEART, XS, strict=True)), _line(("Largo", 330), top=335)
@@ -389,6 +487,21 @@ def test_a_staff_has_as_many_verses_as_on_the_page_before():
 def test_a_word_is_cut_before_the_consonant_that_begins_a_syllable():
     assert _halves("saudade", 310, 352) == [("sau", True), ("dade", False)]
     assert _halves("qu'il", 316, 346) == [("qu'", True), ("il", False)], "no letter goes before"
+
+
+@pytest.mark.parametrize(
+    ("word", "notes", "cut"),
+    [
+        ("sorcha", (315, 351), ("sor", "cha")),  # *ch* is one sound; no word begins with *rch*
+        ("weather", (309, 351), ("wea", "ther")),
+        ("rosta", (312, 342), ("ro", "sta")),  # either way, as its notes stand
+        ("rosta", (318, 348), ("ros", "ta")),
+        ("canto", (314, 344), ("can", "to")),  # no word begins with *nt*
+    ],
+)
+def test_a_word_is_cut_before_as_many_consonants_as_a_word_begins_with(word, notes, cut):
+    """Where one way alone is right, the notes stand midway between it and the other."""
+    assert [each for each, _hyphen in _halves(word, *notes)] == list(cut)
 
 
 def test_a_word_is_cut_over_as_many_notes_as_its_parts_stand_at():

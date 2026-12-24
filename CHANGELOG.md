@@ -100,6 +100,17 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **the words of a page are read whole**: a line of words is read again by itself, without
+  the bar line, the slur or the line of a held syllable that runs into its box, and no letter is
+  cut in two where two boxes meet. Each letter keeps its own place, so that a syllable goes to its
+  note where many stand close, and a small tie between two words on one note is written.
+- Scans: **verses over the first staff** are read too, as where two voices on it sing apart. What
+  is short for the player, a dynamic and a sign that looks like a letter are no syllables.
+- Scans: **the lines over the music go where they belong**: a page's running head and number are no
+  title, and a poet's name keeps the years under it. What the music is for (*Voice and Piano*,
+  level with the names), the syllables of a hymn's lines (*8.7. 8.7. 8 8.7.*), a second line under
+  the title and what the piece is called at the margin (*Aria*, *1. Prélude*) have fields of their
+  own. A wide subtitle is no longer an instruction, and a tempo far over the staff is read.
 - Imported PDFs and MusicXML files that place their notes: **stems, voices and rests come out as
   the page has them**. A stem that points the other way than LilyPond would turn it is written
   `\stemUp` or `\stemDown`, voices change sides (`\voiceOne`, `\voiceTwo`) where their stems do,

@@ -15,7 +15,7 @@ import numpy
 
 from euterpes.core.reading.page import Box, Page, Word
 from euterpes.omr_beams import Head
-from euterpes.omr_lyrics import HYPHENS
+from euterpes.omr_letter_places import HYPHENS
 from euterpes.omr_words import Line, Staff
 
 StaffLine = tuple[tuple[float, float], ...]

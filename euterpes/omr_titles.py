@@ -40,7 +40,10 @@ _LETTERS = 4
 """The fewest letters of a line that is measured though it says no field of the header."""
 _SAID = 0.8
 """How alike a line on the page and a field of the header are at least, to be the same words."""
-FIELDS = ("title", "subtitle", "composer", "arranger", "dedication", "poet", "opus")
+FIELDS = (
+    *("title", "subtitle", "subsubtitle", "composer", "arranger", "dedication", "poet", "opus"),
+    *("instrument", "meter", "piece"),
+)
 """The fields of a page's header that are looked for on it."""
 OTHER = "other"
 """The type of a credit whose words are of no field, for all the page's header tells."""

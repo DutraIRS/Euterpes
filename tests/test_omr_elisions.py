@@ -54,6 +54,15 @@ def test_the_tail_of_a_comma_that_a_tie_touches_stays():
     assert not clear[46:, 70:].any()
 
 
+def test_the_tail_of_a_comma_that_reaches_down_as_far_as_the_tie_stays():
+    comma = _words(20, 100, 125)
+    comma[40:52, 60:68] = True
+    clear, ties = without_small_ties(_bowed(comma, 66, 100, top=45))
+    assert len(ties) == 1
+    assert clear[40:52, 60:68].all()
+    assert not clear[45:, 72:].any()
+
+
 def test_the_letters_stand_no_lower_for_a_tie_that_joins_two_of_them():
     joined = _bowed(_words(20, 60, 95), 75, 100, top=45)
     assert without_small_ties(joined)[1] == pytest.approx([87], abs=2)
