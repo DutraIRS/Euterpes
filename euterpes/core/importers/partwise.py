@@ -364,6 +364,27 @@ class Margins:
 
 
 @dataclass(frozen=True, slots=True)
+class BarNumbers:
+    """How the lines of the pages are numbered.
+
+    Attributes:
+        shown: Whether a line begins with the number of its first bar.
+        size: The size of the numbers, in points.
+        bold: Whether they are bold.
+        italic: Whether they are in italics.
+        side: The side of them that is at the staff's left end: ``left``, ``center``, ``right``.
+        over: How far over the staff they stand, in staff spaces.
+    """
+
+    shown: bool
+    size: float = 0.0
+    bold: bool = False
+    italic: bool = False
+    side: str = "right"
+    over: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
 class Dress:
     """What a score's pages say around the music.
 
@@ -371,11 +392,13 @@ class Dress:
         texts: The texts printed over it.
         margins: What stands in the pages' margins.
         titles: How the fields of the header are printed, by name.
+        numbers: How its lines are numbered; None when that is not known.
     """
 
     texts: tuple[Text, ...] = ()
     margins: Margins | None = None
     titles: Mapping[str, TitleLine] = field(default_factory=dict)
+    numbers: BarNumbers | None = None
 
 
 def to_musicxml(
@@ -409,6 +432,9 @@ def to_musicxml(
         ElementTree.SubElement(entry, "part-name").text = part.name
     for number, part in enumerate(parts, 1):
         _write_part(ElementTree.SubElement(root, "part", id=f"P{number}"), part, sheet)
+    first = root.find("part/measure")
+    if dress.numbers is not None and first is not None:
+        write_bar_numbers(first, dress.numbers)
     written: bytes = ElementTree.tostring(root, encoding="utf-8")
     return written
 
@@ -440,11 +466,30 @@ def _credit(
     ElementTree.SubElement(credit, "credit-type").text = kind
     words = ElementTree.SubElement(credit, "credit-words")
     words.text = text
-    if style.italic:
-        words.set("font-style", "italic")
-    if style.bold:
-        words.set("font-weight", "bold")
+    _style(words, style.bold, style.italic)
     return words
+
+
+def write_bar_numbers(measure: ElementTree.Element, numbers: BarNumbers) -> None:
+    """Say at the first measure of a part how its lines are numbered."""
+    printed = measure.find("print")
+    if printed is None:
+        printed = ElementTree.Element("print")
+        measure.insert(0, printed)
+    said = ElementTree.SubElement(printed, "measure-numbering")
+    said.text = "system" if numbers.shown else "none"
+    if numbers.shown:
+        _style(said, numbers.bold, numbers.italic)
+        said.set("font-size", f"{numbers.size:g}")
+        said.set("halign", numbers.side)
+        said.set("default-y", f"{10 * numbers.over:.1f}")
+
+
+def _style(words: ElementTree.Element, bold: bool, italic: bool) -> None:
+    if italic:
+        words.set("font-style", "italic")
+    if bold:
+        words.set("font-weight", "bold")
 
 
 def _title_credit(

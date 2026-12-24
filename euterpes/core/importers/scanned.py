@@ -160,12 +160,14 @@ def titles(lines: Sequence[PageLine]) -> dict[str, str]:
 
 
 def _is_of_signs(text: str) -> bool:
-    """Whether a line is music that the file's font spells as letters: one alone, or repeated.
+    """Whether the letters of a line are how its font keeps its signs, and spell nothing.
 
-    A Roman number, as a movement has, is none.
+    One letter alone is, or repeated, unless it is a Roman number, as a movement has; and no word
+    has a small letter four times over.
     """
     letters = {letter for letter in text if letter.isalpha()}
-    return len(letters) == 1 and not letters & {"I", "V", "X"}
+    alone = len(letters) == 1 and not letters & {"I", "V", "X"}
+    return alone or re.search(r"([^\W\d_A-Z])\1{3}", text) is not None
 
 
 def _latin(text: str) -> str:
@@ -187,8 +189,9 @@ def _under_the_title(lines: Sequence[PageLine], author: PageLine | None) -> dict
     """The subtitle, and what the music is for: a line between the names of who made it."""
     level = [line for line in lines if author and abs(line.top - author.top) < _LEVEL]
     found = {"instrument": level[0].text} if level else {}
-    if lines and lines[0] not in level:
-        found["subtitle"] = lines[0].text
+    over = [line for line in lines if author is None or line.top <= author.top - _LEVEL]
+    if over:  # what stands under the names is said at the notes
+        found["subtitle"] = over[0].text
     return found
 
 

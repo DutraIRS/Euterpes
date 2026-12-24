@@ -49,6 +49,7 @@ from statistics import median, multimode
 from typing import Any, TextIO
 
 from euterpes.core.importers.musicxml import PIECE
+from euterpes.core.importers.partwise import write_bar_numbers
 from euterpes.core.ports import RecognitionError
 from euterpes.core.text import N_
 from euterpes.omr_accidentals import (
@@ -65,6 +66,7 @@ from euterpes.omr_articulations import (
     take_unprinted,
     write_articulations,
 )
+from euterpes.omr_bar_numbers import read_bar_numbers
 from euterpes.omr_bars import (
     BarLine,
     beginning_at_the_left,
@@ -1489,8 +1491,19 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
                 own.append((None, (0.0, 0.0)))
         measures.append(own)
     write_layout(score, layout, measures, found.page == 0, _notes_seen)
-    if found.header:
-        write_titles(score, found.header, titles, layout)
+    write_titles(score, titles, layout)
+    if found.beams and dpi:
+        _write_bar_numbers(score, found, layout)
+
+
+def _write_bar_numbers(score: ElementTree.Element, found: PageFound, layout: PageLayout) -> None:
+    """Say at the first measure of a page how its lines are numbered, where it tells."""
+    assert found.beams and layout.dpi
+    _space, picture = found.beams
+    first = score.find("part/measure")
+    numbers = read_bar_numbers(picture, layout.lines, layout.space, layout.dpi, found.page == 0)
+    if numbers is not None and first is not None:
+        write_bar_numbers(first, numbers)
 
 
 def _write_shifts(

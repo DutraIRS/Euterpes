@@ -18,6 +18,7 @@ from euterpes.core.importers import partwise
 from euterpes.core.model import Clef
 from euterpes.core.pitch import Key, Pitch
 from euterpes.core.reading import again, arranging, names
+from euterpes.core.reading.bar_numbers import read_bar_numbers
 from euterpes.core.reading.curves import Joins, read_joins
 from euterpes.core.reading.endings import Ending
 from euterpes.core.reading.figures import (
@@ -118,6 +119,7 @@ class _State:
     repeat_next: bool = False
     titles: Titles = field(default_factory=lambda: Titles({}))
     margins: partwise.Margins | None = None
+    numbers: partwise.BarNumbers | None = None  # of the bars that begin the lines
     hyphened: dict[tuple[int, int], bool] = field(default_factory=dict)
     sung: frozenset[tuple[str, float]] = frozenset()  # the fonts of the lyrics, with their sizes
     unsung: frozenset[tuple[int, int]] = frozenset()  # see ``unsung_staves``
@@ -161,7 +163,7 @@ def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
         state = _read_pages(pages, _State(running=Running(time=metre), shown=True))
     titles = state.titles
     lines = {name: _as_set(line) for name, line in titles.lines.items()}
-    dress = partwise.Dress(titles.texts, state.margins, lines)
+    dress = partwise.Dress(titles.texts, state.margins, lines, state.numbers)
     written = partwise.to_musicxml([state.part], titles.fields, state.sheet, dress)
     return written, tuple(state.unsolved)
 
@@ -232,6 +234,7 @@ def _read_pages(pages: Sequence[Page], state: _State) -> _State:
     if not kept.bars:
         raise ValueError("no music was found on these pages")
     state.margins = read_margins(laid, state.titles)
+    state.numbers = read_bar_numbers(laid)
     _end_score(state)
     state.slurs.write(kept.bars)
     _write_octaves(kept.bars)

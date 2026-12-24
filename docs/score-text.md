@@ -54,7 +54,10 @@ Euterpes reads the common part of LilyPond, including the ten pieces of the libr
   starting the next, with `\box \column` framed and `\justify-line` spread over its
   `line-width`,
 - staves hidden while empty, also on the first line, with
-  `\with { \override VerticalAxisGroup.remove-first = ##t }`.
+  `\with { \override VerticalAxisGroup.remove-first = ##t }`,
+- how the bar numbers at the beginnings of the lines look, in `\context { \Score … }`:
+  `\omit BarNumber`, and `\override BarNumber` with `font-size`, `font-series`, `font-shape`,
+  `self-alignment-X` and `padding`.
 
 Slurs, ties, articulations, fermatas, trills and dynamics are drawn on the staff.
 

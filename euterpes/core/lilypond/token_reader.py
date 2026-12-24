@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.names import DUTCH
 from euterpes.core.lilypond.syntax import Diagnostic, Node, Severity
-from euterpes.core.model import FieldLook, FooterLine, Paragraph, Span
+from euterpes.core.model import BarNumberLook, FieldLook, FooterLine, Paragraph, Span
 from euterpes.core.text import N_
 
 
@@ -48,6 +48,8 @@ class ParsedFile:
     """Whether 4/4 and 2/2 print as numbers; see :attr:`Score.numeric_time`."""
     bar_numbers: bool = True
     """Whether lines start with their bar numbers; see :attr:`Score.bar_numbers`."""
+    bar_number_look: BarNumberLook = field(default_factory=BarNumberLook)
+    """How they are set; see :attr:`Score.bar_number_look`."""
     bar_lines: bool = True
     """Whether bar lines are drawn; see :attr:`Score.bar_lines`."""
     time_signatures: bool = True

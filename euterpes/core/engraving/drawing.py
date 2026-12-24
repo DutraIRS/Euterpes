@@ -32,6 +32,7 @@ from euterpes.core.engraving.analysis import (
 from euterpes.core.engraving.beam_quanting import unbeamed_stem_end
 from euterpes.core.engraving.beams import BEAM_STEP, BEAM_THICKNESS, BeamDrawer
 from euterpes.core.engraving.canvas import (
+    OUTSIDE_GAP,
     STEM_THICKNESS,
     THIN_LINE,
     Canvas,
@@ -40,6 +41,7 @@ from euterpes.core.engraving.canvas import (
     ink_box,
 )
 from euterpes.core.engraving.long_rests import long_rest
+from euterpes.core.engraving.manner import WORDS
 from euterpes.core.engraving.marks import MarkDrawer
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.notation import (
@@ -78,8 +80,11 @@ from euterpes.core.engraving.primitives import (
     Primitive,
     Text,
     TextStyle,
+    magnified,
+    text_style,
 )
 from euterpes.core.engraving.rests import HEAD, WHOLE, clear_place, hung, usual_place
+from euterpes.core.engraving.skyline import Skyline
 from euterpes.core.engraving.spans import SpanDrawer
 from euterpes.core.engraving.voltas import draw_voltas
 from euterpes.core.model import (
@@ -110,8 +115,11 @@ LYRIC_CAP, LYRIC_LOW = 0.72, 0.47
 _LOW_LETTERS = frozenset("acegmnopqrsuvwxyz.,")
 LYRIC_MOST = 8.0
 """The furthest such lyrics go down to clear what is over them, in staff spaces."""
-BAR_NUMBER_RISE = 1.05
-"""How far over its staff a bar number stands where the file places its own lines."""
+NUMBER_FOOT = 0.05
+"""How far a bar number stands over what is under it, more than its padding."""
+CLEF_EDGE = 0.4
+"""How far a number reaches over a treble clef's left edge before it stands over the clef, whose
+top is not there."""
 LYRIC_CLEARANCE = 3.0
 """The least room from the last line of lyrics under a staff to the next staff's top line."""
 PEDAL_TO_LYRICS = 2.2
@@ -368,6 +376,8 @@ class SystemDrawer:
         self._staff_lines()
         self._groups()
         self._prefix()
+        if self._canvas.manner.near:  # before all that stands over the notes, which clears it
+            self._bar_number()
         last = len(self._bars) - 1
         for number, bar in enumerate(self._bars):
             if number:
@@ -394,7 +404,8 @@ class SystemDrawer:
         self._spanning.hairpins()
         self._spanning.ottavas()
         self._spanning.glissandos()
-        self._bar_number()
+        if not self._canvas.manner.near:
+            self._bar_number()
         _white_out(self._drawn)
         self._drawn.stops = [
             (column.onset, self._plan.centres[column.onset])
@@ -752,9 +763,22 @@ class SystemDrawer:
         if not self._first and self._score.bar_numbers and not halfway:
             number, size = str(self._bars[0].number), self._canvas.manner.number
             if self._canvas.manner.near:
-                self._add(Text(0.0, -BAR_NUMBER_RISE, number, size, Anchor.RIGHT))
+                self._add(self._number_as_set(number))
             else:
                 self._add(Text(PREFIX_START, -2.0, number, size, Anchor.LEFT, TextStyle.ITALIC))
+
+    def _number_as_set(self, number: str) -> Text:
+        """A bar number where LilyPond stands it: over the staff, and over the clef it reaches."""
+        look = self._score.bar_number_look
+        size, style = WORDS * magnified(look.steps), text_style(look.bold, look.italic)
+        if look.side == 1:
+            return Text(0.0, -look.padding - NUMBER_FOOT, number, size, Anchor.RIGHT, style)
+        wide = self._canvas.words_width(number, size, look.bold)
+        left = -wide * (1 + look.side) / 2
+        signs = Skyline(self._drawn.items, self._canvas.words_width)
+        ink = signs.highest(left, left + wide - CLEF_EDGE)
+        y = min(-look.padding, ink - OUTSIDE_GAP) - NUMBER_FOOT
+        return Text(left, y, number, size, Anchor.LEFT, style)
 
     # Events -------------------------------------------------------------------------------------
 

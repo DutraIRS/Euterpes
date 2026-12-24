@@ -171,6 +171,7 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
         accidental_style=parsed.accidental_style,
         numeric_time=parsed.numeric_time,
         bar_numbers=parsed.bar_numbers,
+        bar_number_look=parsed.bar_number_look,
         # Taken off every staff, a sign takes no room, as taken off the whole score.
         bar_lines=parsed.bar_lines and (not score.staves or any(s.bar_lines for s in score.staves)),
         time_signatures=parsed.time_signatures

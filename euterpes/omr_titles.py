@@ -24,10 +24,10 @@ from euterpes.omr_words import Header, Line, merged
 if TYPE_CHECKING:
     from euterpes.omr_geometry import PageLayout
 
-CAPITAL, SMALL = 0.74, 0.48
-"""How high a capital and an x are, in times the size of their font."""
-_TALL = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789bdfhkl")
-"""The letters as high as a capital."""
+CAPITAL, FIGURE, SMALL = 0.74, 0.71, 0.48
+"""How high a capital, a figure and an x are, in times the size of their font."""
+_AS_CAPITALS = frozenset("bdfhkl()[]")
+"""The small letters, and the signs, as high as a capital."""
 HEAVY = 0.13
 """The strokes of bold letters are at least so wide, in times the size."""
 LEANS = 7
@@ -36,10 +36,14 @@ _LEANS = range(0, 24, 2)
 """The leans looked at, in degrees."""
 _A_STEP = 0.35
 """How near a whole one of LilyPond's steps a size is taken to be of it: ink is that uneven."""
+_LETTERS = 4
+"""The fewest letters of a line that is measured though it says no field of the header."""
 _SAID = 0.8
 """How alike a line on the page and a field of the header are at least, to be the same words."""
 FIELDS = ("title", "subtitle", "composer", "arranger", "dedication", "poet", "opus")
 """The fields of a page's header that are looked for on it."""
+OTHER = "other"
+"""The type of a credit whose words are of no field, for all the page's header tells."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,8 +67,11 @@ class Printed:
 
 def titles_printed(
     header: Header, lines: Sequence[Line], picture: Any, layout: PageLayout
-) -> dict[str, Printed]:
-    """How each field of the header is printed, those whose words are found on the page.
+) -> dict[tuple[str, str], Printed]:
+    """How each line of words over the first staff is printed, by the field it is of and its words.
+
+    A line that says no field of the header is measured too: whose words it has is settled later,
+    when the words a PDF file holds have been looked at.
 
     Args:
         header: What the page says above its music.
@@ -74,36 +81,44 @@ def titles_printed(
     """
     page = grey_picture(picture)
     over = merged([line for line in lines if line.bottom < layout.lines[0][0].bottom])
-    said = {}
+    own: dict[tuple[str, str], Line] = {}
     for name in FIELDS:
         words = getattr(header, name)
         line = _line_of(words, over) if words else None
-        found = printed(page, line) if line is not None else None
+        if line is not None:
+            own[name, words] = line
+    known = list(own.values())
+    for line in over:
+        if line not in known and sum(letter.isalpha() for letter in line.text) >= _LETTERS:
+            own[OTHER, line.text.strip()] = line
+    said = {}
+    for (name, words), line in own.items():
+        found = printed(page, line)
         if found is not None:
             size = _stepped(found.size, layout.space)
-            said[name] = replace(found, size=size, top=found.base - rise_of(words, size))
+            top = found.base - rise_of(words, size)
+            said[name, words] = replace(found, size=size, top=top)
     return said
 
 
 def write_titles(
-    score: ElementTree.Element, header: Header, found: Mapping[str, Printed], layout: PageLayout
+    score: ElementTree.Element, found: Mapping[tuple[str, str], Printed], layout: PageLayout
 ) -> None:
-    """Say how the fields of the header are printed, each on a credit of its own.
+    """Say how the lines over the music are printed, each on a credit of its own.
 
     Args:
         score: The page's ``score-partwise``, its layout written.
-        header: What the page says above its music.
-        found: How the fields are printed.
+        found: How they are printed, by the field each is of and its words.
         layout: The page's layout.
     """
     if not layout.dpi:
         return
     after = next((at for at, child in enumerate(score) if child.tag == "part-list"), len(score))
-    for name, title in found.items():
+    for (name, words), title in found.items():
         credit = ElementTree.Element("credit", page="1")
         ElementTree.SubElement(credit, "credit-type").text = name
         said = ElementTree.SubElement(credit, "credit-words")
-        said.text = getattr(header, name)
+        said.text = words
         said.set("font-size", f"{title.size * 72 / layout.dpi:.2f}")
         said.set("default-y", f"{layout.tenths(layout.height - title.base):.1f}")
         if title.bold:
@@ -153,44 +168,58 @@ def printed(page: Any, line: Line) -> Printed | None:
     slack = max(0.04 * line.height, 1.0)
     feet = [foot for _head, foot in letters]
     usual = max(feet, key=lambda at: sum(abs(at - foot) <= slack for foot in feet))
-    standing = [(head, foot) for head, foot in letters if abs(foot - usual) <= slack]
-    base = median(foot for _head, foot in standing)
-    size = _size([base - head for head, _foot in standing], line.text)
-    heavy = _stroke(ink) >= HEAVY * size
-    leans = _lean(ink, line.text) >= LEANS
+    base = median(foot for foot in feet if abs(foot - usual) <= slack)
+    # A letter whose tail hangs under the line rises over it as others do: a Q as a capital.
+    size = _size([base - head for head, foot in letters if foot >= usual - slack], line.text)
+    heavy = stroke_of(ink) >= HEAVY * size
+    lettered = sum(letter.isalpha() for letter in line.text) >= 3  # most of a 7 is slanted
+    leans = lettered and lean_of([ink]) >= LEANS
     return Printed(size, top + base, heavy, leans, top + base - rise_of(line.text, size))
 
 
 def _size(heights: Sequence[float], text: str) -> float:
-    """The size of the letters so high: as many of them are tall as in the words."""
-    heights = sorted(heights, reverse=True)
-    said = [letter for letter in text if letter.isalnum()]
-    tall = sum(letter in _TALL for letter in said)
-    if not tall:
-        return heights[len(heights) // 2] / SMALL
-    middle = round(tall * len(heights) / len(said)) // 2
-    return heights[min(middle, len(heights) - 1)] / CAPITAL
+    """The size of letters so high, the highest of them held against the highest in the words.
 
-
-def _lean(ink: Any, text: str) -> int:
-    """How many degrees the letters lean: stood up from it, their strokes stand upright.
-
-    Figures alone do not tell: most of a 7 is its slanted stroke.
+    A letter may be passed over and two may touch: they are told by their share of the line.
     """
+    said = sorted(filter(None, map(_rise, text)), reverse=True)
+    heights = sorted(heights, reverse=True)
+    if not said:
+        return heights[len(heights) // 2] / CAPITAL
+    pairs = [
+        (height, said[(2 * index + 1) * len(said) // (2 * len(heights))])
+        for index, height in enumerate(heights)
+    ]
+    tall = [height / rise for height, rise in pairs if rise > SMALL]
+    return median(tall or [height / rise for height, rise in pairs])
+
+
+def _rise(letter: str) -> float:
+    """How far a letter or figure rises over its line, in times its size; 0 for another sign."""
+    if letter.isdecimal():
+        return FIGURE
+    if letter.isupper() or letter in _AS_CAPITALS:
+        return CAPITAL
+    return SMALL if letter.isalpha() and letter not in "ºª" else 0.0
+
+
+def lean_of(inks: Sequence[Any]) -> int:
+    """How many degrees the letters of some words lean: stood up from it, their strokes stand."""
     import numpy
 
-    if sum(letter.isalpha() for letter in text) < 3:
-        return 0
-    rows, columns = numpy.nonzero(ink)
+    places = [numpy.nonzero(ink) for ink in inks]
 
     def upright(degrees: int) -> float:
-        stood = columns + numpy.rint(rows * numpy.tan(numpy.radians(degrees))).astype(int)
-        return float((numpy.diff(numpy.bincount(stood).astype(float)) ** 2).sum())
+        total = 0.0
+        for rows, columns in places:
+            stood = columns + numpy.rint(rows * numpy.tan(numpy.radians(degrees))).astype(int)
+            total += float((numpy.diff(numpy.bincount(stood).astype(float)) ** 2).sum())
+        return total
 
     return max(_LEANS, key=upright)
 
 
-def _stroke(ink: Any) -> float:
+def stroke_of(ink: Any) -> float:
     """How wide the strokes of the letters are, in pixels.
 
     A stroke is as wide at a point as the ink through it, across or down, whichever is less.

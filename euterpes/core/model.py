@@ -661,6 +661,26 @@ class FieldLook:
     lower: float = 0.0
 
 
+@dataclass(frozen=True, slots=True)
+class BarNumberLook:
+    r"""How the bar numbers over the beginnings of the lines are set, in LilyPond's manner.
+
+    Attributes:
+        steps: How much larger than plain words, in LilyPond's steps: 6 double the size.
+        bold: Whether they are bold.
+        italic: Whether they are in italics.
+        side: Which side of them is at the left end of the staff: 1 the right, so that they
+            stand before it, -1 the left, 0 their middle (``self-alignment-X``).
+        padding: The room between them and the staff, in staff spaces.
+    """
+
+    steps: float = -2.0
+    bold: bool = False
+    italic: bool = False
+    side: float = 1.0
+    padding: float = 1.0
+
+
 USUAL_LOOKS = {
     "title": FieldLook(4.0, bold=True),
     "subtitle": FieldLook(1.0, bold=True),
@@ -967,6 +987,8 @@ class Score:
     bar_numbers: bool = True
     r"""Whether each line after the first starts with its bar number; ``\omit BarNumber``
     takes them away."""
+    bar_number_look: BarNumberLook = BarNumberLook()
+    r"""How those numbers are set (``\override Score.BarNumber.font-size = #0``)."""
     bar_lines: bool = True
     r"""Whether bar lines are drawn; ``\hide BarLine`` or ``\remove "Bar_engraver"`` takes them
     away, as in music written without bars."""

@@ -26,8 +26,8 @@ def _page(text, size=80.0, stroke=0.1, lean=0.0, base=BASE, page=None):
     wide = round(stroke * size)
     x = LEFT
     for letter in text:
-        high = size * (0.74 if letter in "ABCDHLNdhl123" else 0.48)
-        low = size * (0.2 if letter in "gpq" else 0.0)
+        rise = {**dict.fromkeys("123", 0.71), **dict.fromkeys("ABCDHLNQSdhl()", 0.74), "t": 0.62}
+        high, low = rise.get(letter, 0.48) * size, size * (0.2 if letter in "gpqQ()" else 0.0)
         if letter != " ":
             for y in range(round(base - high), round(base + low)):
                 at = round(x + (base - y) * numpy.tan(numpy.radians(lean)))
@@ -36,7 +36,22 @@ def _page(text, size=80.0, stroke=0.1, lean=0.0, base=BASE, page=None):
     return page, Line(text, LEFT - 4, base - 0.8 * size, x, base + 0.25 * size)
 
 
-@pytest.mark.parametrize("text", ["Hall", "in a man", "Chapped", "gap hop", "123", "No. 1"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Hall",
+        "in a man",
+        "Chapped",
+        "gap hop",
+        "123",
+        "No. 1",
+        "Qua",
+        "a 1213",
+        "Statt Hut",
+        "hall doll",
+        "(annum) man (nemo)",
+    ],
+)
 @pytest.mark.parametrize("size", [44.0, 80.0])
 def test_a_line_is_measured_by_the_letters_that_stand_on_it(text, size):
     found = printed(*_page(text, size))
@@ -104,7 +119,7 @@ def _written(header, *lines, page, dpi=300.0):
     score = _score()
     staff = Staff(100, 1500, 700, 780)
     layout = PageLayout(1600, 900, dpi, SPACE, [[staff]], [[]])
-    write_titles(score, header, titles_printed(header, lines, page, layout), layout)
+    write_titles(score, titles_printed(header, lines, page, layout), layout)
     return score, {
         credit.findtext("credit-type"): credit.find("credit-words").attrib
         for credit in score.findall("credit")
@@ -134,7 +149,10 @@ def test_a_field_read_with_another_letter_is_found_and_other_words_are_not():
     _, said = _written(Header(title="Hall and rnan"), line, page=page)
     assert "title" in said
     _, said = _written(Header(title="Something else"), line, page=page)
-    assert not said
+    assert set(said) == {"other"}, "whose they are is settled later"
+    page, line = _page("12 7")
+    _, said = _written(Header(title="Something else"), line, page=page)
+    assert not said, "a number is no title"
 
 
 def test_words_under_the_first_line_of_music_are_no_title():
@@ -171,9 +189,9 @@ def test_the_titles_of_a_scan_are_read_as_printed(base):
     page, composer = _page("Bach", size=55.0, base=base + 200, page=page)
     header = Header(title="Hall", composer="Bach")
     found = titles_printed(header, [title, composer], page, layout)
-    layout = replace(layout, head=found["title"].top)
+    layout = replace(layout, head=found["title", "Hall"].top)
     write_layout(score, layout, [[(0, (300.0, 300.0))]], True)
-    write_titles(score, header, found, layout)
+    write_titles(score, found, layout)
     read = read_musicxml(ElementTree.tostring(score))
     assert read.header_look("title") == FieldLook(4.0, bold=True)
     look = read.header_look("composer")

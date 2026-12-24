@@ -120,6 +120,32 @@ def test_a_bar_number_ends_where_its_staff_begins():
     assert number.size == pytest.approx(1.75, abs=0.01)
 
 
+@pytest.mark.parametrize(
+    ("settings", "clef", "number", "left", "foot"),
+    [  # measured on LilyPond's pages: the number's left, its foot over the staff
+        ("self-alignment-X = #LEFT", "treble", 8, 0.0, 1.05),
+        ("self-alignment-X = #CENTER", "treble", 8, -0.45, 1.05),
+        ("self-alignment-X = #LEFT", "treble", 12, 0.0, 1.9),
+        ("self-alignment-X = #LEFT", "bass", 123, 0.0, 1.05),
+        ("self-alignment-X = #LEFT|padding = #0.3", "bass", 12, 0.0, 0.51),
+        ("self-alignment-X = #LEFT|padding = #2.4", "treble", 12, 0.0, 2.45),
+        ("padding = #2.4", "treble", 12, -1.75, 2.45),
+    ],
+)
+def test_a_bar_number_stands_as_the_file_sets_it(settings, clef, number, left, foot):
+    first, then = PLACE.format(20, 10), PLACE.format(40, 10)
+    look = " ".join(rf"\override BarNumber.{setting}" for setting in settings.split("|"))
+    bars = " ".join(["c'1"] * (number - 1))
+    (*_others, line) = _lines(
+        rf"\score {{ \new Staff {{ \clef {clef} {first} {bars} \break {then} c'1 }}"
+        rf" \layout {{ \context {{ \Score {look} }} }} }}"
+    )
+    drawn = _words(line, str(number))
+    starts = drawn.x - (1.75 * 0.5 * len(str(number)) if drawn.anchor is Anchor.RIGHT else 0)
+    assert starts - line.left == pytest.approx(left, abs=0.1)
+    assert -_under(line, str(number)) == pytest.approx(foot, abs=0.08)
+
+
 class TestTempo:
     """A tempo mark over the time signature, its number in plain letters."""
 

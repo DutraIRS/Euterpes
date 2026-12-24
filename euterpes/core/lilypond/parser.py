@@ -21,6 +21,7 @@ from dataclasses import dataclass, fields, replace
 from fractions import Fraction
 from pathlib import Path
 
+from euterpes.core.lilypond.bar_number_look import with_settings
 from euterpes.core.lilypond.beat_settings import beats_of, metre_of_parts, structure_of
 from euterpes.core.lilypond.extensions import COMMANDS, SPACE, numbers
 from euterpes.core.lilypond.header_fields import MOVES, HeaderBlock, look_of, usual_look
@@ -1062,6 +1063,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         r"""What a ``\layout`` turns on or off: bar numbers, bar lines, signs, empty staves."""
         if _BAR_NUMBERS_HIDDEN.search(words):
             reading.bar_numbers = False
+        reading.bar_number_look = with_settings(reading.bar_number_look, words.replace(" ", ""))
         if _BAR_LINES_HIDDEN.search(words):
             reading.bar_lines = False
         if _TIME_HIDDEN.search(words):

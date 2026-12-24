@@ -1,7 +1,9 @@
 """The titles of a page that was read: engraved again, they stand and look as printed."""
 
+import copy
 from dataclasses import replace
 from fractions import Fraction
+from xml.etree import ElementTree
 
 import pytest
 
@@ -182,3 +184,21 @@ def test_other_words_than_those_printed_are_set_as_lilypond_sets_them():
 
     (score,) = read_musicxml_book(_xml({"title": "Air"}, titles), finish=finish)
     assert (score.header_looks, score.title_top) == ((), None)
+
+
+def test_the_words_most_alike_are_a_fields():
+    """The tempo has nearly the title's words, and stands elsewhere."""
+    root = ElementTree.fromstring(_xml({"title": "3. Allegretto"}, {"title": _line(4.0, 5.0)}))
+    tempo = copy.deepcopy(root.find("credit"))
+    tempo.find("credit-type").text = "other"
+    tempo.find("credit-words").text = "Allegretto"
+    tempo.find("credit-words").set("default-y", "2000")
+    root.insert(0, tempo)
+    engraved = _engraved(read_musicxml(ElementTree.tostring(root)))
+    assert engraved["3. Allegretto"][0] == pytest.approx(5.0, abs=0.25)
+
+
+def test_words_printed_once_are_of_one_field():
+    header = {"title": "Air", "subtitle": "Air"}
+    score = _read(header, {"title": _line(8.0, 5.0)})
+    assert dict(score.header_looks) == {"title": FieldLook(8.0)}

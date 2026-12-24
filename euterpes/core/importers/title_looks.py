@@ -10,7 +10,7 @@ What is set as LilyPond sets it is left alone.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import replace
 from difflib import SequenceMatcher
 from xml.etree import ElementTree
@@ -33,7 +33,7 @@ from euterpes.core.engraving.title_block import (
 from euterpes.core.lilypond.header_fields import usual_look
 from euterpes.core.model import FieldLook, Score
 
-_POINT_MM = 25.4 / 72
+POINT_MM = 25.4 / 72
 """A point of MusicXML's ``font-size``."""
 _A_STEP = 0.15
 """How near a whole step of size words are taken to be of it."""
@@ -53,37 +53,47 @@ def with_title_looks(score: Score, root: ElementTree.Element, space: float) -> S
     ``space`` is a staff space in millimetres. A credit is of the field that has its words,
     which a reader of the page may have read a letter otherwise.
     """
-    height = _number(root.findtext("defaults/page-layout/page-height"))
-    margin = _number(root.findtext("defaults/page-layout/page-margins/top-margin"))
+    height = number_in(root.findtext("defaults/page-layout/page-height"))
+    margin = number_in(root.findtext("defaults/page-layout/page-margins/top-margin"))
     if height is None or margin is None:
         return score
     printed: dict[str, tuple[FieldLook, float]] = {}
-    for words in root.iterfind("credit[@page='1']/credit-words"):
-        size, y = _number(words.get("font-size")), _number(words.get("default-y"))
-        text = " ".join((words.text or "").split())
-        name = _field_of(text, score)
-        if name is None or name in printed or not size or size < 0 or y is None:
+    for name, words in _of_fields(score, root):
+        size, y = number_in(words.get("font-size")), number_in(words.get("default-y"))
+        if not size or size < 0 or y is None:
             continue
         look = FieldLook(
-            _steps(size * _POINT_MM / (WORDS * space)),
+            steps_of(size * POINT_MM / (WORDS * space)),
             words.get("font-weight") == "bold",
             words.get("font-style") == "italic",
         )
         base = (height - margin - y) / 10
         if words.get("valign") == "top":
-            base += rise_of(text, WORDS * magnified(look.steps))
+            base += rise_of(score.header_field(name), WORDS * magnified(look.steps))
         printed[name] = look, base
     return _set_as(score, printed)
 
 
-def _field_of(words: str, score: Score) -> str | None:
-    """The field of the header with some words, or with words as good as them."""
+def _of_fields(
+    score: Score, root: ElementTree.Element
+) -> Iterator[tuple[str, ElementTree.Element]]:
+    """The words of the first page that each field of the header has, or that are as good as its.
 
-    def alike(name: str) -> float:
-        return SequenceMatcher(None, score.header_field(name), words).ratio()
-
-    name = max((name for name, value in score.header if value), key=alike, default=None)
-    return name if name is not None and alike(name) >= _ALIKE else None
+    Those most alike go together, each once: *Allegretto* is not the title *3. Allegretto* where
+    that is there too.
+    """
+    pairs = []
+    for words in root.iterfind("credit[@page='1']/credit-words[@font-size][@default-y]"):
+        said = " ".join((words.text or "").split())
+        for name, value in score.header:
+            alike = SequenceMatcher(None, value, said).ratio() if value and said else 0.0
+            if alike >= _ALIKE:
+                pairs.append((alike, name, words))
+    taken: list[str | ElementTree.Element] = []
+    for _alike, name, words in sorted(pairs, key=lambda pair: -pair[0]):
+        if name not in taken and words not in taken:
+            taken += [name, words]
+            yield name, words
 
 
 def _set_as(score: Score, printed: Printed) -> Score:
@@ -145,13 +155,14 @@ def _looking(score: Score, looks: Mapping[str, FieldLook]) -> Score:
     return replace(score, header_looks=tuple(kept))
 
 
-def _steps(ratio: float) -> float:
+def steps_of(ratio: float) -> float:
     """LilyPond's steps of size to words so many times as large as plain ones."""
     steps = 6 * math.log2(ratio)
     return float(round(steps)) if abs(steps - round(steps)) <= _A_STEP else round(steps, 1)
 
 
-def _number(text: str | None) -> float | None:
+def number_in(text: str | None) -> float | None:
+    """The number a file wrote; None for none or not a number."""
     try:
         return None if text is None else float(text)
     except ValueError:

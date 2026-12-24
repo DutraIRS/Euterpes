@@ -50,6 +50,7 @@ def test_music_spelled_as_letters_by_its_font_is_no_line_of_the_titles():
         PageLine("Luther", 17.4, 0.44, 0.56, 0.03),
         PageLine("ZZZZZZ", 40.0, 0.4, 0.6, 0.06),
         PageLine("Z", 20.0, 0.8, 0.9, 0.07),
+        PageLine("´Riiiiiiiiiii", 30.0, 0.4, 0.6, 0.05),
     ]
     assert titles(lines) == {"title": "Luther"}
 
@@ -72,6 +73,8 @@ def test_a_centred_line_level_with_the_composer_says_what_the_music_is_for():
     assert titles(lines) == {**found, "instrument": "Voice and Piano"}
     between = replace(lines[1], top=0.045)
     assert titles([lines[0], between, lines[2]]) == {**found, "subtitle": "Voice and Piano"}
+    under = PageLine("legato", 11, 0.44, 0.5, 0.075)
+    assert titles([lines[0], lines[2], under]) == found, "it is said at a note"
 
 
 def test_the_composer_follows_von_and_a_movement_number_is_no_title():

@@ -100,6 +100,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Imports: **bar numbers come out as the page has them**: a page that prints none gets none, and
+  where they are printed, their size, weight, slant and place at the beginning of the line are
+  kept, from PDFs and scans. The file says it in LilyPond's own words (`\override BarNumber`,
+  `\omit BarNumber`), which are read and drawn, and a file that places its lines has its numbers
+  where LilyPond sets them.
+- Scans: every line over the music is measured, whatever it is, and its letters more exactly.
 - Scans: **the title, the composer and the other lines over the music come out as printed**: how
   large they are, whether bold or slanted, and how high on the page is measured from their ink.
   The poet's name is kept, a line between the names of who made the music says what it is for,
