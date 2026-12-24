@@ -20,7 +20,7 @@ from euterpes.core.engraving.primitives import (
     magnified,
     text_style,
 )
-from euterpes.core.model import Event, TempoMark, TextMark
+from euterpes.core.model import Event, Staff, TempoMark, TextMark
 
 LILYPOND_WORDS = 2.2
 """LilyPond's size of the same words: 11 points to a staff of 20, in staff spaces."""
@@ -96,13 +96,61 @@ ARTICULATIONS = {
     "segno": "segno",
     "coda": "coda",
 }
-"""The marks always set above the note and the staff, stacked upwards in the order written."""
+"""The marks set above the note and the staff, stacked upwards in the order written.
+
+``_``, and the lower of two voices, set them below."""
+
+TURNED = {
+    **{name: name.replace("Above", "Below") for name in ARTICULATIONS.values()},
+    "stringsUpBow": "stringsUpBowTurned",
+    "stringsDownBow": "stringsDownBowTurned",
+}
+"""The glyph of each of those marks when it is set below."""
 
 
-def _crossed(event: Event, up: bool) -> set[str]:
-    """The head-side marks of a note that ``^`` or ``_`` sends to its stem's side."""
-    forced = event.forced_above if up else event.forced_below
-    return {name for name in forced if name in ARTICULATION_SIDES["above"]}
+def _is_above(item: Placed, name: str, up: bool) -> bool:
+    r"""Whether a mark of a note goes above it; ``up`` says which way the note's stem points.
+
+    ``^`` and ``_`` say so themselves. Among several voices each has its marks on its own side,
+    as ``\voiceOne`` to ``\voiceFour`` set them: past its stems, out of the others' way.
+    """
+    if name in item.event.forced_above:
+        return True
+    if name in item.event.forced_below:
+        return False
+    if item.number:
+        return item.number % 2 == 1
+    return name in ABOVE_ALWAYS or not up
+
+
+def _crossed(item: Placed, up: bool) -> list[str]:
+    """The marks set by the head that go on the stem's side of a note, the nearest first."""
+    names = [
+        name
+        for name in item.event.articulations
+        if name in ARTICULATION_SIDES["above"] and _is_above(item, name, up) == up
+    ]
+    return sorted(names, key=lambda name: _NEARNESS.get(name, len(_NEARNESS)))
+
+
+_NEARNESS = {"staccato": 0, "staccatissimo": 0, "tenuto": 1}
+"""The marks LilyPond keeps nearest the note among several (their ``script-priority``)."""
+_OVER_STEM = frozenset({"staccato", "staccatissimo"})
+"""The marks that stand over the stem, not the head, alone past its end."""
+_STEM = metrics.default("stemThickness")
+
+
+def _waits(item: Placed, up: bool) -> bool:
+    """Whether the ornaments on a stem's side stand past its end, not just off the staff."""
+    return not up or bool(item.number) or bool(_crossed(item, up))
+
+
+def _in_a_space(y: float, top: float, away: float) -> float:
+    """The height of a mark's middle, moved ``away`` from the note into a space of its staff."""
+    if not top - 0.5 <= y <= top + 4.5:
+        return y
+    steps = (math.ceil if away > 0 else math.floor)(round((y - top) * 2, 6))
+    return top + (steps if steps % 2 else steps + away) / 2
 
 
 INSIDE_STAFF = frozenset({"staccato", "staccatissimo", "tenuto", "portato"})
@@ -116,6 +164,13 @@ ESPRESSIVO_HALF = 0.4
 ABOVE_ALWAYS = frozenset(ARTICULATIONS)
 PEDAL_GLYPHS = {"down": "keyboardPedalPed", "up": "keyboardPedalUp"}
 """The sustain pedal's signs: Ped. as it goes down, a star as it comes up."""
+
+MARK_PAD = 0.2
+"""The room between a mark and the stem, the beam or the mark before it: LilyPond's padding."""
+STAFF_PAD = 0.25
+"""The least room between a mark and the staff's outer line, for those that keep out of it."""
+ORNAMENT_PAD = 0.7
+"""How much further than a fingering a fermata, a trill or a bow stands."""
 
 PEDAL_WORDS = {
     "sostenuto down": "Sost. Ped.",
@@ -238,40 +293,45 @@ class MarkDrawer:
         """Dynamics and pedal signs kept until every note is drawn: event, staff, centre, low."""
         self._lows: dict[int, float] = {}
         """The line each event's dynamics and pedals ended on, for the words under them."""
-        self._stem_side: list[tuple[Event, float, bool, float]] = []
-        """Fingerings on a stem's side, kept until its end is known: event, centre, whether
-        the stem is up, and the nearest they may stand."""
+        self._stem_side: list[tuple[Placed, float, bool, float]] = []
+        """What stands on a stem's side, kept until its end is known: the note, its centre,
+        whether the stem is up, and the nearest a fingering may stand."""
 
     # At a note or a rest ----------------------------------------------------------------------
 
     def note(self, item: Placed, centre: float, up: bool) -> None:
         """Articulations on the head side, fingerings, fermata and trill above, a dynamic below.
 
-        A fingering stands ``FINGER_PAD`` off the heads' ink, the marks on their side and the
-        staff's outer line, as in LilyPond; those on the stem's side may have a beam to clear
-        too, and are drawn once the beams are.
+        Among several voices the marks go to the voice's own side instead. A fingering stands
+        ``FINGER_PAD`` off the heads' ink, the marks on their side and the staff's outer line,
+        as in LilyPond; those on the stem's side may have a beam to clear too, and are drawn
+        once the beams are.
         """
         event, top = item.event, self._canvas.top(item.staff)
         ys = [y_of(position, top) for position in positions(event, item.staff)]
-        reach, edge = self._head_side(event, centre, up, ys, top)
+        stemmed = has_stem(event.duration)
+        if item.number and not stemmed:  # no stem in the way of its voice's side
+            up = item.number % 2 == 0
+        reach, edge = self._head_side(item, centre, up, ys, top)
         half = metrics.box("noteheadBlack").height / 2
         over = min(min(ys) - half, top - THIN_LINE / 2, edge) - FINGER_PAD
         under = max(max(ys) + half, top + 4.0 + THIN_LINE / 2, edge) + FINGER_PAD
         marks_over = min(min(ys), top, reach) - 1.2  # where the marks always above start
-        stemmed = has_stem(event.duration)
-        crossed = _crossed(event, up)
-        if stemmed:  # those on its side may go past the stem's beam, drawn later
-            self._stem_side.append((event, centre, up, over if up else under))
+        crossed = _crossed(item, up)
+        if stemmed:  # those on its side may go past the stem or its beam, drawn later
+            self._stem_side.append((item, centre, up, over if up else under))
         elif crossed:
-            self._forced(event, crossed, centre, up, over if up else under)
+            self._past(event, crossed, centre, up, over if up else under)
         fingered = None if stemmed and up else self._fingers(event, centre, over)
         high = marks_over if fingered is None else min(marks_over, fingered - FINGER_PAD)
         deep = None if stemmed and not up else self._fingers_below(event, centre, under)
-        if not (stemmed and up and crossed):  # else they go over what is forced up there
-            high = self._above(event, centre, high)
+        if not (stemmed and up and _waits(item, up)):  # else past the stem, later
+            high = self._outside(item, centre, up, high, above=True)
+        if up or not stemmed:
+            deep = self._outside(item, centre, up, under if deep is None else deep, above=False)
         self._after(event, centre, top)
         low = max(max(ys) + 1.0, top + 4.0) + 3.4
-        if deep is not None:  # a dynamic under the fingerings
+        if deep is not None and deep != under:  # a dynamic under the fingerings
             low = max(low, deep + 2.65)
         self._keep(event, item.staff.number, centre, high, low)
 
@@ -324,18 +384,19 @@ class MarkDrawer:
             self._words.append((event, staff, centre, high, low))
 
     def _head_side(
-        self, event: Event, centre: float, up: bool, ys: list[float], top: float
+        self, item: Placed, centre: float, up: bool, ys: list[float], top: float
     ) -> tuple[float, float]:
         """Stack the marks that go on the head side.
 
         Returns the height they reach, where the last of them stands, and the far edge of
         their ink: the outermost head's own edge when there is none.
         """
+        event = item.event
         side = ARTICULATION_SIDES["below" if up else "above"]
         reach = max(ys) if up else min(ys)
         towards = 1.0 if up else -1.0
         edge = reach + towards * metrics.box("noteheadBlack").height / 2
-        crossed = _crossed(event, up)  # those are drawn on the stem's side instead
+        crossed = _crossed(item, up)  # those are drawn on the stem's side instead
         here = [name for name in event.articulations if name not in crossed]
         inside = all(name in INSIDE_STAFF for name in here if name in side)
         if not inside:  # accents and the like stand clear of the staff itself
@@ -495,17 +556,23 @@ class MarkDrawer:
                 low = foot + FINGER_PAD
         return foot
 
-    def _above(self, event: Event, centre: float, high: float) -> float:
-        """Stack the marks that are always above, from ``high`` up; returns where they end."""
-        for name in event.articulations:
-            if name in ABOVE_ALWAYS:
-                glyph = ARTICULATIONS[name]
-                ink = metrics.box(glyph)
-                y = high - max(ink.bottom, 0.0)  # the ink's foot on the line reached so far
-                x = centre - ink.width / 2 - ink.left
-                self._canvas.add(Glyph(x, y, glyph, 1.0, event.id))
-                high = y + min(ink.top, -1.0) - 0.35
-        return high
+    def _outside(
+        self, item: Placed, centre: float, up: bool, start: float, *, above: bool
+    ) -> float:
+        """Stack the fermatas, trills, bows and ornaments of one side, from ``start`` outwards.
+
+        Returns where they end: ``start`` when there are none.
+        """
+        for name in item.event.articulations:
+            if name not in ABOVE_ALWAYS or _is_above(item, name, up) != above:
+                continue
+            glyph = ARTICULATIONS[name] if above else TURNED[ARTICULATIONS[name]]
+            ink = metrics.box(glyph)
+            y = start - (max(ink.bottom, 0.0) if above else min(ink.top, 0.0))
+            x = centre - ink.width / 2 - ink.left
+            self._canvas.add(Glyph(x, y, glyph, 1.0, item.event.id))
+            start = y + (min(ink.top, -1.0) - 0.35 if above else max(ink.bottom, 1.0) + 0.35)
+        return start
 
     def _espressivo(self, centre: float, y: float, event_id: int) -> None:
         """LilyPond's espressivo: a little crescendo and diminuendo, ``<>``, at the head side."""
@@ -517,52 +584,72 @@ class MarkDrawer:
     # After every note -------------------------------------------------------------------------
 
     def place_fingers(self, stem_ends: Mapping[int, float]) -> None:
-        """The fingerings on a stem's side, as LilyPond sets them.
+        """The marks and the fingerings on a stem's side, as LilyPond sets them.
 
-        Past the far edge of the beam, when the note has one; else off the heads and the
-        staff, across the stem if need be: a stem alone supports no fingering in LilyPond,
-        and an up stem's flag hangs right of the stem, clear of the digit. A down stem's flag
-        curls back over the digit, which keeps clear of its ink (LilyPond's digit stands
-        higher, under the thinner hook of its own font). Drawn once the beams are, since a
-        note cannot know where its beam will run.
+        The marks go past the stem's end, then the fingerings, then the ornaments. A fingering
+        with no mark before it goes past the far edge of the beam, when the note has one; else
+        off the heads and the staff, across the stem if need be: a stem alone supports no
+        fingering in LilyPond, and an up stem's flag hangs right of the stem, clear of the
+        digit. A down stem's flag curls back over the digit, which keeps clear of its ink
+        (LilyPond's digit stands higher, under the thinner hook of its own font). Drawn once
+        the beams are, since a note cannot know where its beam will run.
         """
         beamed = self._canvas.analysis.beamed
-        for event, centre, up, nearest in self._stem_side:
+        for item, centre, up, nearest in self._stem_side:
+            event = item.event
+            away = -1.0 if up else 1.0
+            furthest = min if up else max
             end = stem_ends.get(event.id)
             flag = None if up or event.id in beamed else flag_glyph(event.duration, up)
-            if end is not None and event.id in beamed:
-                past = end - FINGER_PAD if up else end + FINGER_PAD
-            elif end is not None and flag is not None:  # hung from the stem's end by its anchor
-                hung = end - metrics.anchor(flag, "stemDownSW")[1]
-                past = hung + metrics.box(flag).bottom + FINGER_PAD
-            else:
-                past = nearest
-            if up:
-                edge = self._fingers(event, centre, min(nearest, past))
-                free = min(nearest, past) if edge is None else edge - FINGER_PAD
-            else:
-                edge = self._fingers_below(event, centre, max(nearest, past))
-                free = max(nearest, past) if edge is None else edge + FINGER_PAD
-            crossed = _crossed(event, up)
+            tip = nearest - away * FINGER_PAD if end is None else end
+            if end is not None and flag is not None:  # hung from the stem's end by its anchor
+                tip = end - metrics.anchor(flag, "stemDownSW")[1] + metrics.box(flag).bottom
+            start = nearest
+            if event.id in beamed or flag is not None:
+                start = furthest(nearest, tip + away * FINGER_PAD)
+            crossed = _crossed(item, up)
             if crossed:
-                free = self._forced(event, crossed, centre, up, free)
-                if up:
-                    self._above(event, centre, free)
+                tip = self._past(event, crossed, centre, up, tip + away * MARK_PAD, item.staff)
+                start = furthest(start, tip + away * (FINGER_PAD - MARK_PAD))
+            edge = (self._fingers if up else self._fingers_below)(event, centre, start)
+            if edge is not None:
+                start = edge + away * FINGER_PAD
+            if _waits(item, up):
+                start = furthest(start, tip + away * MARK_PAD, nearest + away * ORNAMENT_PAD)
+                self._outside(item, centre, up, start, above=up)
 
-    def _forced(self, event: Event, names: set[str], centre: float, up: bool, free: float) -> float:
-        """Draw the marks forced over to the stem's side, from ``free`` outwards.
+    def _past(
+        self,
+        event: Event,
+        names: Sequence[str],
+        centre: float,
+        up: bool,
+        free: float,
+        staff: Staff | None = None,
+    ) -> float:
+        """Draw the marks of a stem's side, from ``free`` outwards; returns where they end.
 
-        Returns where they end.
+        Inside the ``staff`` a dot or a dash stands in a space, and the others keep out of it. A
+        dot alone past a stem stands over the stem, the others over the head.
         """
         side = ARTICULATION_SIDES["above" if up else "below"]
-        for name in event.articulations:
-            if name not in names:
-                continue
+        away = -1.0 if up else 1.0
+        for name in names:
             ink = metrics.box(side[name])
-            y = free - max(ink.bottom, 0.0) if up else free - min(ink.top, 0.0)
+            near, far = (ink.bottom, ink.top) if up else (ink.top, ink.bottom)
             x = centre - ink.width / 2 - ink.left
+            if staff is not None:
+                top = self._canvas.top(staff)
+                if name in INSIDE_STAFF:
+                    free = _in_a_space(free + away * ink.height / 2, top, away)
+                    free -= away * ink.height / 2
+                else:
+                    free = min(free, top - STAFF_PAD) if up else max(free, top + 4.0 + STAFF_PAD)
+                if name in _OVER_STEM and len(names) == 1:
+                    x -= away * (metrics.box("noteheadBlack").width - _STEM) / 2
+            y = free - near
             self._canvas.add(Glyph(x, y, side[name], 1.0, event.id))
-            free = y + ink.top - 0.2 if up else y + ink.bottom + 0.2
+            free = y + far + away * MARK_PAD
         return free
 
     def place_dynamics(self) -> None:

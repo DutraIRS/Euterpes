@@ -100,6 +100,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Among several voices each voice's marks stand on its own side**, past its stems, as LilyPond
+  sets them: the upper voice's dots, accents, fermatas and trills above, the lower voice's below,
+  the fermata upside down. They used to run into each other between the voices, and two trills at
+  once were printed one over the other. `_\fermata` and the like go below the note.
 - **Ties stand where LilyPond puts them.** The ties of a chord bow outwards, a whole note's tie
   takes its side from the stem at its other end, and a tie starts over its head instead of far
   beside it. Ties and slurs are as thick as the music font asks, with round ends.

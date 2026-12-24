@@ -648,6 +648,17 @@
    ],
    "codepoint": 58566
   },
+  "fermataLongBelow": {
+   "advance": 2.42,
+   "anchors": {},
+   "box": [
+    0.0,
+    -1.332,
+    2.412,
+    0.004
+   ],
+   "codepoint": 58567
+  },
   "fermataShortAbove": {
    "advance": 2.412,
    "anchors": {},
@@ -658,6 +669,17 @@
     1.364
    ],
    "codepoint": 58564
+  },
+  "fermataShortBelow": {
+   "advance": 2.412,
+   "anchors": {},
+   "box": [
+    0.0,
+    -1.364,
+    2.416,
+    0.0
+   ],
+   "codepoint": 58565
   },
   "fermataVeryLongAbove": {
    "advance": 2.864,
@@ -670,6 +692,17 @@
    ],
    "codepoint": 58568
   },
+  "fermataVeryLongBelow": {
+   "advance": 2.864,
+   "anchors": {},
+   "box": [
+    0.0,
+    -1.632,
+    2.86,
+    0.0
+   ],
+   "codepoint": 58569
+  },
   "fermataVeryShortAbove": {
    "advance": 2.94,
    "anchors": {},
@@ -680,6 +713,17 @@
     1.796
    ],
    "codepoint": 58562
+  },
+  "fermataVeryShortBelow": {
+   "advance": 2.94,
+   "anchors": {},
+   "box": [
+    0.0,
+    -1.796,
+    2.904,
+    0.0
+   ],
+   "codepoint": 58563
   },
   "fingering0": {
    "advance": 1.02,
@@ -957,12 +1001,12 @@
    "codepoint": 57466
   },
   "keyboardPedalPed": {
-   "advance": 4.08,
+   "advance": 4.076,
    "anchors": {},
    "box": [
     0.0,
-    -0.04,
-    4.08,
+    -0.032,
+    4.076,
     2.22
    ],
    "codepoint": 58960
@@ -972,7 +1016,7 @@
    "anchors": {},
    "box": [
     0.0,
-    -0.0,
+    0.0,
     1.8,
     1.8
    ],
@@ -1427,6 +1471,17 @@
    ],
    "codepoint": 58896
   },
+  "stringsDownBowTurned": {
+   "advance": 1.248,
+   "anchors": {},
+   "box": [
+    0.0,
+    0.0,
+    1.248,
+    1.272
+   ],
+   "codepoint": 58897
+  },
   "stringsHarmonic": {
    "advance": 0.8,
    "anchors": {},
@@ -1459,6 +1514,17 @@
     1.98
    ],
    "codepoint": 58898
+  },
+  "stringsUpBowTurned": {
+   "advance": 1.0,
+   "anchors": {},
+   "box": [
+    0.004,
+    0.004,
+    0.996,
+    1.98
+   ],
+   "codepoint": 58899
   },
   "timeSig0": {
    "advance": 1.88,
