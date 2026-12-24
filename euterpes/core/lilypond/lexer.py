@@ -181,6 +181,8 @@ def _command(text: str, offset: int) -> tuple[TokenKind, int]:
         return TokenKind.COMMAND, _name_end(text, offset + 1, _ascii_letter)
     if offset + 1 < len(text) and text[offset + 1].isdigit():
         return TokenKind.COMMAND, _while(text, offset + 1, str.isdigit)  # a string number: \3
+    if text.startswith('"', offset + 1):  # a name no plain word could be: \"violin 1"
+        return TokenKind.COMMAND, _string_end(text, offset + 1)
     if offset + 1 < len(text) and text[offset + 1] in _COMMAND_SYMBOLS:
         return TokenKind.COMMAND, offset + 2
     return TokenKind.ERROR, offset + 1

@@ -100,6 +100,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Everything a name can be given** in the text is read as LilyPond reads it: a setting, a mark
+  with a look of its own, a number, a word, a whole `\score`, `\layout`, `\header` or `\with`.
+  A file that began by naming a setting, such as the words of a *rit.*, came out empty; that
+  score is now the one it writes. Names in quotes or with a dot in them are read too.
+- **LilyPond's functions take what they take and no more**: after `\footnote`, `\parenthesize`,
+  `\pitchedTrill`, `\bendAfter` and some eighty others, the notes stay where they are written.
+  The signs these ask for are not drawn yet; `\finger "5-4"` is.
 - In a file that places its own lines, slurs have the shape and the place LilyPond gives them. They
   start by the heads or the stems, bow as far as the notes under them ask, go round dots, dashes,
   accidentals, ties, tuplets' figures and shorter slurs, keep off the lines of the staff, and are as

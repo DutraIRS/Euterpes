@@ -133,7 +133,6 @@ def test_f278_slurs_over_mixed_stem_directions_go_below_as_lilypond_puts_them():
         assert slur.control1[1] > max(h.y for h in group)
 
 
-@pytest.mark.xfail(strict=True, reason="F282")
 def test_f282_alter_broken_direction_is_read_without_errors():
     text = (FOLDER / "F282.ly").read_text(encoding="utf-8")
     errors = [d for d in parse(text).diagnostics if d.severity is Severity.ERROR]

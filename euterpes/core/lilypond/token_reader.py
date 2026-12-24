@@ -163,11 +163,15 @@ def on_network(name: str) -> bool:
     return name.replace("\\", "/").startswith("//")
 
 
+ONCE = ("\\once", "\\single")
+"""What makes the setting after it hold for one moment, or for one note, alone."""
+
+
 class TokenReader:
     """A place in the tokens of one file, and what is found wrong or kept on the way."""
 
     def __init__(self, tokens: Sequence[Token]) -> None:
-        self._tokens = tuple(tokens)
+        self._tokens = list(tokens)
         self._index = 0
         self._variables: dict[str, Node | None] = {}
         """What the file's assignments hold, by name; None for what is not music."""
@@ -214,23 +218,30 @@ class TokenReader:
         return Span(start, max(start, last))
 
     def _joined_word(self) -> str | None:
-        r"""A word with its hyphenated parts joined: ``euterpes-source``; None without a word."""
-        token = self._accept(TokenKind.WORD)
-        if token is None:
+        r"""A word with the parts joined to it: ``euterpes-source``; None without a word."""
+        if not self._at(TokenKind.WORD):
             return None
-        parts = [token.text]
-        end = token.end
-        while True:
-            dash, word = self._peek(), self._peek(1)
-            if dash is None or word is None or dash.start != end or dash.text != "-":
-                break
-            if word.kind is not TokenKind.WORD or word.start != dash.end:
-                break
-            self._take()
-            self._take()
-            parts.append(word.text)
-            end = word.end
-        return "-".join(parts)
+        return "".join(self._take().text for _part in range(self._name_length()))
+
+    def _name_length(self) -> int:
+        r"""How many tokens the name ahead is written with: 3 for ``euterpes-source``.
+
+        Its parts are joined by hyphens, or by dots (``violin.first``, ``violin.2``).
+        """
+        length = 1
+        while self._joins(length):
+            length += 2
+        return length
+
+    def _joins(self, ahead: int) -> bool:
+        """Whether a hyphen or a dot ahead, touching both, joins two parts of a name."""
+        before, joint, after = (self._peek(ahead + way) for way in (-1, 0, 1))
+        if before is None or joint is None or after is None or joint.text not in ("-", "."):
+            return False
+        numbered = joint.text == "." and after.kind is TokenKind.NUMBER
+        if after.kind is not TokenKind.WORD and not numbered:
+            return False
+        return before.end == joint.start and joint.end == after.start
 
     # Reporting ----------------------------------------------------------------------------
 

@@ -20,10 +20,12 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, fields, replace
 from fractions import Fraction
 from pathlib import Path
+from typing import Any
 
 from euterpes.core.lilypond import bar_number_look, lyric_look
 from euterpes.core.lilypond.beat_settings import beats_of, metre_of_parts, structure_of
 from euterpes.core.lilypond.extensions import COMMANDS, SPACE, numbers
+from euterpes.core.lilypond.function_reader import FUNCTIONS, SILENT_FUNCTIONS, Argument
 from euterpes.core.lilypond.header_fields import MOVES, HeaderBlock, look_of, usual_look
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 from euterpes.core.lilypond.lyric_reader import LyricReader
@@ -97,6 +99,7 @@ from euterpes.core.lilypond.syntax import (
     HiddenRestsNode,
     KeyNode,
     LongRestsNode,
+    LyricsNode,
     MarkCountNode,
     MarkLookNode,
     MarkNode,
@@ -139,6 +142,7 @@ from euterpes.core.lilypond.syntax import (
 from euterpes.core.lilypond.token_reader import (
     INCLUDED_AT,
     LILYPOND_FILES,
+    ONCE,
     ParsedFile,
     on_network,
 )
@@ -383,10 +387,7 @@ KEPT_BLOCKS = frozenset(
     | {"figuremode", "figures", "notemode", "markuplist"}
 )
 ONE_ARGUMENT = frozenset({"mark", "jump", "tag", "barNumberCheck"})
-NUMBER_TAKERS = frozenset(
-    {"after", "shiftDurations", "voices", "magnifyMusic", "magnifyStaff", "enablePolymeter"}
-    | {"overrideTimeSignatureSettings", "revertTimeSignatureSettings"}
-)
+NUMBER_TAKERS = frozenset({"after", "enablePolymeter"})
 """Commands not read here that are followed by numbers, which are not durations of notes."""
 REMINDER_STYLES = frozenset({"piano", "piano-cautionary", "modern", "modern-cautionary"})
 r"""The ``\accidentalStyle`` names that print reminders; the others are left to the usual rule."""
@@ -417,12 +418,39 @@ SLASHED_GRACES = frozenset({"acciaccatura", "slashedGrace"})
 SLURRED_GRACES = frozenset({"acciaccatura", "appoggiatura"})
 """The grace kinds slurred to the note after them."""
 SILENT_BLOCKS = frozenset({"layout", "midi", "paper"})
+_PLAIN_NAME = re.compile(r'"[A-Za-z]+(?:[-_][A-Za-z]+)*"')
+r"""A name in quotes that is the same as without them; ``\"violin 1"`` needs its own."""
+_KEPT_AS_WRITTEN = (*sorted(SILENT_BLOCKS), "header", "score", "book", "bookpart", "with")
+r"""The blocks a name may be given to: ``wide = \layout { ... }``."""
+_MUSIC_NODES = (
+    AlternativeNode,
+    ChordModeNode,
+    ChordNameNode,
+    CompressedNode,
+    ContextNode,
+    GraceNode,
+    LyricsNode,
+    ModeNode,
+    NoteNode,
+    RepeatNode,
+    RestNode,
+    SequentialNode,
+    SimultaneousNode,
+    TransposeNode,
+    TupletNode,
+)
+"""What makes a score where it stands outside every other thing: music, not a setting alone."""
 
 _INDENT = re.compile(r"(?:\\line\{)?\\hspace#?(\d+(?:\.\d+)?)")
 r"""An ``\hspace`` that opens a markup, tokens joined: ``\line { \hspace #3 ...``."""
 
 _FILL_RIGHT = re.compile(r'\\fill-line\{(?:""|\\null(?![\w-]))(?!\})')
 _FILL_LEFT = re.compile(r'\\fill-line\{(?!"").*[^{]""\}$')
+
+
+def _name(written: str) -> str:
+    r"""The name of a variable as it is assigned or called, in quotes only if it needs them."""
+    return unquoted(written) if _PLAIN_NAME.fullmatch(written) else written
 
 
 def _words_of(value: str) -> str:
@@ -581,6 +609,11 @@ MAX_INCLUDED_BYTES = 4 << 20
 named."""
 
 
+MAX_WRITTEN_OUT = 200_000
+"""How many tokens of the blocks a file has named are put in their places: names that hold
+names twice over would be without end."""
+
+
 def _chords_only_change(tokens: Sequence[Token]) -> bool:
     r"""Whether the file sets ``chordChanges = ##t``, in the music or in its ``\layout``."""
     return any(
@@ -645,6 +678,12 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             for match in DEFINED_FUNCTION.finditer(token.text)
         }
         """The no-op functions the file defines for itself (ADR 10): called, kept, ignored."""
+        self._blocks: dict[str, list[Token]] = {}
+        r"""What names given to a ``\score``, ``\layout`` or ``\with`` stand for, as written."""
+        self._written = 0
+        """How many tokens of them have been put in their places."""
+        self._unknown = False
+        """Whether a command not known was read since this was last set."""
         self._in_score: bool | None = None
         r"""None outside a score's music; inside, whether ``\numericTimeSignature`` was read
         in it, which numbers that score's 4/4 and 2/2 only."""
@@ -697,8 +736,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _top_level_item(self) -> None:
         token = self._peek()
         assert token is not None
-        if token.kind is TokenKind.WORD and self._word_assigns():
+        if token.kind in (TokenKind.WORD, TokenKind.STRING) and self._word_assigns():
             self._assignment()
+        elif self._block_ahead():
+            self._written_out()
         elif token.kind is TokenKind.COMMAND and token.text[1:] in _FILE_COMMANDS:
             _FILE_COMMANDS[token.text[1:]](self)
         elif token.kind is TokenKind.SCHEME and (
@@ -720,7 +761,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                     self._break_words = True
             elif isinstance(music, ExtensionNode):
                 self._page_room(music, start)
-            elif music is not None and not isinstance(music, NoBreakNode):
+            elif isinstance(music, _MUSIC_NODES):  # a setting alone makes no page
                 self._offer_score(music, self._end(start))
 
     def _page_room(self, call: ExtensionNode, start: int) -> None:
@@ -781,51 +822,162 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _word_assigns(self) -> bool:
         """Whether the word ahead starts an assignment: ``name =``, hyphens included."""
-        ahead = 1
-        while (
-            (dash := self._peek(ahead)) is not None
-            and (before := self._peek(ahead - 1)) is not None
-            and dash.text == "-"
-            and (word := self._peek(ahead + 1)) is not None
-            and word.kind is TokenKind.WORD
-            and dash.start == before.end
-            and word.start == dash.end
-        ):
-            ahead += 2
-        following = self._peek(ahead)
+        following = self._peek(self._name_length())
         return following is not None and following.text == "="
 
     def _assignment(self) -> None:
         start = self._peek()
         assert start is not None
-        name = self._joined_word()
-        assert name is not None
+        name = _name(self._joined_word() or self._take().text)  # "violin 1" = { ... }
         self._take()  # '='
         token = self._peek()
         if token is None:
             self._report(Severity.ERROR, N_("{name} is given no value"), start.span, name=name)
             return
         event = _SPAN_EVENT.match(token.text)
-        if event or token.kind is TokenKind.DIRECTION or self._is_mark_command(token):
-            self._mark_variables[name] = self._marks_kept(event)
-        elif token.kind in (TokenKind.STRING, TokenKind.SCHEME, TokenKind.NUMBER):
-            self._take()
-            if token.kind is TokenKind.STRING:
-                self._strings[name] = unquoted(token.text)
-            if token.kind is TokenKind.SCHEME and FUNCTION_BODY.search(token.text):
-                self._defined.add(name)  # a no-op function Euterpes must keep, not run
-            self._variables[name] = self._old_ottava(token)
+        if self._number_ahead():
+            self._skip_quantity()
+            self._forget(name)
+        elif event or self._marks_ahead(token):
+            marks = self._marks_kept(event)
+            self._forget(name)
+            self._variables.pop(name)
+            self._mark_variables[name] = marks
+        elif self._at_command(*_KEPT_AS_WRITTEN):
+            block = self._block_written()
+            self._forget(name)
+            self._blocks[name] = block
         elif self._at_command("markup"):
-            self._take()
-            first = self._index
-            self._markup_variables[name] = self._read_markup()
-            self._index = first
-            self._skip_markup()
-            self._variables[name] = None
-            if self._tokens[self._index - 1].text == "\\etc":  # a markup function: \name "x"
-                self._markup_commands[name] = (self._tokens[first : self._index - 1], True)
+            self._give_markup(name)
+        elif token.kind in (TokenKind.STRING, TokenKind.SCHEME) or self._is_plain_word(token):
+            self._give_words(name)
         else:
-            self._variables[name] = self._music()
+            music = self._value_music()
+            self._forget(name)
+            self._variables[name] = music
+
+    def _forget(self, name: str) -> None:
+        """Let go of what a name stood for, before it is given something else, not music."""
+        held: tuple[dict[str, Any], ...] = (self._mark_variables, self._markup_variables)
+        for kind in (*held, self._strings, self._blocks):
+            kind.pop(name, None)
+        self._variables[name] = None
+
+    def _give_markup(self, name: str) -> None:
+        r"""``words = \markup { ... }``, or a markup function of the file's own."""
+        self._take()
+        first = self._index
+        read = self._read_markup()
+        self._index = first
+        self._skip_markup()
+        self._forget(name)
+        self._markup_variables[name] = read
+        if self._tokens[self._index - 1].text == "\\etc":  # a markup function: \name "x"
+            self._markup_commands[name] = (tuple(self._tokens[first : self._index - 1]), True)
+
+    def _give_words(self, name: str) -> None:
+        """Words, quoted or one alone (``Piano``), or a Scheme value."""
+        token = self._take()
+        self._forget(name)
+        if token.kind is not TokenKind.SCHEME:
+            self._strings[name] = unquoted(token.text)
+            return
+        if FUNCTION_BODY.search(token.text):
+            self._defined.add(name)  # a no-op function Euterpes must keep, not run
+        self._variables[name] = self._old_ottava(token)
+
+    def _value_music(self) -> Node | None:
+        r"""The music a name is given.
+
+        After a command not known, what stands before the next thing of the file is what the
+        command takes, and no score of its own.
+        """
+        self._unknown = False
+        music = self._music()
+        while music is None and self._unknown and not self._thing_begins():
+            music = self._music()
+        return music
+
+    def _thing_begins(self) -> bool:
+        """Whether the value of a name is over: the file ends, or names or sets another thing."""
+        token = self._peek()
+        if token is None or (token.kind is TokenKind.COMMAND and token.text[1:] in _FILE_COMMANDS):
+            return True
+        return token.kind in (TokenKind.WORD, TokenKind.STRING) and self._word_assigns()
+
+    def _number_ahead(self) -> bool:
+        """Whether the value ahead is a number, below zero or not."""
+        after = self._peek(1)
+        below = self._at(TokenKind.DIRECTION, "-") and after is not None
+        return self._at(TokenKind.NUMBER) or (
+            below and after is not None and after.kind is TokenKind.NUMBER
+        )
+
+    def _skip_quantity(self) -> None:
+        r"""Skip a number and what is reckoned with it: ``5.5\mm``, ``2 * 3\cm - 1``."""
+        self._skip_number()
+        while self._peek() is not None and (
+            self._at_command("mm", "cm", "in", "pt", "bp") or self._reckons_on()
+        ):
+            self._take()
+            if self._number_ahead():
+                self._skip_number()
+
+    def _reckons_on(self) -> bool:
+        """Whether a sign of arithmetic is ahead with a number after it."""
+        token, after = self._peek(), self._peek(1)
+        if token is None or after is None or token.text not in ("+", "-", "*", "/"):
+            return False
+        return after.kind in (TokenKind.NUMBER, TokenKind.COMMAND)
+
+    def _marks_ahead(self, ahead: Token) -> bool:
+        r"""Whether a value is marks: ``-\markup ...``, ``\p``, ``\tweak color #red \p``."""
+        first = self._index
+        while self._at_command("tweak"):
+            self._take()
+            self._skip_tweak()
+        token = self._peek() or ahead
+        self._index = first
+        return token.kind is TokenKind.DIRECTION or self._is_mark_command(token)
+
+    def _is_plain_word(self, token: Token) -> bool:
+        """Whether a token is words and no note, rest or chord of the language in force."""
+        if token.kind is not TokenKind.WORD or token.text in ("r", "R", "s", "q"):
+            return False
+        return note_name(token.text, self._language) is None
+
+    def _block_written(self) -> list[Token]:
+        r"""Take a block kept for where its name is written, ``\layout { ... }``, as its tokens."""
+        first = self._index
+        self._take()
+        self._open_names()
+        self._skip_block()
+        return self._tokens[first : self._index]
+
+    def _block_ahead(self) -> bool:
+        r"""Whether a name is ahead that stands for a ``\score``, a ``\layout`` or the like."""
+        return self._at_command(*self._blocks)
+
+    def _written_out(self) -> None:
+        """Put what a name stands for in its place, to be read there as if written there."""
+        self._tokens[self._index : self._index] = self._named_block(self._take())
+
+    def _named_block(self, name: Token) -> list[Token]:
+        """The block a name stands for, empty once the file has had more than its fill of them."""
+        held = self._blocks[name.text[1:]]
+        self._written += len(held)
+        return held if self._written <= MAX_WRITTEN_OUT else [*held[:2], held[-1]]
+
+    def _open_names(self) -> None:
+        r"""In the braces ahead, put what is in a named block for its name: ``\with { \x }``."""
+        first = self._index
+        self._skip_block()
+        opened: list[Token] = []
+        for token in self._tokens[first : self._index]:
+            named = token.kind is TokenKind.COMMAND and token.text[1:] in self._blocks
+            opened += self._named_block(token)[2:-1] if named else [token]
+        self._tokens[first : self._index] = opened
+        self._index = first
 
     def _marks_kept(self, event: re.Match[str] | None) -> MarkCollector:
         r"""Marks a variable keeps to put after notes: ``sf = \sustainOff``, or made in Scheme."""
@@ -963,13 +1115,14 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             for match in DEFINED_FUNCTION.finditer(token.text)
         }
         here = self._index
-        self._tokens = (*self._tokens[:here], *tokens, *self._tokens[here:])
+        self._tokens[here:here] = tokens
 
     def _header(self, into: HeaderBlock | None = None) -> None:
         self._take()
         target = self._file_header if into is None else into
         if into is None and self._part:
             target = self._part_headers.setdefault(self._part, HeaderBlock())
+        self._open_names()
         if not self._accept(TokenKind.OPEN_BRACE):
             return
         while self._peek() is not None and not self._accept(TokenKind.CLOSE_BRACE):
@@ -1020,6 +1173,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _silent_block(self) -> None:
         block = self._take().text
+        self._open_names()
         start = self._index
         self._skip_block()
         tokens = self._tokens[start : self._index]
@@ -1177,7 +1331,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         begin = self._index
         try:
             while (token := self._peek()) is not None and not self._accept(TokenKind.CLOSE_BRACE):
-                if self._at_command("header"):
+                if self._block_ahead():
+                    self._written_out()
+                elif self._at_command("header"):
                     self._header(header)
                 elif self._at_command(*SILENT_BLOCKS):
                     blocks.add(token.text)
@@ -1327,7 +1483,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         self._skip_markup()
         end = self._index
         takes = self._tokens[end - 1].text == "\\etc"
-        self._markup_commands[name] = (self._tokens[first : end - takes], takes)
+        self._markup_commands[name] = (tuple(self._tokens[first : end - takes]), takes)
 
     # Music ---------------------------------------------------------------------------------
 
@@ -1517,9 +1673,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         moved: list[tuple[str, float, float]] = []  # the moves of the notes' own \tweak
         within = Marks()  # articulations written after a note of the chord: <c e->
         while self._peek() is not None and not self._at(TokenKind.CLOSE_CHORD):
-            ahead = self._peek()
-            if ahead is not None and ahead.text == "\\tweak":
+            if self._at_command("tweak"):
                 head_log = self._chord_tweak()
+                continue
+            if self._skip_chord_function():
                 continue
             pitch = self._pitch()
             if pitch is None:
@@ -1693,6 +1850,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return self._direction(base)
         if base in GRACES:
             return self._grace(base in SLASHED_GRACES, base in SLURRED_GRACES)
+        if name in FUNCTIONS:
+            return self._undo() if name == "undo" else self._function(name)
         if base == "ottava":
             return self._ottava()
         if base == "mark" or base in DYNAMICS:
@@ -1700,6 +1859,41 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if name in _TEXT_MARKS or name in _SIGN_MARKS:
             return self._text_mark_command(name)
         return self._other_command(name)
+
+    def _function(self, name: str) -> Node | None:
+        """A music function not followed: its music in its place, all else it takes read past."""
+        start = self._take().start
+        noted = name in SILENT_FUNCTIONS
+        kept: list[Node] = []
+        for kind in FUNCTIONS[name]:
+            if self._skip_function_argument(kind):
+                continue
+            if not noted:
+                self._kept(name, start)
+                noted = True
+            music = self._argument_music()
+            if music is not None and kind is not Argument.UNSUNG:
+                kept.append(music)
+        if not noted:
+            self._kept(name, start)
+        if len(kept) > 1:
+            return SequentialNode(self._end(start), tuple(kept))
+        return kept[0] if kept else None
+
+    def _argument_music(self) -> Node | None:
+        """The music a function is given, or None where what is around it closes first."""
+        token = self._peek()
+        return None if token is None or token.kind in _CLOSERS else self._music()
+
+    def _undo(self) -> Node | None:
+        r"""``\undo \omit TupletNumber``: the setting after it, turned round."""
+        music = self._function("undo")
+        if isinstance(music, HiddenRestsNode | HiddenNotesNode):
+            return replace(music, hidden=not music.hidden)
+        if isinstance(music, TupletStyleNode):
+            number, bracket = (None if s is None else not s for s in (music.number, music.bracket))
+            return replace(music, number=number, bracket=bracket)
+        return music
 
     def _extension(self, name: str) -> ExtensionNode:
         r"""A call of one of Euterpes' silent commands, ``\euterpes-bars "22 44"`` (ADR 12).
@@ -1737,28 +1931,12 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         r"""The name of the command ahead, its hyphenated parts joined: ``euterpes-note``."""
         token = self._peek()
         assert token is not None
-        name, end, ahead = token.text[1:], token.end, 1
-        while True:
-            dash, word = self._peek(ahead), self._peek(ahead + 1)
-            if dash is None or word is None or dash.start != end or dash.text != "-":
-                return name
-            if word.kind is not TokenKind.WORD or word.start != dash.end:
-                return name
-            name, end, ahead = f"{name}-{word.text}", word.end, ahead + 2
+        parts = self._tokens[self._index + 1 : self._index + self._name_length()]
+        return _name(token.text[1:] + "".join(part.text for part in parts))
 
     def _take_command(self) -> None:
         r"""Take the command ahead and its hyphenated parts (see :meth:`_joined_command`)."""
-        token = self._take()
-        end = token.end
-        while True:
-            dash, word = self._peek(), self._peek(1)
-            if dash is None or word is None or dash.start != end or dash.text != "-":
-                return
-            if word.kind is not TokenKind.WORD or word.start != dash.end:
-                return
-            self._take()
-            self._take()
-            end = word.end
+        self._index += self._name_length()
 
     def _direction(self, base: str) -> Node:
         r"""``\stemUp``, ``\slurDown`` and their like."""
@@ -1770,8 +1948,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _after_once(self) -> bool:
         r"""Whether the command about to be taken was written after ``\once``."""
-        before = (t for t in reversed(self._tokens[: self._index]) if t.kind is not TokenKind.SPACE)
-        return getattr(next(before, None), "text", "") == "\\once"
+        return self._index > 0 and self._tokens[self._index - 1].text in ONCE
 
     def _other_command(self, name: str) -> Node | None:
         token = self._peek()
@@ -1817,6 +1994,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 Severity.ERROR, N_("\\\\ separates voices only inside << >>"), self._end(start)
             )
         else:
+            self._unknown = True
             message = N_("Unknown command \\{name}, read as taking no arguments")
             self._report(Severity.INFO, message, self._end(start), name=name)
             if name in NUMBER_TAKERS:
@@ -1963,8 +2141,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         | TimeNode
         | None
     ):
-        before = (t for t in reversed(self._tokens[: self._index]) if t.kind is not TokenKind.SPACE)
-        once = getattr(next(before, None), "text", "") == "\\once"
+        once = self._after_once()
         start = self._take().start
         argument = self._index
         self._skip_path_and_value(assigns=True, command="set")
@@ -2170,8 +2347,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._skip_argument()
         elif name == "accidentalStyle":
             self._accidental_style()
-        elif name in _SKIPPERS:
-            _SKIPPERS[name](self)
+        elif name == "markup":
+            self._skip_markup()
         else:
             return False
         return True
@@ -2344,6 +2521,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 name = unquoted(token.text) if token else ""
             elif self._at_command("with"):
                 self._take()
+                if self._block_ahead():  # \with \small, the name of a \with { ... }
+                    self._written_out()
+                    self._take()
+                self._open_names()
                 start = self._index
                 self._skip_block()
                 words = "".join(t.text for t in self._tokens[start : self._index])
@@ -2657,11 +2838,11 @@ def _merged_marks(first: Marks, second: Marks) -> Marks:
     return Marks(**changes)  # type: ignore[arg-type]
 
 
-_SKIPPERS: dict[str, Callable[[_Parser], None]] = {
-    "markup": _Parser._skip_markup,
-    "tweak": _Parser._skip_tweak,
-    "shape": _Parser._skip_shape,
-}
+_CLOSERS = frozenset(
+    {TokenKind.CLOSE_BRACE, TokenKind.CLOSE_SIMULTANEOUS, TokenKind.CLOSE_CHORD}
+    | {TokenKind.BAR_CHECK}
+)
+"""What ends the music around, where a function has none of its own."""
 
 _REST_KINDS = {"r": EventKind.REST, "R": EventKind.MEASURE_REST, "s": EventKind.SKIP}
 

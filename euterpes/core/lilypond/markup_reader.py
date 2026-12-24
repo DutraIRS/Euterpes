@@ -10,7 +10,7 @@ from dataclasses import dataclass, field, replace
 from euterpes.core.duration import QUARTER, Duration
 from euterpes.core.lilypond import bar_number_look, lyric_look
 from euterpes.core.lilypond.lexer import Token, TokenKind
-from euterpes.core.lilypond.token_reader import TokenReader, on_network
+from euterpes.core.lilypond.token_reader import ONCE, TokenReader, on_network
 from euterpes.core.lilypond.value_reader import LONG_DURATIONS
 
 MARKUP_GLYPHS = frozenset({"musicglyph", "char", "note-by-number", "note", "image"})
@@ -561,7 +561,7 @@ class MarkupReader(TokenReader):
         """
         body, takes = self._markup_commands[name]
         saved = self._tokens, self._index
-        self._tokens, self._index = body, 0
+        self._tokens, self._index = list(body), 0
         self._expanding += 1
         try:
             self._read_shaping(shaping, whole=True)
@@ -801,6 +801,10 @@ class MarkupReader(TokenReader):
         ):
             self._take()
             self._skip_one_number()
+        under = self._peek(1)
+        fraction = under is not None and under.kind is TokenKind.NUMBER
+        if fraction and self._accept(TokenKind.PUNCTUATION, "/"):  # 3/4
+            self._take()
 
     def _skip_one_number(self) -> None:
         self._accept(TokenKind.DIRECTION, "-")
@@ -829,8 +833,10 @@ class MarkupReader(TokenReader):
         written = "".join(token.text for token in self._tokens[start : self._index])
         shown = tempo_display(command, written)
         # One sign only, as \once \omit Staff.TimeSignature hides one, turns nothing off.
-        once = start >= 2 and self._tokens[start - 2].text == "\\once"
-        for reading in self._readings():  # another score's signs and tempo marks are its own
+        before = self._tokens[start - 2].text if start >= 2 else ""
+        once = before in ONCE
+        # \undo \omit Staff.TimeSignature hides nothing. Another score's signs are its own.
+        for reading in () if before == "\\undo" else self._readings():
             if shown is not None:
                 reading.tempo_shown = shown
             if once:
@@ -845,11 +851,6 @@ class MarkupReader(TokenReader):
                 reading.bar_lines = False
             if grob_hidden("TimeSignature", command, written):
                 reading.time_signatures = False
-
-    def _skip_shape(self) -> None:
-        r"""Skip ``\shape #'((0 . 1)) Slur``: the offsets, then the kind of curve."""
-        self._skip_argument()
-        self._skip_path()
 
     def _skip_tweak(self) -> None:
         self._skip_path()

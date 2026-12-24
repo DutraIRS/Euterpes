@@ -8,8 +8,9 @@ from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import NamedTuple
 
+from euterpes.core.lilypond.function_reader import FUNCTIONS, MARK_FUNCTIONS, FunctionReader
 from euterpes.core.lilypond.lexer import Token, TokenKind
-from euterpes.core.lilypond.markup_reader import MarkupReader, MarkupText, unquoted
+from euterpes.core.lilypond.markup_reader import MarkupText, unquoted
 from euterpes.core.lilypond.names import LANGUAGES, note_name
 from euterpes.core.lilypond.syntax import Marks, Severity
 from euterpes.core.model import BeamMark, TextMark
@@ -457,7 +458,7 @@ def _removed_tags(tokens: Sequence[Token]) -> frozenset[str]:
     return frozenset(found)
 
 
-class MarkReader(MarkupReader):
+class MarkReader(FunctionReader):
     """Reads the marks after notes, those kept in variables included."""
 
     def __init__(self, tokens: Sequence[Token]) -> None:
@@ -604,8 +605,44 @@ class MarkReader(MarkupReader):
         elif name in self._strings:  # words kept in a variable: -\retenir
             self._take()
             collected.texts.append(TextMark(self._strings[name], below, neutral=neutral))
-        elif not self._own_command(name, collected):
+        elif self._own_command(name, collected):
+            return
+        elif name in FUNCTIONS and name != "tweak":
+            self._mark_function(name, collected, "-" if neutral else "_" if below else "^")
+        else:
             self._directed_mark_command(name, collected, below, neutral)
+
+    def _mark_function(self, name: str, collected: MarkCollector, side: str = "") -> None:
+        r"""A function that makes a mark, or that has one after it: ``-\parenthesize -.``.
+
+        ``side`` is the direction it is written after, empty for none.
+        """
+        start = self._take().start
+        if name == "finger":
+            self._finger_text(collected, side or "-")
+            return
+        followed = self._skip_before_music(name)
+        self._kept(name, start)
+        token = self._peek()
+        if not followed or token is None:
+            return
+        if side and (token.kind is TokenKind.COMMAND or token.text in SHORTHANDS):
+            self._directed_mark(collected, side)
+        else:
+            self._mark(collected)
+
+    def _finger_text(self, collected: MarkCollector, side: str) -> None:
+        r"""``\finger "5-4"``: a fingering written as words, on the side the direction says."""
+        neutral, below = side == "-", side != "^"
+        if self._at(TokenKind.STRING):
+            words = unquoted(self._take().text).strip()
+            if words:
+                collected.fingered((words,), below, neutral)
+        elif self._at(TokenKind.NUMBER):
+            self._directed_finger(collected, side)
+        elif self._at_command("markup"):
+            self._take()
+            collected.markup(self._read_markup(), below, neutral)
 
     def _directed_tweak(
         self, offset: tuple[float, float], collected: MarkCollector, below: bool, neutral: bool
@@ -792,6 +829,9 @@ class MarkReader(MarkupReader):
             start = self._take().start
             self._skip_tweak()
             self._kept("tweak", start)
+            return True
+        elif name in MARK_FUNCTIONS and name not in self._defined:
+            self._mark_function(name, collected)
             return True
         elif name.isdigit() or name in self._hand_fingers:
             self._unshown_fingering(name)
