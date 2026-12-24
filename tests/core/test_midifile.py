@@ -1,6 +1,7 @@
 """Writing a performance as a Standard MIDI File, checked byte by byte."""
 
 import io
+from fractions import Fraction
 
 import pytest
 
@@ -201,6 +202,24 @@ def test_the_title_key_instrument_and_lyrics_come_back_through_midi():
     assert back.staves[0].keys[0].key.fifths == 2
     sung = [(s.text, s.hyphen) for e in back.events() for s in e.lyrics]
     assert sung == [("Ma", True), ("ria", False), ("sol", False), ("dó", False)]
+
+
+def test_a_repeat_goes_back_to_the_metre_and_the_key_of_its_start():
+    _score, back = _round_trip(
+        r"{ \time 4/4 g'1 \repeat volta 2 { g'1 \time 3/4 \key d \major d'2. } }"
+    )
+    assert [change.time.numerator for change in back.times] == [4, 3, 4, 3]
+    assert [change.position for change in back.times] == [0, 2, Fraction(11, 4), Fraction(15, 4)]
+    assert [change.key.fifths for change in back.staves[0].keys] == [0, 2, 0, 2]
+
+
+@pytest.mark.parametrize("sung", [r"c'1\trill", r"<c' e' g'>1\arpeggio", r"c'1:16", r"c'1\turn"])
+def test_a_note_played_as_many_sings_its_syllable_once(sung):
+    from euterpes.core.importers.midi import parse_midi
+
+    text = rf"\repeat volta 2 {{ {sung} }} \addlyrics {{ one }} \addlyrics {{ two }}"
+    words = [text for _track, _tick, text in parse_midi(_written(text)).lyrics]
+    assert words == ["one", "two"]
 
 
 def test_a_staffs_midi_instrument_is_set_on_its_channel():

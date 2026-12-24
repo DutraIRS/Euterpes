@@ -13,10 +13,11 @@ from __future__ import annotations
 
 import itertools
 from bisect import bisect_right
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from fractions import Fraction
 from typing import BinaryIO
 
-from euterpes.core.model import Event, Score
+from euterpes.core.model import Event, Score, Section
 from euterpes.core.playback import PlayedNote
 from euterpes.core.timing import Timeline
 
@@ -111,7 +112,7 @@ def write_midi(
     events = {event.id: event for event in score.events()} if score is not None else {}
     for index, staff in enumerate(staves):
         staff_notes = [note for note in notes if note.staff == staff]
-        words = _words(staff_notes, events, tick)
+        words = _words(staff_notes, events, timeline, tick) if timeline is not None else []
         if score is not None and staff < len(score.staves) and score.staves[staff].instrument:
             words.insert(0, (0, _text_event(0x03, score.staves[staff].instrument)))
         channel, program = channel_for(index), staff_notes[0].program
@@ -155,16 +156,34 @@ def _tempo_events(tempo: TempoMap, tick: Ticks) -> list[tuple[int, bytes]]:
     return events
 
 
+def _reached[T](
+    changes: Sequence[tuple[Fraction, T]], score: Score, timeline: Timeline
+) -> Iterator[tuple[float, T]]:
+    """Each metre or key, when the performance comes into it.
+
+    A jump, such as back to the start of a repeat, comes into the one in force there.
+    """
+    sections = score.play_order or ((Section(Fraction(0), score.length),) if score.length else ())
+    now: T | None = None
+    for index, section in enumerate(sections):
+        in_force = [change for change in changes if change[0] <= section.start][-1:]
+        inside = [change for change in changes if section.start < change[0] < section.end]
+        for position, value in in_force + inside:
+            if value != now:
+                yield timeline.seconds_in(index, max(position, section.start)), value
+                now = value
+
+
 def _time_events(score: Score, timeline: Timeline, tick: Ticks) -> list[tuple[int, bytes]]:
-    """A time-signature event wherever the performance reaches a change of metre."""
+    """A time-signature event wherever the performance comes into another metre."""
     events = []
-    for change in score.times:
-        time = change.time
+    changes = [(change.position, change.time) for change in score.times]
+    for seconds, time in _reached(changes, score, timeline):
         power = time.denominator.bit_length() - 1
         if 2**power != time.denominator or time.numerator > 255:
             continue  # a metre MIDI cannot write, such as 3/10
         data = b"\xff\x58\x04" + bytes((time.numerator, power, 24, 8))
-        events += [(tick(seconds), data) for seconds in timeline.occurrences(change.position)]
+        events.append((tick(seconds), data))
     return events
 
 
@@ -175,38 +194,36 @@ def _text_event(kind: int, text: str) -> bytes:
 
 
 def _key_events(score: Score, timeline: Timeline, tick: Ticks) -> list[tuple[int, bytes]]:
-    """A key-signature event wherever the performance reaches a key of the first staff."""
+    """A key-signature event wherever the performance comes into another key of the first staff."""
     if not score.staves:
         return []
     events = []
-    for change in score.staves[0].keys:
-        fifths = max(min(change.key.fifths, 7), -7)
-        data = b"\xff\x59\x02" + bytes((fifths & 0xFF, 1 if change.key.mode == "minor" else 0))
-        events += [(tick(seconds), data) for seconds in timeline.occurrences(change.position)]
+    changes = [(change.position, change.key) for change in score.staves[0].keys]
+    for seconds, key in _reached(changes, score, timeline):
+        fifths = max(min(key.fifths, 7), -7)
+        data = b"\xff\x59\x02" + bytes((fifths & 0xFF, 1 if key.mode == "minor" else 0))
+        events.append((tick(seconds), data))
     return events
 
 
 def _words(
-    notes: Sequence[PlayedNote], events: dict[int, Event], tick: Ticks
+    notes: Sequence[PlayedNote], events: dict[int, Event], timeline: Timeline, tick: Ticks
 ) -> list[tuple[int, bytes]]:
-    """The lyric events of a staff: the syllable of each note as it is played.
+    """The lyric events of a staff: the syllable of each note played, where the note begins.
 
-    The n-th time a passage is played sings its n-th verse, when it has one, else the first.
+    The n-th time a passage is played sings its n-th verse, when it has one, else the first. A
+    trill or a spread chord is many notes played, and sings its syllable once.
     """
     found: list[tuple[int, bytes]] = []
-    played: dict[int, int] = {}
-    sung: set[tuple[int, float]] = set()
-    for note in sorted(notes, key=lambda each: each.start):
-        event = events.get(note.event_id)
-        if event is None or not event.lyrics or (note.event_id, note.start) in sung:
+    for number in sorted({note.event_id for note in notes}):
+        event = events.get(number)
+        if event is None or not event.lyrics:
             continue
-        sung.add((note.event_id, note.start))
-        time = played.get(note.event_id, 0)
-        played[note.event_id] = time + 1
-        syllable = next((s for s in event.lyrics if s.verse == time), event.lyrics[0])
-        found.append(
-            (tick(note.start), _text_event(0x05, syllable.text + ("-" if syllable.hyphen else "")))
-        )
+        for time, section in enumerate(timeline.sections_playing(event.onset)):
+            syllable = next((s for s in event.lyrics if s.verse == time), event.lyrics[0])
+            text = syllable.text + ("-" if syllable.hyphen else "")
+            at = tick(timeline.seconds_in(section, event.onset))
+            found.append((at, _text_event(0x05, text)))
     return found
 
 

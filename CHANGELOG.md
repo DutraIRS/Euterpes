@@ -570,6 +570,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- MIDI: a repeat that begins before a change of metre or of key goes back to the first of them the
+  second time, and a syllable under a trill, a tremolo or a spread chord is written once.
 - A *D.C.* or *D.S.* in the last bar of a repeat, as at the end of a trio, waits for the repeat to
   be   played out: the music went back the first time that bar was reached.
 - After an edit of one staff, only its sound is made again: the staves written after it, whose
