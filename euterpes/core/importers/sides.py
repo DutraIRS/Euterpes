@@ -14,6 +14,7 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
 from euterpes.core.engraving.analysis import Analysis, turned
+from euterpes.core.engraving.beams import tuplet_side
 from euterpes.core.engraving.dynamic_lines import DYNAMIC_LINE
 from euterpes.core.engraving.notation import has_stem, staff_position
 from euterpes.core.engraving.rest_places import rest_place
@@ -23,7 +24,8 @@ from euterpes.core.importers.mark_places import moved_lines
 from euterpes.core.model import Event, EventKind, Score, Voice
 
 _VOICE_COMMANDS = ("\\oneVoice", "\\voiceOne", "\\voiceTwo", "\\voiceThree", "\\voiceFour")
-_STEMS = {1: "\\stemUp", -1: "\\stemDown"}
+_STEMS = {1: "\\stemUp", -1: "\\stemDown", 0: "\\stemNeutral"}
+_TUPLETS = {1: "\\tupletUp", -1: "\\tupletDown", 0: "\\tupletNeutral"}
 
 type Numbers = dict[int, int]
 """The number a voice has in each bar where it has something on the page: 0 alone, or 1 to 4."""
@@ -137,12 +139,15 @@ class AsPrinted:
             of the staff, where LilyPond would set it elsewhere.
         marks: The marks that stand on the other side of their note than they would by
             themselves, by the event's id: each with ``^`` for over it, or ``_``.
+        tuplets: The ``\tupletUp``, ``\tupletDown`` or ``\tupletNeutral`` to write before a
+            tuplet, by its id.
     """
 
     stems: Mapping[int, str]
     rests: Collection[int]
     dynamics: Mapping[int, float] = field(default_factory=dict)
     marks: Mapping[int, Mapping[str, str]] = field(default_factory=dict)
+    tuplets: Mapping[int, str] = field(default_factory=dict)
 
 
 def as_printed(score: Score, gathered: Score) -> AsPrinted:
@@ -153,8 +158,9 @@ def as_printed(score: Score, gathered: Score) -> AsPrinted:
     """
     placed = score.places_lines and any(event.place(DYNAMIC_LINE) for event in score.events())
     sided = any(event.forced_above or event.forced_below for event in score.events())
+    figured = any(tuplet.side for event in score.events() for tuplet in event.tuplets)
     turned = any(event.stem or event.rest_pitch for event in score.events())
-    if not (placed or sided or turned):
+    if not (placed or sided or figured or turned):
         return AsPrinted({}, ())
     lanes: list[tuple[Voice, Numbers]] = []
     for staff in gathered.staves:
@@ -172,13 +178,16 @@ def as_printed(score: Score, gathered: Score) -> AsPrinted:
             if event.tremolo_pair != 2
             for side in [_own_side(event, after, natural)]
         ]
-        found |= _turned(stems, numbers)
+        found |= _turned(stems, numbers, _STEMS)
     raised = any(event.rest_pitch for event in score.events())
-    if not (placed or raised or sided):
+    if not (placed or raised or sided or figured):
         return AsPrinted(found, ())
     told = _left_to(score, own, stems=True)
     lines = moved_lines(told) if placed else {}
-    return AsPrinted(found, _raised(score, told), lines, _on_other_sides(told))
+    tuplets: dict[int, str] = {}
+    for voice, numbers in lanes if figured else ():
+        tuplets |= _turned(_tuplet_sides(voice, numbers, told, starts), numbers, _TUPLETS)
+    return AsPrinted(found, _raised(score, told), lines, _on_other_sides(told), tuplets)
 
 
 def _on_other_sides(analysis: Analysis) -> dict[int, dict[str, str]]:
@@ -230,23 +239,52 @@ type _Stem = tuple[int, int, int, int]
 """A note's id and bar, which way its stem goes and which way it would go by itself."""
 
 
-def _turned(stems: Sequence[_Stem], numbers: Numbers) -> dict[int, str]:
+def _turned(
+    stems: Sequence[_Stem], numbers: Numbers, commands: Mapping[int, str]
+) -> dict[int, str]:
     """The commands of one voice, each before the first note it is for.
 
-    A stem is freed as soon as the rest of its bar has none to turn the same way.
+    A stem is freed as soon as the rest of its bar has none to turn the same way. So it is with
+    the tuplets, each by its own id, which have ``commands`` of their own.
     """
     found: dict[int, str] = {}
-    forced, last = 0, 0
+    forced, last, before = 0, 0, -1
     for place, (note, bar, way, side) in enumerate(stems):
         number = numbers.get(bar, 0)
-        if number != last:  # its command frees the stems
-            forced, last = 0, number
+        if any(numbers.get(each, last) != last for each in range(before + 1, bar + 1)):
+            forced = 0  # the voice's own command frees the stems
+        last, before = number, bar
         if way == forced and (way != side or _asked_again(stems[place:], bar)):
             continue
         if way != side:
-            found[note], forced = _STEMS[way], way
+            found[note], forced = commands[way], way
         elif forced:
-            found[note], forced = (_STEMS[side] if number else "\\stemNeutral"), 0
+            found[note], forced = commands[side if number else 0], 0
+    return found
+
+
+def _tuplet_sides(
+    voice: Voice, numbers: Numbers, analysis: Analysis, starts: Sequence[Fraction]
+) -> list[_Stem]:
+    """The tuplets of a voice that show, each by its id, and on which side its figure is.
+
+    One of which that is not known stands where it would by itself.
+    """
+    placed = {item.event.id: item for item in analysis.placed}
+    members: dict[int, list[Event]] = {}
+    tuplets = {}
+    for event in voice.events:
+        for tuplet in event.tuplets if not event.grace else ():
+            if tuplet.number or tuplet.bracket:
+                tuplets[tuplet.id] = tuplet
+                members.setdefault(tuplet.id, []).append(event)
+    found = []
+    for tuplet in tuplets.values():
+        own = members[tuplet.id]
+        bar = bisect_right(starts, own[0].onset) - 1
+        notes = [placed[event.id] for event in own if event.kind is EventKind.NOTE]
+        side = tuplet_side(analysis, notes, numbers.get(bar, 0))
+        found.append((tuplet.id, bar, tuplet.side or side, side))
     return found
 
 

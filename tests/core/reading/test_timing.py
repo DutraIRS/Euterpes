@@ -3,7 +3,7 @@
 from dataclasses import replace
 from fractions import Fraction
 
-from euterpes.core.importers.partwise import Unprinted
+from euterpes.core.importers.partwise import Over, Under, Unprinted
 from euterpes.core.reading.figures import (
     UNNUMBERED,
     Figure,
@@ -334,6 +334,7 @@ def test_a_rest_far_from_a_beam_is_not_in_its_tuplet():
 def test_a_tuplet_over_a_bar_line_goes_on_with_its_figure_unprinted():
     notes = [_note(x, 3, beam=0) for x in (10, 16, 30)]
     made, left = over_bar_lines(notes, [Figure(3, 21.1, 30, 0)], [(0, 25), (25, 50)], SPACE)
+    assert type(made[0].ratio) is Over, "the figure is over the notes"
     assert left == []
     assert [chord.ratio for chord in made] == [(3, 2)] * 3
     assert not isinstance(made[0].ratio, Unprinted) and isinstance(made[2].ratio, Unprinted)
@@ -790,3 +791,13 @@ def test_a_note_that_overlaps_the_one_before_it_is_in_its_column():
     held = [_note(168.1, 2), _note(168.1, 2, DOWN, dots=1, position=-12)]
     found = _onsets(_bar([*eighths, *held], Fraction(3, 4)))
     assert [found[n] for n in range(6)] == [Fraction(n, 8) for n in range(6)]
+
+
+def test_a_figure_over_its_notes_or_under_them_is_told_with_its_ratio():
+    notes = [_note(x, 3, beam=0) for x in (10, 15, 20)]
+    middle = notes[0].heads[0].glyph.box.middle_y
+    for away, side in ((-8, Over), (8, Under)):
+        bar = _bar([*notes, _note(26, 2), _note(36, 1)], figures=[Figure(3, 16, middle + away, 0)])
+        assert bar is not None
+        ratios = [chord.ratio for lane in bar.staves[0] for _, chord in lane.entries]
+        assert [type(ratio) for ratio in ratios] == [side] * 3 + [type(None)] * 2

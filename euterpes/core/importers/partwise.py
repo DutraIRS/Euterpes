@@ -121,6 +121,18 @@ class Unprinted(tuple[int, int]):
     __slots__ = ()
 
 
+class Over(tuple[int, int]):
+    """A tuplet's ratio whose figure the page has over its notes. Equal to the plain pair."""
+
+    __slots__ = ()
+
+
+class Under(tuple[int, int]):
+    """A tuplet's ratio whose figure the page has under its notes. Equal to the plain pair."""
+
+    __slots__ = ()
+
+
 ACCIDENTALS = {2: "double-sharp", 1: "sharp", 0: "natural", -1: "flat", -2: "flat-flat"}
 """The MusicXML name of the sign for each alteration."""
 
@@ -1313,6 +1325,8 @@ def _tuplet_marks(notations: ElementTree.Element, note: Sounding) -> None:
         mark = ElementTree.SubElement(notations, "tuplet", type="start")
         if isinstance(ratio, Unprinted):
             mark.attrib.update(NO_FIGURE)
+        if isinstance(ratio, Over | Under):
+            mark.set("placement", "above" if isinstance(ratio, Over) else "below")
         if note.around is not None:
             mark.set("number", number)
             for name, count in (("actual", ratio[0]), ("normal", ratio[1])):

@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from fractions import Fraction
 from itertools import pairwise, product
 
-from euterpes.core.importers.partwise import Unprinted
+from euterpes.core.importers.partwise import Over, Under, Unprinted
 from euterpes.core.reading.notes import Chord, Head
 from euterpes.core.reading.page import Page, Word
 
@@ -275,7 +275,7 @@ def over_bar_lines(
         ):
             left.append(figure)
             continue
-        ratio = figure.number, figure.times[0]
+        ratio = _sided(figure, [made[k] for k in mine])((figure.number, figure.times[0]))
         for number, (start, end) in enumerate(spans):
             part = [k for k in mine if start <= made[k].x < end]
             shown = number == 0 or made[mine[0]].x >= start
@@ -287,6 +287,12 @@ def over_bar_lines(
                     closes=k == part[-1],
                 )
     return made, left
+
+
+def _sided(figure: Figure, chords: Sequence[Chord]) -> type[Over] | type[Under]:
+    """What a figure's ratio is, as it stands over most of the heads of its chords or not."""
+    heads = [head.glyph.box.middle_y for chord in chords for head in chord.heads]
+    return Over if 2 * sum(figure.y < head for head in heads) >= len(heads) else Under
 
 
 def _begun(chords: Sequence[Chord]) -> list[Group]:
@@ -315,11 +321,12 @@ def readings(
     begun = _begun(chords)
     for dotted, moved in _dottings(list(chords), space):
         claimed = _claimed(dotted, figures, space)
+        said = {f: _sided(figures[f], [dotted[k] for k in own]) for f, own in claimed.items()}
         ways = [[*range(len(kinds[kind])), None] for kind in sorted(kinds)]
         for choice in product(*ways):
             chosen = dict(zip(sorted(kinds), choice, strict=True))
             groups = begun + [
-                Group(members, (figures[f].number, figures[f].times[way]))
+                Group(members, said[f]((figures[f].number, figures[f].times[way])))
                 for f, members in claimed.items()
                 if (way := chosen[figures[f].number, figures[f].time]) is not None
             ]

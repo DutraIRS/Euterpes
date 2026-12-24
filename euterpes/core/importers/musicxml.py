@@ -1073,8 +1073,8 @@ class _Reader:
         self._length = Fraction(0)
         self._next_id = 0
         self._next_tuplet = 0
-        self._looks: dict[int, tuple[bool, bool]] = {}
-        """Whether each tuplet shows its figure and its bracket, by id."""
+        self._looks: dict[int, tuple[bool, bool, int]] = {}
+        """Whether each tuplet shows its figure and its bracket, and on which side, by id."""
         self._counts: dict[int, tuple[int, int]] = {}
         """How many notes each tuplet has, and in the time of how many, by id."""
         self._voltas: dict[Fraction, Volta] = {}
@@ -1645,6 +1645,7 @@ class _Reader:
             self._looks[self._next_tuplet] = (
                 marked.get("show-number") != "none",
                 marked.get("bracket") != "no",
+                {"above": 1, "below": -1}.get(marked.get("placement", ""), 0),
             )
             self._next_tuplet += 1
         alone = len(still_open) == 1
@@ -1652,7 +1653,8 @@ class _Reader:
             Tuplet(
                 tuplet_id,
                 *((actual, normal) if alone else self._counts[tuplet_id]),
-                *self._looks[tuplet_id],
+                *self._looks[tuplet_id][:2],
+                side=self._looks[tuplet_id][2],
             )
             for tuplet_id in still_open.values()
         )

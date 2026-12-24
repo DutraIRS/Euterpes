@@ -198,3 +198,33 @@ def test_beside_the_figure_a_triplets_middle_note_has_a_finger(tmp_path, number,
     )
     omr_worker._write_found(found, page, io.StringIO())
     assert len(ElementTree.parse(page).findall(".//fingering")) == fingers
+
+
+@pytest.mark.parametrize(
+    ("heads", "at", "said"),
+    [
+        ((60, 50, 40), (20, 30), "above"),
+        ((60, 50, 40), (20, 90), "below"),
+        ((80, 50, 20), (20, 38), "above"),  # over a beam that rises steeply past the last head
+        ((80, 20), (12, 40), "above"),  # over one and under the other: by the nearer
+        ((80, 20), (28, 40), "below"),
+    ],
+)
+def test_a_figure_says_on_which_side_of_its_notes_it_is(heads, at, said) -> None:
+    notes = [_note(10 * (place + 1)) for place in range(len(heads))]
+    score = ElementTree.fromstring(f"<score><measure>{''.join(notes)}</measure></score>")
+    seen = [
+        (note, (float(note.get("x", "0")), float(y)))
+        for note, y in zip(score.iter("note"), heads, strict=True)
+    ]
+    places = frozenset((round(x), round(y)) for _note, (x, y) in seen)
+    write_tuplets(score, [Figured(3, places, at)], lambda _score: seen)
+    assert [mark.get("placement") for mark in score.iter("tuplet")] == [said, None]
+
+
+def test_a_tuplet_without_its_figure_has_no_side() -> None:
+    score = ElementTree.fromstring(
+        f"<score><measure>{_note(10, '[')}{_note(20, ']')}</measure></score>"
+    )
+    write_tuplets(score, [], lambda _score: [])
+    assert [mark.get("placement") for mark in score.iter("tuplet")] == [None, None]

@@ -334,6 +334,7 @@ class _Voice:
         self.number = number
         self.stem = 0
         self.stem_free = False
+        self.tuplet_side = 0
         self.slur_side = 0 if number == 0 else (1 if number % 2 else -1)
 
     def add(self, event: Event) -> int:

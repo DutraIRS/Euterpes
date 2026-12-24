@@ -46,7 +46,7 @@ def write_tuplets(score: ElementTree.Element, figured: Sequence[Figured], seen: 
                     longest[run.figure] = run
         for run in runs:
             shown = run.figure is not None and longest.get(run.figure) is run
-            _mark(run, figured[run.figure].number if shown and run.figure is not None else None)
+            _mark(run, figured[run.figure] if shown and run.figure is not None else None)
 
 
 def without_tuplet_figures(
@@ -125,8 +125,19 @@ def _time_of(note: ElementTree.Element, number: int) -> int:
     return 0 if left else time
 
 
-def _mark(run: _Run, number: int | None) -> None:
+def _placement(group: Figured) -> str:
+    """Whether a figure stands above most of its notes or below; of as many, by the nearest."""
+    x, y = group.at
+    above = sum(1 if y < own else -1 for _at, own in group.places)
+    if above == 0:
+        _at, own = min(group.places, key=lambda place: (abs(place[0] - x), place))
+        above = 1 if y < own else -1
+    return "above" if above > 0 else "below"
+
+
+def _mark(run: _Run, group: Figured | None) -> None:
     """Write one tuplet over a run's notes, with its figure or with nothing to be seen of it."""
+    number = None if group is None else group.number
     for note in [note for chord in run.chords for note in chord]:
         for notations in note.findall("notations"):
             for mark in notations.findall("tuplet"):
@@ -137,7 +148,9 @@ def _mark(run: _Run, number: int | None) -> None:
             for child in modification:
                 child.text = str(told.get(child.tag, child.text))
     begin = ElementTree.SubElement(notations_of(run.chords[0][0]), "tuplet", type="start")
-    if number is None:
+    if group is None:
         begin.set("bracket", "no")
         begin.set("show-number", "none")
+    else:
+        begin.set("placement", _placement(group))
     ElementTree.SubElement(notations_of(run.chords[-1][0]), "tuplet", type="stop")

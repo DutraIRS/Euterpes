@@ -815,6 +815,8 @@ class _VoiceWriter:
         """
         tuplet = events[start].tuplets[depth - 1]
         assert tuplet is not None
+        if tuplet.id in self.moves.turned.tuplets:
+            self._line.append(self.moves.turned.tuplets[tuplet.id])
         self._line.extend(_unshown(tuplet))
         self._line.append(f"\\tuplet {tuplet.numerator}/{tuplet.denominator} {{")
         index = start

@@ -100,6 +100,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Imported scans, PDFs and MusicXML files keep **the side a tuplet's figure is on**, over its notes
+  or under them. Where nothing says it, the figure goes where LilyPond puts it: to the side of most
+  of its stems, or to the side of its voice where a staff has two.
 - Scans: **the hyphens between syllables are read** wherever they stand: alone in a wide room, at
   the end of a line of music, or where a bar line crosses them. So is **the line after a syllable
   held over several notes**. Words that came out in pieces are whole words again.

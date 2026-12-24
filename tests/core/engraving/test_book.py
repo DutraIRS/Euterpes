@@ -1,5 +1,7 @@
 r"""A file of several ``\score`` blocks, printed one after another as LilyPond prints a book."""
 
+import pytest
+
 from euterpes.core.engraving import Curve, Glyph, LayoutOptions, Line, Text, layout_score
 from euterpes.core.engraving.pages import book_pages
 from euterpes.core.lilypond import parse
@@ -343,3 +345,47 @@ def test_the_title_of_a_file_whose_parts_have_their_own_is_the_firsts():
     source = r"""\bookpart { \header { title = "First" } \score { { d'1 } } }
     \bookpart { \header { title = "Second" } \score { { e'1 } } }"""
     assert parse(source).score.title == "First"
+
+
+def _tuplet_heights(source: str) -> tuple[list[float], list[float]]:
+    """How far down each tuplet's figure stands, and each note's head."""
+    items = layout_score(parse(source).score, LayoutOptions()).systems[0].items
+    glyphs = [item for item in items if isinstance(item, Glyph)]
+    figures = [glyph.y for glyph in glyphs if glyph.name.startswith("tuplet")]
+    return figures, [glyph.y for glyph in glyphs if glyph.name.startswith("notehead")]
+
+
+def test_a_figure_goes_to_the_side_of_most_of_its_stems() -> None:
+    """As LilyPond counts them, whichever way the first goes; it keeps clear of every head."""
+    (figure,), heads = _tuplet_heights(r"{ \tuplet 3/2 { c'4 c''' c''' } r2 }")
+    assert figure > max(heads) + 0.5
+    (figure,), heads = _tuplet_heights(r"{ \tuplet 3/2 { c'''4 c' c' } r2 }")
+    assert figure < min(heads) - 0.5
+
+
+@pytest.mark.parametrize(
+    ("notes", "over"),
+    [
+        ("3/2 { c''4 e'8 }", True),
+        ("3/2 { g''4 e'8 }", False),
+        ("6/4 { c''8 d'' e'' g' a' g' }", True),
+        ("3/2 { <c a'>4 <c'' b''>8 }", True),
+        ("3/2 { <c a'>4 <d'' b''>8 }", False),
+    ],
+)
+def test_with_as_many_stems_up_as_down_a_figure_is_where_they_reach_less_far(
+    notes: str, over: bool
+) -> None:
+    """LilyPond 2.26 places these so, whichever of the two come first."""
+    (figure, *_more), heads = _tuplet_heights(rf"{{ \tuplet {notes} r2 }}")
+    assert (figure < min(heads)) if over else (figure > max(heads))
+
+
+def test_a_figure_of_a_numbered_voice_goes_to_its_side_though_its_stems_do_not() -> None:
+    (figure,), heads = _tuplet_heights(r"{ \voiceOne \stemDown \tuplet 3/2 { c'4 d' e' } r2 }")
+    assert figure < min(heads) - 0.5
+
+
+def test_a_voices_command_undoes_the_side_its_tuplets_were_given() -> None:
+    (figure,), heads = _tuplet_heights(r"{ \tupletDown \oneVoice \tuplet 3/2 { c'4 d' e' } r2 }")
+    assert figure < min(heads) - 0.5

@@ -4,6 +4,7 @@ import re
 from dataclasses import replace
 from fractions import Fraction
 
+from euterpes.core.duration import Duration
 from euterpes.core.engraving.analysis import turned
 from euterpes.core.importers import partwise, read_musicxml
 from euterpes.core.importers.writing import write_score
@@ -229,3 +230,75 @@ def test_stems_that_a_file_says_it_does_not_know_are_not_read():
     assert [event.stem for event in read_musicxml(data).events()] == [-1]
     unknown = data.replace(b"<identification>", said)
     assert [event.stem for event in read_musicxml(unknown).events()] == [0]
+
+
+def _figured(source: str, *sides: int) -> Score:
+    """A score whose tuplets have their figures as told: 1 over the notes, -1 under, 0 unknown."""
+    score = parse(source).score
+    ids = sorted({tuplet.id for event in score.events() for tuplet in event.tuplets})
+    side = dict(zip(ids, sides, strict=True))
+
+    def told(voice: Voice) -> Voice:
+        events = (
+            replace(event, tuplets=tuple(replace(t, side=side[t.id]) for t in event.tuplets))
+            for event in voice.events
+        )
+        return Voice(voice.number, tuple(events))
+
+    staves = (
+        replace(staff, voices=tuple(told(voice) for voice in staff.voices))
+        for staff in score.staves
+    )
+    return replace(score, staves=tuple(staves))
+
+
+def _figures(score: Score) -> list[str]:
+    """What the file of a score says of the sides of its tuplets, with its voices' numbers."""
+    return re.findall(r"\\(tuplet(?:Up|Down|Neutral)|voice\w+|oneVoice)", write_score(score))
+
+
+_THREES = r"\tuplet 3/2 { c'8 d' e' } "
+_HIGH_THREES = r"\tuplet 3/2 { c''8 d'' e'' } "
+
+
+def test_a_figure_on_the_side_of_the_stems_is_not_said():
+    score = _figured("{ " + 2 * _THREES + 2 * _HIGH_THREES + "}", 1, 0, -1, 0)
+    assert _figures(score) == []
+
+
+def test_figures_across_from_the_stems_are_said_once_and_the_next_one_is_freed():
+    score = _figured("{ " + 3 * _THREES + _HIGH_THREES + "}", -1, -1, 1, -1)
+    assert _figures(score) == ["tupletDown", "tupletNeutral"]
+    back = parse(write_score(score)).score
+    sides = {tuplet.id: tuplet.side for event in back.events() for tuplet in event.tuplets}
+    assert list(sides.values()) == [-1, -1, 0, 0]
+
+
+def test_the_figures_of_a_voice_beside_another_go_back_to_its_own_side():
+    upper, lower = 2 * (_HIGH_THREES + "c''4 "), _THREES + "c'4 c'2"
+    score = _figured(f"{{ << {{ {upper}}} \\\\ {{ {lower} }} >> }}", -1, 0, -1)
+    assert _figures(score) == ["voiceOne", "tupletDown", "tupletUp", "voiceTwo"]
+
+
+def test_a_voices_command_frees_its_figures():
+    r"""``\oneVoice`` undoes ``\tupletDown``, which is said again where the figure is under."""
+    upper = f"{_THREES}c'4 c'2 c'1 {_THREES}c'4 c'2"
+    score = _figured(f"{{ << {{ {upper} }} \\\\ {{ c'1 s1 c'1 }} >> }}", -1, -1)
+    said = ["voiceOne", "tupletDown", "oneVoice", "voiceOne", "tupletDown", "voiceTwo"]
+    assert _figures(score) == said
+    text = "{ \\tupletDown \\voiceOne " + _THREES + "\\tupletDown \\oneVoice " + _THREES + "}"
+    assert {t.side for event in parse(text).score.events() for t in event.tuplets} == {0}
+
+
+def test_a_figure_that_is_not_shown_has_no_side_to_say():
+    hidden = r"\omit TupletNumber \omit TupletBracket " + _THREES
+    assert _figures(_figured("{ " + hidden + "}", -1)) == []
+
+
+def test_a_file_may_say_on_which_side_of_its_notes_a_tuplets_figure_is():
+    eighth = partwise.Sounding(Fraction(1, 12), (_LOW,), shown=Duration(3))
+    for ratio, side in ((partwise.Over((3, 2)), 1), (partwise.Under((3, 2)), -1), ((3, 2), 0)):
+        notes = [replace(eighth, tuplet=ratio, tuplet_start=at == 0) for at in range(3)]
+        notes[-1] = replace(notes[-1], tuplet_stop=True)
+        score = _bar(*notes, partwise.Sounding(Fraction(3, 4), (_LOW,)))
+        assert {tuplet.side for event in score.events() for tuplet in event.tuplets} == {side}
