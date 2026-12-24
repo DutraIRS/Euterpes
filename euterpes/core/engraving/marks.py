@@ -27,6 +27,7 @@ from euterpes.core.engraving.primitives import (
     Glyph,
     Line,
     Polygon,
+    Primitive,
     Text,
     TextStyle,
     magnified,
@@ -46,7 +47,7 @@ from euterpes.core.engraving.scripts import (
     stacked,
 )
 from euterpes.core.engraving.tempo_marks import as_lilypond_sets, tempo_words
-from euterpes.core.model import MARK_STEPS, Event, EventKind, OverBar, Staff, TextMark
+from euterpes.core.model import MARK_STEPS, Event, EventKind, OverBar, Staff, TempoMark, TextMark
 
 NEAR_GAP = 0.55
 """How far words stand off the staff where they stand as near as LilyPond's: half a space off its
@@ -1211,18 +1212,34 @@ class MarkDrawer:
             words = tempo_words(mark)
             if not words:
                 continue
-            size, near = canvas.manner.tempo, canvas.manner.near
-            left = canvas.times.get(mark.position, x - 0.6) if near else x - 0.6
-            if near:
-                parts, width = as_lilypond_sets(mark, size, canvas.words_width)
+            left = x - 0.6
+            if canvas.manner.near:
+                left = canvas.times.get(mark.position, left)
+                parts, y = self._as_lilypond_sets(mark, left, top)
             else:
-                style = text_style(mark.bold, mark.italic)
-                parts = [Text(0.0, 0.0, words, size, Anchor.LEFT, style)]
-                width = canvas.words_width(words, size, bold=mark.bold)
-            above = canvas.sky.edge(left, left + width) - OUTSIDE_GAP  # over high notes too
-            y = min(top - TEMPO_RISE, above) - max(
-                _tail(part.text, size) for part in parts if isinstance(part, Text)
-            )
-            right_by, down_by = mark.shift
+                size = canvas.manner.tempo * 2 ** (mark.size / 6)
+                parts = [
+                    Text(left, 0.0, words, size, Anchor.LEFT, text_style(mark.bold, mark.italic))
+                ]
+                right = left + canvas.words_width(words, size, bold=mark.bold)
+                above = canvas.sky.edge(left, right) - OUTSIDE_GAP  # over high notes too
+                y = min(top - TEMPO_RISE, above) - _tail(words, size)
+            canvas.drawn.tempos[mark.position] = left, top - y
             for part in parts:
-                canvas.add(part.moved(left + right_by, y + down_by))
+                if any(mark.shift):  # once all has its place: nothing makes room for it there
+                    canvas.drawn.moved[len(canvas.drawn.items)] = mark.shift
+                canvas.add(part.moved(0.0, y))
+
+    def _as_lilypond_sets(
+        self, mark: TempoMark, left: float, top: float
+    ) -> tuple[list[Primitive], float]:
+        """A tempo mark from an x on, on a line at 0, and the y of that line: LilyPond's.
+
+        Its lowest letter stands so far over the staff; it goes up until each clears the notes.
+        """
+        canvas = self._canvas
+        parts, _width = as_lilypond_sets(mark, canvas.manner.tempo, canvas.words_width)
+        parts = [part.moved(left, 0.0) for part in parts]
+        shape = [box for part in parts for box in canvas.boxes(part)]
+        lowest = top - TEMPO_RISE - max(box.bottom for box in shape)
+        return parts, canvas.nearest(shape, lowest, up=True)

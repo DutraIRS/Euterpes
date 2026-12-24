@@ -11,6 +11,8 @@ SMALL_RISE = 0.48
 """...and those that are no higher than an x."""
 _LOW = frozenset("acegmnopqrsuvwxyz.,:;-– ")
 _HANGING = frozenset("gjpqyQ,;|\u01c0")
+_BRACKETS, _BRACKET_TAIL = frozenset("()[]{}"), 0.12
+"""Brackets hang too, but not as far."""
 
 
 def rise_of(words: str, size: float) -> float:
@@ -20,7 +22,9 @@ def rise_of(words: str, size: float) -> float:
 
 def tail_of(words: str, size: float) -> float:
     """How far they hang under it."""
-    return 0.0 if _HANGING.isdisjoint(words) else TAIL * size
+    if not _HANGING.isdisjoint(words):
+        return TAIL * size
+    return 0.0 if _BRACKETS.isdisjoint(words) else _BRACKET_TAIL * size
 
 
 _NARROW = frozenset("fijlrtI.,:;!'’()[]|- ")

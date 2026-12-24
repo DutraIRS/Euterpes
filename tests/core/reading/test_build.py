@@ -323,6 +323,22 @@ def test_its_title_composer_and_tempo_are_read():
     assert read.tempos[0].text == "Andante" and read.tempos[0].per_minute == 72
 
 
+def _moved(box, right, down):
+    return Box(box.left + right, box.top + down, box.right + right, box.bottom + down)
+
+
+def test_a_tempo_lilypond_placed_is_not_moved_and_one_the_page_has_elsewhere_is():
+    page = _page("song")
+    assert read_musicxml(read_score([page])[0]).tempos[0].shift == (0, 0)
+    space = find_systems(page)[0].space
+    (word,) = (word for word in page.words if word.text == "Andante")
+    over = [each for each in page.words if abs(each.box.middle_y - word.box.middle_y) < 3]
+    lifted = {each: replace(each, box=_moved(each.box, 2 * space, -space)) for each in over}
+    higher = replace(page, words=tuple(lifted.get(each, each) for each in page.words))
+    (mark,) = read_musicxml(read_score([higher])[0]).tempos
+    assert mark.shift == pytest.approx((2, -1), abs=0.11)
+
+
 def test_its_syllables_are_as_large_and_as_low_as_the_page_has_them():
     _, read, _ = _song_scores()
     assert read.lyric_look == LyricLook()

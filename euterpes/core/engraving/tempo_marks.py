@@ -44,8 +44,10 @@ def as_lilypond_sets(
     """A tempo mark from x = 0, its letters on a line at 0, and how wide it is.
 
     The words are bold as a rule; the number after them is plain and in brackets, and the beat
-    is a small note.
+    is a small note. ``size`` is that of the marks of the score: this one may be larger.
     """
+    larger = 2 ** (mark.size / 6)
+    size *= larger
     found: list[Primitive] = []
     x, right = 0.0, 0.0
     if mark.text:
@@ -59,7 +61,7 @@ def as_lilypond_sets(
     if mark.text:
         found.append(Text(x, 0.0, "(", size))
         x += measure("(", size, False)
-    note, x = beat_note(_beat(mark), x)
+    note, x = beat_note(_beat(mark), x, larger)
     found += note
     last = "" if mark.up_to is None else f"{_THIN}\u2013{_THIN}{mark.up_to:g}"
     number = f"\u00a0= {mark.per_minute:g}{last}{')' if mark.text else ''}"
@@ -67,26 +69,27 @@ def as_lilypond_sets(
     return found, x + measure(number, size, False)
 
 
-def beat_note(beat: Duration, x: float) -> tuple[list[Primitive], float]:
+def beat_note(beat: Duration, x: float, scale: float = 1.0) -> tuple[list[Primitive], float]:
     """The small note of a beat, its head standing on a line at 0 from ``x`` on, and its end."""
+    small = _NOTE * scale
     name = notehead(beat)
     head = metrics.box(name)
-    middle = -head.bottom * _NOTE
-    found: list[Primitive] = [Glyph(x, middle, name, _NOTE)]
-    right = end = x + head.right * _NOTE
+    middle = -head.bottom * small
+    found: list[Primitive] = [Glyph(x, middle, name, small)]
+    right = end = x + head.right * small
     flag = flag_glyph(beat, True)
     if has_stem(beat):
-        stem = right - _STEM * _NOTE / 2
+        stem = right - _STEM * small / 2
         joint, top = metrics.anchor(name, "stemUpSE")[1], max(3, beat.log2 - 1)
-        found.append(Line(stem, middle + joint * _NOTE, stem, middle - top * _NOTE, _STEM * _NOTE))
+        found.append(Line(stem, middle + joint * small, stem, middle - top * small, _STEM * small))
         if flag is not None:
             west, north = metrics.anchor(flag, "stemUpNW")
-            left = stem - (_STEM / 2 + west) * _NOTE
-            found.append(Glyph(left, middle - (top + north) * _NOTE, flag, _NOTE))
-            end = left + metrics.box(flag).right * _NOTE
-    dot = _DOT * _NOTE
+            left = stem - (_STEM / 2 + west) * small
+            found.append(Glyph(left, middle - (top + north) * small, flag, small))
+            end = left + metrics.box(flag).right * small
+    dot = _DOT * small
     first = right + dot + (_PAST_A_FLAG if flag is not None else 0.0)
     for number in range(beat.dots):
-        found.append(Glyph(first + 2 * number * dot, middle, "augmentationDot", _NOTE))
+        found.append(Glyph(first + 2 * number * dot, middle, "augmentationDot", small))
         end = first + (2 * number + 1) * dot
     return found, end

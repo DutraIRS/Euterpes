@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from euterpes.core.engraving.letters import tail_of
+from euterpes.core.page_scale import POINT_MM
 from euterpes.core.reading.notes import Chord, Found, Head, read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
 from euterpes.core.reading.phrases import Phrase, phrases, with_raised_letters
@@ -76,6 +77,9 @@ def test_a_bold_word_over_the_staff_is_the_tempo_with_its_metronome_mark():
     (tempo,) = words.tempos
     assert tempo.words == "Andante"
     assert tempo.beat == Fraction(1, 4) and tempo.per_minute == 72
+    word = next(word for word in _song()[0].words if word.text == "Andante")
+    assert (tempo.x, tempo.size) == (word.box.left, word.size)
+    assert tempo.base == pytest.approx(word.box.bottom)
 
 
 def test_the_metronome_marks_note_is_no_music():
@@ -180,6 +184,21 @@ def test_a_metronome_mark_alone_is_a_tempo_without_words():
     (tempo,) = words.tempos
     assert tempo.words == "" and tempo.per_minute == 132
     assert not found.chords[0].small
+    assert (tempo.x, tempo.size, tempo.base) == (40, number.size, 33.4), "from its note on"
+
+
+def test_a_metronome_mark_whose_note_is_not_found_tells_no_place():
+    equals, number = _word("=", 44, 32.6, width=1.8), _word("132", 47, 33.4, width=4.5)
+    _, _, _, words = _made([_whole(50, 45.25)], [equals, number])
+    assert [(tempo.x, tempo.size) for tempo in words.tempos] == [(44, 0)]
+
+
+def test_letters_that_hang_do_not_lower_the_line_of_a_tempo():
+    tempo = _word("Largo", 40, 33, 11.0, bold=True, font="C059-Bold")
+    _, _, _, words = _made([_whole(50, 45.25)], [tempo])
+    assert words.tempos[0].base == pytest.approx(
+        33 - tail_of("Largo", 11.0 * POINT_MM), abs=0.02
+    )
 
 
 @pytest.mark.parametrize(

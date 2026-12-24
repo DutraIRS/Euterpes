@@ -99,6 +99,9 @@ class Drawn:
     moved: dict[int, tuple[float, float]] = field(default_factory=dict)
     r"""How far ``extra-offset`` moves an item, right and down, by its index. It is moved once
     everything has its place: nothing makes room for it there."""
+    tempos: dict[Fraction, tuple[float, float]] = field(default_factory=dict)
+    """Where the tempo mark of a moment begins: how far right of the line's left end, and how
+    far over its first staff the line its letters stand on is. Not moved by ``extra-offset``."""
     cross_staff: set[int] = field(default_factory=set)
     """The events whose beam crosses two staves.
 
@@ -320,6 +323,19 @@ class Canvas:
             Box(left, -rise, right, tail)
             for left, right, rise, tail in outline_of(words, size, width)
         ]
+
+    def boxes(self, item: Primitive) -> list[Box]:
+        """The boxes about the ink of a thing; of words, one for each stretch of letters as high."""
+        if isinstance(item, Text):
+            letters = self.outline(item.text, item.size, item.style.bold)
+            return [box.moved(item.x, item.y) for box in letters]
+        if isinstance(item, Line):
+            level, half = item.y1 == item.y2, item.width / 2
+            aside, down = (0.0, half) if level else (half, 0.0)
+            (x1, x2), (y1, y2) = sorted((item.x1, item.x2)), sorted((item.y1, item.y2))
+            return [Box(x1 - aside, y1 - down, x2 + aside, y2 + down)]
+        ink = ink_box(item)
+        return [] if ink is None else [Box(ink[0], ink[2], ink[1], ink[3])]
 
     def nearest(
         self, shape: Sequence[Box], baseline: float, up: bool, gap: float = OUTSIDE_GAP

@@ -1194,9 +1194,20 @@ def _styled(mark: TextMark) -> str:
 
 
 def _tempo(mark: TempoMark) -> str:
+    """A tempo mark, after how large it is and where it stands when that is told."""
+    right, down = mark.shift
+    asked = [
+        f"\\once \\override Score.MetronomeMark.{name} = {value} "
+        for name, value, on in (
+            ("font-size", f"#{mark.size:g}", mark.size),
+            ("extra-offset", f"#'({right:g} . {0.0 - down:g})", right or down),
+        )
+        if on
+    ]
     words = f'"{_escape(mark.text)}" ' if mark.text else ""
+    written = f"{''.join(asked)}\\tempo {words}"
     if mark.per_minute is None:
-        return f"\\tempo {words}".rstrip()
+        return written.rstrip()
     last = "" if mark.up_to is None else f"-{round(mark.up_to)}"
     beat = write_duration(as_duration(mark.beat))
-    return f"\\tempo {words}{beat} = {round(mark.per_minute)}{last}"
+    return f"{written}{beat} = {round(mark.per_minute)}{last}"

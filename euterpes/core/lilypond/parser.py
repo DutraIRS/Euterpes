@@ -72,6 +72,7 @@ from euterpes.core.lilypond.paper import (
 )
 from euterpes.core.lilypond.syntax import (
     MUSIC_NODES,
+    TEMPO_SIZE,
     AlternativeNode,
     AutoBeamNode,
     AutoBreaksNode,
@@ -482,8 +483,10 @@ _PLACED = {
     "MultiMeasureRest.staff-position": 1,
     "MultiMeasureRest.expand-limit": 1,
     "DynamicLineSpanner.Y-offset": 1,
+    TEMPO_SIZE: 1,
 }
-"""The properties that say where something stands, each with how many numbers it takes."""
+"""The properties that say where something stands, each with how many numbers it takes; the size
+of tempo marks too."""
 _PLACE = re.compile(r"(?:\w+\.)?(\w+)(?:\.|#')([A-Za-z-]+)(?:=(#?'?[-\d.\s()]+))?")
 r"""``Beam.positions=#'(1 . 2.5)``, ``Rest#'staff-position=#-2`` or the like of a ``\revert``."""
 _NUMBERS = re.compile(r"-?(?:\d+\.?\d*|\.\d+)")
@@ -2786,7 +2789,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _tempo(self) -> Node:
         start = self._take().start
         text = ""
-        bold, italic = True, False
+        bold, italic, size = True, False, 0.0
         if self._at(TokenKind.STRING):
             text = unquoted(self._take().text)
         elif self._at_command("markup"):
@@ -2794,12 +2797,14 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             found = self._markup_words()
             if found is not None:
                 text, bold, italic = found.text, not found.plain or found.bold, found.italic
+                size = found.size
         elif self._at(TokenKind.WORD):
             text = self._take().text  # \tempo Adagio: LilyPond reads a bare word as a string
         elif (token := self._peek()) is not None and token.kind is TokenKind.COMMAND:
             text, bold, italic = self._named_words()
         beat, per_minute, up_to = self._metronome_mark()
-        return TempoNode(self._end(start), beat, per_minute, text, bold, italic, up_to)
+        size = size if per_minute is None else 0.0
+        return TempoNode(self._end(start), beat, per_minute, text, bold, italic, up_to, size)
 
     def _named_words(self) -> tuple[str, bool, bool]:
         r"""The words a file gave a name, ``\tempo \pasVite``: whether bold, whether italic."""

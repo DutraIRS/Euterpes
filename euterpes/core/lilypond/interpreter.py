@@ -28,6 +28,7 @@ from euterpes.core.lilypond.markup_reader import finger_row
 from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS, TOO_DEEP
 from euterpes.core.lilypond.syntax import (
     MUSIC_NODES,
+    TEMPO_SIZE,
     AlternativeNode,
     AutoBeamNode,
     AutoBreaksNode,
@@ -861,6 +862,8 @@ class _Interpreter:
         self._sign_texts: dict[Fraction, bool] = {}
         """Whether the whole score's words are set in the font of figures, by where it is asked."""
         self._next_tempo_shift: tuple[float, float] | None = None
+        self._tempo_size = 0.0
+        self._next_tempo_size: float | None = None
         self._pickup: Fraction | None = None
         self._bar_numbers: dict[Fraction, int] = {}
         r"""The bar numbers ``\set Score.currentBarNumber`` sets, by where."""
@@ -1741,8 +1744,18 @@ class _Interpreter:
         r"""A ``\tempo``, which is printed once over the score when several parts write it."""
         beat = node.beat or Fraction(1, 4)
         shift, self._next_tempo_shift = self._next_tempo_shift or self._tempo_shift, None
+        size = self._tempo_size if self._next_tempo_size is None else self._next_tempo_size
+        self._next_tempo_size = None
         mark = TempoMark(
-            position, beat, node.per_minute, node.text, node.bold, node.italic, shift, node.up_to
+            position,
+            beat,
+            node.per_minute,
+            node.text,
+            node.bold,
+            node.italic,
+            shift,
+            node.up_to,
+            size + node.size,
         )
         if mark not in self._tempos:
             self._tempos.append(mark)
@@ -1763,6 +1776,13 @@ class _Interpreter:
 
     def _place(self, node: PlaceNode, where: _Where, position: Fraction) -> Fraction:
         r"""``\override Beam.positions``: the next beam, or all from here, stands where told."""
+        if node.name == TEMPO_SIZE:
+            size = node.numbers[0] if node.numbers else 0.0
+            if node.once:
+                self._next_tempo_size = size
+            else:
+                self._tempo_size = size
+            return position
         home = self._home_voice(where)
         (home.next_places if node.once else home.places)[node.name] = node.numbers
         return position

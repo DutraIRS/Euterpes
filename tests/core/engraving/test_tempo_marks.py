@@ -44,8 +44,8 @@ def test_the_note_of_a_beat_is_built_as_lilyponds(beat, end, stem, flag_end, dot
     assert placed == pytest.approx(dots, abs=0.12)
 
 
-def _mark(tempo, width=lambda words, size: 0.5 * len(words) * size):
-    score = parse(f"{{ {PLACED} \\tempo {tempo} c''1 }}").score
+def _mark(tempo, before="", width=lambda words, size: 0.5 * len(words) * size):
+    score = parse(f"{{ {PLACED} {before} \\tempo {tempo} c''1 }}").score
     items = layout_score(score, LayoutOptions(width=90.0, text_width=width)).systems[0].items
     texts = [item for item in items if isinstance(item, Text)]
     heads = [item for item in items if isinstance(item, Glyph) and item.scale != 1.0]
@@ -103,3 +103,63 @@ def test_words_in_normal_text_stay_plain_and_italic_ones_slant():
     assert words.style.value == "regular"
     (words, *_), _ = _mark(r'\markup \italic "Lento" 4 = 60')
     assert words.style.value == "bold italic"
+
+
+@pytest.mark.parametrize(
+    ("steps", "words_end", "head", "head_end"), [(3, 11.76, 13.75, 15.39), (-3, 5.91, 6.92, 7.74)]
+)
+def test_a_mark_set_larger_is_so_with_its_note_and_its_number(steps, words_end, head, head_end):
+    """As far as the letters of this font go: what LilyPond has grows as much, all of it."""
+    asked = rf"\once \override Score.MetronomeMark.font-size = #{steps}"
+    texts, (note,) = _mark('"Allegro" 4 = 63')
+    larger, (its_note,) = _mark('"Allegro" 4 = 63', asked)
+    times = 2 ** (steps / 6)
+    assert [text.size for text in larger] == pytest.approx([times * WORDS] * 3)
+    assert its_note.scale == pytest.approx(times * note.scale)
+    assert its_note.x - larger[0].x == pytest.approx(times * (note.x - texts[0].x))
+    assert (head_end - head) / 1.16 == pytest.approx(times, abs=0.02), "LilyPond's note"
+    assert words_end / 8.34 == pytest.approx(times, abs=0.02), "LilyPond's word"
+
+
+def test_a_mark_moved_takes_no_room_where_it_goes():
+    """LilyPond's ``extra-offset`` moves what has its place: the line does not make way for it."""
+
+    def line(move):
+        score = parse(f"{{ {PLACED} {move} \\tempo \"Allegro\" c''1 }}").score
+        return layout_score(score, LayoutOptions(width=90.0)).systems[0]
+
+    kept = line("")
+    moved = line(r"\once \override Score.MetronomeMark.extra-offset = #'(2 . 5)")
+    assert moved.staff_tops == kept.staff_tops and moved.tempos == kept.tempos
+    words, others = (
+        next(item for item in each.items if isinstance(item, Text)) for each in (kept, moved)
+    )
+    assert (others.x - words.x, others.y - words.y) == pytest.approx((2, -5))
+
+
+@pytest.mark.parametrize(
+    ("tempo", "over"),
+    [
+        ('"Andante"', 0.85),
+        ('"Andante" 4 = 72', 1.09),
+        ('"Largo"', 1.27),
+        ('"Largo" 4 = 72', 1.27),
+        ("4 = 72", 0.85),
+    ],
+)
+def test_a_mark_stands_by_the_letter_that_hangs_lowest(tempo, over):
+    score = parse(f"{{ {PLACED} \\tempo {tempo} c''1 }}").score
+    (line,) = layout_score(score, LayoutOptions(width=90.0)).systems
+    assert line.tempos[0][1] == pytest.approx(over, abs=0.04)
+
+
+def test_what_hangs_stands_beside_what_is_high_rather_than_over_it():
+    """The ``)`` after the number goes down past the end of high words, as LilyPond's."""
+
+    def over(words):
+        notes = rf"c''4 c''^\markup {{ \italic {words} }} c''2"
+        score = parse(f"{{ {PLACED} \\tempo \"Andante\" 4 = 72 {notes} }}").score
+        options = LayoutOptions(width=22.0, text_width=lambda each, size: 0.5 * len(each) * size)
+        return layout_score(score, options).systems[0].tempos[0][1]
+
+    assert over("l") > over("a") + 0.3

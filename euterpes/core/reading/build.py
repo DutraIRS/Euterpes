@@ -465,7 +465,7 @@ def _read_system(
         bar = _read_region(
             state, page, system, (found, signs, extras), waiting, (left, right, first)
         )
-        _tempo_of(bar, extras.words, spans, number)
+        _tempo_of(bar, extras.words, spans, (number, system))
         bar.marks = tuple(each.mark for each in marks.over_bars if left <= each.x < right)
         if first_bar:
             first_bar = False
@@ -1088,9 +1088,17 @@ def _bars_again(state: _State, bar: partwise.Bar, by_staff: Sequence[Entries], b
 
 
 def _tempo_of(
-    bar: partwise.Bar, words: SystemWords, spans: list[tuple[float, float]], number: int
+    bar: partwise.Bar,
+    words: SystemWords,
+    spans: list[tuple[float, float]],
+    which: tuple[int, System],
 ) -> None:
-    """Give the bar the tempo marks that stand in its region (the first holds those before it)."""
+    """Give the bar the tempo marks that stand in its region (the first holds those before it).
+
+    ``which`` is its number in its line of music, and that line.
+    """
+    number, system = which
+    space = system.space
     for tempo in words.tempos:
         mine = number == 0 and tempo.x < spans[0][1]
         mine = mine or spans[number][0] <= tempo.x < spans[number][1]
@@ -1101,6 +1109,9 @@ def _tempo_of(
                 float(tempo.per_minute),
                 tempo.words,
                 float(tempo.up_to),
+                tempo.size,
+                (tempo.x - spans[number][0]) / space,
+                (system.staves[0].lines[0] - tempo.base) / space,
             )
 
 

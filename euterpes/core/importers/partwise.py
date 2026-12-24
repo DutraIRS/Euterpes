@@ -281,13 +281,21 @@ class Sounding:
 
 @dataclass
 class Tempo:
-    """A tempo mark: so many beats of ``beat`` a minute (0 for none), and words."""
+    """A tempo mark: so many beats of ``beat`` a minute (0 for none), and words.
+
+    With a ``size``, in points, it is known where it stands: ``along`` is how far right of its
+    bar's start it begins and ``over`` how far over the line's first staff its letters stand, in
+    staff spaces.
+    """
 
     beat: Fraction
     per_minute: float
     words: str = ""
     up_to: float = 0
     """The other end of a range of beats a minute; 0 for none."""
+    size: float = 0.0
+    along: float = 0.0
+    over: float = 0.0
 
 
 @dataclass
@@ -1079,11 +1087,13 @@ def _tempo(measure: ElementTree.Element, tempo: Tempo) -> None:
     if tempo.words:
         words = ElementTree.SubElement(ElementTree.SubElement(direction, "direction-type"), "words")
         words.text = tempo.words
+        _stand(words, tempo)
     shown = Duration.from_length(tempo.beat)
     if tempo.per_minute > 0 and shown is not None and shown.log2 in NOTE_TYPES:
         metronome = ElementTree.SubElement(
             ElementTree.SubElement(direction, "direction-type"), "metronome"
         )
+        _stand(metronome, tempo)
         ElementTree.SubElement(metronome, "beat-unit").text = NOTE_TYPES[shown.log2]
         for _dot in range(shown.dots):
             ElementTree.SubElement(metronome, "beat-unit-dot")
@@ -1092,6 +1102,14 @@ def _tempo(measure: ElementTree.Element, tempo: Tempo) -> None:
     if tempo.per_minute > 0:
         quarters = tempo.per_minute * float(tempo.beat) * 4
         ElementTree.SubElement(direction, "sound", tempo=f"{quarters:g}")
+
+
+def _stand(element: ElementTree.Element, tempo: Tempo) -> None:
+    """Say where a tempo mark stands and how large it is, if that is known."""
+    if tempo.size:
+        element.set("default-x", f"{10 * tempo.along:.1f}")
+        element.set("default-y", f"{10 * tempo.over:.1f}")
+        element.set("font-size", f"{tempo.size:g}")
 
 
 _OTHER_DYNAMICS = frozenset({"ffz", "fffz", "sffp"})

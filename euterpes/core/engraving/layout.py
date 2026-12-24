@@ -148,6 +148,9 @@ class System:
     """The top and the bottom of what counts for where it stands, as LilyPond's skylines
     count: everything drawn but the stems, beams and marks of a beam across two staves, which
     may reach past them. None when the whole of its ink counts."""
+    tempos: Mapping[Fraction, tuple[float, float]] = field(default_factory=dict)
+    """Where the tempo mark of a moment falls: how far right of the line's left end it begins,
+    and how far over the first staff the line its letters stand on is."""
 
     def page_top(self) -> float:
         """The layout y the top of a page it begins stands at.
@@ -936,6 +939,7 @@ def _system(
         items=items,
         skyline=skyline,
         staff_numbers=tuple(lines.staff_numbers),
+        tempos=lines.tempos,
     )
 
 

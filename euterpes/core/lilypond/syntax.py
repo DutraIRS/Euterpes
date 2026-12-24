@@ -563,6 +563,7 @@ class TempoNode(Node):
         bold: Whether the words print bold, as they do unless ``\normal-text`` asks otherwise.
         italic: Whether the words print in italics (``\italic``).
         up_to: The other end of a range (``4 = 120-132``), or None.
+        size: How many steps larger its words are set where they are all there is of it.
     """
 
     beat: Fraction | None
@@ -571,6 +572,7 @@ class TempoNode(Node):
     bold: bool = True
     italic: bool = False
     up_to: float | None = None
+    size: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -788,6 +790,10 @@ class OffsetNode(Node):
     """The move in staff spaces; LilyPond counts y upwards, these go down the page."""
     once: bool = False
     r"""Whether it was written after ``\once``: for the next object only."""
+
+
+TEMPO_SIZE = "MetronomeMark.font-size"
+"""How large tempo marks are: the one :class:`PlaceNode` that is not a place."""
 
 
 @dataclass(frozen=True, slots=True)

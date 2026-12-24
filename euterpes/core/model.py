@@ -838,6 +838,8 @@ class TempoMark:
     up_to: float | None = None
     """The other end of a range, 132 in ``4 = 120-132``; None for one number. It is played at
     :attr:`per_minute`, as LilyPond plays it."""
+    size: float = 0.0
+    r"""How many of LilyPond's steps larger than usual it is set, its note too (``font-size``)."""
 
 
 DEFAULT_TIME = TimeSignature(4, 4)

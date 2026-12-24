@@ -50,6 +50,11 @@ from euterpes.core.importers.notate import silences
 from euterpes.core.importers.number_looks import with_number_look
 from euterpes.core.importers.placing import Printed, half_width, placed_as_printed
 from euterpes.core.importers.slurs import SlurMark, settle, slur_marks
+from euterpes.core.importers.tempo_places import (
+    PrintedTempo,
+    read_tempo_place,
+    with_tempos_sized,
+)
 from euterpes.core.importers.tempo_text import metronome_words
 from euterpes.core.importers.title_looks import steps_of, with_title_looks
 from euterpes.core.importers.untrusted import MOST_BARS, parse_xml, too_long
@@ -485,7 +490,7 @@ def _placed(
     space = None if page is None else 10 * page.tenth_mm
     score = with_lyric_look(with_number_look(score, root, space), root, space)
     if printed.staff_tops and space is not None:  # its lines are placed: so are its words
-        score = with_words_sized(score, space)
+        score = with_tempos_sized(with_words_sized(score, space), printed.tempos, space)
         if titled:
             score = with_title_looks(score, root, space)
     return with_plain_words(placed_as_printed(score, printed))
@@ -1058,6 +1063,7 @@ class _Reader:
         its heads is from the measure's left, in staff spaces."""
         """The width a program's layout gives the measure beginning at a position, in tenths."""
         self._sung: dict[int, float] = {}
+        self._tempo_places: dict[Fraction, PrintedTempo] = {}
         """How far under the middle of its staff the first verse of each event is printed."""
         self._pickup: Fraction | None = None
         self._measures: list[tuple[Fraction, Fraction]] = []
@@ -1334,7 +1340,13 @@ class _Reader:
             for event, (measure, middle) in self._across.items()
             if measure in lefts
         }
-        return tuple(places), Printed(tops, notes, self._sung)
+        tempos = {
+            at: replace(place, along=lefts[measure] + place.along)
+            for at, place in self._tempo_places.items()
+            for measure in [start for start, _end in self._measures if start <= at][-1:]
+            if measure in lefts
+        }
+        return tuple(places), Printed(tops, notes, self._sung, tempos)
 
     def _measures_from(self, at: Fraction, until: Fraction | None) -> int:
         """How many measures of the first part begin from a position before another."""
@@ -1674,7 +1686,10 @@ class _Reader:
         staff = _staff_of(element)
         if state.pending_at.get(staff, position) != position:
             self._to_spacer(part, staff, state)  # marks elsewhere that no note took
+        tempo = self._tempos.get(position)
         self._direction_marks(element, (part, staff), position, state)
+        if self._tempos.get(position) is not tempo and (place := read_tempo_place(element)):
+            self._tempo_places[position] = place
         if state.waiting(staff):
             state.pending_at.setdefault(staff, position)
             voice = element.findtext("voice") or ""

@@ -100,6 +100,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDFs, and MusicXML files that tell the places of their marks: a tempo mark ("Allegro vivace.",
+  "♩ = 63") stands where the page has it and is as large, with `Score.MetronomeMark.font-size` and
+  `extra-offset` in the file, which the program now reads and draws as LilyPond does.
+- **Tempo marks clear the notes letter by letter.** A high note between two words no longer lifts
+  the whole mark, and brackets hang under their line as far as LilyPond's.
 - **More ways of writing read right**, each of which lost a note or moved the music after it:
   `# 1` with a space, `\ottava -1` without `#`, `\=1(`, `c4 .`, `c4 : 16`, brackets and quotes in
   Scheme code, and tremolos with a command between their notes (`\stemUp`, `\ottava`).

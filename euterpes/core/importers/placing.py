@@ -30,6 +30,7 @@ from euterpes.core.engraving.analysis import analyse, barline_middle
 from euterpes.core.engraving.notation import notehead, rest_glyph
 from euterpes.core.engraving.planning import at_line_end
 from euterpes.core.importers.lyric_room import with_lyric_room
+from euterpes.core.importers.tempo_places import PrintedTempo, with_tempos_moved
 from euterpes.core.importers.word_places import with_words_moved
 from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond import parse
@@ -59,11 +60,13 @@ class Printed:
             or of a rest is, in staff spaces, by the event's id.
         sung: How far under the middle of its staff the first verse of a note stands, in staff
             spaces, by the event's id.
+        tempos: The tempo marks it says the place of, by the position they are at.
     """
 
     staff_tops: Mapping[Fraction, float]
     notes: Mapping[int, float]
     sung: Mapping[int, float] = field(default_factory=dict)
+    tempos: Mapping[Fraction, PrintedTempo] = field(default_factory=dict)
 
 
 def half_width(rest: bool, duration: Duration) -> float:
@@ -92,6 +95,7 @@ def placed_as_printed(score: Score, printed: Printed) -> Score:
     written = replace(written, lyric_look=score.lyric_look)
     layout = layout_score(written, LayoutOptions(width=line_width(score)))
     score = with_words_moved(score, written, layout)
+    score = with_tempos_moved(score, printed.tempos, layout)
     # A beam across two staves, its stems and marks do not count for where a line stands.
     reaches = {
         system.start: system.staff_tops[0]

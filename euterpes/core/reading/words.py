@@ -18,7 +18,7 @@ from euterpes.core.reading.chord_names import is_part
 from euterpes.core.reading.curves import Joins
 from euterpes.core.reading.notes import Chord, Found, read_chords, written_length
 from euterpes.core.reading.outlines import Outlines
-from euterpes.core.reading.page import Box, Page, Stroke, Word
+from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
 from euterpes.core.reading.phrases import (
     POINT_MM,
     Phrase,
@@ -76,6 +76,8 @@ class TempoMark:
         beat: The metronome's note, a whole note being 1; None without a metronome mark.
         per_minute: How many of them a minute; 0 without a metronome mark.
         up_to: The other end of a range (``44 - 52``); 0 for one number.
+        size: The size of its letters in points; 0 where it is not known.
+        base: The line its letters stand on, under the top of the page.
     """
 
     x: float
@@ -83,13 +85,16 @@ class TempoMark:
     beat: Fraction | None = None
     per_minute: int = 0
     up_to: int = 0
+    size: float = 0.0
+    base: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
 class _Metronome:
     """A note, ``=`` and a number: where they begin, end and stand in height, and what they say.
 
-    ``chord`` is the note when it was read as one of the music.
+    ``chord`` is the note when it was read as one of the music. ``left`` is where the note's
+    head begins, None if it was not found, and ``digits`` the last word of the number.
     """
 
     start: float
@@ -100,6 +105,8 @@ class _Metronome:
     up_to: int
     beat: Fraction
     chord: int | None
+    left: float | None
+    digits: Word
 
 
 @dataclass(frozen=True, slots=True)
@@ -391,15 +398,21 @@ def _metronomes(
         chord = _metronome_chord(found, word, space)
         letter = _note_letter(mine, word, space)
         beat = _metronome_beat(page, word, space, letter)
+        note = letter or _metronome_head(page, word, space)
+        left = None if note is None else note.box.left
         if chord is not None:
             value = found.chords[chord]
-            beat = value.written
+            beat, left = value.written, value.x
             start = value.x - 2 * space
         else:
             start = word.box.left - 4 * space
         end = holder.box.right + 2 * space
         height = word.box.middle_y
-        marks.append(_Metronome(start, word.box.left, end, height, number, up_to, beat, chord))
+        marks.append(
+            _Metronome(
+                start, word.box.left, end, height, number, up_to, beat, chord, left, holder
+            )
+        )
         parts |= {word, holder} | ({letter} if letter else set())
     for mark in marks:
         for word in mine:
@@ -489,16 +502,9 @@ def _metronome_beat(page: Page, word: Word, space: float, letter: Word | None = 
             foot = letter.box.bottom - 0.5 * space
             dotted = "." in letter.text or _is_dotted(page, letter.box.right, foot, space)
             return written_length(_NOTE_LETTERS[sign], int(dotted))
-    heads = [
-        g
-        for g in page.glyphs
-        if names.head(g.name) is not None
-        and 0 <= word.box.left - g.box.left <= 5 * space
-        and abs(g.box.middle_y - word.box.middle_y) <= 1.5 * space
-    ]
-    if not heads:
+    head = _metronome_head(page, word, space)
+    if head is None:
         return Fraction(1, 4)
-    head = max(heads, key=lambda g: g.box.left)
     value = names.head(head.name) or 0
     if value == 2:
         for glyph in page.glyphs:
@@ -510,6 +516,18 @@ def _metronome_beat(page: Page, word: Word, space: float, letter: Word | None = 
             if flag is not None and near:
                 value = flag[0]
     return written_length(value, int(_is_dotted(page, head.box.right, head.y, space)))
+
+
+def _metronome_head(page: Page, word: Word, space: float) -> Glyph | None:
+    """The head of the small note left of a metronome mark's ``=``."""
+    heads = [
+        g
+        for g in page.glyphs
+        if names.head(g.name) is not None
+        and 0 <= word.box.left - g.box.left <= 5 * space
+        and abs(g.box.middle_y - word.box.middle_y) <= 1.5 * space
+    ]
+    return max(heads, key=lambda g: g.box.left, default=None)
 
 
 def _is_dotted(page: Page, right: float, height: float, space: float) -> bool:
@@ -532,14 +550,17 @@ def _pair(
     left = list(marks)
     for phrase in phrases_found:
         mark = next((m for m in left if 0 <= m.equals - phrase.box.right <= 12 * space), None)
-        if mark is None:
-            made.append(TempoMark(phrase.box.left, phrase.text))
-            continue
-        left.remove(mark)
-        made.append(TempoMark(phrase.box.left, phrase.text, mark.beat, mark.number, mark.up_to))
+        base = stands_on(phrase) if phrase.foot is None else phrase.foot
+        said = TempoMark(phrase.box.left, phrase.text, size=phrase.size, base=base)
+        if mark is not None:
+            left.remove(mark)
+            said = replace(said, beat=mark.beat, per_minute=mark.number, up_to=mark.up_to)
+        made.append(said)
     for mark in left:
-        x = mark.start + (4 if mark.chord is None else 2) * space
-        made.append(TempoMark(x, "", mark.beat, mark.number, mark.up_to))
+        # Of a note that was not found, only the bar it is in is told.
+        x, size = (mark.equals, 0.0) if mark.left is None else (mark.left, mark.digits.size)
+        base = mark.digits.box.bottom
+        made.append(TempoMark(x, "", mark.beat, mark.number, mark.up_to, size, base))
     return sorted(made, key=lambda t: t.x)
 
 

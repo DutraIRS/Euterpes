@@ -96,17 +96,8 @@ class SungLines:
         if following is not None:
             last = max(each.sung.syllable.verse for each in self._sung) * manner.verse
             nearest = min(nearest, canvas.tops[following.number] - LYRIC_UNDER - last)
-        shape = [box for item in drawn for box in self._boxes(item)]
+        shape = [box for item in drawn for box in canvas.boxes(item)]
         return canvas.nearest(shape, nearest, up=False, gap=manner.sung_room)
-
-    def _boxes(self, item: Text | Line) -> list[metrics.Box]:
-        if isinstance(item, Line):
-            half = item.width / 2
-            return [metrics.Box(item.x1, item.y1 - half, item.x2, item.y1 + half)]
-        bold = item.style.bold
-        return [
-            box.moved(item.x, item.y) for box in self._canvas.outline(item.text, item.size, bold)
-        ]
 
     def _line(self, line: Sequence[_Set], y: float) -> Iterator[Text | Line]:
         """One line of words with its hyphens and held lines, on ``y``."""
