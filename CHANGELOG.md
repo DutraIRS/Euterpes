@@ -574,6 +574,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Windows: uninstalling with the box to delete the data ticked deletes the library's pieces, not
+  the whole folder they are in. Anything else kept in that folder, as when the library was put in
+  Documents, went with them.
 - Android: the tuner's tone and the on-screen keys let the phone's sound go a few seconds after the
   last note. They kept it open, silent, until the app was closed, at the battery's cost.
 - Android: the sustain pedal of a MIDI keyboard counts in practice, as on the desktop. A note held

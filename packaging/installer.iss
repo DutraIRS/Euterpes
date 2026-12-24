@@ -109,11 +109,49 @@ begin
       Result := True;
 end;
 
-{ The library, the settings, the logs and the caches. Scores saved elsewhere are kept. }
+{ Whether a folder is one of the library's pieces: it holds a metadata.json of Euterpes. }
+function HoldsPiece(Folder: String): Boolean;
+var
+  Metadata: AnsiString;
+begin
+  Result := LoadStringFromFile(AddBackslash(Folder) + 'metadata.json', Metadata) and
+    (Pos('"slug"', Metadata) > 0);
+end;
+
+{ Delete the pieces inside a folder, and the folder itself if nothing else is left in it.
+  The library may be a folder with other things in it, such as Documents: those are kept.
+  Links to other places are not followed. Returns whether a piece was deleted. }
+function DeletePieces(Folder: String): Boolean;
+var
+  Found: TFindRec;
+begin
+  Result := HoldsPiece(Folder);
+  if Result then
+  begin
+    DelTree(Folder, True, True, True);
+    Exit;
+  end;
+  if FindFirst(AddBackslash(Folder) + '*', Found) then
+  try
+    repeat
+      if ((Found.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and
+        ((Found.Attributes and FILE_ATTRIBUTE_REPARSE_POINT) = 0) and
+        (Found.Name <> '.') and (Found.Name <> '..') then
+        if DeletePieces(AddBackslash(Folder) + Found.Name) then
+          Result := True;
+    until not FindNext(Found);
+  finally
+    FindClose(Found);
+  end;
+  if Result then
+    RemoveDir(Folder);  { does nothing to a folder that is not empty }
+end;
+
+{ The library's pieces, the settings, the logs and the caches. Scores saved elsewhere are kept. }
 procedure DeleteData(LibraryPath: String);
 begin
   if (LibraryPath <> '') and DirExists(LibraryPath) then
-    DelTree(LibraryPath, True, True, True);
+    DeletePieces(LibraryPath);
   DelTree(ExpandConstant('{localappdata}\{#AppName}'), True, True, True);
   RegDeleteKeyIncludingSubkeys(HKCU, SettingsKey);
 end;
@@ -243,7 +281,8 @@ begin
     Label2.Autosize := False;
     Label2.Wordwrap := True;
     Label2.Height := ScaleY(48);
-    Label2.Caption := 'The library, with every piece in it: ' + LibraryFolder();
+    Label2.Caption := 'Every piece of the library in ' + LibraryFolder() +
+      ' goes; anything else in that folder is kept.';
     Top := Top + ScaleY(56);
   end;
   DeleteDataCheck := TNewCheckbox.Create(DataForm);

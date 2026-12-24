@@ -122,7 +122,14 @@ try {
     Check ($librarySetting.path -eq $library) "the installer wrote the library folder it was given"
     Check ($librarySetting.seed -eq "true") "the new library is marked to be filled at the first start"
     Check (Test-Path $library -PathType Container) "the installer made the library folder"
-    Set-Content -Path (Join-Path $library "piece.ly") -Value "{ c'4 }"
+    # A piece in a category, as the program keeps it, and a file of the user's own beside it.
+    $piece = Join-Path $library "studies\piece"
+    New-Item -ItemType Directory -Force -Path $piece | Out-Null
+    Set-Content -Path (Join-Path $piece "piece.ly") -Value "{ c'4 }"
+    Set-Content -Path (Join-Path $piece "metadata.json") -Value '{"format": 1, "slug": "piece"}'
+    $own = Join-Path $library "letters\mine.txt"
+    New-Item -ItemType Directory -Force -Path (Split-Path $own) | Out-Null
+    Set-Content -Path $own -Value "not Euterpes' to delete"
     New-Item -ItemType Directory -Force -Path $local | Out-Null
     Set-Content -Path (Join-Path $local "euterpes.log") -Value "a log the program would keep"
 
@@ -142,11 +149,12 @@ try {
     Check (WaitUntil { -not (Test-Path (Join-Path $app "Euterpes.exe")) }) "the program's files are gone"
     Check (-not (Test-Path $shortcut)) "the Start menu shortcut is gone"
     if ($DeleteData) {
-        Check (WaitUntil { -not (Test-Path $library) }) "the library was deleted, as asked"
+        Check (WaitUntil { -not (Test-Path (Split-Path $piece)) }) "the library's pieces were deleted, as asked"
+        Check (Test-Path $own) "what else is in the library's folder was kept"
         Check (-not (Test-Path $settingsPath)) "the settings were deleted, as asked"
         Check (-not (Test-Path $local)) "the logs and caches were deleted, as asked"
     } else {
-        Check (Test-Path (Join-Path $library "piece.ly")) "the library was kept"
+        Check (Test-Path (Join-Path $piece "piece.ly")) "the library was kept"
         Check (Test-Path $settingsPath) "the settings were kept"
         Check (Test-Path (Join-Path $local "euterpes.log")) "the logs were kept"
     }
