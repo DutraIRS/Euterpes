@@ -584,6 +584,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A picture a score names is read again when its file changes: a cover cropped or replaced on the
+  disk was shown and printed as it had been until Euterpes was started again. And the pictures of
+  every score opened are no longer all kept in memory.
 - Windows: uninstalling with the box to delete the data ticked deletes the library's pieces, not
   the whole folder they are in. Anything else kept in that folder, as when the library was put in
   Documents, went with them.

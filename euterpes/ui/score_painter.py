@@ -55,6 +55,9 @@ image_folders: list[Path] = []
 """Where pictures named in a score are looked for first: the open score's folder. The bundled
 scores' folder is looked in after these."""
 
+PICTURES_KEPT = 8
+"""How many pictures named in scores are kept in memory, the latest drawn."""
+
 FONT_PIXELS = 100
 """The size the music font is drawn at before scaling."""
 
@@ -338,7 +341,8 @@ class ScorePainter:
         # Scaled once to the pixels it covers: line art drawn far smaller in one step aliases.
         scale = painter.transform().m22() * painter.device().devicePixelRatioF()
         pixels = max(1, round(height * abs(scale)))
-        if self._scaled_at != (zoom, scale):  # or every zoom passed through would be kept
+        # Or every zoom passed through would be kept, and the pictures of every score opened.
+        if self._scaled_at != (zoom, scale) or len(self._scaled) >= PICTURES_KEPT:
             self._scaled.clear()
             self._scaled_at = (zoom, scale)
         key = (image.cacheKey(), pixels)  # not the name: two folders may each have one so named
@@ -490,9 +494,6 @@ def picture_ratio(written: str) -> float:
     return image.width() / image.height() if image is not None and image.height() else 0.75
 
 
-_images: dict[Path, QImage | None] = {}
-
-
 def _image(written: str) -> QImage | None:
     """The image a score names, found as written, beside the score or among bundled scores."""
     candidates = [Path(written)] if Path(written).is_absolute() else []
@@ -501,7 +502,15 @@ def _image(written: str) -> QImage | None:
     found = next((path for path in candidates if path.is_file()), None)
     if found is None:
         return None
-    if found not in _images:
-        image = QImage(str(found))
-        _images[found] = None if image.isNull() else image
-    return _images[found]
+    try:
+        state = found.stat()
+    except OSError:  # gone since
+        return None
+    return _read_image(found, state.st_mtime_ns, state.st_size)
+
+
+@lru_cache(maxsize=PICTURES_KEPT)
+def _read_image(path: Path, _changed: int, _size: int) -> QImage | None:
+    """The image in a file, read again when its time or size is another; None if it has none."""
+    image = QImage(str(path))
+    return None if image.isNull() else image

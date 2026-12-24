@@ -40,3 +40,30 @@ def test_pictures_of_one_name_in_two_folders_are_told_apart(qt, tmp_path, monkey
         _saved(tmp_path / folder / "cover.png", colour)
         monkeypatch.setattr(score_painter, "image_folders", [tmp_path / folder])
         assert _painted(music, "cover.png", 8.0) == QColor(colour)
+
+
+def test_a_picture_changed_on_the_disk_is_shown_as_it_is_now(qt, tmp_path):
+    from euterpes.ui.score_painter import picture_ratio
+
+    music = ScorePainter(load_music_font())
+    path = tmp_path / "cover.png"
+    path.write_bytes(b"half written")
+    assert _painted(music, str(path), 8.0) == QColor("white")
+    _saved(path, "red")
+    assert _painted(music, str(path), 8.0) == QColor("red")
+    wide = QImage(90, 30, QImage.Format.Format_RGB32)
+    wide.fill(QColor("blue"))
+    assert wide.save(str(path))
+    assert _painted(music, str(path), 8.0) == QColor("blue")
+    assert picture_ratio(str(path)) == 3.0
+
+
+def test_the_pictures_of_every_score_opened_are_not_all_kept(qt, tmp_path):
+    from euterpes.ui import score_painter
+
+    music = ScorePainter(load_music_font())
+    for number in range(3 * score_painter.PICTURES_KEPT):
+        path = _saved(tmp_path / f"{number}.png", "red")
+        assert _painted(music, path, 8.0) == QColor("red")
+    assert score_painter._read_image.cache_info().currsize == score_painter.PICTURES_KEPT
+    assert len(music._scaled) <= score_painter.PICTURES_KEPT
