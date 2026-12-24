@@ -1021,9 +1021,10 @@ def _read_afresh(importer: Any, piece: Path, route: _Route | None = None) -> str
         route.route, route.reason = "picture", route._why_picture(pdf)
     if imported.exact:
         raise ValueError("PDF contains an embedded score; recognition was bypassed")
-    if len(imported.texts) != 1:
-        raise ValueError(f"import returned {len(imported.texts)} scores, expected one")
-    return str(imported.texts[0])
+    if not imported.texts:
+        raise ValueError("import returned no score")
+    first, *others = imported.texts  # the parts of a piece, each with a title of its own
+    return "\n".join([str(first), *(f"\\bookpart {{\n{text}\n}}" for text in others)])
 
 
 @dataclass(frozen=True)

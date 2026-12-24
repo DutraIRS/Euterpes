@@ -143,3 +143,9 @@ def test_a_word_goes_on_in_another_font_without_a_space_where_none_is():
 def test_a_bar_number_over_the_clef_is_none_of_the_words_in_italics_too():
     number, finger = _word("17", 20, TOP - 2, 8.0, italic=True), _word("3", 60, TOP - 2, 8.0)
     assert said(*_page(number, finger)) == (finger,)
+
+
+def test_a_long_bar_number_reaches_over_the_clef():
+    number = _word("118", 20, TOP - 2, 12.0, italic=True)
+    assert number.box.right > 20 + 3 * 1.75
+    assert said(*_page(number)) == ()

@@ -15,6 +15,7 @@ import shutil
 import tempfile
 import time
 import zlib
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -115,7 +116,7 @@ class Imported:
 
     Attributes:
         texts: The LilyPond text of each piece found: one for most files, one per fragment for
-            a LaTeX document.
+            a LaTeX document, one for each part of a PDF that prints them one after another.
         name: A name for the new score, from the file's name.
         exact: Whether it is the copy of the score Euterpes kept inside the file, as it was
             exported, rather than what could be read from the format itself.
@@ -129,6 +130,17 @@ class Imported:
     exact: bool = False
     doubtful: tuple[int, ...] = ()
     unread: tuple[int, ...] = ()
+
+
+def piece_names(texts: Sequence[str]) -> list[str]:
+    """What to call each piece of a file that holds several: its title and whose part it is."""
+    names = []
+    for text in texts:
+        score = parse(text).score
+        heads = (line.text for line in score.head if line.text != score.title)
+        part = score.header_field("instrument") or next(heads, "")
+        names.append(" – ".join(filter(None, (score.title, part))))
+    return names
 
 
 LOOK_AT = NP_(
@@ -267,24 +279,30 @@ class Importer:
         """
         if self._symbols is None or path.suffix.lower() != ".pdf":
             return None
-        from euterpes.core.reading import build  # here, so that starting does not wait for it
+        # here, so that starting does not wait for them
+        from euterpes.core.reading import build
+        from euterpes.core.reading.documents import documents
 
+        texts, unsolved = [], 0
         try:
             pages = self._symbols.pages(path)
             if not any(build.holds_music(page) for page in pages):
                 return None
             if any(page.pictures > 0 and not build.holds_music(page) for page in pages):
                 return None
-            data, unsolved = build.read_score(pages)
-            text = write_book(
-                read_musicxml_book(data, finish=lambda _, score: own_beams(score, sure=True))
-            )
+            for part in documents(pages):
+                data, untimed = build.read_score(part)
+                scores = read_musicxml_book(
+                    data, finish=lambda _, score: own_beams(score, sure=True)
+                )
+                texts.append(write_book(scores))
+                unsolved += len(untimed)
         except Exception:  # whatever a strange page breaks, the engine can still read its picture
             log.exception("could not read %s from its own signs", path.name)
             return None
         if unsolved:
-            log.info("%s: %d bars read without their voices sorted", path.name, len(unsolved))
-        return Imported((text,), path.stem)
+            log.info("%s: %d bars read without their voices sorted", path.name, unsolved)
+        return Imported(tuple(texts), path.stem)
 
     def _scan(self, path: Path, watch: Watch | None) -> Imported:
         from_signs = self._from_signs(path)

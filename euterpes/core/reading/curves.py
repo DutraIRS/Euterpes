@@ -40,11 +40,14 @@ class Joins:
             index of the head in that chord).
         slurs: The chords each slur begins and ends at, by index; None for an end on another line.
         tied: The head each tie of the line ends at, with that it begins at.
+        loose: The chords that level curves from the line before lead to: the rest of a tie, it
+            seems, but a slur may look the same.
     """
 
     ties: frozenset[tuple[int, int]]
     slurs: tuple[tuple[int | None, int | None], ...]
     tied: Mapping[tuple[int, int], tuple[int, int]] = field(default_factory=dict)
+    loose: tuple[int, ...] = ()
 
     @property
     def slur_starts(self) -> tuple[tuple[int, int], ...]:
@@ -116,6 +119,7 @@ def read_joins(
     ties: set[tuple[int, int]] = set()
     tied: dict[tuple[int, int], tuple[int, int]] = {}
     slurs: list[tuple[int | None, int | None]] = []
+    loose: list[int] = []
     for arc in sorted(arcs(page), key=_from_outside):
         if _system_of(arc, page, systems, stems, (index, own)) != index:
             continue
@@ -127,13 +131,13 @@ def read_joins(
             ties.add(tie)
             if end is not None:
                 tied[end] = tie
-        elif arc.right[0] - arc.left[0] < _TINY:
-            continue
-        elif not level or not _is_second_half(arc, chords, space, edges[0]):
+        elif arc.right[0] - arc.left[0] >= _TINY:
             slur = _slur(arc, posts, space, edges)
-            if slur is not None:
+            if level and _is_second_half(arc, chords, space, edges[0]):
+                loose += [] if slur is None or slur[1] is None else [slur[1]]
+            elif slur is not None:
                 slurs.append(slur)
-    return Joins(frozenset(ties), tuple(slurs), tied)
+    return Joins(frozenset(ties), tuple(slurs), tied, tuple(loose))
 
 
 def _next_line(line: _Line, after: tuple[Page, Sequence[System]] | None) -> _Line | None:
@@ -224,8 +228,15 @@ def _goes_on(
 ) -> tuple[int, int] | None:
     """The head a tie over the end of a line begins at; None when the next line has no end of it.
 
-    With no line after it, only a curve that begins right at its head is a tie.
+    With no line after it, only a curve that begins right at its head is a tie. A tie leads to
+    the very next note of its voice: a curve over a whole bar more is a slur.
     """
+    last = max(chord.x for chord in chords)
+    if any(
+        arc.left[0] < bar.left and bar.right < last and not bar.between
+        for bar in line[1][line[2]].boundaries
+    ):
+        return None
     chord = chords[tie[0]]
     head = chord.heads[tie[1]]
     if following is None:
@@ -290,16 +301,27 @@ def _is_second_half(arc: Arc, chords: Sequence[Chord], space: float, first_x: fl
     """Whether a level curve is the rest of a tie from the line before.
 
     It then begins left of the first note, and does not reach the middle of the head it leads
-    to, as a slur's end does.
+    to, as a slur's end does. That head is the first of its line in its place.
     """
     if arc.left[0] >= first_x:
         return False
-    heads = [head.glyph for chord in chords for head in chord.heads]
-    near = [g for g in heads if g.box.left - space < arc.right[0] < g.box.right + 0.5 * space]
+    heads = [(chord.staff, head) for chord in chords for head in chord.heads]
+    near = [
+        (staff, head)
+        for staff, head in heads
+        if head.glyph.box.left - space < arc.right[0] < head.glyph.box.right + 0.5 * space
+    ]
     if not near:
         return True
-    head = min(near, key=lambda glyph: abs(glyph.y - arc.right[1]))
-    return arc.right[0] <= head.box.middle_x - 0.08 * space
+    place, last = min(near, key=lambda each: abs(each[1].glyph.y - arc.right[1]))
+    if any(
+        staff == place
+        and head.position == last.position
+        and head.glyph.box.right < last.glyph.box.left - space
+        for staff, head in heads
+    ):
+        return False
+    return arc.right[0] <= last.glyph.box.middle_x - 0.08 * space
 
 
 def _tie_starts(arc: Arc, chords: Sequence[Chord], space: float) -> list[tuple[int, int]]:
@@ -368,7 +390,7 @@ def _tie_from(
 
     The heads have no tie yet: a head has one, and a second level curve from it is another head's
     of the chord, or a slur. A tie joins a note to the next of its voice: two heads with notes of
-    theirs between them are tied only when no others may be.
+    theirs between them are tied only when no others may be, and never over a like note there.
     """
     others: list[tuple[tuple[int, int], tuple[int, int]]] = []
     for number, head_number in beginnings:
@@ -381,12 +403,12 @@ def _tie_from(
             for place, other in enumerate(each.heads)
             if other.position == head.position
         )
-        for end, like in likes:
+        for passed, (end, like) in enumerate(likes):
             if _between(arc, head.glyph, like, space):
                 end = _of_its_voice(chords, chord, end)
                 if not _passed_over(chords, number, end[0]):
                     return (number, head_number), end  # one between them is another voice's
-                others.append(((number, head_number), end))
+                others += [] if passed else [((number, head_number), end)]
                 break
     if others:
         return others[0]

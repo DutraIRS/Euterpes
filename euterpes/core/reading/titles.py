@@ -40,7 +40,7 @@ def _is_nothing(page: Page, systems: Sequence[System], word: Word) -> bool:
     box = word.box
     if word.text.isdigit() and alone(page, word):
         if any(
-            box.right <= system.left + 2 * system.space  # over the clef, where no note is
+            box.left <= system.left + system.space  # over the clef, where no note is
             and 0 < system.staves[0].top - box.bottom < 8 * system.space
             for system in systems
         ):
@@ -180,6 +180,13 @@ def title_block(page: Page, systems: Sequence[System]) -> tuple[Phrase, ...]:
         if any(goes_on(before, line) for before in found):
             found.append(line)
     return tuple(line for line in lines if line in found)
+
+
+def title_size(page: Page, systems: Sequence[System]) -> float:
+    """The size of the title over the first line of a page, in points; 0 when it has none."""
+    lines = title_block(page, systems)
+    title = _title(page, systems, lines) if lines else None
+    return title.size if title is not None else 0.0
 
 
 def _is_flush_left(systems: Sequence[System], line: Phrase) -> bool:

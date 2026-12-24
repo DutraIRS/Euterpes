@@ -2,6 +2,7 @@
 
 import io
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,7 @@ from euterpes.services.importing import (
     NoEngineError,
     bar_list,
     kind_of,
+    piece_names,
 )
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "musicxml" / "minuet.musicxml"
@@ -302,6 +304,24 @@ def test_a_pdf_that_holds_its_signs_is_read_from_them_without_an_engine(tmp_path
     score = parse(imported.texts[0]).score
     assert len(score.bars) == 4
     assert sum(len(event.notes) for event in score.events()) == 7
+
+
+def test_the_parts_that_a_pdf_prints_one_after_another_are_pieces_with_names(tmp_path):
+    """The flute's pages, then the second flute's, each with the title over the first."""
+    first = FakeSymbols("song").shown[0]
+    title = max(first.words, key=lambda word: word.size)
+    pages = []
+    for number, name in enumerate(("Flute 1", "Flute 2")):
+        words = [w for w in first.words if w.box.top >= title.box.top]
+        at = replace(title.box, left=20.0, right=35.0, top=title.box.top - 8)
+        at = replace(at, bottom=at.top + 3)
+        words.append(replace(title, text=name, box=at, size=11.0, bold=False))
+        pages.append(replace(first, number=number, words=tuple(words)))
+    imported = Importer(symbols=FakeSymbols(pages=pages)).read(_pdf(tmp_path))
+    assert len(imported.texts) == 2
+    assert piece_names(imported.texts) == [f"{title.text} – Flute {n}" for n in (1, 2)]
+    alone = Importer(symbols=FakeSymbols(pages=pages[:1])).read(_pdf(tmp_path))
+    assert alone.texts == imported.texts[:1]
 
 
 def test_a_scanned_pdf_goes_to_the_engine(tmp_path):

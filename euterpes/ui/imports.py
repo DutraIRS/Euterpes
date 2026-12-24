@@ -32,6 +32,7 @@ from euterpes.services.importing import (
     ImportFailedError,
     NoEngineError,
     kind_of,
+    piece_names,
 )
 from euterpes.ui.background import run_in_background
 from euterpes.ui.import_progress import ImportDialog, ImportStatus
@@ -356,7 +357,10 @@ class Imports(QObject):
         """The piece to take from a file that holds several, as the user picks it."""
         if len(result.texts) == 1:
             return result.texts[0]
-        labels = [_("Piece {number}").format(number=n + 1) for n in range(len(result.texts))]
+        labels = [
+            f"{number}. {name}" if name else _("Piece {number}").format(number=number)
+            for number, name in enumerate(piece_names(result.texts), start=1)
+        ]
         choice, chosen = QInputDialog.getItem(
             self._window,
             APP_NAME,

@@ -28,6 +28,7 @@ from euterpes.core.reading.figures import (
     over_bar_lines,
 )
 from euterpes.core.reading.lanes import Gap, Lane
+from euterpes.core.reading.long_rests import bars_rested, is_long_rest
 from euterpes.core.reading.margins import read_margins
 from euterpes.core.reading.marks import Marks, read_marks
 from euterpes.core.reading.metre import common_length, cuts
@@ -340,7 +341,7 @@ def _read_system(
     bare = {staff for staves, staff in state.unsung if staves == len(system.staves)}
     words = read_words(page, systems, index, found, taken, held, state.sung, places, outlines, bare)
     extras = _extras(state, (joins, numbers, marks, words), found)
-    spans = regions(system, found)
+    spans = regions(system, found) or _with_empty_bars(page, system, signs, [])
     if not spans:
         return
     found, extras = _with_figures(page, system, (found, extras), spans)
@@ -348,7 +349,7 @@ def _read_system(
         system = _with_missing_lines(state, system, (found, signs, extras), spans)
         spans = regions(system, found)
     spans = _by_metre(state, system, (found, signs, extras), spans)
-    spans = _with_empty_bars(system, signs, spans)
+    spans = _with_empty_bars(page, system, signs, spans)
     bars = list(zip(spans, _measures(state, signs, spans), strict=True))
     figures = {figure.number for figure in extras.figures}
     kept = again.parts_kept(page, system, found.chords, bars, figures)
@@ -379,6 +380,42 @@ def _read_system(
     _mark_endings(state, marks.endings, spans, made)
     if state.sheet is not None:
         _widths(system, spans, made)
+    _spread_rests(state, page, system, found, list(zip(spans, made, strict=True)))
+
+
+def _spread_rests(
+    state: _State,
+    page: Page,
+    system: System,
+    found: Found,
+    made: Sequence[tuple[tuple[float, float], partwise.Bar]],
+) -> None:
+    """Put as many bars in the place of a sign for a rest of several bars as it stands for.
+
+    They share the room of the sign. The signs at its left stay with the first of them, and
+    those at its right go to the last.
+    """
+    for (left, right), bar in made:
+        chords = [chord for chord in found.chords if left <= chord.x < right]
+        count = bars_rested(page, system.staves[0], (left, right), chords)
+        if count < 2:
+            continue
+        length = _bar_length(bar)
+        rests = {
+            str(2 * slot + 1): partwise.Sounding(length=length, whole_bar=True, staff=slot + 1)
+            for slot in range(state.offset, state.offset + len(system.staves))
+        }
+        width = None if bar.width is None else bar.width / count
+        others = [
+            partwise.Bar({name: [rest] for name, rest in rests.items()}, width=width)
+            for _ in range(count - 1)
+        ]
+        last = others[-1]
+        last.style, last.repeat_end, last.ending_stop = bar.style, bar.repeat_end, bar.ending_stop
+        bar.style, bar.repeat_end, bar.ending_stop = "", False, False
+        bar.voices, bar.width = {name: [rest] for name, rest in rests.items()}, width
+        at = next(n for n, each in enumerate(state.part.bars) if each is bar)
+        state.part.bars[at + 1 : at + 1] = others
 
 
 def _mark_endings(
@@ -411,12 +448,13 @@ def _nearest(x: float, places: Sequence[float]) -> int:
 
 
 def _with_empty_bars(
-    system: System, signs: Signs, spans: list[tuple[float, float]]
+    page: Page, system: System, signs: Signs, spans: list[tuple[float, float]]
 ) -> list[tuple[float, float]]:
     """The regions of a system with its empty bars: two bar lines and nothing at all between.
 
     Such a bar holds no note and no rest, only a word or a segno over the staff (the *Da Capo*
-    after an ending). One that holds a signature is not a bar but the signature's own place.
+    after an ending). One that holds a signature is not a bar but the signature's own place,
+    unless a rest of several bars stands after the signature.
     """
     ends = [(b.left + b.right) / 2 for b in system.boundaries]
     placed = [sign.x for sign in signs.clefs] + [sign.x for sign in signs.times]
@@ -424,12 +462,19 @@ def _with_empty_bars(
     empty = [
         (left, right)
         for left, right in pairwise(ends)
-        if left > spans[0][0]
+        if spans
+        and left > spans[0][0]
         and right - left > 3 * system.space
         and not any(begin < right and left < end for begin, end in spans)
         and not any(left <= x < right for x in placed)
     ]
-    return sorted([*spans, *empty])
+    waited = [
+        (left, right)
+        for left, right in pairwise([system.left, *ends])
+        if not any(begin < right and left < end for begin, end in (*spans, *empty))
+        and is_long_rest(page, system.staves[0], (left, right))
+    ]
+    return sorted([*spans, *empty, *waited])
 
 
 @dataclass(frozen=True, slots=True)
@@ -507,7 +552,7 @@ def _extras(
         if sign.open
     }
     before = state.slurs.chords
-    state.slurs.add_line(joins.slurs, len(found.chords), beside=state.offset > 0)
+    state.slurs.add_line(joins, len(found.chords), beside=state.offset > 0)
     lyrics = _lyrics_of(state, words, found)
     return _Extras(joins, numbers, marks, shifts, words, lyrics, before=before)
 

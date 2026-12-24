@@ -4,7 +4,8 @@ A PDF made by a notation program sets each note head, clef and rest as a charact
 font. Which sign a character is, the PDF's text does not say; its embedded font does. Each
 character's code is looked up in the font's own encoding; a code the encoding does not list is
 one of the glyphs it leaves out. The character's box on the page, compared with the boxes of the
-candidates, confirms the name and settles the rest. Lines, boxes and curves are paths, read as
+candidates, confirms the name and settles the rest. The fonts of other programs are read by
+:mod:`euterpes.core.reading.other_fonts`. Lines, boxes and curves are paths, read as
 strokes. A page set sideways (/Rotate) is read as it is shown.
 """
 
@@ -27,6 +28,7 @@ from fontTools.pens.boundsPen import BoundsPen, ControlBoundsPen
 from euterpes.adapters.pdf_letters import Letters, of_names, of_truetype
 from euterpes.adapters.pdf_open import each_page
 from euterpes.core.reading.old_names import todays_names
+from euterpes.core.reading.other_fonts import settled, signs_of
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
 
 MM = 25.4 / 72.0
@@ -234,6 +236,8 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
     frames = {_address(each.raw): _frame(each) for each in objects if each.container}
     textpage = page.get_textpage()
     glyphs: list[Glyph] = []
+    others: list[Glyph] = []  # the signs of other programs' fonts
+    figures: list[Word] = []
     letters: list[_Letter | None] = []
     count = raw.FPDFText_CountChars(textpage.raw)
     chars = [_character(textpage, index, view, frames) for index in range(count)]
@@ -248,6 +252,10 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
             if glyph is not None:
                 glyphs.append(glyph)
             letters.append(None)
+        elif (signs := _signs_of(char)) is not None:
+            others += [sign for sign in signs if isinstance(sign, Glyph)]
+            figures += [sign for sign in signs if isinstance(sign, Word)]
+            letters.append(None)
         else:
             if char.letter == "\x02":  # what PDFium calls a hyphen at the end of a line
                 char.letter = "-"
@@ -260,8 +268,8 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
         number,
         width_pt * MM,
         height_pt * MM,
-        tuple(glyphs),
-        tuple(_words(letters)),
+        (*glyphs, *settled(others)),
+        (*_words(letters), *figures),
         tuple(strokes),
         pictures,
     )
@@ -384,6 +392,11 @@ def _character(
         (cos, sin),
     )
     return char
+
+
+def _signs_of(char: _Letter) -> list[Glyph | Word] | None:
+    """What a character of another program's music font shows; None for a letter of a text."""
+    return signs_of(char.letter, char.font, char.box, (char.origin_x, char.origin_y), char.size)
 
 
 def _spelled(char: _Letter, letters: Letters) -> str:

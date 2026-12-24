@@ -14,6 +14,7 @@ You can also drag a file from Explorer or a file manager onto the window: a Lily
 | MIDI | `.mid`, `.midi` | Notated by quantising to a grid: chords, rests, ties across bar lines. |
 | LilyPond | `.ly`, `.ily` | The file's own text, unchanged. It must be UTF-8. |
 | LaTeX | `.tex`, `.lytex` | The LilyPond inside the document. If it holds several pieces, Euterpes asks *Which one?* |
+| A PDF made by a music program | `.pdf` | Read from its own signs, in seconds, when it was made by LilyPond or Sibelius. A PDF that prints several parts one after another, each under the title, asks *Which one?* Others are read as scans. |
 | A scan or picture of printed music | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.svg` | Read by [homr](https://github.com/liebharc/homr). |
 | A recording | `.wav`, `.mp3`, `.flac`, `.ogg` | One voice written down; see [Recordings](#recordings-experimental). |
 

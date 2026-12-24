@@ -8,6 +8,7 @@ from fractions import Fraction
 from functools import partial
 
 from euterpes.core.importers.partwise import Bar, Sounding
+from euterpes.core.reading.curves import Joins
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,6 +27,28 @@ class _Place:
         return self.time, self.index
 
 
+@dataclass(slots=True)
+class _Line:
+    """The slurs of a line of music.
+
+    Attributes:
+        slurs: The numbers of the chords each begins and ends at; None for an end on another line.
+        loose: The chords that a level curve from the line before leads to, the last first: the
+            rest of a tie or, when more of them come in than ties went out, of a slur.
+        ties: How many ties go over the end of the line.
+    """
+
+    slurs: list[tuple[int | None, int | None]] = field(default_factory=list)
+    loose: list[int] = field(default_factory=list)
+    ties: int = 0
+
+    def ends(self, waiting: int, ties: int) -> list[int]:
+        """The chords that slurs begun before end at, so many of them being open, and ties."""
+        ends = [stop for start, stop in self.slurs if start is None and stop is not None]
+        left = waiting - len(ends) - self.slurs.count((None, None))
+        return ends + self.loose[: max(min(left, len(self.loose) - ties), 0)]
+
+
 @dataclass
 class Slurs:
     """The slurs of the lines read so far.
@@ -33,27 +56,27 @@ class Slurs:
     Attributes:
         chords: How many chords those lines hold: a chord's number in the whole file is this
             plus its number in its line, from 1.
-        found: For each line its slurs, as the numbers of the chords one begins and ends at;
-            None for an end that is on another line.
+        found: What each line holds of them.
     """
 
     chords: int = 0
-    found: list[list[tuple[int | None, int | None]]] = field(default_factory=list)
+    found: list[_Line] = field(default_factory=list)
 
-    def add_line(
-        self, slurs: Sequence[tuple[int | None, int | None]], chords: int, *, beside: bool = False
-    ) -> None:
+    def add_line(self, joins: Joins, chords: int, *, beside: bool = False) -> None:
         """Take in the slurs of a line of so many chords, numbered from 0 in it.
 
         ``beside`` says that these are other staves of the line taken in last.
         """
         first = self.chords + 1
         if not (beside and self.found):
-            self.found.append([])
-        self.found[-1] += [
+            self.found.append(_Line())
+        line = self.found[-1]
+        line.slurs += [
             (None if start is None else first + start, None if stop is None else first + stop)
-            for start, stop in slurs
+            for start, stop in joins.slurs
         ]
+        line.loose += [first + chord for chord in sorted(joins.loose, reverse=True)]
+        line.ties += len(joins.ties - set(joins.tied.values()))
         self.chords += chords
 
     def write(self, bars: Sequence[Bar]) -> None:
@@ -79,20 +102,22 @@ class Slurs:
         The second half is on the next line, or past lines that the slur goes over whole.
         """
         waiting: list[int] = []
-        for line in [*self.found, []]:
-            for end in (stop for start, stop in line if start is None and stop is not None):
+        ties = 0
+        for line in [*self.found, _Line()]:
+            for end in line.ends(len(waiting), ties):
                 if waiting:
                     begun = min(waiting, key=partial(notes.apart, stop=end))
                     waiting.remove(begun)
                     yield begun, end
-            over = len(waiting) - line.count((None, None))
+            over = len(waiting) - line.slurs.count((None, None))
             for left in waiting[: max(over, 0)]:  # its other half was not found: it ends here
                 place = notes.by_chord.get(left)
                 after = notes.line_end(place) if place is not None else None
                 if after is not None:
                     yield left, after
             waiting = waiting[max(over, 0) :]
-            for start, stop in line:
+            ties = line.ties
+            for start, stop in line.slurs:
                 if start is not None and stop is not None:
                     yield start, stop
                 elif start is not None:

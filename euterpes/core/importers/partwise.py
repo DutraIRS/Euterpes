@@ -623,6 +623,8 @@ def _transposes(attributes: ElementTree.Element, bar: Bar, part: Part) -> None:
 
 def _tempo(measure: ElementTree.Element, tempo: Tempo) -> None:
     direction = ElementTree.SubElement(measure, "direction", placement="above")
+    if tempo.per_minute <= 0:  # nothing else says that the words are a tempo
+        direction.set("system", "only-top")
     if tempo.words:
         words = ElementTree.SubElement(ElementTree.SubElement(direction, "direction-type"), "words")
         words.text = tempo.words

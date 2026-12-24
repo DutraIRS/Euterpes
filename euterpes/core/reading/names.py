@@ -36,6 +36,8 @@ _DIGITS = {
 }
 _TIME_SIGNS = {"timesig.C44": (4, 4, "common"), "timesig.C22": (2, 2, "cut")}
 _DYNAMIC_LETTERS = frozenset("fmprsz")
+_WHOLE_DYNAMICS = frozenset({"ff", "fff", "pp", "ppp", "mf", "mp", "fp", "sf", "sfz"})
+"""Dynamics that some fonts have as one sign."""
 _SCRIPTS = {
     "staccato": "staccato",
     "staccatissimo": "staccatissimo",
@@ -143,8 +145,8 @@ def time_sign(name: str) -> tuple[int, int, str] | None:
 
 
 def dynamic_letter(name: str) -> str | None:
-    """The letter of a dynamic mark a glyph shows: f, m, p, r, s or z."""
-    return name if name in _DYNAMIC_LETTERS and len(name) == 1 else None
+    """What a glyph shows of a dynamic mark: a letter (f, m, p, r, s or z), or the whole of it."""
+    return name if name in _DYNAMIC_LETTERS or name in _WHOLE_DYNAMICS else None
 
 
 def script(name: str) -> str | None:

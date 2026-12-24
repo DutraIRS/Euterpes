@@ -380,3 +380,44 @@ def test_a_level_slur_that_begins_a_note_after_a_like_one_is_no_tie():
     )
     assert joins.ties == frozenset()
     assert joins.slurs == ((1, 3),)
+
+
+def test_a_level_curve_over_like_notes_is_a_slur():
+    """A tie leads to the very next note in its place: here one of its own beam."""
+
+    def chord(x, position):
+        return Chord(x, 0, (Head(_whole(x, 43.5 - position), position),), None, 3, 0, 1, group=1)
+
+    arc = Arc((42.6, 42.8), (59.6, 42.8), True)
+    like, other = [chord(40, 0), chord(50, 0), chord(60, 0)], [chord(40, 0), chord(60, 0)]
+    assert _tie(arc, like, 1.75, 180, set()) == (None, None)
+    assert _tie(arc, other, 1.75, 180, set()) == ((0, 0), (1, 0))
+
+
+def test_a_level_curve_from_the_line_before_over_a_like_note_is_a_slur():
+    heads = [_whole(x, y) for x, y in ((40, 45.25), (47, 43.5), (54, 45.25))]
+    _found, joins = _joined(heads, [_arc(34, 44.0, 54.6, 44.0, 1)])
+    assert joins.slurs == ((None, 2),) and joins.loose == ()
+    _found, joins = _joined(heads, [_arc(34, 44.4, 39.5, 44.4, 1)])
+    assert joins.slurs == () and joins.loose == (0,)
+
+
+def test_a_curve_over_a_bar_line_and_the_end_of_the_line_is_a_slur():
+    """A tie goes from a bar into the next, not past it; a line may end with a new signature."""
+    second = [_whole(40, 45.25)]
+    rest = _arc(34, 44.4, 39.5, 44.4, 1)
+    lines = [_line(20, 40 + n * 1.75, 180, 40 + n * 1.75) for n in range(5)]
+    for bar, notes, ties in (
+        (110, 1, {(0, 0)}),
+        (172, 1, {(0, 0)}),
+        (172, 2, frozenset()),
+    ):
+        bars = [_line(x, 40, x, 47, 0.3) for x in (bar, 180)]
+        curve = _arc(172.6 - 5, 44.4, 182, 44.4, 1)
+        heads = (_whole(165, 45.25), _whole(175, 41.75))[:notes]
+        first = Page(0, 210, 297, heads, strokes=(*lines, *bars, curve))
+        after = Page(1, 210, 297, tuple(second), strokes=(*lines, rest))
+        systems = find_systems(first)
+        found = read_chords(first, systems, 0)
+        joins = read_joins(first, systems, 0, found, (after, find_systems(after)))
+        assert joins.ties == ties, (bar, notes)

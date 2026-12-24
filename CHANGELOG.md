@@ -100,6 +100,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **PDFs made with Sibelius are read from their own signs**, in seconds and without the scan reader:
+  notes, slurs, dynamics, titles and the places of the lines. The fonts of Finale's older files have
+  the same layout, and the signs of the newer standard (SMuFL) are known by their codes.
+- PDFs: **a rest of several bars** drawn as one, with its number over it, is that many bars. **Parts
+  printed one after another**, each under the title, are pieces to choose from by their names. A slur
+  that comes over from the line before is told from the rest of a tie, bar numbers in italics over
+  the clef are no words, and a tempo without a metronome mark is a tempo.
 - **Each `\bookpart` has its own titles**, over the first of its scores, as LilyPond prints them:
   the file's header with the part's own fields in their place. The last part's title stood over the
   first part, and over the others none.

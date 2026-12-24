@@ -340,3 +340,12 @@ def test_a_silence_with_nothing_written_is_left_blank():
     data = partwise.to_musicxml([partwise.Part(bars=bars)], {})
     text = write_score(read_musicxml(data))
     assert "c1 |" in text and " s |" in text and " r" not in text
+
+
+@pytest.mark.parametrize("per_minute", [0, 96])
+def test_the_words_of_a_tempo_are_one_with_a_metronome_mark_or_without(per_minute):
+    bar = partwise.Bar({"1": [partwise.Sounding(Fraction(1), (Pitch(0, 0, 4),))]})
+    bar.tempo = partwise.Tempo(Fraction(1, 4), per_minute, "Vivace")
+    data = partwise.to_musicxml([partwise.Part(bars=[bar])], {})
+    (mark,) = read_musicxml(data).tempos
+    assert (mark.text, mark.per_minute or 0) == ("Vivace", per_minute)

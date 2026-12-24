@@ -91,7 +91,8 @@ def test_dynamic_letter():
     assert names.dynamic_letter("f") == "f"
     assert names.dynamic_letter("z") == "z"
     assert names.dynamic_letter("four") is None
-    assert names.dynamic_letter("ff") is None
+    assert names.dynamic_letter("ff") == "ff"  # one sign in some fonts
+    assert names.dynamic_letter("fz") is None
 
 
 @pytest.mark.parametrize(
