@@ -100,6 +100,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The dynamics ***fz*, *rfz*, *sfp*, *sp* and *spp* are drawn**: a file could have them and
+  nothing was shown.
 - In a file that places its lines of music, **the marks under a slur stand where LilyPond has
   them**: a trill, a segno or the ring of an open note past the slur, an accent, a mordent, a bow
   or a fingering past it only where it would run through them. A fermata stands clear of all that

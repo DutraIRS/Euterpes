@@ -156,6 +156,9 @@ DYNAMICS = {
     "sf": "dynamicSforzando1",
     "sfz": "dynamicSforzato",
     "fp": "dynamicFortePiano",
+    "fz": "dynamicForzando",
+    "rfz": "dynamicRinforzando2",
+    "sfp": "dynamicSforzandoPiano",
 }
 
 
@@ -177,6 +180,8 @@ def dynamic_glyphs(name: str) -> tuple[str, ...]:
     if name.startswith("sf") and set(name[2:]) <= {"f"}:
         forte = {"": (), "f": ("dynamicForte",), "ff": ("dynamicFF",), "fff": ("dynamicFFF",)}
         return ("dynamicSforzando1", *forte.get(name[2:], ("dynamicFFF", "dynamicForte")))
+    if name in ("sp", "spp"):
+        return ("dynamicSforzando", DYNAMICS[name[1:]])
     if name and set(name) == {"p"}:
         return ("dynamicPPP", "dynamicPP" if len(name) == 5 else "dynamicPiano")
     if name and set(name) == {"f"}:

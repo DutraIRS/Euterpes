@@ -138,6 +138,10 @@ GLYPHS = (
     "dynamicSforzando1",
     "dynamicSforzato",
     "dynamicFortePiano",
+    "dynamicForzando",
+    "dynamicRinforzando2",
+    "dynamicSforzando",
+    "dynamicSforzandoPiano",
     # Tuplet numbers.
     *(f"tuplet{digit}" for digit in range(10)),
     "tupletColon",

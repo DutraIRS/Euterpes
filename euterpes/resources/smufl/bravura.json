@@ -481,6 +481,22 @@
    ],
    "codepoint": 58676
   },
+  "dynamicForzando": {
+   "advance": 1.988,
+   "anchors": {
+    "opticalCenter": [
+     1.352,
+     0.0
+    ]
+   },
+   "box": [
+    -0.564,
+    -0.608,
+    1.988,
+    1.776
+   ],
+   "codepoint": 58677
+  },
   "dynamicMF": {
    "advance": 3.188,
    "anchors": {
@@ -561,6 +577,38 @@
    ],
    "codepoint": 58656
   },
+  "dynamicRinforzando2": {
+   "advance": 2.976,
+   "anchors": {
+    "opticalCenter": [
+     2.084,
+     0.0
+    ]
+   },
+   "box": [
+    -0.08,
+    -0.608,
+    2.976,
+    1.776
+   ],
+   "codepoint": 58685
+  },
+  "dynamicSforzando": {
+   "advance": 0.916,
+   "anchors": {
+    "opticalCenter": [
+     0.444,
+     0.0
+    ]
+   },
+   "box": [
+    0.0,
+    -0.04,
+    0.916,
+    1.092
+   ],
+   "codepoint": 58660
+  },
   "dynamicSforzando1": {
    "advance": 2.416,
    "anchors": {
@@ -576,6 +624,22 @@
     1.776
    ],
    "codepoint": 58678
+  },
+  "dynamicSforzandoPiano": {
+   "advance": 3.384,
+   "anchors": {
+    "opticalCenter": [
+     1.904,
+     0.0
+    ]
+   },
+   "box": [
+    0.0,
+    -0.608,
+    3.38,
+    1.776
+   ],
+   "codepoint": 58679
   },
   "dynamicSforzato": {
    "advance": 2.928,
