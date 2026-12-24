@@ -60,6 +60,11 @@ def is_long_rest(page: Page, staff: Staff, span: tuple[float, float]) -> bool:
     return bars_rested(page, staff, span, ()) > 1
 
 
+def has_thick_bar(page: Page, staff: Staff, span: tuple[float, float]) -> bool:
+    """Whether the rest between two bar lines is a thick bar, not the old signs of a few bars."""
+    return _thick_bar(page, staff, span) is not None
+
+
 def _thick_bar(page: Page, staff: Staff, span: tuple[float, float]) -> Box | None:
     """The thick line along the middle of a staff between two bar lines, if there is one."""
     space, middle = staff.space, (staff.top + staff.bottom) / 2

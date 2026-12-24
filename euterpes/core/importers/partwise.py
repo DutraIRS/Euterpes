@@ -281,6 +281,9 @@ class Bar:
     width: float | None = None
     piece: bool = False
     staves: int = 0
+    rested: tuple[int, bool] | None = None
+    """How many bars of rest from this one on print as one, and whether with the old signs of a
+    few bars instead of a thick bar; None where they do not."""
 
 
 @dataclass
@@ -568,6 +571,7 @@ def _attributes(measure: ElementTree.Element, bar: Bar, part: Part, divisions: i
         bar.rhythms or None,
         bar.transposes or None,
         bar.staves or None,
+        bar.rested,
     )
     if divisions is None and all(change is None for change in changes):
         return
@@ -589,6 +593,12 @@ def _attributes(measure: ElementTree.Element, bar: Bar, part: Part, divisions: i
         _clef(attributes, clef, staff if part.staves > 1 else None)
     _staff_lines(attributes, bar, part)
     _transposes(attributes, bar, part)
+    if bar.rested is not None:
+        count, signs = bar.rested
+        style = ElementTree.SubElement(attributes, "measure-style")
+        rest = ElementTree.SubElement(style, "multiple-rest")
+        rest.set("use-symbols", "yes" if signs else "no")
+        rest.text = str(count)
 
 
 def _clef(attributes: ElementTree.Element, clef: Clef, staff: int | None) -> None:

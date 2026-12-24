@@ -2131,7 +2131,8 @@ class _Interpreter:
         )
         self._check_bars(bars, length)
         bars = split_bars(bars, self._breaks, lines)
-        self._check_edges(bars)
+        joined = self._printed_as_one(bars)
+        self._check_edges(bars, joined)
         built = self._named_marks(built, bars)
         events = [event for staff in built for voice in staff.voices for event in voice.events]
         sections = with_jump(sections, straight, find_jump(events, bars, length))
@@ -2171,7 +2172,7 @@ class _Interpreter:
             held=tuple(sorted(at for at in self._held - set(self._breaks) if 0 < at < length)),
             fixed_lines=_stretches(self._fixed_lines, length),
             fixed_pages=_stretches(self._fixed_pages, length),
-            joined=self._printed_as_one(bars),
+            joined=joined,
             system_places=tuple(place for _at, place in sorted(self._places.items())),
         )
 
@@ -2217,16 +2218,19 @@ class _Interpreter:
             outer.append(repeat)
         return outer
 
-    def _check_edges(self, bars: tuple[Bar, ...]) -> None:
+    def _check_edges(
+        self, bars: tuple[Bar, ...], printed_as_one: tuple[tuple[int, int], ...]
+    ) -> None:
         r"""Report a ``\euterpes-bars`` with other than one number per bar of its line.
 
         Only a score that breaks its lines by hand has lines to count: each runs from the
         command to the next ``\break`` or to the end. Elsewhere the engraver decides the lines,
-        and leaves a count that is not its own unused.
+        and leaves a count that is not its own unused. Bars of rest that print as one are one.
         """
         if not self._breaks:
             return
-        starts = [bar.start for bar in bars]
+        inside = {n for first, count in printed_as_one for n in range(first + 1, first + count)}
+        starts = [bar.start for bar in bars if bar.index not in inside]
         for position, span in self._edge_spans.items():
             given = len(self._places[position].bar_edges)
             ahead = [at for at in self._breaks if at > position]

@@ -11,7 +11,16 @@ from dataclasses import replace
 from fractions import Fraction
 from itertools import pairwise
 
-from euterpes.core.model import Bar, Barline, TimeChange, change_at
+from euterpes.core.model import (
+    Bar,
+    Barline,
+    Event,
+    EventKind,
+    Score,
+    TimeChange,
+    Voice,
+    change_at,
+)
 
 
 def build_bars(
@@ -94,6 +103,45 @@ def split_bars(
                 start = at
         split.append(replace(bar, index=len(split), start=start, length=bar.end - start))
     return tuple(split)
+
+
+def folded(score: Score) -> tuple[Score, list[range]]:
+    """The score as it is printed, and the bars of the score that each printed bar stands for."""
+    if not score.joined:
+        return score, [range(bar.index, bar.index + 1) for bar in score.bars]
+    counts = dict(score.joined)
+    printed: list[range] = []
+    at = 0
+    while at < len(score.bars):
+        printed.append(range(at, at + counts.get(at, 1)))
+        at = printed[-1].stop
+    bars = []
+    within: dict[Fraction, tuple[int, Fraction]] = {}
+    for index, held in enumerate(printed):
+        first, last = score.bars[held.start], score.bars[held.stop - 1]
+        length = last.end - first.start
+        bars.append(replace(first, index=index, length=length, barline=last.barline))
+        if len(held) > 1:
+            within[first.start] = len(held), length
+            within.update((score.bars[each].start, (0, length)) for each in held[1:])
+    staves = tuple(
+        replace(staff, voices=tuple(_with_long_rests(voice, within) for voice in staff.voices))
+        for staff in score.staves
+    )
+    return replace(score, bars=tuple(bars), staves=staves, joined=()), printed
+
+
+def _with_long_rests(voice: Voice, within: dict[Fraction, tuple[int, Fraction]]) -> Voice:
+    """A voice with one rest for the bars folded into each other, the others left out."""
+    events: list[Event] = []
+    for event in voice.events:
+        if event.kind is not EventKind.MEASURE_REST or event.onset not in within:
+            events.append(event)
+            continue
+        bars, length = within[event.onset]
+        if bars:
+            events.append(replace(event, bars=bars, length=length))
+    return replace(voice, events=tuple(events))
 
 
 def joined_bars(

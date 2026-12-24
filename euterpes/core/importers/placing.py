@@ -23,6 +23,7 @@ from dataclasses import dataclass, replace
 from fractions import Fraction
 from itertools import pairwise
 
+from euterpes.core.bars import folded
 from euterpes.core.duration import Duration
 from euterpes.core.engraving import LayoutOptions, layout_score, metrics
 from euterpes.core.engraving.analysis import analyse
@@ -114,6 +115,7 @@ def _columns(score: Score, written: Score, notes: Mapping[int, float]) -> dict[F
     if not told:
         return {}
     found = {}
+    written = folded(written)[0]
     moments = analyse(written).columns
     ends = [*(place.position for place in score.system_places[1:]), score.bars[-1].end]
     for place, end in zip(score.system_places, ends, strict=True):

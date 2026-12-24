@@ -375,6 +375,7 @@ class _Part:
         self._multi = len(staves) > 1
         self._starts = [measure.start for measure in measures]
         self._times = {change.position: change.time for change in score.times}
+        self._long_rests = {score.bars[first].start: count for first, count in score.joined}
         self._numeric_time = score.numeric_time
         self._changes: dict[int, list[tuple[int, str, Clef | Key | int]]] = {}
         self._voice_lanes: dict[int, _Lane] = {}
@@ -516,6 +517,9 @@ class _Part:
         if index == 0:
             _one_lined(attributes, self._staves)
         self._changed(attributes, changes, "transpose")
+        if measure.start in self._long_rests:
+            style = SubElement(attributes, "measure-style")
+            _text(style, "multiple-rest", self._long_rests[measure.start])
         if len(attributes):
             parent.append(attributes)
 

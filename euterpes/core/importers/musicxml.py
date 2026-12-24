@@ -35,6 +35,12 @@ from euterpes.core.importers.fit import (
     untupled,
     with_bars_rest,
 )
+from euterpes.core.importers.long_rests import (
+    LongRest,
+    as_thick_bar,
+    joined_rests,
+    long_rest_of,
+)
 from euterpes.core.importers.margins import with_margins
 from euterpes.core.importers.notate import silences
 from euterpes.core.importers.placing import Printed, half_width, placed_as_printed
@@ -921,6 +927,10 @@ class _Reader:
         """Where a measure after the first is ``implicit``: it has no number of its own."""
         self._rests_of_bars: frozenset[Fraction] = frozenset()
         """Those of them that are the rest of the bar before (:meth:`_find_rests_of_bars`)."""
+        self._long_rests: dict[Fraction, LongRest] = {}
+        """The rests of several bars printed as one, by where each begins."""
+        self._within_rests: frozenset[Fraction] = frozenset()
+        """Where the bars after the first begin in those that every part has."""
         self._length = Fraction(0)
         self._next_id = 0
         self._next_tuplet = 0
@@ -1147,7 +1157,8 @@ class _Reader:
                 for measure, after in zip(own, [*own[1:], None], strict=True):
                     lefts[measure] = total / 10
                     total += self._widths[measure]
-                    if after not in self._rests_of_bars:  # else a sign inside the bar
+                    # Else a sign inside the bar, or a bar inside a rest of several.
+                    if after not in self._rests_of_bars and after not in self._within_rests:
                         edges += (round(total / 10, 2),)
             if staff_top is not None or distances or edges:
                 places.append(SystemPlace(at, None, distances, edges))
@@ -1233,6 +1244,9 @@ class _Reader:
                 N_("the file keeps time with {divisions} divisions"), divisions=divisions
             )
         state.divisions = divisions
+        long_rest = long_rest_of(element)
+        if long_rest is not None:
+            self._long_rests[position] = long_rest
         declared = min(int(element.findtext("staves") or 1), MOST_STAVES)
         state.staves = max(state.staves, declared)
         for key in element.findall("key"):
@@ -1709,6 +1723,7 @@ class _Reader:
         self._place_spacers([bar.end for bar in bars])
         self._join_across()
         self._settle_slurs()
+        joined = self._join_rests(bars)
         staves: list[Staff] = []
         groups: list[StaffGroup] = []
         for part, count in enumerate(self._staff_counts):
@@ -1750,8 +1765,33 @@ class _Reader:
             margins_mm=None if page is None else page.margins_mm,
             indents_mm=self._indents(page),
             system_places=places,
+            joined=joined,
         )
         return found, printed
+
+    def _join_rests(self, bars: tuple[Bar, ...]) -> tuple[tuple[int, int], ...]:
+        """The rests of several bars that print as one, their bars told apart from the others."""
+        if not self._long_rests:
+            return ()
+        lines = {at for at, sign in self._barlines.items() if sign is not Barline.NORMAL}
+        changes = {*self._breaks, *self._times, *self._tempos, *lines}
+        changes.update(at for keys in self._keys.values() for at in keys)
+        changes.update(at for clefs in self._clefs.values() for at in clefs)
+        events = [event for lane in self._events.values() for event in lane]
+        joined = joined_rests(self._long_rests, bars, events, changes)
+        self._within_rests = frozenset(
+            bars[index].start
+            for first, count in joined
+            for index in range(first + 1, first + count)
+        )
+        thick = {
+            bars[first].start
+            for first, _count in joined
+            if not self._long_rests[bars[first].start].signs
+        }
+        for lane in self._events.values():
+            lane[:] = [as_thick_bar(event, thick) for event in lane]
+        return joined
 
     def _indents(self, page: _PageDefaults | None) -> tuple[float | None, float | None]:
         """How far in the first line and the others start, from the lines' left margins."""

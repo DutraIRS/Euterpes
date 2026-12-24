@@ -73,6 +73,8 @@ def test_a_thick_bar_with_a_number_is_that_many_bars_of_rest():
     assert bars == ["note", *["rest"] * 12, "note"]
     rests = [event for event in score.events() if event.kind is EventKind.MEASURE_REST]
     assert len(rests) == 12
+    assert score.joined == ((1, 12),)
+    assert rests[0].place("MultiMeasureRest.expand-limit") == (1.0,)
 
 
 def test_the_number_may_be_set_as_words():
@@ -99,8 +101,10 @@ def test_the_old_rests_of_a_few_bars_add_up_to_their_number():
         _glyph("rests.0", 81, MIDDLE - 0.6 * SPACE, 2.0, 0.9),
     ]
     middle = (75 + 83) / 2
-    bars, _ = _read([_whole(40), _whole(120), *old, *_number("7", middle)])
+    bars, score = _read([_whole(40), _whole(120), *old, *_number("7", middle)])
     assert bars == ["note", *["rest"] * 7, "note"]
+    assert score.joined == ((1, 7),)
+    assert not any(event.place("MultiMeasureRest.expand-limit") for event in score.events())
     bars, _ = _read([_whole(40), _whole(120), *old, *_number("5", middle)])
     assert len(bars) == 3  # the figure is something else
 
@@ -121,11 +125,10 @@ def test_nothing_else_is_a_rest_of_several_bars(number, rest):
     assert len(bars) == 3
 
 
-def test_the_bars_of_a_rest_share_its_room():
-    """The line is as wide as printed, and has as many bars as the music."""
+def test_the_bars_of_a_rest_print_as_one_as_wide_as_on_the_page():
+    """The line has as many bar lines as the page shows."""
     _bars, score = _read([_whole(40), _whole(120), *_number("4", 80)], [_bar_of_rest(63, 97)])
-    edges = score.system_places[0].bar_edges
-    widths = [right - left for left, right in pairwise(edges)]
-    assert len(edges) == 6
-    assert widths[:4] == pytest.approx([10 / SPACE] * 4, abs=0.05)
-    assert widths[4] == pytest.approx(40 / SPACE, abs=0.05)
+    (place,) = score.system_places
+    widths = [right - left for left, right in pairwise(place.bar_edges)]
+    assert score.joined == ((1, 4),)
+    assert widths == pytest.approx([40 / SPACE] * 2, abs=0.05)

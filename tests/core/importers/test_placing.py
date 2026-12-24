@@ -93,6 +93,26 @@ def test_the_notes_of_a_line_stand_where_they_are_printed_bar_by_bar():
     assert line.staff_tops[0] - line.page_top() == pytest.approx(30.0, abs=0.01)
 
 
+def test_a_rest_of_several_bars_is_one_bar_among_the_places():
+    source = r"{ \compressEmptyMeasures c''2 d'' | R1*12 | e''1 }"
+    rest = 12  # of the events: each of its bars has one
+    fitted, columns = _columns(source, (20.0, 40.0, 60.0), {0: 8.0, 1: 14.0, rest + 2: 45.0})
+    assert columns == ((8.0, 14.0), (), (45.0,))
+    back = parse(write_score(fitted))
+    assert not back.diagnostics, "the file has a place for each bar that is printed"
+    assert back.score.system_places[0].bar_edges == (20.0, 40.0, 60.0)
+    assert back.score.system_places[0].columns == columns
+
+
+def test_the_bar_lines_of_a_line_are_counted_as_they_are_printed():
+    """A rest of several bars has one, so three numbers are right for this line, not fourteen."""
+    source = r"{ \compressEmptyMeasures c''1 | R1*12 | e''1 | \break g''1 }"
+    score = parse(source).score
+    for edges, wrong in (((20.0, 40.0, 60.0), 0), ((20.0, 40.0), 1)):
+        places = (SystemPlace(Fraction(0), 5.0, (), edges),)
+        assert len(parse(write_score(replace(score, system_places=places))).diagnostics) == wrong
+
+
 def test_a_line_is_fitted_as_it_is_engraved_with_its_notes_where_they_are_printed():
     """Words over two notes that are printed close stand one over the other: the ink is higher."""
     source = r"""{ \time 2/4 c''4^"descending" d''^"ascending" }"""

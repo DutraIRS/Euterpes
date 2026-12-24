@@ -16,7 +16,7 @@ from dataclasses import replace
 from fractions import Fraction
 from itertools import groupby, pairwise
 
-from euterpes.core.bars import is_continuation
+from euterpes.core.bars import folded, is_continuation
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import NAMES
 from euterpes.core.importers.crossing import gathered
@@ -130,7 +130,7 @@ def _score_lines(score: Score, first: Score) -> list[str]:
     for paragraph in score.paragraphs:
         if paragraph.before:
             lines += [_paragraph_text(paragraph), ""]
-    score, guests = gathered(score)
+    score, guests = gathered(folded(score)[0])
     lines.append("\\score {")
     lines.append("  <<")
     for block in _staff_blocks(score, guests):
@@ -474,6 +474,8 @@ class _VoiceWriter:
         """The tuplet last met or about to be: the bracket an irregular gap is written in."""
         self._ottava: dict[int, int] = {}
         """The octave sign the voice last set on each staff it stood on: the sign is the staff's."""
+        self._limit: tuple[float, ...] = ()
+        """What says from how many bars on a rest is a thick bar, as last written."""
         self._beam_off = False
         """Whether ``\\autoBeamOff`` has been written and not ``\\autoBeamOn`` after it."""
         self._singing: frozenset[int] = frozenset()
@@ -561,6 +563,8 @@ class _VoiceWriter:
                 if change.position > 0 or change.key.fifths
             ]
         if self.global_marks:
+            if any(event.bars > 1 for event in score.events()):
+                found.append((Fraction(0), -2, r"\compressEmptyMeasures"))
             found += [
                 (change.position, 0, f"\\time {change.time.numerator}/{change.time.denominator}")
                 for change in self.score.times
@@ -660,6 +664,12 @@ class _VoiceWriter:
             text = _chord_text(event.notes)
         elif event.kind is EventKind.MEASURE_REST:
             text = "R"
+            limit = event.place("MultiMeasureRest.expand-limit")
+            if event.bars > 1 and limit != self._limit:
+                self._limit = limit
+                asked = f"= #{limit[0]:g}" if limit else ""
+                command = "override" if limit else "revert"
+                self._line.append(f"\\{command} MultiMeasureRest.expand-limit {asked}".rstrip())
         else:
             text = "s" if event.kind is EventKind.SKIP else "r"
         if event.grace:
@@ -686,7 +696,8 @@ class _VoiceWriter:
         paired = event.tremolo_pair > 0
         duration = as_duration(Fraction(1, event.tremolo)) if paired else event.duration
         if event.kind is EventKind.MEASURE_REST:
-            duration = as_duration(event.length)  # a bar of 5/4 rests for R1*5/4
+            bar = as_duration(event.length / event.bars)  # a bar of 5/4 rests for R1*5/4
+            duration = replace(bar, multiplier=bar.multiplier * event.bars)
         self._word(text, duration, self._tail(event))
         if event.tremolo_pair == 2:
             self._line.append("}")
@@ -836,8 +847,9 @@ def _irregular_bars(score: Score) -> list[tuple[Fraction, int, str]]:
     r"""``\partial`` at each bar that is not as long as its time signature says.
 
     The pickup has its own, and a last bar may stop short as it is. A bar that a line break
-    cuts in parts is as long as they are together.
+    cuts in parts is as long as they are together, and the bars of a long rest are whole.
     """
+    rests = {event.onset for event in score.events() if event.bars > 1}
     whole: list[tuple[Fraction, Fraction]] = []  # where each bar begins and ends
     for bar in score.bars:
         start = whole.pop()[0] if is_continuation(score.bars, bar.index) else bar.start
@@ -847,7 +859,7 @@ def _irregular_bars(score: Score) -> list[tuple[Fraction, int, str]]:
         full = score.time_at(start).bar_length
         pickup = start == 0 and score.bars[0].number == 0
         stops_short = end == score.bars[-1].end and end - start < full
-        if end - start != full and not pickup and not stops_short:
+        if end - start != full and not pickup and not stops_short and start not in rests:
             found.append((start, 3, f"\\partial {write_duration(as_duration(end - start))}"))
     return found
 

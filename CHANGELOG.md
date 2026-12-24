@@ -100,6 +100,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Imports: **a rest of several bars stays one bar with its number**, from a PDF or a MusicXML file,
+  as on the page: the file says `R1*12` once, under `\compressEmptyMeasures`. It was written as
+  twelve bars. A thick bar and the old signs of a few bars are told apart. The bars stay apart
+  where another part plays in them, or where the key, clef, metre or line changes. MusicXML files
+  written by Euterpes say it too.
 - **Marks over the bar lines are drawn as LilyPond draws them**: `\mark \default` and `\mark #5`
   with their letters or numbers, boxed or circled as the file asks, `\mark "Trio"`, a segno or a
   coda, `\textMark`, `\textEndMark`, `\sectionLabel`. They were left out, or set small over the

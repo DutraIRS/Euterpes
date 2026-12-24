@@ -28,7 +28,7 @@ from euterpes.core.reading.figures import (
     over_bar_lines,
 )
 from euterpes.core.reading.lanes import Gap, Lane
-from euterpes.core.reading.long_rests import bars_rested, is_long_rest
+from euterpes.core.reading.long_rests import bars_rested, has_thick_bar, is_long_rest
 from euterpes.core.reading.margins import read_margins
 from euterpes.core.reading.marks import Marks, read_marks
 from euterpes.core.reading.metre import common_length, cuts
@@ -414,6 +414,7 @@ def _spread_rests(
         last.style, last.repeat_end, last.ending_stop = bar.style, bar.repeat_end, bar.ending_stop
         bar.style, bar.repeat_end, bar.ending_stop = "", False, False
         bar.voices, bar.width = {name: [rest] for name, rest in rests.items()}, width
+        bar.rested = count, not has_thick_bar(page, system.staves[0], (left, right))
         at = next(n for n, each in enumerate(state.part.bars) if each is bar)
         state.part.bars[at + 1 : at + 1] = others
 
