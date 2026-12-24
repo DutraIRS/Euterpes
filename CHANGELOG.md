@@ -100,6 +100,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **music that prints no metre** has bars as long as the notes in them. They were cut or
+  filled up to four quarters.
 - Scans: **the pedal is read where its signs touch**: a release star printed against the next
   *Ped.* is told from it, and each sign goes to the note whose head it stands under the edge of.
 - Scans: **the words of a page are read whole**: a line of words is read again by itself, without

@@ -150,6 +150,60 @@ def test_a_page_without_bar_lines_keeps_each_line_whole():
     assert not again.bar_lines and not again.time_signatures
 
 
+_GUESSED = '<time print-object="no"><beats>{}</beats><beat-type>4</beat-type></time>'
+
+
+def _bars_of(*counts: int, duration: int, time: str):
+    """Bars of so many notes each, all of one length."""
+    bars = [(str(at), _note("C", duration) * count) for at, count in enumerate(counts, 1)]
+    return _score(bars, time=time)
+
+
+def _lengths(score) -> list[Fraction]:
+    return [bar.length for bar in score.bars]
+
+
+def test_the_bars_of_a_page_that_prints_no_metre_are_each_as_long_as_their_notes():
+    """The first exercises of a method: whole notes, so many to a bar."""
+    score = _bars_of(4, 4, 6, 8, 8, 8, 8, 18, duration=8, time=_GUESSED.format(32))
+    assert _lengths(score) == [4, 4, 6, 8, 8, 8, 8, 18]
+    metres = [(change.time.numerator, change.time.denominator) for change in score.times]
+    assert metres == [(4, 1), (6, 1), (8, 1), (18, 1)]
+    assert score.bar_lines and not score.time_signatures
+    _readable(score)
+
+
+def test_most_bars_may_be_of_a_length_that_no_metre_has():
+    score = _bars_of(4, 4, 2, 4, duration=8, time=_GUESSED.format(16))
+    assert _lengths(score) == [4, 4, 2, 4]
+
+
+def test_a_page_without_a_metre_or_a_note_is_read():
+    assert len(_lengths(_bars_of(0, 0, duration=2, time=_GUESSED.format(4)))) == 2
+
+
+def test_bars_that_agree_on_no_length_are_in_no_metre():
+    counts = 3, 5, 8, 4, 6
+    score = _bars_of(*counts, duration=2, time=_GUESSED.format(4))
+    assert _lengths(score) == [Fraction(count, 4) for count in counts]
+    assert all(change.time.denominator > 1 for change in score.times)  # they are no whole notes
+
+
+@pytest.mark.parametrize("duration", [2, 4])
+def test_a_page_that_goes_on_in_a_metre_keeps_it_and_prints_none(duration):
+    """A page from the middle of a piece, one of its bars misread."""
+    score = _bars_of(3, 3, 2, 3, duration=duration, time=_GUESSED.format(3 * duration // 2))
+    assert _lengths(score) == [Fraction(3 * duration, 8)] * 4
+    assert not score.time_signatures
+
+
+def test_bars_of_any_length_keep_the_metre_that_is_printed():
+    printed = "<time><beats>4</beats><beat-type>4</beat-type></time>"
+    score = _bars_of(3, 5, 2, 4, 6, duration=2, time=printed)
+    assert _lengths(score) != [Fraction(count, 4) for count in (3, 5, 2, 4, 6)]
+    assert score.time_signatures
+
+
 def test_one_full_bar_a_line_keeps_its_meter():
     lines = [("1", _note("C", 2) * 4)] + [
         (str(n), _NEW_LINE + _note("D", 2) * 4) for n in (2, 3, 4)

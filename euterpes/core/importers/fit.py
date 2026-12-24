@@ -31,6 +31,7 @@ class Grid:
         meters: Where each time signature begins.
         unbarred: Whether the page prints no bar lines: each line of music is one measure,
             of its own length, and the meters only measure them out.
+        unmetered: Whether the page prints no time signature: the meters are the reader's guess.
         partials: The bars not as long as the meter says, how long each is by where it begins: a
             pickup, at the start or after a repeat, or a bar that holds too much.
         quintuplets: Where the bars begin whose notes are five in the time of four, though the
@@ -40,6 +41,7 @@ class Grid:
     spans: dict[str, tuple[Fraction, Fraction]]
     meters: dict[Fraction, TimeSignature]
     unbarred: bool = False
+    unmetered: bool = False
     partials: dict[Fraction, Fraction] = field(default_factory=dict)
     quintuplets: frozenset[Fraction] = frozenset()
 
@@ -75,9 +77,14 @@ class _Measure:
     """How far into it its last note begins."""
     prints_time: bool = False
     """Whether a time signature is printed at its start, the one in force or another."""
+    only_wholes: bool = False
+    """Whether all it holds is whole notes and rests."""
 
 
 _CLOSING_STYLES = frozenset({"light-light", "light-heavy", "heavy-light", "heavy-heavy"})
+
+LONGEST_BAR = Fraction(3)
+"""The longest a bar is that a meter measures, in whole notes."""
 
 _HELD_SHARE = Fraction(3, 5)
 """How many of a section's bars must add up to one other length for it to be the meter."""
@@ -120,8 +127,9 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
         if times[number]:
             meter = times[number].most_common(1)[0][0]
         declared.append(meter)
-    if _unbarred(order, held, declared):
-        return _by_lines(order, held)
+    unmetered = _prints_no_meter([m for each in read for m in each])
+    if (unbarred := _unbarred(order, held, declared)) or (unmetered and _is_free(order, held)):
+        return replace(_by_their_notes(order, held), unbarred=unbarred, unmetered=True)
     fives = _quintuplet_bars(order, held, declared)
     chosen = declared if fives else _held_meters(order, held, declared)
     spans: dict[str, tuple[Fraction, Fraction]] = {}
@@ -145,7 +153,7 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
         spans[number] = (start, start + length)
         start += length
     starts = frozenset(spans[number][0] for number in fives)
-    return Grid(spans, meters, partials=partials, quintuplets=starts)
+    return Grid(spans, meters, unmetered=unmetered, partials=partials, quintuplets=starts)
 
 
 def _quintuplet_bars(
@@ -319,21 +327,44 @@ def _unbarred(
     return off * 2 >= len(order) and len(set(lengths)) > 1
 
 
-def _by_lines(order: Sequence[str], held: dict[str, list[_Measure]]) -> Grid:
+def _prints_no_meter(measures: Sequence[_Measure]) -> bool:
+    """Whether the only time signatures are an engine's guesses, marked as not printed."""
+    guesses = [measure for measure in measures if measure.time is not None]
+    return bool(guesses) and not any(measure.prints_time for measure in guesses)
+
+
+def _is_free(order: Sequence[str], held: dict[str, list[_Measure]]) -> bool:
+    """Whether the bars of a page that prints no meter are each as long as its notes.
+
+    The first exercises of a method are so, whole notes in rows of four, six or eight, and plain
+    chant. The bars of music in a meter, printed on a page before, mostly add up to it.
+    """
+    lengths = Counter(length for number in order if (length := _longest(held[number])))
+    if not lengths:
+        return False
+    usual, count = lengths.most_common(1)[0]
+    return usual > LONGEST_BAR or count * 2 <= lengths.total()
+
+
+def _longest(measures: Sequence[_Measure]) -> Fraction:
+    return max((m.length for m in measures), default=Fraction(0))
+
+
+def _by_their_notes(order: Sequence[str], held: dict[str, list[_Measure]]) -> Grid:
     """Each measure as long as it holds, measured out by a meter of that length."""
     spans: dict[str, tuple[Fraction, Fraction]] = {}
     meters: dict[Fraction, TimeSignature] = {}
     start = Fraction(0)
     for number in order:
-        length = (
-            max((m.length for m in held[number]), default=Fraction(0)) or DEFAULT_TIME.bar_length
-        )
+        length = _longest(held[number]) or DEFAULT_TIME.bar_length
         meter = _meter_of(length)
+        if length.denominator == 1 and all(m.only_wholes for m in held[number]):
+            meter = TimeSignature(length.numerator, 1)
         if not meters or meter != list(meters.values())[-1]:
             meters[start] = meter
         spans[number] = (start, start + length)
         start += length
-    return Grid(spans, meters, unbarred=True)
+    return Grid(spans, meters)
 
 
 def _meter_of(length: Fraction) -> TimeSignature:
@@ -461,6 +492,7 @@ def _measures(part: ElementTree.Element) -> list[_Measure]:
                 _last_note(measure, divisions),
                 _time_of(measure) is not None
                 and measure.find("attributes/time[@print-object='no']") is None,
+                {note.findtext("type") for note in measure.findall("note")} == {"whole"},
             )
         )
     return found

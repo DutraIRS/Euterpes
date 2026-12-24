@@ -1805,7 +1805,7 @@ class _Reader:
             numeric_time=self._numeric_time,
             blank_gaps=True,
             bar_lines=not unbarred,
-            time_signatures=not unbarred,
+            time_signatures=self._grid is None or not self._grid.unmetered,
             paper_mm=None if page is None else page.paper_mm,
             staff_size=None if page is None else page.staff_size,
             margins_mm=None if page is None else page.margins_mm,
