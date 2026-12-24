@@ -51,6 +51,7 @@ from euterpes.core.musicxml_names import (
     SIDELESS,
     TECHNICAL,
     stand_on_side,
+    tell_arpeggio,
 )
 from euterpes.core.pitch import Key, Pitch, instrument_pitch
 from euterpes.core.repeats import volta_numbers
@@ -761,6 +762,8 @@ class _Part:
             _on_side(SubElement(notations, "tied", type=kind), _tie_side(note, kind))
         if index == 0:
             _marks(notations, event, marks, lane.roles)
+        elif index == len(event.notes) - 1 and event.arpeggio_shape in _TOGETHER:
+            SubElement(notations, "non-arpeggiate", type="top")
         _fingerings(notations, note, event.texts if index == len(event.notes) - 1 else ())
         if len(notations):
             element.append(notations)
@@ -988,9 +991,24 @@ def _marks(
                 strokes = event.duration.tremolo_strokes(event.tremolo)
                 kind = {1: "start", 2: "stop"}.get(event.tremolo_pair, "single")
                 SubElement(container, "tremolo", type=kind).text = str(strokes)
-    for name, tag in (("fermata", "fermata"), ("arpeggio", "arpeggiate")):
-        if name in names:
-            _on_its_side(SubElement(notations, tag), event, name)
+    if "fermata" in names:
+        _on_its_side(SubElement(notations, "fermata"), event, "fermata")
+    if "arpeggio" in names:
+        _arpeggio(notations, event)
+
+
+def _arpeggio(notations: Element, event: Event) -> None:
+    """The sign of an arpeggio, at the lowest note of its chord."""
+    if event.arpeggio_shape in _TOGETHER:
+        SubElement(notations, "non-arpeggiate", type="bottom")
+    else:
+        rolled = SubElement(notations, "arpeggiate")
+        tell_arpeggio(rolled, event.arpeggio_shape, event.arpeggio_joined)
+
+
+_TOGETHER = frozenset({"bracket", "parenthesis"})
+"""The signs of an arpeggio that ask for the notes together: MusicXML has one for both, said of
+the lowest and of the highest note."""
 
 
 def _on_its_side(mark: Element, event: Event, name: str) -> None:

@@ -577,6 +577,7 @@ def _with_what_is_said(
         words=(*rest.words, *(each for sound in sounds for each in sound.words)),
         word_looks=(*rest.word_looks, *(each for sound in sounds for each in sound.word_looks)),
         marks=tuple(sorted({*rest.marks, *(each for sound in sounds for each in sound.marks)})),
+        mark_spots=(*rest.mark_spots, *(each for sound in sounds for each in sound.mark_spots)),
     )
 
 
@@ -1380,6 +1381,8 @@ def _sounding(
         chord=extras.before + number + 1,
         marks=tuple(sorted(signs)),
         marks_below=tuple(sorted(name for n, name in marks.scripts_below if n == number)),
+        mark_spots=tuple((name, x, y) for n, name, x, y in marks.spots if n == number),
+        arpeggio=next(((way, on) for n, way, on in marks.arpeggios if n == number), ("", False)),
         trill_line=" ".join(sorted((e for n, e in marks.trills.ends if n == number), reverse=True)),
         line_words=next((t.text for n, t in extras.words.lines.begun if n == number), ""),
         line_ends=number in extras.words.lines.ended,

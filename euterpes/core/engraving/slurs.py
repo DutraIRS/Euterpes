@@ -9,12 +9,13 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Iterator, Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 
 from euterpes.core.engraving.analysis import Analysis
 from euterpes.core.engraving.arcs import bulge
 from euterpes.core.engraving.beams import BEAM_THICKNESS
 from euterpes.core.engraving.canvas import STEM_THICKNESS, Drawn, Head, ink_box
-from euterpes.core.engraving.drawing import GRACE_SCALE
+from euterpes.core.engraving.grace_beams import GRACE_SCALE, are_beamed
 from euterpes.core.engraving.primitives import Curve, Glyph, Line, Primitive
 from euterpes.core.engraving.slur_shapes import (
     PHRASE_RATIO,
@@ -146,11 +147,13 @@ def _grace_spans(analysis: Analysis, where: dict[int, Place]) -> Iterator[Span]:
     """The slur of each acciaccatura and appoggiatura, which no mark in the text asks for."""
     for staff in analysis.score.staves:
         for voice in staff.voices:
+            ids = [event.id for event in voice.events]
             sides = {event.id: event.slur_side for event in voice.events if event.grace}
             for pair in grace_slurs(voice.events):
                 if all(end in where for end in pair):
                     first, last = where[pair[0]], where[pair[1]]
-                    yield Span(pair, first, last, side=sides[pair[0]], grace=True)
+                    under = tuple(ids[ids.index(pair[0]) + 1 : ids.index(pair[1])])
+                    yield Span(pair, first, last, under, side=sides[pair[0]], grace=True)
 
 
 def set_slurs(analysis: Analysis, drawn: Sequence[Drawn], spans: Iterable[Span]) -> dict[int, Span]:
@@ -180,19 +183,22 @@ class _Notes:
         self.up = analysis.up
         self.staff: dict[int, int] = {}
         self.grace: set[int] = set()
+        graces: dict[tuple[int, Fraction], list[Event]] = {}
         for item in analysis.placed:
-            self.staff[item.event.id] = item.staff.number
-            if item.event.grace:
-                self.grace.add(item.event.id)
-        self.beam_first: set[int] = set()
-        self.beam_last: set[int] = set()
-        self.beamed: set[int] = set()
-        for _staff, group in analysis.beams:
+            event = item.event
+            self.staff[event.id] = item.staff.number
+            if event.grace:
+                self.grace.add(event.id)
+                if event.notes:
+                    graces.setdefault((id(item.voice), event.onset), []).append(event)
+        groups = [group for _staff, group in analysis.beams]
+        groups += [each for each in graces.values() if are_beamed(each, self.up, near=True)]
+        self.beams: dict[int, tuple[int, int]] = {}
+        """The first and the last note of the beam that each is under."""
+        for group in groups:
             shown = [event.id for event in group if not event.hidden]
             if len(shown) > 1:
-                self.beam_first.add(shown[0])
-                self.beam_last.add(shown[-1])
-                self.beamed.update(shown)
+                self.beams |= dict.fromkeys(shown, (shown[0], shown[-1]))
 
 
 class _Inks:
@@ -336,7 +342,7 @@ class _Piece:
         if line is None:
             return None
         end = max(self._up(line.y1), self._up(line.y2))
-        if event in self._ink.notes.beamed:
+        if event in self._ink.notes.beams:
             end += BEAM_THICKNESS / 2
         half = STEM_THICKNESS / 2
         flag = self._ink.flags.get(event)
@@ -348,7 +354,9 @@ class _Piece:
         notes = self._ink.notes
         head, edge = self._outermost(event)
         own = self._ink.middles.get(notes.staff[event], self._middle)
-        beamed = event in notes.beamed
+        beam = notes.beams.get(event, ())
+        runs_on = bool(beam) and event != beam[-1 if starts else 0]
+        within = runs_on and self._is_within(beam)
         return End(
             (head.left + head.right) / 2,
             edge,
@@ -357,8 +365,20 @@ class _Piece:
             self._up(own),
             self._stem(event),
             self._sided(event),
-            beamed,
-            beamed and event not in (notes.beam_last if starts else notes.beam_first),
+            bool(beam),
+            runs_on and not within,
+            within,
+        )
+
+    def _is_within(self, beam: tuple[int, ...]) -> bool:
+        """Whether the slur is wholly under a beam: from or to a grace note between its stems."""
+        heads, notes = self._ink.heads, self._ink.notes
+        ends = [heads[each][0].left for each in beam if each in heads]
+        first, last = min(ends, default=0.0), max(ends, default=0.0)
+        return any(
+            first < heads[each][0].left < last
+            for each in self._span.ids
+            if each in heads and each in notes.grace and notes.beams.get(each) != beam
         )
 
     def _passed(self, event: int) -> Passed | None:
@@ -368,7 +388,7 @@ class _Piece:
             return Passed((ink[0] + ink[1]) / 2, self._far(ink))
         head, edge = self._outermost(event)
         stem = self._stem(event)
-        past_beam = BEAM_THICKNESS / 2 if event in self._ink.notes.beamed else 0.0
+        past_beam = BEAM_THICKNESS / 2 if event in self._ink.notes.beams else 0.0
         end = None if stem is None else (stem.x, stem.end + past_beam)
         return Passed((head.left + head.right) / 2, edge, end)
 

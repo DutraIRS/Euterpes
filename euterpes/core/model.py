@@ -436,6 +436,12 @@ class Event:
     slur_side: int = 0
     phrase_side: int = 0
     articulations: tuple[str, ...] = ()
+    arpeggio_shape: str = ""
+    r"""The sign of its ``\arpeggio``: empty for the wavy line, ``up`` or ``down`` for one with an
+    arrow, ``bracket`` or ``parenthesis`` for one that asks for the notes together."""
+    arpeggio_joined: bool = False
+    r"""Whether it is one line with those at its moment on the other staves of its brace, as
+    ``\set PianoStaff.connectArpeggios = ##t`` asks."""
     dynamic: str = ""
     dynamic_above: bool = False
     r"""Whether the dynamic is set over the staff, as ``^\mf`` asks; else under it."""
@@ -449,7 +455,8 @@ class Event:
     r"""How far a ``\laissezVibrer`` or ``\repeatTie`` is moved, right and down, in staff spaces."""
     offsets: tuple[tuple[str, float, float], ...] = ()
     r"""How far each kind of mark of the event is moved, as ``extra-offset`` asks: the
-    LilyPond object (``Fingering``, ``DynamicTextSpanner``), right and down in staff spaces."""
+    LilyPond object (``Fingering``, ``DynamicTextSpanner``), or one mark of it (``Fingering.3``,
+    ``Script.accent``), right and down in staff spaces."""
     rest_pitch: Pitch | None = None
     r"""The pitch at whose height a rest is set (``g'8\\rest``); None where the voice says."""
     places: tuple[tuple[str, tuple[float, ...]], ...] = ()
@@ -515,9 +522,13 @@ class Event:
         return self.onset + self.length
 
     def offset(self, grob: str) -> tuple[float, float]:
-        """How far ``extra-offset`` moves a kind of mark of the event: right and down, in spaces."""
+        """How far ``extra-offset`` moves a mark of the event: right and down, in spaces.
+
+        That of one mark (``Fingering.3``) goes before that of all of its kind.
+        """
+        every = grob.partition(".")[0]
         for kind, right, down in reversed(self.offsets):
-            if kind == grob:
+            if kind in (grob, every):
                 return right, down
         return 0.0, 0.0
 

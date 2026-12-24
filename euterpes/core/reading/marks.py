@@ -108,6 +108,11 @@ class Marks:
         endings: The brackets over a repeat's endings.
         over_bars: The marks over the bar lines.
         trills: The ends of the trill lines.
+        spots: Where the scripts and the fingers stand: (chord, the script or the finger, how far
+            the middle of its ink is right of the middle of the nearest head and how far under
+            the staff's top line, in staff spaces), the fingers of a chord from the top.
+        arpeggios: (chord, ``up`` or ``down`` where the wavy line has an arrow, whether it runs
+            on through another staff), of the chords whose line says one or the other.
     """
 
     scripts: tuple[tuple[int, str], ...]
@@ -128,6 +133,8 @@ class Marks:
     over_bars: tuple[OverBar, ...] = ()
     trills: TrillLines = field(default_factory=TrillLines)
     scripts_below: frozenset[tuple[int, str]] = frozenset()
+    spots: tuple[tuple[int, str, float, float], ...] = ()
+    arpeggios: tuple[tuple[int, str, bool], ...] = ()
 
 
 def _span(chord: Chord) -> tuple[float, float]:
@@ -235,10 +242,11 @@ def read_marks(
     endings = read_endings(page, systems, index, first)
     over_bars = read_over_bars(page, systems, index, first, outlines)
     over = {mark.ink for mark in over_bars}
-    fingers, more_fingers = _fingers(mine, [ending.box for ending in endings if ending.box])
+    fingers, more_fingers, stand = _fingers(mine, [each.box for each in endings if each.box])
     caught, caught_words = _sostenuto(mine)
     dynamics = _dynamics(mine)
-    scripts = _scripts(mine, over)
+    rolled = _arpeggios(mine, _inks(page, systems, mine.space))
+    scripts = [*_scripts(mine, over), *((chord, "arpeggio", None) for chord in rolled)]
     trills = {glyph: chord for chord, name, glyph in scripts if name == "trill" and glyph}
     where = systems, index, outlines
     trill_lines = read_trill_lines(page, where, found.chords, trills, trilled)
@@ -275,6 +283,8 @@ def read_marks(
             for chord, name, glyph in scripts
             if glyph is not None and _is_under(found.chords[chord], glyph.box)
         ),
+        tuple(_spots(mine, [*((n, name, g.box) for n, name, g in scripts if g), *stand])),
+        tuple((chord, *said) for chord, said in sorted(rolled.items()) if any(said)),
     )
 
 
@@ -552,7 +562,6 @@ def _scripts(mine: _Mine, over: Collection[Box]) -> list[tuple[int, str, Glyph |
         else:
             if name in _PLACES and (chord := _after(on_staff, glyph.box.middle_x)) is not None:
                 put(chord, name, glyph)
-    found.extend((chord, "arpeggio", None) for chord in _arpeggios(mine, inks))
     found.extend((chord, "glissando", None) for chord in _glissandos(mine))
     return found
 
@@ -625,21 +634,19 @@ def _runs_along(mine: _Mine, inks: Along[_Ink], stack: Sequence[Box]) -> bool:
     return mine.place(stack[0].middle_x, (top + bottom) / 2) is not None
 
 
-def _arpeggios(mine: _Mine, inks: Along[_Ink]) -> set[int]:
-    """The chords an arpeggio's wavy line stands before.
+_ARROWS = {"scripts.arpeggio.arrow.1": "up", "scripts.arpeggio.arrow.M1": "down"}
+
+
+def _arpeggios(mine: _Mine, inks: Along[_Ink]) -> dict[int, tuple[str, bool]]:
+    """The chords an arpeggio's wavy line stands before, with its arrow and whether it is joined.
 
     The line is a stack of one sign above another, with an arrow at one end, or a zigzag; a
     stack is one arpeggio, and it belongs to the chord just right of it whose heads it runs along.
     """
     space = mine.space
-    pieces = sorted(
-        (
-            g.box
-            for g in mine.page.glyphs
-            if g.name == "scripts.arpeggio" or g.name.startswith("scripts.arpeggio.arrow")
-        ),
-        key=lambda b: (round(b.middle_x), b.top),
-    )
+    signs = [g for g in mine.page.glyphs if g.name.startswith("scripts.arpeggio")]
+    pieces = sorted((g.box for g in signs), key=lambda b: (round(b.middle_x), b.top))
+    arrows = {g.box: _ARROWS[g.name] for g in signs if g.name in _ARROWS}
     stacks: list[list[Box]] = []
     for box in pieces:
         for stack in stacks:
@@ -652,7 +659,7 @@ def _arpeggios(mine: _Mine, inks: Along[_Ink]) -> set[int]:
             stacks.append([box])
     zigzags = (Box.around(chain) for chain in _chains(mine) if len(chain) >= _TURNS)
     stacks += [[box] for box in zigzags if box.width <= space and box.height >= 1.5 * space]
-    found: set[int] = set()
+    found: dict[int, tuple[str, bool]] = {}
     for stack in stacks:
         top, bottom = min(b.top for b in stack), max(b.bottom for b in stack)
         right = max(b.right for b in stack)
@@ -666,8 +673,10 @@ def _arpeggios(mine: _Mine, inks: Along[_Ink]) -> set[int]:
             and -0.5 * space <= chord.x - right <= 4 * space
             and any(top - space <= head.glyph.y <= bottom + space for head in chord.heads)
         ]
-        for staff in {each[0] for each in near}:  # one drawn through two staves is of both
-            found.add(min(each for each in near if each[0] == staff)[2])
+        staves = {each[0] for each in near}
+        arrow = next((arrows[box] for box in stack if box in arrows), "")
+        for staff in staves:  # one drawn through two staves is of both
+            found[min(each for each in near if each[0] == staff)[2]] = arrow, len(staves) > 1
     return found
 
 
@@ -1114,9 +1123,12 @@ def _circles(mine: _Mine) -> list[Box]:
 
 def _fingers(
     mine: _Mine, others: Sequence[Box] = ()
-) -> tuple[list[tuple[int, int, int, bool]], list[tuple[int, str, bool]]]:
-    """The fingers of the heads, and those beyond one for each head (see :class:`Marks`)."""
+) -> tuple[
+    list[tuple[int, int, int, bool]], list[tuple[int, str, bool]], list[tuple[int, str, Box]]
+]:
+    """The fingers of the heads, those beyond one for each head, and where all stand."""
     by_chord: dict[int, list[tuple[float, str]]] = {}
+    stand: list[tuple[int, str, Box]] = []
     inks = _inks(mine.page, mine.systems, mine.space)
     rows = [
         (text, box, chord)
@@ -1126,14 +1138,27 @@ def _fingers(
     for stack in _stacks(rows, mine.space):
         whole = _whose_stack(mine, stack)
         for text, box, chord in stack:
-            by_chord.setdefault(chord if whole is None else whole, []).append((box.middle_y, text))
+            own = chord if whole is None else whole
+            by_chord.setdefault(own, []).append((box.middle_y, text))
+            stand.append((own, text, box))
     found: list[tuple[int, int, int, bool]] = []
     more: list[tuple[int, str, bool]] = []
-    for number, own in sorted(by_chord.items()):
-        given, left = _give_fingers(mine.found.chords[number], own)
+    for number, texts in sorted(by_chord.items()):
+        given, left = _give_fingers(mine.found.chords[number], texts)
         found.extend((number, head, finger, below) for head, (finger, below) in given.items())
         more.extend((number, text, below) for text, below in left)
-    return sorted(found), more
+    return sorted(found), more, sorted(stand, key=lambda each: each[2].middle_y)
+
+
+def _spots(
+    mine: _Mine, signs: Iterable[tuple[int, str, Box]]
+) -> Iterator[tuple[int, str, float, float]]:
+    """Where signs of chords stand beside the nearest head and under the top of the staff."""
+    for number, name, box in signs:
+        chord = mine.found.chords[number]
+        middles = [head.glyph.box.middle_x for head in chord.heads] or [chord.middle]
+        aside = min((box.middle_x - middle for middle in middles), key=abs)
+        yield number, name, aside / mine.space, mine.under_top(number, box.middle_y)
 
 
 type _Finger = tuple[str, Box, int]

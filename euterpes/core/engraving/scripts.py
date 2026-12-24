@@ -67,6 +67,11 @@ TURNED = {
     "stringsDownBow": "stringsDownBowTurned",
 }
 """The glyph of each of those marks when it is set below."""
+MARK_OF = {
+    **{glyph: name for side in ARTICULATION_SIDES.values() for name, glyph in side.items()},
+    **{glyph: name for name, above in ARTICULATIONS.items() for glyph in (above, TURNED[above])},
+}
+"""The mark that each of these glyphs is of."""
 ABOVE_ALWAYS = frozenset(ARTICULATIONS)
 
 MARK_PAD = 0.2

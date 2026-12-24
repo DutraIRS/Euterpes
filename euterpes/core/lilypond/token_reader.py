@@ -61,6 +61,8 @@ class ParsedFile:
     """How far after a clef a key signature begins; see :attr:`Score.key_room`."""
     lyric_look: LyricLook = field(default_factory=LyricLook)
     """How the lyrics are set; see :attr:`Score.lyric_look`."""
+    arpeggios_joined: bool = False
+    r"""Whether a ``\layout`` joins the arpeggios of a brace's staves (``connectArpeggios``)."""
     bar_lines: bool = True
     """Whether bar lines are drawn; see :attr:`Score.bar_lines`."""
     time_signatures: bool = True

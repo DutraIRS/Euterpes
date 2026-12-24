@@ -272,3 +272,18 @@ def test_an_ornamented_note_is_asked_for_once_with_the_pitches_it_goes_through(t
     built = parse(r"{ \key d \major \tempo 4 = 120 " + text + " }").score
     notes = written_notes(built, Timeline(built))
     assert [(n.start, n.end, n.pitch, set(n.ornament)) for n in notes] == asked
+
+
+@pytest.mark.parametrize(
+    ("command", "order"),
+    [("arpeggioNormal", [60, 64, 67]), ("arpeggioArrowDown", [67, 64, 60])],
+)
+def test_an_arpeggio_is_rolled_the_way_its_arrow_points(command, order):
+    built = parse(rf"{{ \{command} <c' e' g'>1\arpeggio }}").score
+    assert [note.pitch for note in sorted(play(built), key=lambda note: note.start)] == order
+    assert len({note.start for note in play(built)}) == 3
+
+
+def test_a_chord_in_an_arpeggio_bracket_is_struck_together():
+    built = parse(r"{ \arpeggioBracket <c' e' g'>1\arpeggio }").score
+    assert len({note.start for note in play(built)}) == 1

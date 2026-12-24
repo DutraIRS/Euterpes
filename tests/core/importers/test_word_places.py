@@ -117,3 +117,18 @@ def test_words_said_twice_at_one_moment_keep_their_heights():
     marks = score.staves[0].voices[0].events[0].texts
     assert [mark.shift for mark in marks] == [(2.0, 0.0)] * 2
     assert score.staves[0].voices[0].events[0].onset == Fraction(0)
+
+
+def test_words_of_thin_letters_are_not_taken_to_reach_the_next_note():
+    """How wide they are is reckoned by their letters: as printed, they clear the high note."""
+    words = "little fillet"
+    high = '<note default-x="310"><pitch><step>C</step><octave>7</octave></pitch>'
+    high += "<duration>2</duration><type>half</type></note></measure>"
+    page = PAGE.replace("dolce", words).replace("</measure>", high)
+    page = page.replace("<duration>4</duration><type>whole", "<duration>2</duration><type>half")
+    xml = page.format(look='default-y="40"', side="above", lines=LINES)
+    again = parse(write_score(read_musicxml(xml.encode()))).score
+    options = LayoutOptions(width=108.0, title=False, text_width=lambda text, _size: 8.6)
+    line = layout_score(again, options).systems[0]
+    mark = next(item for item in line.items if isinstance(item, Text) and item.text == words)
+    assert line.staff_tops[0] + 2.0 - mark.y == pytest.approx(6.0, abs=0.1)

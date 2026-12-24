@@ -79,6 +79,7 @@ class End:
         sided: Whether its stem points to the slur's side, even if the note prints none.
         beamed: Whether the note is under a beam.
         under_beam: Whether that beam runs on between the note and the slur.
+        within: Whether it runs on over the slur instead, which is wholly under it.
         free: Whether there is no note here: the slur goes on in the line before or after.
     """
 
@@ -91,6 +92,7 @@ class End:
     sided: bool = False
     beamed: bool = False
     under_beam: bool = False
+    within: bool = False
     free: bool = False
 
     @property
@@ -261,7 +263,7 @@ def _raise_cost(end: End, raised: int, slope: float) -> float:
     """
     if not raised:
         return 0.0
-    share = 5.0 if end.sided and not end.under_beam else 1.0
+    share = 5.0 if end.sided and not (end.under_beam or end.within) else 1.0
     return 4.0 * _RISE * raised * math.exp(1.7 * slope) / share
 
 

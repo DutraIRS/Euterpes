@@ -2,7 +2,7 @@
 
 from fractions import Fraction
 
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from euterpes.core.lilypond import Severity, parse, tokenize
@@ -174,6 +174,8 @@ def test_each_note_remembers_where_its_pitch_is_written():
 
 @settings(max_examples=150, deadline=None)
 @given(st.text(alphabet=st.sampled_from(list("cdefgab',.~<>{}[]()|\\#\"=-^_ 0123456789rRsq"))))
+@example("a\\=")
+@example("a\\=1")
 def test_reading_never_raises_and_tokens_give_back_the_text(text):
     assert "".join(token.text for token in tokenize(text)) == text
     parse(text)  # never raises, whatever the text

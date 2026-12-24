@@ -175,6 +175,22 @@ def _alike(slur, heights, length):
         ),
         # of a grace note without a mark
         (r"\acciaccatura d''8 c''4 r r2", [(0.11, -0.57, -0.86, -0.55)], [None]),
+        # wholly under a beam, from or to a grace note between its stems
+        (r"\voiceOne c''8[ \acciaccatura e'' c'' d''] r r2", [(3.89, 3.98, 3.36, 2.55)], [None]),
+        (r"\voiceTwo g'8[ \acciaccatura d' e' f'] r r2", [(-3.39, -3.71, -3.56, -3.05)], [None]),
+        (r"\voiceOne c''8[ d''( \grace c'') e'' d''] r2", [(2.24, 2.51, 2.16, 1.44)], [None]),
+        (r"\voiceOne c''8[ \grace f''( d'' e'') c''] r2", [(5.89, 6.37, 5.68, 4.55)], [None]),
+        # over a beam that begins after the grace note
+        (r"\voiceOne \grace f''8( c''[ d'') e''] r r2", [(4.39, 5.11, 5.03, 4.24)], [None]),
+        # over the grace notes' own beam, and over those between its ends
+        (r"\voiceOne \grace { a''16 g''( f'' } e''8) r r4 r2", [(5.51, 5.61, 4.64, 3.54)], [None]),
+        (
+            r"\voiceTwo \appoggiatura { g'16 c' g' } f'4 r r2",
+            [(-5.55, -6.55, -6.80, -6.05)],
+            [None],
+        ),
+        (r"\appoggiatura { g'16 f' e' } d'4 r r2", [(-1.89, -3.17, -4.05, -3.55)], [None]),
+        (r"\appoggiatura { g'16 c' g' } f'4 r r2", [(-2.89, -3.95, -4.29, -3.55)], [None]),
     ],
 )
 def test_a_slur_is_where_lilypond_has_it(music, slurs, lengths):

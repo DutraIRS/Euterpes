@@ -258,6 +258,22 @@ class SlurSideNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class ArpeggioNode(Node):
+    r"""``\arpeggioBracket`` and its like, or ``\set PianoStaff.connectArpeggios = ##t``.
+
+    Attributes:
+        shape: The sign of the arpeggios from here on in this voice, None where it says nothing
+            of it: see :attr:`~euterpes.core.model.Event.arpeggio_shape`.
+        joined: Whether those of the brace are one line from here on, None the same.
+        once: Whether the shape is for the next chord only.
+    """
+
+    shape: str | None = None
+    joined: bool | None = None
+    once: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class SpannerTextNode(Node):
     r"""The words that lines of words begin with from here, as ``\override TextSpanner`` sets.
 
@@ -415,6 +431,8 @@ class ContextNode(Node):
             ``time_signatures``.
         around: Whether it is ``\context`` with no name: the context of this type that the music
             is already in, a new one only where there is none.
+        arpeggios: Whether its ``\with`` joins the arpeggios of its staves
+            (``connectArpeggios``).
     """
 
     kind: str
@@ -427,6 +445,7 @@ class ContextNode(Node):
     instrument_size: float = 0.0
     hidden: frozenset[str] = frozenset()
     around: bool = False
+    arpeggios: bool = False
 
 
 @dataclass(frozen=True, slots=True)

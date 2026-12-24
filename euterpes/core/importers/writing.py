@@ -25,6 +25,7 @@ from euterpes.core.importers.notate import silences
 from euterpes.core.importers.sides import AsPrinted, as_printed, numbers_of, side_commands
 from euterpes.core.importers.slurs import with_ended_slurs, with_sung_slurs, with_told_graces
 from euterpes.core.lilypond import bar_number_look, key_room, lyric_look
+from euterpes.core.lilypond.arpeggios import settings as arpeggio_settings
 from euterpes.core.lilypond.document import SCORE_TITLES
 from euterpes.core.lilypond.extensions import BARS, PLACES, block_text
 from euterpes.core.lilypond.header_fields import field_words
@@ -44,7 +45,6 @@ from euterpes.core.model import (
     Event,
     EventKind,
     GroupKind,
-    Note,
     OverBar,
     Paragraph,
     Score,
@@ -148,7 +148,8 @@ def _score_lines(score: Score, first: Score, own: Collection[str] = ()) -> list[
             lines += [_paragraph_text(paragraph), ""]
     score = folded(score)[0]
     whole, guests = gathered(score)
-    moves = _Moves(guests, as_printed(score, whole), _line_marks(whole))
+    begun = _line_marks(whole)
+    moves = _Moves(guests, as_printed(score, whole), begun, arpeggio_settings(whole))
     score = whole
     lines.append("\\score {")
     lines.append("  <<")
@@ -334,11 +335,14 @@ class _Moves:
         guests: The staff each note is set on that is not its voice's own, by the note's id.
         turned: Which way the page turns the stems and the rests, where that has to be said.
         lines: What begins the lines, by the voice that says it: its staff and its place there.
+        arpeggios: What is said of the arpeggios before one unlike those before it, by the
+            note's id.
     """
 
     guests: Mapping[int, int]
     turned: AsPrinted
     lines: Mapping[tuple[int, int], Sequence[tuple[Fraction, int, str]]]
+    arpeggios: Mapping[int, str]
 
 
 def _staff_blocks(score: Score, moves: _Moves) -> Iterator[list[str]]:
@@ -722,7 +726,7 @@ class _VoiceWriter:
     def _write_event(self, event: Event, check: bool = True) -> None:
         self._write_before(event)
         if event.kind is EventKind.NOTE:
-            text = _chord_text(event.notes, self._tied(event))
+            text = _chord_text(event, self._tied(event))
         elif event.kind is EventKind.MEASURE_REST:
             text = "R"
             limit = event.place("MultiMeasureRest.expand-limit")
@@ -751,6 +755,8 @@ class _VoiceWriter:
         self._stand_on(self.moves.guests.get(event.id, self.staff.number))
         if event.id in self.moves.turned.stems:
             self._line.append(self.moves.turned.stems[event.id])
+        if event.id in self.moves.arpeggios:
+            self._line.append(self.moves.arpeggios[event.id])
         if event.id in self.moves.turned.dynamics:
             height = f"{self.moves.turned.dynamics[event.id]:g}"
             self._line.append(f"\\once \\override {DYNAMIC_LINE} = #{height}")
@@ -1057,31 +1063,41 @@ def _plain_before(end: Fraction, limit: Fraction, ratio: Fraction) -> Fraction:
     return end
 
 
-def _chord_text(notes: Sequence[Note], ties: Mapping[int, str]) -> str:
+def _chord_text(event: Event, ties: Mapping[int, str]) -> str:
     """The pitches of a note or a chord; ``ties`` has the ``^`` or ``_`` of those that need one."""
+    notes = event.notes
     heads = [write_pitch(each.pitch) + ("!" if each.forced_accidental else "") for each in notes]
     if len(notes) == 1:
         return heads[0]
     apart = ties or not all(note.tie for note in notes)
     inner = " ".join(
-        head + _finger(note) + (ties.get(index, "") + "~" if note.tie and apart else "")
+        head
+        + _finger(event, note.finger, note.finger_below)
+        + (ties.get(index, "") + "~" if note.tie and apart else "")
         for index, (head, note) in enumerate(zip(heads, notes, strict=True))
     )
     return f"<{inner}>"
 
 
-def _finger(note: Note) -> str:
-    """A note's finger; a note alone has its further ones written after the first."""
-    if note.finger is None:
+def _finger(event: Event, finger: int | None, below: bool) -> str:
+    r"""A finger, on the side of the notes it is on: ``-3``, or moved from its place there."""
+    if finger is None:
         return ""
-    return f"{'_' if note.finger_below else '-'}{note.finger}"
+    moved = _tweak(event.offset(f"Fingering.{finger}"))
+    if not moved:
+        return f"{'_' if below else '-'}{finger}"
+    return f"{'_' if below else '-'}{moved}-{finger}"
 
 
-def _more_fingers(notes: Sequence[Note]) -> str:
+def _more_fingers(event: Event) -> str:
     """The fingers beyond one for each note, which stand after the note or the chord."""
-    return "".join(
-        f"{'_' if below else '-'}{finger}" for note in notes for finger, below in note.extra_fingers
-    )
+    return "".join(_finger(event, *each) for note in event.notes for each in note.extra_fingers)
+
+
+def _tweak(move: tuple[float, float]) -> str:
+    r"""What moves a mark right and down from its place, or nothing where it stands there."""
+    right, down = move
+    return f"\\tweak extra-offset #'({right:g} . {0.0 - down:g}) " if right or down else ""
 
 
 _FEW_FLAGS = 8
@@ -1117,12 +1133,10 @@ def _after(event: Event, slurs: str, sides: Mapping[str, str], ties: Mapping[int
     if event.notes and all(note.tie for note in event.notes):  # else each has its own
         text += ties.get(0, "") + "~" if len(event.notes) == 1 else "" if ties else "~"
     if len(event.notes) == 1:  # a chord's fingerings stand by its pitches
-        text += _finger(event.notes[0])
-    text += _more_fingers(event.notes)
+        text += _finger(event, event.notes[0].finger, event.notes[0].finger_below)
+    text += _more_fingers(event)
     text += slurs + _BEAMS.get(event.beam, "")
-    for name in event.articulations:
-        mark = _ARTICULATIONS.get(name, f"\\{name}")
-        text += sides[name] + mark.removeprefix("-") if name in sides else mark
+    text += "".join(_script(event, name, sides.get(name, "")) for name in event.articulations)
     if event.hairpin_end and not event.hairpin_start and not event.dynamic:
         text += "\\!"
     if event.dynamic:
@@ -1139,13 +1153,18 @@ def _after(event: Event, slurs: str, sides: Mapping[str, str], ties: Mapping[int
     return text + "".join(_text_mark(mark) for mark in event.texts if mark.over_bar is None)
 
 
+def _script(event: Event, name: str, side: str) -> str:
+    r"""An articulation or an ornament: ``->``, ``^>`` or one moved, which is spelt whole."""
+    if moved := _tweak(event.offset(f"Script.{name}")):
+        return f"{side or '-'}{moved}\\{name}"
+    mark = _ARTICULATIONS.get(name, f"\\{name}")
+    return side + mark.removeprefix("-") if side else mark
+
+
 def _dynamic(event: Event) -> str:
     r"""A dynamic: ``\f``, ``^\f``, or ``-\tweak extra-offset #'(-0.6 . 0) \f`` when moved."""
-    side = "^" if event.dynamic_above else ""
-    right, down = event.dynamic_shift
-    if not right and not down:
-        return f"{side}\\{event.dynamic}"
-    return f"{side or '-'}\\tweak extra-offset #'({right:g} . {0.0 - down:g}) \\{event.dynamic}"
+    side, moved = "^" if event.dynamic_above else "", _tweak(event.dynamic_shift)
+    return f"{side or '-'}{moved}\\{event.dynamic}" if moved else f"{side}\\{event.dynamic}"
 
 
 _DYNAMIC_WORD = re.compile(r"[sr]?f+[pz]*|pf")
@@ -1155,9 +1174,8 @@ _DYNAMIC_WORD = re.compile(r"[sr]?f+[pz]*|pf")
 def _text_mark(mark: TextMark) -> str:
     """Words at a note: ``^"dolce"``, or a markup when they are styled or in several lines."""
     side = "_" if mark.below else "^"
-    right, down = mark.shift
-    if right or down:
-        side = f"-\\tweak extra-offset #'({right:g} . {0.0 - down:g}) {side}"
+    if moved := _tweak(mark.shift):
+        side = f"-{moved}{side}"
     if mark.fingering:  # a small tie between two digits is a command of its own
         tied = "\\tied-lyric " if "~" in mark.text else ""
         return f'{side}\\markup \\finger {tied}"{mark.text}"'

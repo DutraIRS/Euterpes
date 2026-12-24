@@ -23,7 +23,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from euterpes.core.lilypond import bar_number_look, key_room, lyric_look
+from euterpes.core.lilypond import arpeggios, bar_number_look, key_room, lyric_look
 from euterpes.core.lilypond.beat_settings import beats_of, metre_of_parts, structure_of
 from euterpes.core.lilypond.extensions import COMMANDS, SPACE, numbers
 from euterpes.core.lilypond.function_reader import FUNCTIONS, SILENT_FUNCTIONS, Argument
@@ -75,6 +75,7 @@ from euterpes.core.lilypond.syntax import (
     MUSIC_NODES,
     TEMPO_SIZE,
     AlternativeNode,
+    ArpeggioNode,
     AutoBeamNode,
     AutoBreaksNode,
     BarCheckNode,
@@ -510,7 +511,7 @@ _TEXT_FONT = re.compile(
 )
 r"""``TextScript.font-encoding=#'fetaText`` or its ``\revert``: the whole score's, the font."""
 
-_MOVABLE = frozenset({"MetronomeMark", "Fingering", "DynamicTextSpanner"})
+_MOVABLE = frozenset({"MetronomeMark", "Fingering", "Script", "DynamicTextSpanner"})
 """The objects whose ``\\override`` of ``extra-offset`` is read. Not yet ``TextScript`` and
 ``DynamicText``: the library's golden pieces set those and would draw differently."""
 _PARAGRAPH_PADDING = re.compile(
@@ -559,6 +560,8 @@ class _ContextOptions:
     r"""How much larger the name is set, in LilyPond's steps (``\fontsize``)."""
     hidden: frozenset[str] = frozenset()
     """The signs its ``\\with`` takes off its staves; see :func:`_hidden_signs`."""
+    arpeggios: bool = False
+    """Whether the arpeggios of its staves are one line."""
 
 
 def _hidden_signs(words: str) -> frozenset[str]:
@@ -1312,6 +1315,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if _BAR_NUMBERS_HIDDEN.search(words):
             reading.bar_numbers = False
         joined = words.replace(" ", "")
+        reading.arpeggios_joined |= arpeggios.joins(joined)
         reading.bar_number_look = bar_number_look.with_settings(reading.bar_number_look, joined)
         reading.key_room = key_room.with_settings(reading.key_room, joined)
         reading.lyric_look = lyric_look.with_layout(reading.lyric_look, joined)
@@ -2062,6 +2066,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return self._time_style_command(name, start)
         if name in _HAIRPIN_STYLES:
             return self._hairpin_style(name, start, once)
+        if name in arpeggios.SHAPES:
+            return ArpeggioNode(self._end(start), arpeggios.SHAPES[name], once=once)
         if name == "breathe" or self._is_breath(name):  # music of its own: << ... >> \breathe
             return MarkNode(self._end(start), articulations=("breathe",))
         return self._kept_command(name, start, once)
@@ -2217,7 +2223,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _set(
         self,
     ) -> (
-        AutoBeamNode
+        ArpeggioNode
+        | AutoBeamNode
         | BarNumberNode
         | HairpinStyleNode
         | ShortInstrumentNameNode
@@ -2245,8 +2252,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         written = "".join(token.text for token in self._tokens[argument:value])
         written += " ".join(token.text for token in self._tokens[value : self._index])
         path = written.removeprefix("Staff.").removeprefix("Voice.")
-        if path.startswith("forceClef"):
-            return ForceClefNode(self._end(start), "##t" in written)
+        if path.startswith("forceClef") or arpeggios.JOINING.match(written):
+            return self._switch_setting(start, written)
         hairpin = _HAIRPIN_SETTING.fullmatch(path)
         if hairpin is not None:
             return self._hairpin_setting(hairpin, start, once)
@@ -2272,6 +2279,13 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if other is None:
             self._kept("set", start)
         return other
+
+    def _switch_setting(self, start: int, written: str) -> ArpeggioNode | ForceClefNode:
+        r"""What is on or off from here: a clef at every line, the arpeggios of a brace joined."""
+        on = "##t" in written
+        if "connectArpeggios" in written:
+            return ArpeggioNode(self._end(start), joined=on)
+        return ForceClefNode(self._end(start), on)
 
     def _sign_setting(
         self, start: int, written: str
@@ -2600,6 +2614,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 options.instrument_size,
                 options.hidden,
                 around=command.text == "\\context" and not options.name,
+                arpeggios=options.arpeggios,
             )
         if kind.text == "Lyrics":
             return self._lyrics_context(start)
@@ -2642,6 +2657,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         r"""The context's name, and what its ``\with`` asks of it."""
         name = removal = instrument = sound = short_instrument = ""
         size = 0.0
+        joined = False
         hidden: frozenset[str] = frozenset()
         for _ in range(2):
             if self._accept(TokenKind.PUNCTUATION, "="):
@@ -2658,6 +2674,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 words = "".join(t.text for t in self._tokens[start : self._index])
                 removal = _removal(words) or removal
                 hidden |= _hidden_signs(words)
+                joined = joined or arpeggios.joins(words)
                 found = INSTRUMENT_NAME.search(words)
                 instrument = unquoted(f'"{found.group(1)}"') if found else instrument
                 marked = self._name_markup("instrumentName", start)
@@ -2674,7 +2691,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 if grouped:
                     for reading in self._readings():
                         reading.staff_spacing = grouped
-        return _ContextOptions(name, removal, instrument, sound, short_instrument, size, hidden)
+        return _ContextOptions(
+            name, removal, instrument, sound, short_instrument, size, hidden, joined
+        )
 
     def _name_markup(self, setting: str, start: int) -> MarkupText | None:
         r"""A name written as a markup: ``instrumentName = \markup ...``, words and size.

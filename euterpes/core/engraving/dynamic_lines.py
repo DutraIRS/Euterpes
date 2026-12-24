@@ -233,7 +233,9 @@ def _placed(canvas: Canvas, lines: list[_DynamicLine], outline: Outline) -> dict
         y = outline.nearest(line)
         for sign in line.signs:
             for item in sign.items:
-                canvas.add(item.moved(sign.shift[0], y + sign.shift[1]))
+                if any(sign.shift):  # once all has its place: a tempo over it stays
+                    canvas.drawn.moved[len(canvas.drawn.items)] = sign.shift
+                canvas.add(item.moved(0.0, y))
         if not line.above:
             found |= dict.fromkeys(line.events, y + MIDDLE)
     return found

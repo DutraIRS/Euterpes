@@ -6,6 +6,7 @@ from fractions import Fraction
 import pytest
 
 from euterpes.core.engraving import LayoutOptions, layout_score
+from euterpes.core.engraving.letters import width_of
 from euterpes.core.importers import placing
 from euterpes.core.importers.musicxml import read_musicxml
 from euterpes.core.importers.placing import DEFAULT_WIDTH, Printed, line_width, placed_as_printed
@@ -68,7 +69,8 @@ def test_the_fit_measures_the_score_as_its_file_is_read_back():
     score = replace(parse(source).score, system_places=(SystemPlace(Fraction(0), None, (), ()),))
     fitted = placed_as_printed(score, Printed({Fraction(0): 30.0}, {}))
     back = parse(write_score(fitted)).score
-    (line,) = layout_score(back, LayoutOptions(width=DEFAULT_WIDTH)).systems
+    options = LayoutOptions(width=DEFAULT_WIDTH, text_width=width_of)
+    (line,) = layout_score(back, options).systems
     assert line.staff_tops[0] - line.page_top() == pytest.approx(30.0, abs=0.01)
 
 

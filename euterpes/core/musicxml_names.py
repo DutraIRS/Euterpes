@@ -5,6 +5,7 @@ Each table maps the program's own name to MusicXML's; a reader turns it round.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from xml.etree.ElementTree import Element
 
 NOTE_TYPES = {
@@ -95,9 +96,42 @@ def stand_on_side(mark: Element, *, below: bool) -> None:
         mark.set("placement", "below" if below else "above")
 
 
+def stand_at(mark: Element, spot: Sequence[float]) -> None:
+    """Write where the middle of a mark's ink is printed, when that is known.
+
+    ``spot`` is how far it is right of the middle of the nearest head and how far under the top
+    line of the staff, in staff spaces, or nothing.
+    """
+    if spot:
+        right, under = spot
+        mark.set("relative-x", f"{10 * right:.1f}")
+        mark.set("default-y", f"{-10 * under:.1f}")
+
+
 def side_of(mark: Element) -> str:
     """The side of its note that a mark is said to be printed on: ``above``, ``below`` or empty."""
     if mark.tag == "fermata":
         return {"inverted": "below", "upright": "above"}.get(mark.get("type", ""), "")
     side = mark.get("placement", "")
     return side if side in ("above", "below") else ""
+
+
+def tell_arpeggio(mark: Element, shape: str, joined: bool) -> None:
+    """Say of an ``arpeggiate`` which way its arrow points, and whether it is joined.
+
+    Those of two staves are one line where they have the same number.
+    """
+    if shape in ("up", "down"):
+        mark.set("direction", shape)
+    if joined:
+        mark.set("number", "1")
+
+
+def arpeggio_of(marks: Sequence[Element]) -> tuple[str, bool]:
+    """The shape of a note's arpeggio, among its ``notations``, and whether it is joined."""
+    for mark in marks:
+        if mark.tag == "non-arpeggiate":
+            return "bracket", False
+        if mark.tag == "arpeggiate":
+            return mark.get("direction", ""), mark.get("number") is not None
+    return "", False

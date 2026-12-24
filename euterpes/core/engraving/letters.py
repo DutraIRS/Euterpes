@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from itertools import groupby
+from unicodedata import combining
 
 RISE, TAIL = 0.74, 0.2
 """How far letters reach over their line and hang under it, in times their size."""
@@ -31,14 +32,25 @@ _NARROW = frozenset("fijlrtI.,:;!'’()[]|- ")
 _WIDE = frozenset("mwMW")
 _WIDTHS = {"narrow": 0.3, "small": 0.5, "capital": 0.7, "wide": 0.85}
 """About how wide letters are, in times their size."""
+_LAST_LETTER = "\u2e7f"
+"""After it come the signs of Chinese and Japanese, as wide as they are high."""
 
 
 def _width_of(letter: str) -> float:
+    if letter > _LAST_LETTER:
+        return 1.0
+    if combining(letter):  # a line under the letter before it
+        return 0.0
     if letter in _NARROW:
         return _WIDTHS["narrow"]
     if letter in _WIDE:
         return _WIDTHS["wide"]
     return _WIDTHS["capital" if letter.isupper() else "small"]
+
+
+def width_of(words: str, size: float) -> float:
+    """About how wide some words are, by their letters, where no font is at hand to measure them."""
+    return size * sum(map(_width_of, words))
 
 
 def outline_of(

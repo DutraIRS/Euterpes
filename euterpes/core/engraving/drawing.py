@@ -30,8 +30,10 @@ from euterpes.core.engraving.analysis import (
     lyric_width,
     positions,
 )
-from euterpes.core.engraving.beamlets import Beamlets, stretches
-from euterpes.core.engraving.beams import BEAM_STEP, BEAM_THICKNESS, BeamDrawer
+from euterpes.core.engraving.arpeggios import ArpeggioDrawer
+from euterpes.core.engraving.beam_quanting import grace_stem_end
+from euterpes.core.engraving.beamlets import Beamlets
+from euterpes.core.engraving.beams import BeamDrawer
 from euterpes.core.engraving.canvas import (
     OUTSIDE_GAP,
     STEM_THICKNESS,
@@ -43,6 +45,7 @@ from euterpes.core.engraving.canvas import (
 )
 from euterpes.core.engraving.clef_changes import clef_left
 from euterpes.core.engraving.dots import DotDrawer
+from euterpes.core.engraving.grace_beams import GRACE_SCALE, GRACE_STEM, GraceBeam, are_beamed
 from euterpes.core.engraving.long_rests import long_rest
 from euterpes.core.engraving.manner import HOUSE, WORDS
 from euterpes.core.engraving.marks import MarkDrawer
@@ -107,8 +110,6 @@ from euterpes.core.model import (
 )
 from euterpes.core.pitch import Key
 
-GRACE_SCALE = 0.65
-GRACE_STEM = 2.5
 LYRIC_TOP = 2 + HOUSE.sung
 """How far below a staff's top line the first line of lyrics stands: under the dynamics."""
 NUMBER_FOOT = 0.05
@@ -124,13 +125,6 @@ PEDAL_ROOM = 6.2
 """How much further down lyrics stand under a staff with pedal signs, as LilyPond sets the
 pedal line between the staff and its lyrics: room for signs under notes down to a ledger line
 below the staff, and the gap under them."""
-
-ARPEGGIO_GAP = 0.45
-"""How far before a chord, or its accidentals, the arpeggio's wavy line stands."""
-ARPEGGIO_STEP = 0.5
-ARPEGGIO_SWING = 0.22
-ARPEGGIO_LINE = 0.16
-"""The height of each stroke of the arpeggio's wave, half its swing, and its thickness."""
 
 _THIN = metrics.default("thinBarlineThickness")
 _THICK = metrics.default("thickBarlineThickness")
@@ -240,6 +234,7 @@ class SystemDrawer:
         self._fingers_right: list[tuple[Placed, int, float, float]] = []
         """The fingers still to draw right of their heads: the item, the note, the head's right
         edge, its middle. Drawn once the dots stand, which they clear."""
+        self._arpeggios = ArpeggioDrawer(self._canvas)
         self._dots = DotDrawer(self._canvas)
         """The note heads drawn so far, by the stretch of the line they stand in."""
 
@@ -436,6 +431,7 @@ class SystemDrawer:
         The nearest first, as LilyPond's ``outside-staff-priority`` has them: the endings'
         brackets, the tempo, the rehearsal marks.
         """
+        self._arpeggios.draw_joined()
         self._canvas.close()
         draw_voltas(self._canvas)
         self._markings.tempos()
@@ -880,7 +876,7 @@ class SystemDrawer:
         edge = left - (width - STEM_THICKNESS) if any(far) and not up else left
         reached = self._accidentals(item, event, places, edge, top)
         if "arpeggio" in event.articulations:
-            self._arpeggio(event, places, reached - ARPEGGIO_GAP, top)
+            self._arpeggios.add(item, places, reached)
         self._dots.add(item.staff.number, event, heads, down=item.number != 0 and not up)
         if has_stem(event.duration):
             self._beaming.stem(event, places, left, width, up, top)
@@ -923,25 +919,6 @@ class SystemDrawer:
                     side = 1.0 if mine.top > other.top else -1.0
                     offsets[1:] = [side * (width + 0.1), -side * (width + 0.1)]
         return centre - width / 2 + side * (width + 0.1)
-
-    def _arpeggio(self, event: Event, places: list[int], x: float, top: float) -> None:
-        """The wavy line before a chord that is played from its lowest note up."""
-        y = y_of(max(places), top) - 0.6
-        foot = y_of(min(places), top) + 0.6
-        side = 1.0
-        while y < foot:
-            following = min(y + ARPEGGIO_STEP, foot)
-            self._add(
-                Line(
-                    x - side * ARPEGGIO_SWING,
-                    y,
-                    x + side * ARPEGGIO_SWING,
-                    following,
-                    ARPEGGIO_LINE,
-                    event.id,
-                )
-            )
-            y, side = following, -side
 
     def _accidentals(
         self, item: Placed, event: Event, places: list[int], edge: float, top: float
@@ -1056,23 +1033,33 @@ class SystemDrawer:
         if not has_stem(event.duration):  # a whole note: a head alone, as a held chord is
             self._markings.grace_fingers(event, x_of(rank), high - 0.6, low + 0.6, GRACE_SCALE)
             return
-        beamed = len(siblings) > 1 and all(
-            beam_count(other.duration) and self._analysis.up[other.id] for other in siblings
-        )
+        near = self._canvas.manner.near
+        beamed = are_beamed(siblings, self._analysis.up, near)
         up = self._analysis.up[event.id]
         side = width / 2 - STEM_THICKNESS / 2
         x_stem = x_of(rank) + (side if up else -side)
+        beam = GraceBeam(
+            [(s, positions(s, item.staff)) for s in siblings],
+            [
+                x_of(index) + width / 2 - STEM_THICKNESS / 2 if up else x_of(index) - side
+                for index in range(len(siblings))
+            ],
+            up,
+            top,
+            near,
+        )
         if beamed:
-            stem_end = min(y_of(max(positions(s, item.staff)), top) for s in siblings) - GRACE_STEM
+            stem_end = beam.at(x_stem)
+        elif near:
+            ends = min(places), max(places)
+            stem_end = y_of(grace_stem_end(ends, up, beam_count(event.duration)), top)
         else:
             stem_end = high - GRACE_STEM if up else low + GRACE_STEM
         foot = low - 0.1 if up else low + 0.1
         self._add(Line(x_stem, foot, x_stem, stem_end, STEM_THICKNESS, event.id))
         if beamed and rank == len(siblings) - 1:
-            stems_x = [
-                x_of(index) + width / 2 - STEM_THICKNESS / 2 for index in range(len(siblings))
-            ]
-            self._grace_beams(siblings, stems_x, stem_end)
+            for polygon in beam.strokes(Beamlets(self._score, self._canvas.placed())):
+                self._add(polygon)
         elif not beamed:
             self._grace_flag(event, x_stem, stem_end, up)
         if event.grace_slash and (not beamed or rank == 0):
@@ -1120,26 +1107,6 @@ class SystemDrawer:
             anchor = metrics.anchor(flag, "stemUpNW" if up else "stemDownSW")
             x = x_stem - STEM_THICKNESS / 2 - anchor[0]
             self._add(Glyph(x, stem_end - anchor[1], flag, GRACE_SCALE, event.id))
-
-    def _grace_beams(self, siblings: list[Event], stems_x: list[float], y: float) -> None:
-        """The beams of a group of grace notes: a segment for each, meeting between the stems."""
-        beamlets = Beamlets(self._score, self._canvas.placed())
-        beams = [beam_count(other.duration) for other in siblings]
-        for level in range(max(beams)):
-            top = y + level * BEAM_STEP * GRACE_SCALE
-            for run in stretches(siblings, beams, level):
-                if len(run) == 1:
-                    left, right = beamlets.ends(siblings, run[0], level, stems_x, 0.0)
-                    self._grace_beam(left, right, top, siblings[run[0]])
-                    continue
-                along = [stems_x[index] for index in run]
-                bounds = [along[0], *((a + b) / 2 for a, b in pairwise(along)), along[-1]]
-                for index, (left, right) in zip(run, pairwise(bounds), strict=True):
-                    self._grace_beam(left, right, top, siblings[index])
-
-    def _grace_beam(self, left: float, right: float, top: float, event: Event) -> None:
-        bottom = top + BEAM_THICKNESS * GRACE_SCALE
-        self._add(Polygon(((left, top), (right, top), (right, bottom), (left, bottom)), event.id))
 
     # Rests ------------------------------------------------------------------------------------
 

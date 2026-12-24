@@ -591,8 +591,11 @@ def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
     ]
 
 
-ARPEGGIO_ROOM = 0.9
+_ARPEGGIO_ROOM = 0.9
 """The room the wavy line of an arpeggio takes before a chord."""
+_NEAR_ARPEGGIO_ROOM = {"": 1.9, "up": 1.9, "down": 1.9, "bracket": 1.6, "parenthesis": 1.6}
+"""The room of its sign, by its shape, where the lines stand as LilyPond sets them: half a space
+before it too."""
 
 CLEF_CHANGE_ROOM = 2.2
 """The room a small clef takes when the clef changes inside a bar, with its gap."""
@@ -731,7 +734,8 @@ def _needs(analysis: Analysis, item: Placed) -> _Needs:
     accidentals = sum(1 for index in range(len(event.notes)) if (event.id, index) in analysis.shown)
     lead = head / 2 + min(accidentals, 3) * ACCIDENTAL_ROOM + (head if far and not up else 0.0)
     if "arpeggio" in event.articulations:
-        lead += ARPEGGIO_ROOM
+        near = analysis.manner.near
+        lead += _NEAR_ARPEGGIO_ROOM[event.arpeggio_shape] if near else _ARPEGGIO_ROOM
     own = lead
     tail = head / 2 + (head if far and up else 0.0) + dots
     flag = flag_glyph(event.duration, up) if has_stem(event.duration) else None

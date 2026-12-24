@@ -18,7 +18,7 @@ at which something begins (``\euterpes-places``), so those of a moment are told 
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from itertools import pairwise
@@ -27,9 +27,15 @@ from euterpes.core.bars import folded
 from euterpes.core.duration import Duration
 from euterpes.core.engraving import LayoutOptions, layout_score, metrics
 from euterpes.core.engraving.analysis import analyse, barline_middle
+from euterpes.core.engraving.letters import width_of
 from euterpes.core.engraving.notation import notehead, rest_glyph
 from euterpes.core.engraving.planning import at_line_end
 from euterpes.core.importers.lyric_room import with_lyric_room
+from euterpes.core.importers.script_places import (
+    PrintedMark,
+    with_dynamics_moved,
+    with_marks_moved,
+)
 from euterpes.core.importers.tempo_places import PrintedTempo, with_tempos_moved
 from euterpes.core.importers.word_places import with_words_moved
 from euterpes.core.importers.writing import write_score
@@ -61,12 +67,15 @@ class Printed:
         sung: How far under the middle of its staff the first verse of a note stands, in staff
             spaces, by the event's id.
         tempos: The tempo marks it says the place of, by the position they are at.
+        marks: Where the articulations, the ornaments and the fingerings of a note are, by the
+            event's id.
     """
 
     staff_tops: Mapping[Fraction, float]
     notes: Mapping[int, float]
     sung: Mapping[int, float] = field(default_factory=dict)
     tempos: Mapping[Fraction, PrintedTempo] = field(default_factory=dict)
+    marks: Mapping[int, Sequence[PrintedMark]] = field(default_factory=dict)
 
 
 def half_width(rest: bool, duration: Duration) -> float:
@@ -93,9 +102,11 @@ def placed_as_printed(score: Score, printed: Printed) -> Score:
     written = _on_the_lines_of(written, score)
     score = with_lyric_room(score, written, printed.sung, line_width(score))
     written = replace(written, lyric_look=score.lyric_look)
-    layout = layout_score(written, LayoutOptions(width=line_width(score)))
+    layout = layout_score(written, LayoutOptions(width=line_width(score), text_width=width_of))
     score = with_words_moved(score, written, layout)
     score = with_tempos_moved(score, printed.tempos, layout)
+    score = with_marks_moved(score, written, printed.marks, layout)
+    score = with_dynamics_moved(score, written, layout)
     # A beam across two staves, its stems and marks do not count for where a line stands.
     reaches = {
         system.start: system.staff_tops[0]

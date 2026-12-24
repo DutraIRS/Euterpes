@@ -50,6 +50,7 @@ from euterpes.core.importers.mark_places import Spot, dynamic_spot, hairpin_spot
 from euterpes.core.importers.notate import silences
 from euterpes.core.importers.number_looks import with_number_look
 from euterpes.core.importers.placing import Printed, half_width, lefts_of, placed_as_printed
+from euterpes.core.importers.script_places import PrintedMark, printed_mark
 from euterpes.core.importers.slurs import SlurMark, settle, slur_marks
 from euterpes.core.importers.tempo_places import (
     PrintedTempo,
@@ -124,6 +125,7 @@ _NOTATIONS = {
     **{f"notations/ornaments/{tag}": name for name, tag in xml_names.ORNAMENTS.items()},
     **{f"notations/technical/{tag}": name for name, tag in xml_names.TECHNICAL.items()},
     "notations/arpeggiate": "arpeggio",
+    "notations/non-arpeggiate": "arpeggio",
     "notations/fermata": "fermata",
     "notations/glissando[@type='start']": "glissando",
     "notations/slide[@type='start']": "glissando",
@@ -1068,8 +1070,10 @@ class _Reader:
         its heads is from the measure's left, in staff spaces."""
         """The width a program's layout gives the measure beginning at a position, in tenths."""
         self._sung: dict[int, float] = {}
-        self._tempo_places: dict[Fraction, PrintedTempo] = {}
         """How far under the middle of its staff the first verse of each event is printed."""
+        self._marked: dict[int, list[PrintedMark]] = {}
+        """Where the marks and the fingerings of each event are printed, if the file says it."""
+        self._tempo_places: dict[Fraction, PrintedTempo] = {}
         self._pickup: Fraction | None = None
         self._measures: list[tuple[Fraction, Fraction]] = []
         """Where each measure of the first part begins and ends, as the file wrote them."""
@@ -1275,12 +1279,13 @@ class _Reader:
         ``default-x`` says where the head's left is along its measure. The head of a chord that
         others stand aside from is the leftmost on a stem up, the rightmost on a stem down. A
         file that places its notes has its stems and the heights of its rests from the page too,
-        unless it says that it does not know them.
+        unless it says that it does not know them; and it may say where their marks are.
         """
         left = _float(element.get("default-x"))
         if left is None or lane is None or element.get("print-object") == "no":
             return
         event = self._events[(part, *lane)][-1]
+        self._marked.setdefault(event.id, []).extend(_printed_marks(element))
         if event.grace or event.kind is EventKind.MEASURE_REST:
             return
         middle = left / 10 + half_width(event.kind is EventKind.REST, event.duration)
@@ -1345,7 +1350,8 @@ class _Reader:
             for event, (measure, middle) in self._across.items()
             if measure in lefts
         }
-        return tuple(places), Printed(tops, notes, self._sung, self._tempos_along(lefts, notes))
+        tempos = self._tempos_along(lefts, notes)
+        return tuple(places), Printed(tops, notes, self._sung, tempos, self._marked)
 
     def _tempos_along(
         self, measures: Mapping[Fraction, float], notes: Mapping[int, float]
@@ -1512,6 +1518,7 @@ class _Reader:
         pitch = _pitch(element)
         tie = any(tie.get("type") == "start" for tie in element.findall("tie"))
         marked = _articulations(element)
+        shape, joined = xml_names.arpeggio_of(element.findall("notations/*"))
         signs = (*(name for name, _side in marked), *state.come_from_nothing(element, pitch))
         above, below = (
             tuple(name for name, side in marked if side == wanted) for wanted in ("above", "below")
@@ -1541,6 +1548,8 @@ class _Reader:
                     before,
                     notes=(*before.notes, self._note_of(pitch, tie, element)),
                     articulations=(*before.articulations, *more),
+                    arpeggio_shape=before.arpeggio_shape or shape,
+                    arpeggio_joined=before.arpeggio_joined or joined,
                     forced_above=(*before.forced_above, *above),
                     forced_below=(*before.forced_below, *below),
                     texts=(*before.texts, *_finger_changes(element)),
@@ -1576,6 +1585,8 @@ class _Reader:
                 grace_slur=grace and any(s.get("type") == "start" for s in implied),
                 beam=_beam(element) if self._grid or self.beams_marked else BeamMark.AUTO,
                 articulations=signs,
+                arpeggio_shape=shape,
+                arpeggio_joined=joined,
                 forced_above=above,
                 forced_below=below,
                 tremolo=trembled,
@@ -1658,8 +1669,7 @@ class _Reader:
             pitch,
             tie=tie,
             finger=finger,
-            forced_accidental=reminder
-            or (self._grid is not None and printed and pitch.alter == 0),
+            forced_accidental=reminder or (self._grid is not None and printed and pitch.alter == 0),
             finger_below=below,
             extra_fingers=tuple(fingers[1:]),
             tie_up=_tie_up(element) if tie else None,
@@ -2474,16 +2484,29 @@ def _slur_end(slur: ElementTree.Element) -> tuple[str, str]:
 
 def _articulations(element: ElementTree.Element) -> list[tuple[str, str]]:
     """The marks of a note, each with the side it is said to be printed on, if any."""
+    return [(name, xml_names.side_of(mark)) for name, mark in _named_marks(element)]
+
+
+def _named_marks(element: ElementTree.Element) -> list[tuple[str, ElementTree.Element]]:
+    """The marks of a note by their names, each with the element that says it."""
     found = [
-        (_ARTICULATIONS[mark.tag], xml_names.side_of(mark))
+        (_ARTICULATIONS[mark.tag], mark)
         for mark in element.findall("notations/articulations/*")
         if mark.tag in _ARTICULATIONS
     ]
     for path, name in _NOTATIONS.items():
         if (mark := element.find(path)) is not None:
-            found.append((name, xml_names.side_of(mark)))
+            found.append((name, mark))
     for mark in element.findall("notations/ornaments/other-ornament"):
         name = (mark.text or "").strip()
         if name in ARTICULATIONS:
-            found.append((name, xml_names.side_of(mark)))
+            found.append((name, mark))
     return found
+
+
+def _printed_marks(element: ElementTree.Element) -> list[PrintedMark]:
+    """Where the marks and the fingerings of a note are printed, those that say it."""
+    marks = [(f"Script.{name}", mark) for name, mark in _named_marks(element)]
+    for mark in element.findall("notations/technical/fingering"):
+        marks.append((f"Fingering.{(mark.text or '').strip()}", mark))
+    return [found for kind, mark in marks if (found := printed_mark(mark, kind)) is not None]

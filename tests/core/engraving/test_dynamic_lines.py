@@ -115,6 +115,18 @@ def test_a_dynamic_stands_where_lilypond_has_it(music, found):
         ), "Bravura's letters are not quite Feta's"
 
 
+def test_a_tempo_over_a_moved_dynamic_stays():
+    """``extra-offset`` moves the letters once all has its place, as LilyPond says of it."""
+    marked = r"""\tempo "Lento" c'''4^{}\f c''' c''' c'''"""
+    kept, moved = (
+        _system(marked.replace("{}", move))[0]
+        for move in ("", r"\tweak extra-offset #'(0 . -1.5) ")
+    )
+    assert moved.staff_tops == kept.staff_tops and moved.tempos == kept.tempos
+    ((_f, _right, before),), ((_f, _right, after),) = _dynamics(kept), _dynamics(moved)
+    assert after - before == pytest.approx(1.5)
+
+
 @pytest.mark.parametrize(
     ("music", "line", "ends"),
     [

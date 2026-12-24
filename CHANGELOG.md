@@ -100,6 +100,19 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- A page read from a PDF says where it prints its accents, trills, other marks, fingerings and
+  dynamics, where LilyPond would set them elsewhere (`\tweak extra-offset`), and they are drawn
+  there. Such a setting on a mark or a fingering, by hand, is followed too.
+- Where a file places its own lines, beams give way to the accidentals, the grace notes and the
+  notes and stems of another voice between their own, grace notes have LilyPond's stems, beams and
+  slurs, and a staccato, a wedge or a line touched by a tie goes past it, all as LilyPond does it.
+- Arpeggios may have an arrow, a bracket or a parenthesis (`\arpeggioArrowUp`,
+  `\arpeggioBracket` and their like) or run through both staves (`connectArpeggios`). Where a file
+  places its own lines they are drawn as LilyPond draws them, they are heard so, and they come
+  through MusicXML and from a page.
+- When a page is read, its words are taken to be as wide as their letters: thin ones are no longer
+  thought to meet what stands beside them, which moved a whole line of music by a millimetre.
+- A text that ends in the middle of a slur's name (`c'\=`) is read like any other unfinished one.
 - Scans of old, hand-engraved prints read much better. A worn accidental is told by the page's
   others, and one that fills in or breaks is no longer a rest. Stems that lean are followed to
   their beams, and one that stops at an inner beam to the outer one.

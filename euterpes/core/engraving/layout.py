@@ -46,10 +46,11 @@ from euterpes.core.engraving.primitives import (
     text_style,
 )
 from euterpes.core.engraving.scripts import ARTICULATION_SIDES
-from euterpes.core.engraving.slur_marks import clear_slurs
+from euterpes.core.engraving.slur_marks import clear_slurs, clear_ties
 from euterpes.core.engraving.slurs import Span, set_slurs, slur_spans
 from euterpes.core.engraving.ties import THICKNESS as TIE_THICKNESS
 from euterpes.core.engraving.ties import draw_ties
+from euterpes.core.engraving.tweaked import move_tweaked
 from euterpes.core.model import (
     GroupKind,
     Paragraph,
@@ -626,17 +627,20 @@ def _finished(analysis: Analysis, drawers: Sequence[SystemDrawer]) -> list[Drawn
     drawn = [drawer.drawn for drawer in drawers]
     draw_ties(analysis, drawn)
     ties = {id(item) for line in drawn for item in line.items if isinstance(item, Curve)}
+    if analysis.manner.near:
+        clear_ties(drawn, ties)
     settled = _slurs(analysis, drawn)
     if not analysis.manner.near:
         _nest_arcs(analysis, drawn, ties)
     _clear_slur_marks(drawn, settled)
     clear_slurs(drawn, settled)
     _move_outside(drawn, settled)
-    _move_tweaked(analysis, drawn)
     if analysis.manner.near:
         for drawer in drawers:
             drawer.draw_around()
+        move_tweaked(analysis, drawn)
     else:
+        move_tweaked(analysis, drawn)
         _clear_words(drawn)
     for drawer in drawers:
         drawer.draw_outside()
@@ -1603,26 +1607,6 @@ _CLEAR_SAMPLES = 60
 
 _DIVE = 0.08
 """How far along a slur its controls stand when it must leave its ends steeply."""
-
-
-def _move_tweaked(analysis: Analysis, lines: list[Drawn]) -> None:
-    r"""Move the fingerings of events that ``\tweak extra-offset`` or an override moves."""
-    moved = {
-        item.event.id: item.event.offset("Fingering")
-        for item in analysis.placed
-        if item.event.offset("Fingering") != (0.0, 0.0)
-    }
-    if not moved:
-        return
-    for line in lines:
-        line.items[:] = [
-            item.moved(*moved[item.event_id])
-            if isinstance(item, Glyph)
-            and item.event_id in moved
-            and item.name.startswith("fingering")
-            else item
-            for item in line.items
-        ]
 
 
 _DIGIT_SAMPLES = 60  # points of a curve close enough that no digit slips between two

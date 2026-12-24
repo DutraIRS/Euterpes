@@ -3,6 +3,8 @@
 from itertools import pairwise
 from pathlib import Path
 
+import pytest
+
 from euterpes.core.reading.along import Along
 from euterpes.core.reading.marks import _Ink, _is_midway, _Mine, read_marks
 from euterpes.core.reading.notes import Found, read_chords
@@ -60,6 +62,24 @@ def test_a_sign_is_under_its_chord_or_over_it():
     marks = _made([head, over, under])[1]
     assert marks.scripts == ((0, "accent"), (0, "staccato"))
     assert marks.scripts_below == {(0, "staccato")}
+
+
+def test_signs_and_fingers_are_measured_from_their_head_and_the_top_of_the_staff():
+    over = Glyph("scripts.sforzato", Box(51.9, 34, 53.4, 36), 51.9, 36, 20.0, "Emmentaler-20")
+    marks = _made([_whole(50, 42), over])[1]
+    ((chord, name, right, under),) = marks.spots
+    assert (chord, name) == (0, "accent")
+    assert (right, under) == pytest.approx((1.5 / 1.75, -5 / 1.75))
+    beside = Glyph("scripts.sforzato", Box(51.7, 34, 53.2, 36), 51.7, 36, 20.0, "Emmentaler-20")
+    for lower, upper in ((50, 52.3), (52.3, 50)):  # of a second, the head it is nearer to
+        chord = [_whole(lower, 43.75), _whole(upper, 42)]
+        _chord, _name, right, _under = _made([*chord, beside])[1].spots[0]
+        assert right == pytest.approx(-1 / 1.75)
+    fingers = [
+        (name, under) for _chord, name, _right, under in _fixture()[1].spots if name in "135"
+    ]
+    assert [name for name, _under in fingers] == ["5", "3", "1"]
+    assert [under for _name, under in fingers] == sorted(under for _name, under in fingers)
 
 
 def test_letters_side_by_side_are_one_dynamic():
@@ -222,6 +242,17 @@ def test_a_stack_of_wavy_signs_before_a_chord_is_one_arpeggio_of_that_chord():
     arrow = _sign("scripts.arpeggio.arrow.M1", 47, 48, width=1.4)
     _, marks = _made([*heads, *stack, arrow])
     assert marks.scripts == ((0, "arpeggio"),)
+    assert marks.arpeggios == ((0, "down", False),)
+
+
+def test_a_wavy_line_through_two_staves_is_one_arpeggio_of_both():
+    lines = [_line(20, 60 + n * 1.75, 180, 60 + n * 1.75) for n in range(5)]
+    brace = _line(20, 40, 20, 67, 0.3)
+    heads = [_whole(50, 45.25), _whole(50, 41.75), _whole(50, 65.25), _whole(50, 61.75)]
+    stack = [_sign("scripts.arpeggio", 47, y, width=1.4) for y in range(42, 67, 2)]
+    _, marks = _made([*heads, *stack], [*lines, brace])
+    assert {name for _chord, name in marks.scripts} == {"arpeggio"}
+    assert [each[1:] for each in marks.arpeggios] == [("", True), ("", True)]
 
 
 def test_a_zigzag_before_a_chord_is_its_arpeggio():

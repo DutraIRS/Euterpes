@@ -143,3 +143,31 @@ def test_a_bow_stands_past_the_fermata_of_its_note():
     assert fermata == pytest.approx(-0.51, abs=0.05)
     assert bow == pytest.approx(-2.31, abs=0.1)
     assert top < bow
+
+
+@pytest.mark.parametrize(
+    ("music", "middle"),
+    [
+        (r"\stemUp a'4_-~ a'", 4.50),
+        (r"\stemUp a'4~ a'_-", 4.50),
+        (r"\stemUp a'4_.~ a'", 4.50),
+        (r"\stemUp c''4_-~ c''", 3.50),
+        (r"\stemDown c''4^.~ c''", -0.50),
+        (r"\stemDown a'4^-~ a'", 0.50),
+        (r"\stemUp a'4_^~ a'", 5.05),
+        (r"\stemUp a'4_!~ a'", 5.05),
+        (r"\stemUp <c' a'>4_-~ q", 6.40),
+        (r"\stemUp b'4_-~ b'", 3.50),
+        (r"\stemUp f'4_-~ f'", 4.50),
+        (r"\stemUp a'4_- a'", 3.50),
+    ],
+)
+def test_a_mark_that_a_tie_would_touch_goes_to_the_next_space(music, middle):
+    ((top, foot),) = _marks(music)
+    assert (top + foot) / 2 == pytest.approx(middle, abs=0.09)
+
+
+@pytest.mark.parametrize(("marks", "middle"), [("_-_>", 5.18), ("_._2", 5.76)])
+def test_what_is_stacked_past_such_a_mark_makes_room_for_it(marks, middle):
+    top, foot = max(_marks(rf"\stemUp a'4{marks}~ a'"))
+    assert (top + foot) / 2 == pytest.approx(middle, abs=0.12)

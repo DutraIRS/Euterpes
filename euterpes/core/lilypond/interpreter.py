@@ -19,6 +19,7 @@ from euterpes.core.bars import build_bars, joined_bars, renumbered, split_bars
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_of
 from euterpes.core.jumps import find_jump, is_jump, with_jump
+from euterpes.core.lilypond.arpeggios import with_joined as with_joined_arpeggios
 from euterpes.core.lilypond.chord_names import NO_CHORD, chord_name, chord_pitches
 from euterpes.core.lilypond.extensions import BARS, PLACES, numbers, numbers_by_bar
 from euterpes.core.lilypond.header_fields import usual_look
@@ -30,6 +31,7 @@ from euterpes.core.lilypond.syntax import (
     MUSIC_NODES,
     TEMPO_SIZE,
     AlternativeNode,
+    ArpeggioNode,
     AutoBeamNode,
     AutoBreaksNode,
     BarCheckNode,
@@ -209,6 +211,9 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
         line_width_mm=parsed.line_width_mm,
         part=parsed.part,
     )
+    if parsed.arpeggios_joined:
+        joining = ({staff.number for staff in shown.staves}, Fraction(0), True)
+        shown = replace(shown, staves=tuple(with_joined_arpeggios(shown.staves, [joining])))
     if parsed.remove_empty:
         first = parsed.remove_empty == "all"
         staves = tuple(
@@ -315,6 +320,10 @@ class _Voice:
         self.beam_counts: dict[bool, int] = {}
         r"""The beams ``\set stemRightBeamCount`` (True) and ``stemLeftBeamCount`` (False) ask
         of the next note only."""
+        self.arpeggio = ""
+        self.next_arpeggio: str | None = None
+        r"""The arpeggios' sign (``\arpeggioBracket`` and its like), and that of the next one
+        alone; see :attr:`Event.arpeggio_shape`."""
         self.head_style = ""
         r"""The heads' shape ``NoteHead.style`` sets: ``harmonic`` for diamonds, else usual."""
         self.next_stem: int | None = None
@@ -850,6 +859,8 @@ class _Interpreter:
         r"""The names of the staves, once a ``\change`` has asked for them."""
         self._parts_away: dict[tuple[_Voice, _Staff], _Voice] = {}
         self._groups: list[tuple[GroupKind, list[_Staff]]] = []
+        self._arpeggio_joins: list[tuple[list[_Staff], Fraction, bool]] = []
+        r"""Which group's arpeggios are one line from where, or no more (``connectArpeggios``)."""
         self._times: dict[Fraction, TimeSignature] = {}
         self._beats: list[tuple[Fraction, BeatSettings | None]] = []
         r"""The beats set for the whole score, in text order; None where a ``\time`` undoes them."""
@@ -1094,22 +1105,7 @@ class _Interpreter:
         if node.kind in STAFF_CONTEXTS:
             return self._staff_context(node, node.body, where, position)
         if node.kind in GROUP_CONTEXTS:
-            members: list[_Staff] = []
-            inside = replace(where, group=members)
-            if where.staff is not None:  # its music is on staves of its own
-                inside = replace(inside, staff=None, voice=None, unmade=_Unmade(), settled=False)
-            end = self._walk(node.body, inside, position)
-            shared = program_of(node.sound)  # a piano's brace names the sound of both staves
-            for member in members:
-                member.program = shared if member.program is None else member.program
-                member.hidden |= node.hidden
-            if members:
-                kind = GroupKind.BRACE if node.kind in _BRACES else GroupKind.BRACKET
-                self._groups.append((kind, members))
-                self._group_name(node, kind, members)
-            if where.group is not None:
-                where.group.extend(members)
-            return end
+            return self._group_context(node, node.body, where, position)
         if node.kind in ("Voice", "CueVoice"):
             staff = self._staff_of_voice(node.name, where)
             voice = staff.voice(node.name)
@@ -1118,6 +1114,29 @@ class _Interpreter:
             self._opened = staff, voice
             return position
         return self._walk(node.body, where, position)
+
+    def _group_context(
+        self, node: ContextNode, body: Node, where: _Where, position: Fraction
+    ) -> Fraction:
+        """Music on staves a brace or a bracket joins."""
+        members: list[_Staff] = []
+        inside = replace(where, group=members)
+        if where.staff is not None:  # its music is on staves of its own
+            inside = replace(inside, staff=None, voice=None, unmade=_Unmade(), settled=False)
+        if node.arpeggios:
+            self._arpeggio_joins.append((members, position, True))
+        end = self._walk(body, inside, position)
+        shared = program_of(node.sound)  # a piano's brace names the sound of both staves
+        for member in members:
+            member.program = shared if member.program is None else member.program
+            member.hidden |= node.hidden
+        if members:
+            kind = GroupKind.BRACE if node.kind in _BRACES else GroupKind.BRACKET
+            self._groups.append((kind, members))
+            self._group_name(node, kind, members)
+        if where.group is not None:
+            where.group.extend(members)
+        return end
 
     def _staff_context(
         self, node: ContextNode, body: Node, where: _Where, position: Fraction
@@ -1779,6 +1798,24 @@ class _Interpreter:
             staff.force_clef = False
         return position
 
+    def _arpeggio(self, node: ArpeggioNode, where: _Where, position: Fraction) -> Fraction:
+        """The sign of the arpeggios after it, or whether those of its brace are one line."""
+        if node.joined is not None:
+            if where.group is not None:
+                self._arpeggio_joins.append((where.group, position, node.joined))
+        elif node.once:
+            self._home_voice(where).next_arpeggio = node.shape
+        else:
+            self._home_voice(where).arpeggio = node.shape or ""
+        return position
+
+    def _arpeggio_now(self, marks: Marks, where: _Where) -> str:
+        """The sign of the arpeggio at the event being made, if it has one."""
+        voice = self._home_voice(where)
+        shape = voice.arpeggio if voice.next_arpeggio is None else voice.next_arpeggio
+        voice.next_arpeggio = None
+        return shape if "arpeggio" in marks.articulations else ""
+
     def _force_clef(self, node: ForceClefNode, where: _Where, position: Fraction) -> Fraction:
         self._staff_now(where).force_clef = node.on
         return position
@@ -2029,6 +2066,7 @@ class _Interpreter:
             slur_side=marks.slur_side or self._home_voice(where).slur_side,
             phrase_side=marks.phrase_side or self._home_voice(where).slur_side,
             articulations=marks.articulations,
+            arpeggio_shape=self._arpeggio_now(marks, where),
             forced_above=marks.forced_above,
             forced_below=marks.forced_below,
             dynamic=marks.dynamic or self._spanner_dynamic(marks, where),
@@ -2274,6 +2312,11 @@ class _Interpreter:
         events = [event for staff in built for voice in staff.voices for event in voice.events]
         sections = with_jump(sections, straight, find_jump(events, bars, length))
         numbers = {id(staff): number for number, staff in enumerate(staves)}
+        joinings = [
+            ({numbers[id(each)] for each in members if id(each) in numbers}, at, on)
+            for members, at, on in self._arpeggio_joins
+        ]
+        built = with_joined_arpeggios(built, joinings)
         groups = tuple(
             StaffGroup(
                 kind, tuple(numbers[id(member)] for member in members if id(member) in numbers)
@@ -2699,6 +2742,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     TextFontNode: _Interpreter._text_font,
     SlurSideNode: _Interpreter._slur_side,
     DoubleSlursNode: _Interpreter._double_slurs,
+    ArpeggioNode: _Interpreter._arpeggio,
     DynamicSideNode: _Interpreter._dynamic_side,
     HairpinStyleNode: _Interpreter._hairpin_style,
     AutoBeamNode: _Interpreter._auto_beam,

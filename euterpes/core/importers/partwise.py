@@ -32,7 +32,9 @@ from euterpes.core.musicxml_names import (
     STAFF_NAMES,
     TEXT_CREDIT,
     TEXT_UNDER_CREDIT,
+    stand_at,
     stand_on_side,
+    tell_arpeggio,
 )
 from euterpes.core.pitch import Key, Pitch
 
@@ -186,6 +188,11 @@ class Sounding:
             under them, 0 where that is not known.
         marks_below: Those of ``marks`` that are printed under it, the others standing over it;
             None where nothing says it.
+        mark_spots: Where its marks and its fingers are printed: (the mark, or the finger, how
+            far the middle of its ink is right of the middle of the nearest head and how far
+            under the staff's top line, in staff spaces), the fingers from the top.
+        arpeggio: The arrow of its arpeggio's line, ``up``, ``down`` or none, and whether the line
+            goes on through another staff.
         dynamic_above: Whether its dynamic stands over the staff.
         words: Words at the note, each with whether they stand below the staff.
         hairpin: ``crescendo``, ``diminuendo`` or ``stop``, beginning at the note; a hairpin set
@@ -231,6 +238,8 @@ class Sounding:
     slur_side: int = 0
     marks: tuple[str, ...] = ()
     marks_below: tuple[str, ...] | None = None
+    mark_spots: tuple[tuple[str, float, float], ...] = ()
+    arpeggio: tuple[str, bool] = ("", False)
     dynamic: str = ""
     dynamic_above: bool = False
     words: tuple[tuple[str, bool], ...] = ()
@@ -1227,13 +1236,22 @@ def _fingers(element: ElementTree.Element, note: Sounding, index: int) -> None:
     """The finger of one pitch of a chord, and with the last the fingers beyond one for each."""
     own = note.fingers[index] if index < len(note.fingers) else None
     if own is not None:
-        _finger(element, own)
+        higher = sum(each is not None and each[0] == own[0] for each in note.fingers[index + 1 :])
+        _finger(element, own, _finger_spot(note, str(own[0]), higher))
     if index >= len(note.pitches) - 1:
         for finger in note.more_fingers:
-            _finger(element, finger)
+            _finger(element, finger, _finger_spot(note, finger[0], 0))
 
 
-def _finger(element: ElementTree.Element, finger: tuple[int | str, bool]) -> None:
+def _finger_spot(note: Sounding, finger: str, higher: int) -> Sequence[float]:
+    """Where a finger is printed, there being so many of its number at higher pitches."""
+    alike = [at for what, *at in note.mark_spots if what == finger]
+    return alike[higher] if higher < len(alike) else ()
+
+
+def _finger(
+    element: ElementTree.Element, finger: tuple[int | str, bool], spot: Sequence[float]
+) -> None:
     notations = element.find("notations")
     if notations is None:
         notations = ElementTree.SubElement(element, "notations")
@@ -1243,6 +1261,7 @@ def _finger(element: ElementTree.Element, finger: tuple[int | str, bool]) -> Non
     number, below = finger
     mark = ElementTree.SubElement(technical, "fingering", placement="below" if below else "above")
     mark.text = str(number)
+    stand_at(mark, spot)
 
 
 def _value(note: Sounding) -> Duration | None:
@@ -1431,8 +1450,11 @@ def _marked(notations: ElementTree.Element, marks: list[str], note: Sounding) ->
         mark.text = text or None
         if name == "glissando":
             mark.set("type", "start")
+        if name == "arpeggiate":
+            tell_arpeggio(mark, *note.arpeggio)
         if note.marks_below is not None and own not in SIDELESS:
             stand_on_side(mark, below=own in note.marks_below)
+        stand_at(mark, next((at for what, *at in note.mark_spots if what == own), ()))
     if note.strokes:
         ornaments = notations.find("ornaments")
         if ornaments is None:

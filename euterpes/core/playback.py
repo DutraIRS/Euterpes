@@ -115,7 +115,7 @@ class _Sound:
         pitch: The MIDI number.
         length: The written length with its ties joined. Zero for a grace note.
         grace_rank: For a grace note, 1 if it comes right before the main note, 2 before that.
-        rolled: For a note of an arpeggio, how many notes of the chord sound below it.
+        rolled: For a note of an arpeggio, how many notes of the chord are struck before it.
         neighbours: For an ornamented note, the pitches a step below and above, in the key.
         slides_to: For a note of a glissando, the pitch it slides to, else None.
     """
@@ -448,11 +448,12 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
             continue  # sounded with the first note of its two
         following = next_note[index]
         twin = following if event.tremolo_pair == 1 else None
-        rolled = "arpeggio" in event.articulations
+        rolled = "arpeggio" in event.articulations and event.arpeggio_shape in ("", "up", "down")
         decorated = event.id in trilled or any(
             name == "trill" or name in _ORNAMENTS for name in event.articulations
         )
         upward = sorted(note.pitch.midi for note in event.notes)
+        first_to_last = upward[::-1] if event.arpeggio_shape == "down" else upward
         for note_index, note in enumerate(event.notes):
             if (index, note_index) not in consumed:
                 length, chain = _tied_length(events, (index, note_index), consumed)
@@ -467,7 +468,7 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
                     event,
                     note.pitch.midi,
                     length,
-                    rolled=upward.index(note.pitch.midi) if rolled else 0,
+                    rolled=first_to_last.index(note.pitch.midi) if rolled else 0,
                     neighbours=_neighbours(staff, event, note.pitch) if decorated else (0, 0),
                     slides_to=_slide_target(events, index, note_index, following),
                     slurred=last in joined and not _repeated(next_note[last], note.pitch.midi),

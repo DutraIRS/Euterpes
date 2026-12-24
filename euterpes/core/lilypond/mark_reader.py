@@ -656,8 +656,13 @@ class MarkReader(FunctionReader):
             collected.offsets.append((kind, *offset))
         else:
             collected.dynamic_shift = offset
-        if token is not None and token.kind is TokenKind.COMMAND:
+        if token is None:
+            return
+        if token.kind is TokenKind.COMMAND:
             self._directed_command(token.text[1:], collected, below, neutral)
+        elif kind and token.text == "-" and not neutral:  # _\tweak … ->: its side is the first
+            self._take()
+            self._directed_mark(collected, "_" if below else "^")
 
     def _directed_mark_command(
         self, name: str, collected: MarkCollector, below: bool, neutral: bool
@@ -684,20 +689,23 @@ class MarkReader(FunctionReader):
     def _tweaked_kind(self) -> str:
         r"""The LilyPond object the ``\tweak`` just read is for, from what it stands before.
 
-        A fingering digit, words, or a hairpin written as words; empty for a dynamic, a tie
-        or anything else, whose moves have fields of their own.
+        A fingering digit or an articulation, each by its own name (``Fingering.3``), words, or
+        a hairpin written as words; empty for a dynamic, a tie or anything else, whose moves
+        have fields of their own.
         """
-        index = self._index
-        while index < len(self._tokens) and (
-            self._tokens[index].kind in (TokenKind.SPACE, TokenKind.DIRECTION)
-        ):
-            index += 1
-        if index >= len(self._tokens):
+        after = (t for t in self._tokens[self._index :] if t.kind is not TokenKind.SPACE)
+        token = next(after, None)
+        if token is not None and token.kind is TokenKind.DIRECTION:
+            token = next(after, None)
+            if token is not None and token.text in SHORTHANDS:
+                return f"Script.{SHORTHANDS[token.text]}"
+        if token is None:
             return ""
-        token = self._tokens[index]
         name = token.text[1:]
         if token.kind is TokenKind.NUMBER:
-            return "Fingering"
+            return f"Fingering.{token.text}"
+        if token.kind is TokenKind.COMMAND and name in ARTICULATIONS:
+            return f"Script.{name}"
         if token.kind is TokenKind.STRING or name == "markup" or name in self._markup_variables:
             return "TextScript"
         if token.kind is TokenKind.COMMAND and name in HAIRPINS and HAIRPINS[name][1]:
@@ -844,7 +852,8 @@ class MarkReader(FunctionReader):
         elif name == "=":  # \=1( names one slur of several: which one is not followed
             self._take()
             self._skip_value()
-            self._mark(collected)
+            if self._peek() is not None:
+                self._mark(collected)
             return True
         elif name == "tag":
             return self._tagged_mark(collected)

@@ -1,15 +1,19 @@
-"""The marks of the notes under a slur that stand past it, as LilyPond sets them.
+"""The marks of the notes under a slur or a tie that stand past it, as LilyPond sets them.
 
 A slur goes round the dot, the dash, the wedge, the hat, the turns and the cross of a stopped note
 (:mod:`~euterpes.core.engraving.slurs`). A trill, the signs of a segno and a coda, the ring of an
 open note and a snap pizzicato always stand past it; an accent, a mordent, a bow, a harmonic and a
 fingering where it would run through them, and stay by their note where it leaves them room. The
 fermatas are set past all that is there, later. The numbers are LilyPond 2.26's, in staff spaces.
+
+No mark stays between a tie and its note: the dot, the dash, the wedge and the hat, which stand
+in the spaces of the staff, go to the next space where the tie would touch them, or outside the
+staff just past it.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from itertools import pairwise
 
 from euterpes.core.engraving.arcs import along, bulge
@@ -36,7 +40,60 @@ _ROUND = glyphs_of(
     "thumb",
 )
 """What does so where the slur would run through it, as a fingering does."""
+_IN_SPACES = glyphs_of("staccato", "tenuto", "staccatissimo", "marcato")
+"""The marks that stand in the middle of a space inside the staff."""
+_FINGER_PAD = 0.5
+"""The room between a fingering and the mark it is stacked past."""
+_MARK_PAD = 0.2
+_STEP = 0.05
+"""How finely a mark outside the staff is moved off a tie."""
 _POINTS = 60
+
+
+def clear_ties(lines: Sequence[Drawn], ties: Collection[int]) -> None:
+    """Move the dots, dashes, wedges and hats that a tie touches to the next space.
+
+    ``ties`` has the ids of the ties' curves. What is stacked past such a mark makes room.
+    """
+    for line in lines:
+        marks = [
+            index
+            for index, item in enumerate(line.items)
+            if isinstance(item, Glyph) and item.name in _IN_SPACES
+        ]
+        for arc in line.items if marks else ():
+            if isinstance(arc, Curve) and id(arc) in ties:
+                for index in marks:
+                    _next_space(line, arc, index)
+
+
+def _next_space(line: Drawn, arc: Curve, index: int) -> None:
+    away = bulge(arc)
+    mark = line.items[index]
+    assert isinstance(mark, Glyph) and mark.event_id is not None
+    outwards = _outwards(line, mark.event_id, _marks(line, _IN_SPACES)[mark.event_id], away)
+    if index not in outwards or not _touching(arc, _ink(line, index)):
+        return
+    inside = any(top < mark.y < top + 4 for top in line.staff_tops)
+    while _touching(arc, _ink(line, index)):
+        line.items[index] = line.items[index].moved(0.0, away * (1.0 if inside else _STEP))
+    for inner, outer in pairwise(outwards[outwards.index(index) :]):
+        *_, upper, lower = _ink(line, inner)
+        *_, top, bottom = _ink(line, outer)
+        glyph = line.items[outer]
+        assert isinstance(glyph, Glyph)
+        pad = _FINGER_PAD if glyph.name.startswith("fingering") else _MARK_PAD
+        wanting = pad + (lower - top if away > 0 else bottom - upper)
+        if wanting > 0:
+            line.items[outer] = glyph.moved(0.0, wanting * away)
+
+
+def _touching(arc: Curve, ink: tuple[float, float, float, float]) -> bool:
+    left, right, top, bottom = ink
+    return any(
+        left - _MARK_PAD < x < right + _MARK_PAD and top - _MARK_PAD < y < bottom + _MARK_PAD
+        for x, y in along(arc, _POINTS)
+    )
 
 
 def clear_slurs(lines: Sequence[Drawn], slurs: Mapping[int, Span]) -> None:
@@ -55,11 +112,15 @@ def clear_slurs(lines: Sequence[Drawn], slurs: Mapping[int, Span]) -> None:
                 _clear(line, arc, _outwards(line, event, marks[event], bulge(arc)))
 
 
-def _marks(line: Drawn) -> dict[int, list[int]]:
+def _marks(line: Drawn, also: Collection[str] = ()) -> dict[int, list[int]]:
     """The marks a slur may move, and what may be stacked past them, by their events."""
     found: dict[int, list[int]] = {}
     for index, item in enumerate(line.items):
-        if isinstance(item, Glyph) and item.event_id is not None and _is_mark(item.name):
+        if (
+            isinstance(item, Glyph)
+            and item.event_id is not None
+            and (_is_mark(item.name) or item.name in also)
+        ):
             found.setdefault(item.event_id, []).append(index)
     return found
 

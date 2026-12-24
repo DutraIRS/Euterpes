@@ -13,6 +13,10 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from euterpes.core.engraving.beam_room import BeamRoom
 
 BEAMED_LENGTHS = (3.26, 3.5, 3.6)
 """The ideal length of a beamed stem, by its beam count, head to the outer edge of the beam."""
@@ -23,6 +27,7 @@ BEAMED_STEM_SHORTEN = (1.0, 0.5, 0.25)
 LENGTHS = (3.5, 3.5, 3.5, 4.25, 5.0, 6.0, 7.0, 8.0, 9.0)
 """The length of an unbeamed stem by its flag count, from the head nearest its end."""
 STEM_SHORTEN = (1.0, 0.5, 0.25)
+GRACE_STEM_SIZE = 0.8
 STAFF_RADIUS = 2.0
 
 REGION_SIZE = 2
@@ -89,27 +94,49 @@ def unbeamed_stem_end(heads: tuple[int, int], up: bool, flags: int) -> float:
     """
     sign = 1 if up else -1
     head = heads[1] if up else heads[0]
+    end = head + sign * _unbeamed_length(head, up, flags)
+    return 0.0 if sign * end < 0 else end
+
+
+def _unbeamed_length(head: int, up: bool, flags: int) -> float:
+    """How far an unbeamed stem goes from the head nearest its end, in staff positions."""
     length = 2.0 * _ref(LENGTHS, flags)
-    if sign * head >= 0:
+    if head >= 0 if up else head <= 0:
         limit = 2.0 * _ref(STEM_SHORTEN, flags)
         step = min(max(0.25, limit / 6.0), 0.5)
         which = min(1.0, 2.0 * LENGTHS[0] - 2.0 * STAFF_RADIUS - 2.0) + abs(head)
         length -= min(max(0.0, step * which), limit)
-    end = head + sign * length
-    return 0.0 if sign * end < 0 else end
+    return length
+
+
+def grace_stem_end(heads: tuple[int, int], up: bool, flags: int) -> float:
+    """Where the stem of a lone grace note ends, in staff positions.
+
+    Four fifths as far from its head as a full-sized note's, but never lengthened to reach the
+    middle line: measured on LilyPond's output for flags of every number and at every height.
+    """
+    head = heads[1] if up else heads[0]
+    return head + (1 if up else -1) * (GRACE_STEM_SIZE * _unbeamed_length(head, up, flags) - 0.08)
 
 
 def beam_positions(
-    stems: Sequence[BeamedStem], span: float, thickness: float, line: float
+    stems: Sequence[BeamedStem],
+    span: float,
+    thickness: float,
+    line: float,
+    room: BeamRoom | None = None,
+    size: float = 1.0,
 ) -> tuple[float, float]:
     """Where the centre of a beam's outermost beam runs at its left and right ends.
 
     In staff spaces above the middle line of the staff the beam begins on; ``span`` is the
     beam's width, and the stems stand at their ``x`` from its left end. The stems must all
-    point one way: a kneed beam is not placed here.
+    point one way: a kneed beam is not placed here. ``room`` tells what stands between the stems,
+    which the beam gives way to. ``size`` is that of the stems beside a full-sized note's:
+    grace notes have :data:`GRACE_STEM_SIZE`, and need not reach the middle line.
     """
-    problem = _Problem(stems, span, thickness, line)
-    return problem.solve()
+    problem = _Problem(stems, span, thickness, line, size)
+    return problem.solve(room if room is not None and room.obstacles else None)
 
 
 def _ref(values: Sequence[float], index: int) -> float:
@@ -179,7 +206,12 @@ class _Problem:
     """One beam's placement: LilyPond's ``Beam_scoring_problem`` for stems that point one way."""
 
     def __init__(
-        self, stems: Sequence[BeamedStem], span: float, thickness: float, line: float
+        self,
+        stems: Sequence[BeamedStem],
+        span: float,
+        thickness: float,
+        line: float,
+        size: float = 1.0,
     ) -> None:
         if not stems:
             raise ValueError("a beam needs stems")
@@ -190,11 +222,12 @@ class _Problem:
         self.span = span
         self.thickness = thickness
         self.line = line
+        self.size = size
         self.up = stems[0].up
         self.dir = 1 if self.up else -1
         self.xstaff = len({stem.staff_offset for stem in stems}) > 1
         self.max_beams = max(stem.beams for stem in stems)
-        self.translation = beam_translation(self.max_beams, thickness, line)
+        self.translation = size * beam_translation(self.max_beams, thickness / size, line)
         self.edge_beams = (stems[0].beams, stems[-1].beams)
         shorten = self._shorten()
         self.ideal = [self._stem_info(stem, shorten)[0] + stem.staff_offset for stem in stems]
@@ -224,25 +257,28 @@ class _Problem:
             if abs(start) > 0.1 and natural is not None and natural != stem.up:
                 forced += 1
         fraction = forced / len(self.stems)
-        return _ref(BEAMED_STEM_SHORTEN, self.max_beams - 1) * fraction
+        return self.size * _ref(BEAMED_STEM_SHORTEN, self.max_beams - 1) * fraction
 
     def _stem_info(self, stem: BeamedStem, shorten: float) -> tuple[float, float]:
         """A stem's ideal end and its shortest allowed, in spaces above its staff's middle."""
         count = self.max_beams  # every stem points one way, so the direction's count is this
-        ideal_length = _ref(BEAMED_LENGTHS, count - 1) - 0.5 * self.thickness
+        ideal_length = self.size * _ref(BEAMED_LENGTHS, count - 1) - 0.5 * self.thickness
         height_of_beams = self.thickness + (count - 1) * self.translation
         ideal_minimum = (
-            _ref(BEAMED_MINIMUM_FREE_LENGTHS, count - 1) + height_of_beams - 0.5 * self.thickness
+            self.size * _ref(BEAMED_MINIMUM_FREE_LENGTHS, count - 1)
+            + height_of_beams
+            - 0.5 * self.thickness
         )
         ideal_length = max(ideal_length, ideal_minimum)
         head = stem.heads[1] if stem.up else stem.heads[0]
         note_start = head * 0.5 * self.dir
         ideal_y = note_start + ideal_length
-        ideal_y = max(ideal_y, 0.0)  # the outermost beam never below the middle line
-        ideal_y = max(ideal_y, -1.0 - self.thickness + height_of_beams)  # nor the innermost
+        if self.size == 1.0:
+            ideal_y = max(ideal_y, 0.0)  # the outermost beam never below the middle line
+            ideal_y = max(ideal_y, -1.0 - self.thickness + height_of_beams)  # nor the innermost
         ideal_y -= shorten
         minimum_length = (
-            _ref(BEAMED_EXTREME_MINIMUM_FREE_LENGTHS, count - 1)
+            self.size * _ref(BEAMED_EXTREME_MINIMUM_FREE_LENGTHS, count - 1)
             + height_of_beams
             - 0.5 * self.thickness
         )
@@ -327,14 +363,30 @@ class _Problem:
 
     # The quantised beams and their scores ---------------------------------------------------
 
-    def solve(self) -> tuple[float, float]:
+    def solve(self, room: BeamRoom | None = None) -> tuple[float, float]:
         best: tuple[float, float] | None = None
         best_score = _INF
-        for config, start in self._configurations():
-            score = self._score_below(config, start, best_score)
+        step = room.inward(*self.unquanted) if room else 0.0
+        if step and self._can_go_inward(step):
+            places = self._configurations(tuple(y - self.dir * step for y in self.unquanted))
+        else:
+            further = max(0, room.reach(*self.unquanted)) if room else 0
+            places = self._configurations(self.unquanted, further)
+        for config, start in places:
+            in_the_way = room.cost(*config) if room else 0.0
+            score = self._score_below(config, start + in_the_way, best_score)
             if score < best_score:
                 best, best_score = config, score
         return best if best is not None else self.unquanted
+
+    def _can_go_inward(self, step: float) -> bool:
+        """Whether the ideal beam may go so far towards the notes: no stem would be too short."""
+        left, right = self.unquanted
+        slope = (right - left) / self.span if self.span else 0.0
+        return all(
+            self.dir * (left + slope * stem.x - shortest) >= step
+            for stem, shortest in zip(self.stems, self.shortest, strict=True)
+        )
 
     def _score_below(self, config: tuple[float, float], start: float, bound: float) -> float:
         """``start`` plus the score of ``config``, or infinity once it cannot beat ``bound``.
@@ -354,21 +406,25 @@ class _Problem:
             ((score + forbidden) + lengths) + self._score_horizontal_inter_quants(config)
         )
 
-    def _configurations(self) -> list[tuple[tuple[float, float], float]]:
+    def _configurations(
+        self, around: tuple[float, ...], further: int = 0
+    ) -> list[tuple[tuple[float, float], float]]:
+        """The quantised places near one, and ``further`` spaces out from the notes."""
         sit = (self.thickness - self.line) / 2.0
         base = (0.0, sit, 0.5, 1.0 - sit)
-        quants = [i + q for i in range(-REGION_SIZE, REGION_SIZE) for q in base]
+        below, above = (0, further) if self.up else (further, 0)
+        quants = [i + q for i in range(-REGION_SIZE - below, REGION_SIZE + above) for q in base]
         grid_shift = 0.0
         if self.max_beams > 4:
             grid_shift = (self.max_beams - 4) * (1.0 - self.translation)
-        starts = (int(self.unquanted[0]), int(self.unquanted[1]))
+        starts = (int(around[0]), int(around[1]))
         ranges = (self._quant_range(0), self._quant_range(-1))
         ends = []
         for d, (lo, hi) in enumerate(ranges):
             valid = []
             for q in quants:
                 corr = 0.0
-                if grid_shift and (self.unquanted[d] + q) * self.dir > 2.5:
+                if grid_shift and (around[d] + q) * self.dir > 2.5:
                     corr = grid_shift * self.dir
                 y = starts[d] + q - corr
                 if lo <= y <= hi:
@@ -424,12 +480,10 @@ class _Problem:
     def _score_line_gaps(self, y: float, count: int, extra: float) -> float:
         """A staff line in the gap between one beam and the next, at this end of the beam."""
         demerit = 0.0
-        fudge = 2.2  # a little leniency for borderline cases
+        edge = self.size * self.line / 2.2  # a little leniency for borderline cases
         for j in range(1, count + 1):
-            gap1 = y - self.dir * (
-                (j - 1) * self.translation + self.thickness / 2 - self.line / fudge
-            )
-            gap2 = y - self.dir * (j * self.translation - self.thickness / 2 + self.line / fudge)
+            gap1 = y - self.dir * ((j - 1) * self.translation + self.thickness / 2 - edge)
+            gap2 = y - self.dir * (j * self.translation - self.thickness / 2 + edge)
             low, high = min(gap1, gap2), max(gap1, gap2)
             k = -STAFF_RADIUS
             while k <= STAFF_RADIUS + BEAM_EPS:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -15,6 +16,7 @@ from euterpes.core.engraving.beam_quanting import (
     beam_translation,
     unbeamed_stem_end,
 )
+from euterpes.core.engraving.beam_room import BeamRoom, Signs
 from euterpes.core.engraving.beamlets import Beamlets, stretches
 from euterpes.core.engraving.canvas import STEM_THICKNESS, Canvas
 from euterpes.core.engraving.notation import beam_count, flag_glyph, y_of
@@ -83,6 +85,8 @@ class BeamDrawer:
         """Stems that tremolo strokes will cross: event, x and the head nearest the stem's end."""
         self._twins: list[tuple[Event, float, float]] = []
         """The same for the notes of two-note tremolos, whose strokes go between two stems."""
+        self._signs: Signs | None = None
+        """What the beams give way to, in a file that places its own lines."""
         self._lines: TupletLines | None = None
         """Draws the tuplets of a file that places its own lines, once there is one."""
         self._beamlets = Beamlets(canvas.score, canvas.placed())
@@ -166,6 +170,8 @@ class BeamDrawer:
 
     def beams(self) -> None:
         """Every beam of the line whose stems have all been given, and the tremolo strokes."""
+        if self._canvas.manner.near:
+            self._signs = Signs(self._canvas)
         for staff, group in self._canvas.analysis.beams_of(self._stems):
             for hidden, events in groupby(group, key=lambda event: event.hidden):
                 if hidden:
@@ -232,9 +238,11 @@ class BeamDrawer:
             BeamedStem(stem.x - left, stem.heads, stem.beams, up, first.top - stem.top)
             for stem in stems
         ]
-        given = group[0].place("Beam.positions")  # by hand, in the same frame
-        left_y, right_y = given or beam_positions(beamed, span, QUANT_BEAM, QUANT_LINE)
         middle = y_of(0, first.top)
+        given = group[0].place("Beam.positions")  # by hand, in the same frame
+        left_y, right_y = given or beam_positions(
+            beamed, span, QUANT_BEAM, QUANT_LINE, self._room(staff, group, stems, up)
+        )
 
         def beam_y(x: float) -> float:
             return middle - (left_y + (right_y - left_y) * (x - left) / span)
@@ -249,6 +257,24 @@ class BeamDrawer:
             self._beamed_at[event.id] = (slope, self._ends[event.id] - sign * depth)
         for level in range(levels):
             self._beam_level(group, stems, level, beam_y, -sign)
+
+    def _room(
+        self, staff: Staff, group: list[Event], stems: list[_Stem], up: bool
+    ) -> BeamRoom | None:
+        """What stands between the stems of a beam, in a file that places its own lines."""
+        if self._signs is None:
+            return None
+        left, right = stems[0].x - STEM_THICKNESS / 2, stems[-1].x + STEM_THICKNESS / 2
+        middle = y_of(0, stems[0].top)
+        step = beam_translation(max(stem.beams for stem in stems), QUANT_BEAM, QUANT_LINE)
+        found = []
+        for sign in self._signs.between(
+            staff.number, (event.id for event in group), left, right, middle
+        ):
+            after = bisect([stem.x - left for stem in stems[1:-1]], sign.left)
+            strokes = min(stems[after].beams, stems[after + 1].beams)
+            found.append((sign, (strokes - 1) * step))
+        return BeamRoom(found, right - left, QUANT_BEAM / 2, up)
 
     def _kneed_beam(self, group: list[Event], stems: list[_Stem], ups: list[bool]) -> None:
         """A level beam between notes above and below it: a beam that crosses two staves.
