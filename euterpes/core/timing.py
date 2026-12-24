@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from itertools import pairwise
 
+from euterpes.core.bars import gone_by
 from euterpes.core.model import DEFAULT_TEMPO, Bar, Score, Section, TempoMark, TimeSignature
 from euterpes.core.tempo_words import Bend, bends
 
@@ -333,9 +334,10 @@ def beat_unit(time: TimeSignature) -> Fraction:
 
 
 def beats(score: Score) -> tuple[Beat, ...]:
-    """Every metronome beat of the written music, bar by bar.
+    r"""Every metronome beat of the written music, bar by bar.
 
-    A pickup bar holds the last beats of a bar, so its beats line up with its end. A bar cut
+    A pickup bar holds the last beats of a bar, so its beats line up with its end; so does a bar
+    that ``\partial`` begins late, and the rest of a bar cut in two goes on counting. A bar cut
     short holds the beats that fit. Only the first beat of a full bar is accented.
     """
     return tuple(beat for bar in score.bars for beat in _bar_beats(score, bar))
@@ -345,9 +347,8 @@ def _bar_beats(score: Score, bar: Bar) -> Iterator[Beat]:
     """The beats of one bar."""
     time = score.time_at(bar.start)
     unit = beat_unit(time)
-    pickup = bar.number == 0
-    lead = time.bar_length - bar.length if pickup else Fraction(0)
+    lead = gone_by(score.bars, bar.index, time.bar_length)
     for index in range(int(time.bar_length / unit)):
         offset = index * unit - lead
         if 0 <= offset < bar.length:
-            yield Beat(bar.start + offset, bar.index, index + 1, index == 0 and not pickup)
+            yield Beat(bar.start + offset, bar.index, index + 1, index == 0 and bar.number != 0)

@@ -298,6 +298,22 @@ def test_a_quaver_pickup_in_four_four_holds_no_beat():
     assert [beat.position for beat in beats(score)][:2] == [F(1, 8), F(3, 8)]
 
 
+@pytest.mark.parametrize(
+    ("music", "counted"),
+    [
+        (r"\time 4/4 c'1 | \partial 2 d'2 | e'1", [1, 2, 3, 4, 3, 4, 1, 2, 3, 4]),
+        (r"""\time 4/4 c'2 \bar ":|." \break d'2 | e'1""", [1, 2, 3, 4, 1, 2, 3, 4]),
+        (r"""\time 4/4 \partial 2 c'4 \bar "||" \break d'4 | e'1""", [3, 4, 1, 2, 3, 4]),
+    ],
+)
+def test_a_bar_begun_late_or_cut_in_two_goes_on_counting(music, counted):
+    from euterpes.core.lilypond import parse
+
+    found = beats(parse(f"{{ {music} }}").score)
+    assert [beat.beat for beat in found] == counted
+    assert [beat.accent for beat in found] == [beat == 1 for beat in counted]
+
+
 def test_a_change_of_metre_changes_the_beats_and_a_short_last_bar_keeps_what_fits():
     score = simple_score("C4:1 D4:3/4 E4:1/4")
     score = replace(

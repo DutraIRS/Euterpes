@@ -99,3 +99,16 @@ def split_bars(
 def is_continuation(bars: Sequence[Bar], index: int) -> bool:
     """Whether a bar is the rest of the one before it, which a line break cut in two."""
     return index > 0 and bars[index - 1].number == bars[index].number
+
+
+def gone_by(bars: Sequence[Bar], index: int, full: Fraction) -> Fraction:
+    r"""How much of its metre has gone by where a bar begins, ``full`` being a whole bar of it.
+
+    Nothing, but for a pickup, a bar begun late by ``\partial`` and the rest of one cut in two.
+    """
+    bar = bars[index]
+    if is_continuation(bars, index):
+        return gone_by(bars, index - 1, full) + bars[index - 1].length
+    if bar.number == 0:
+        return full - sum(part.length for part in bars if part.number == 0)
+    return bar.lead
