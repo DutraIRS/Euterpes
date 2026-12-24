@@ -244,7 +244,10 @@ def _bar_by_bar_rests(score: Score) -> Score:
 
 
 def _measures(score: Score) -> list[_Measure]:
-    """Cut the score into measures at its bars. A long event stretches the measure it starts in."""
+    """Cut the score into measures at its bars. A long event stretches the measure it starts in.
+
+    So does one that starts in the stretch: every voice ends its measure at the same moment.
+    """
     events = sorted(score.events(), key=lambda event: event.onset)
     unshown = dict(score.inner_signs)  # some stand at a bar line drawn as something else
     passes = dict(score.repeat_passes)
@@ -255,7 +258,7 @@ def _measures(score: Score) -> list[_Measure]:
         if bar.end <= cursor:
             continue
         end = bar.end
-        while taken < len(events) and events[taken].onset < bar.end:
+        while taken < len(events) and events[taken].onset < end:
             if events[taken].onset >= cursor:
                 end = max(end, events[taken].end)
             taken += 1

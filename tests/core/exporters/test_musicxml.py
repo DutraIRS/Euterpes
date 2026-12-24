@@ -379,3 +379,19 @@ def test_a_multi_bar_rest_comes_back_as_the_bars_it_fills():
     again = round_trip(original)
     assert [(b.start, b.length) for b in again.bars] == [(b.start, b.length) for b in original.bars]
     assert len(again.bars) == 8
+
+
+def test_notes_that_overlap_past_a_bar_line_stay_together_with_the_other_voices():
+    """The measure stretched by the first of them holds those that start in the stretch too."""
+    original = parse(
+        "\\new Staff << { c'2. d'2 e'4 f'2 | g'1 } \\\\ { c'2 b2. a2. | g1 } \\\\ { e1 f1 g1 } >>"
+    ).score
+    text = write_musicxml(original)
+    through = read_musicxml(text.encode("utf-8"))
+    assert [
+        [(event.onset, event.length, event.notes[0].pitch) for event in voice.events]
+        for voice in through.staves[0].voices
+    ] == [
+        [(event.onset, event.length, event.notes[0].pitch) for event in voice.events]
+        for voice in original.staves[0].voices
+    ]

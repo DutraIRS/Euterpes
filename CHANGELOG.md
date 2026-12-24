@@ -566,6 +566,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- MusicXML keeps the voices together where notes run past a bar line one after another: the first
+  made its measure longer, those that began in the added part made theirs longer still, and in
+  other programs everything after stood late in one voice.
 - Undo and Redo take scribbles and changes of the text in the order they were made. A scribble made
   before a change of the text could not be undone, one undone before such a change could not be
   brought back, and Ctrl+Z in the text passed over a scribble that came last.
