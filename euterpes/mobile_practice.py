@@ -162,8 +162,7 @@ def play_loop(chosen: str, first: int = -1, last: int = -1) -> str:
     ``chosen`` is a JSON list of note ids; with none chosen, the bars numbered ``first`` to
     ``last`` are taken, as the loop is found again after an edit. Returns JSON with the
     ``first`` and ``last`` bar numbers and the written seconds where the loop ``start``s and
-    ``end``s, the first time it is played; ``{}`` when no note is chosen, the bars are gone or
-    they are never played.
+    ``end``s; ``{}`` when no note is chosen, the bars are gone or they are never played.
     """
     opened = _current()
     wanted = set(json.loads(chosen))

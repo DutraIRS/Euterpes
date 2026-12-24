@@ -190,6 +190,38 @@ class Timeline:
             times.append(self._total)
         return tuple(float(time) for time in times)
 
+    def passage(self, start: Fraction, end: Fraction) -> tuple[float, float] | None:
+        """The performance times from a written position on to a later one, by the shortest way.
+
+        That is the first time the two are played without a jump between them. Where a repeat
+        ends between them, it is the pass that goes on after the repeat, and where no pass goes
+        straight from one to the other, the one with the fewest jumps. None if ``start`` is
+        never played; if ``end`` is not played after it, the music up to the next jump.
+        """
+        ways = [
+            (last - first, first, last)
+            for first in self.sections_playing(start)
+            if (last := self._section_reaching(end, first)) is not None
+        ]
+        if ways:
+            _jumps, first, last = min(ways)
+            return self.seconds_in(first, start), self.seconds_in(last, end)
+        alone = next(iter(self.sections_playing(start)), None)
+        if alone is None:
+            return None
+        return self.seconds_in(alone, start), self.seconds_in(alone, self._sections[alone].end)
+
+    def _section_reaching(self, end: Fraction, first: int) -> int | None:
+        """The first section from number ``first`` on that plays up to a written position."""
+        return next(
+            (
+                index
+                for index in range(first, len(self._sections))
+                if self._sections[index].start < end <= self._sections[index].end
+            ),
+            None,
+        )
+
     def locate(self, seconds: float) -> Location:
         """The place on the page heard at a moment of the performance.
 

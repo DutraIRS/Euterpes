@@ -67,17 +67,12 @@ def bars_region(bars: Sequence[Bar], first: int, last: int) -> LoopRegion | None
 
 
 def loop_seconds(timeline: Timeline, region: LoopRegion) -> tuple[float, float] | None:
-    """The performance times where a region starts and stops, the first time it is played.
+    """The performance times where a region starts and stops; None if it is never played.
 
-    None if the region is never played.
+    A region that goes past the end of a repeat is looped as the last pass plays it, so what
+    repeats is the bars chosen (see :meth:`~euterpes.core.timing.Timeline.passage`).
     """
-    sections = timeline.sections_playing(region.start)
-    if not sections:
-        return None
-    return (
-        timeline.seconds_in(sections[0], region.start),
-        timeline.seconds_in(sections[0], region.end),
-    )
+    return timeline.passage(region.start, region.end)
 
 
 def ramp_rate(ramp: Ramp | None, lap: int) -> float:

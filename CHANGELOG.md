@@ -574,6 +574,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A loop over the end of a repeat plays the bars chosen: with bars 1 and 2 repeated, looping bars 2
+  to 3 played bar 2 and then bar 1, and bar 3 was never heard.
 - Android: a LaTeX block with a blank line inside a list, a centred passage or a group is drawn. It
   was refused as not closed. A comment after a line break is no longer printed.
 - Measuring the input delay: a click you let pass, or answer very late, no longer keeps every tap

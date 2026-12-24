@@ -4,7 +4,9 @@ from fractions import Fraction
 
 import pytest
 
+from euterpes.core.lilypond import parse
 from euterpes.core.looping import LoopRegion, Ramp, bars_region, loop_seconds, ramp_rate
+from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
 from tests.builders import simple_score
 
@@ -42,6 +44,29 @@ def test_the_last_bar_ends_at_the_end_of_the_piece():
     region = bars_region(FOUR_BARS.bars, 4, 4)
     assert region is not None
     assert loop_seconds(Timeline(FOUR_BARS), region) == (6.0, 8.0)
+
+
+@pytest.mark.parametrize(
+    ("music", "bars", "played"),
+    [
+        (r"\repeat volta 2 { c'1 d'1 } e'1 f'1", (2, 3), "DE"),
+        (r"\repeat volta 2 { c'1 d'1 } e'1 f'1", (1, 4), "CDEF"),
+        (r"\repeat volta 2 { c'1 d'1 } e'1 f'1", (1, 2), "CD"),
+        (r"c'1 \repeat volta 2 { d'1 } \alternative { { e'1 } { f'1 } } g'1", (4, 5), "FG"),
+        (r"c'1 \repeat volta 2 { d'1 } \alternative { { e'1 } { f'1 } } g'1", (2, 5), "DFG"),
+        (r"c'1 \repeat volta 2 { d'1 } \alternative { { e'1 } { f'1 } } g'1", (1, 5), "CDEDFG"),
+        (r"\repeat volta 3 { c'1 d'1 } e'1", (2, 3), "DE"),
+    ],
+)
+def test_a_region_over_the_end_of_a_repeat_goes_on_to_its_last_bar(music, bars, played):
+    score = parse("{ " + music + " }").score
+    timeline = Timeline(score)
+    region = bars_region(score.bars, *bars)
+    assert region is not None
+    seconds = loop_seconds(timeline, region)
+    assert seconds is not None
+    heard = [n.pitch for n in performance(score, timeline) if seconds[0] <= n.start < seconds[1]]
+    assert "".join("CxDxEFxG"[pitch - 60] for pitch in heard) == played
 
 
 def test_a_region_beyond_the_piece_is_never_played():
