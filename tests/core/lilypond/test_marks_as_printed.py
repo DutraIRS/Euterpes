@@ -202,15 +202,6 @@ def test_chord_names_written_after_a_staff_stand_under_it():
     assert _names(text) == [(0, "C", True)]
 
 
-@pytest.mark.parametrize(
-    "music", [r"\new Staff \chordmode { c1:m }", r"\new Staff << { } \chordmode { c1 } >>"]
-)
-def test_the_notes_of_chords_by_name_in_a_staff_are_not_made(music):
-    result = parse(music)
-    assert not list(result.score.events())
-    assert [d.severity.value for d in result.diagnostics] == ["info"]
-
-
 def test_chords_by_name_that_are_not_understood_are_kept_and_said():
     result = parse(r"<< \new ChordNames \chordmode { c1 ? } \new Staff { c'1 } >>")
     assert [d.severity.value for d in result.diagnostics] == ["info"]

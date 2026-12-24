@@ -1718,13 +1718,14 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         duration, written = self._duration_or_inherited()
         at = self._duration_at
         sort = self._chord_sort() if self._accept(TokenKind.PUNCTUATION, ":") else ""
-        bass = None
+        bass, added = None, False
         if self._accept(TokenKind.PUNCTUATION, "/"):
-            self._accept(TokenKind.PUNCTUATION, "+")
+            added = self._accept(TokenKind.PUNCTUATION, "+") is not None
             bass = self._pitch()
+        marks, tie, _rest = self._marks()
         span = self._end(self._tokens[start].start)
-        spacer = RestNode(span, EventKind.SKIP, duration, written, Marks(), self._language, at)
-        return ChordNameNode(span, root, sort, bass, spacer, self._chord_changes)
+        spacer = RestNode(span, EventKind.SKIP, duration, written, marks, self._language, at)
+        return ChordNameNode(span, root, sort, bass, spacer, self._chord_changes, added, tie)
 
     def _chord_sort(self) -> str:
         """What sort of chord it is: all that is written close after the colon, ``m7.5-``."""

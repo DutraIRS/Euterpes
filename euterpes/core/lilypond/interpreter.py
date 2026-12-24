@@ -19,7 +19,7 @@ from euterpes.core.bars import build_bars, joined_bars, renumbered, split_bars
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_of
 from euterpes.core.jumps import find_jump, is_jump, with_jump
-from euterpes.core.lilypond.chord_names import NO_CHORD, chord_name
+from euterpes.core.lilypond.chord_names import NO_CHORD, chord_name, chord_pitches
 from euterpes.core.lilypond.extensions import BARS, PLACES, numbers, numbers_by_bar
 from euterpes.core.lilypond.header_fields import usual_look
 from euterpes.core.lilypond.mark_names import DEFAULT_FORMATTER, looked, names_of, with_name
@@ -815,6 +815,8 @@ class _Where:
     transpositions: tuple[Interval, ...] = ()
     chords: bool = False
     """Among chord names: what is written as notes is not drawn on the staff."""
+    named: bool = False
+    r"""In a ``\chordmode`` on a staff, whose notes are not written each on its own."""
     dynamics: bool = False
     """In a line of dynamics: a note only says when, as a spacer does."""
     pair: int = 0
@@ -1164,15 +1166,19 @@ class _Interpreter:
             self._walk(node.body, inner, position)
 
     def _chord_mode(self, node: ChordModeNode, where: _Where, position: Fraction) -> Fraction:
-        r"""``\chordmode``: names over the staff in a ``ChordNames``; its notes are not made."""
-        if where.chords:
-            return self._walk(node.body, where, position)
-        message = N_("Kept as written but not shown: {what}")
-        self._report(Severity.INFO, message, node.span, what="\\chordmode")
-        return position
+        r"""``\chordmode``: names over the staff in a ``ChordNames``, and elsewhere notes.
+
+        They are as high as they are written, also in ``\relative``.
+        """
+        if not where.chords:
+            mode = PitchMode.ABSOLUTE if where.mode is PitchMode.RELATIVE else where.mode
+            where = replace(where, named=True, mode=mode)
+        return self._walk(node.body, where, position)
 
     def _chord_name(self, node: ChordNameNode, where: _Where, position: Fraction) -> Fraction:
         """A chord's name as words at its moment, unless the one before it is the same."""
+        if not where.chords:
+            return self._walk(_chord_of(node), where, position)
         voice = self._home_voice(where)
         name = NO_CHORD
         if node.root is not None:
@@ -2085,7 +2091,9 @@ class _Interpreter:
         if event.kind is not EventKind.MEASURE_REST:
             self._moments.update((event.onset, event.end))
         held = voice.add(event)
-        if held == event.id:
+        if where.named:  # an edit could not write one note of it otherwise
+            self._syntax.pop(held, None)
+        elif held == event.id:
             self._syntax[event.id] = syntax
         elif held in self._syntax:  # merged into a chord: its readings go with the chord's
             chord = self._syntax[held]
@@ -2412,6 +2420,30 @@ def checked_reference(reference: Pitch, check: Pitch) -> Pitch:
 
 def _absolute(written: PitchSyntax) -> Pitch:
     return Pitch(written.step, written.alter, ABSOLUTE_OCTAVE + written.marks)
+
+
+def _chord_of(node: ChordNameNode) -> Node:
+    """The notes a named chord stands for, or the rest. Its root is an octave above a note's."""
+    if node.root is None:
+        return replace(node.spacer, kind=EventKind.REST)
+    root, bass = _absolute(node.root), None if node.bass is None else _absolute(node.bass)
+    up = 1 - ABSOLUTE_OCTAVE
+    pitches = tuple(
+        replace(node.root, step=each.step, alter=each.alter, marks=each.octave + up)
+        for each in chord_pitches(root, node.sort, bass, added=node.added)
+    )
+    spacer = node.spacer
+    return NoteNode(
+        node.span,
+        pitches,
+        True,
+        spacer.duration,
+        spacer.duration_span,
+        node.tie,
+        spacer.marks,
+        language=spacer.language,
+        duration_at=spacer.duration_at,
+    )
 
 
 def _stretches(

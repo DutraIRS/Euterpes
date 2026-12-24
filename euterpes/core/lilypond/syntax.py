@@ -351,9 +351,11 @@ class ChordNameNode(Node):
         root: Its root, or None for a rest, which prints as no chord.
         sort: What is written after its colon: ``m7``.
         bass: The note written after its slash, or None.
-        spacer: Its duration, as a rest that is not drawn.
+        spacer: Its duration and marks, as a rest that is not drawn.
         changes: Whether a chord the same as the one before it is not printed again
             (``chordChanges``).
+        added: Whether the bass sounds under a chord that keeps all its notes (``/+``).
+        tie: A tie after it.
     """
 
     root: PitchSyntax | None
@@ -361,6 +363,8 @@ class ChordNameNode(Node):
     bass: PitchSyntax | None
     spacer: RestNode
     changes: bool = False
+    added: bool = False
+    tie: bool = False
 
 
 @dataclass(frozen=True, slots=True)

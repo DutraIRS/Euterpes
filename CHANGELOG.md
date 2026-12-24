@@ -100,6 +100,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Chords written by name on a staff** (`\new Staff \chordmode { c1 g:7 d:m7/c }`) sound and
+  show the notes LilyPond gives them, checked with 200 sorts of chord. They were left out, and
+  the music after them began too early.
 - **Music functions a file writes for itself** in LilyPond code
   (`trip = #(define-music-function (music) (ly:music?) #{ \tuplet 3/2 $music #})`) are followed:
   a call is read as what it stands for, with what it is given in its place. So are commands given
