@@ -41,7 +41,7 @@ _AFTER = re.compile(rf"(?<=[^\W\d_]{{2}})(?:\.|,?)(\s+)({_NAMES})\W*$")
 def dynamics_among(lines: Sequence[Line], space: float) -> list[Line]:
     """The dynamics among what was read on a page, each once and said as LilyPond names it."""
     out: list[Line] = []
-    for line in sorted(lines, key=lambda each: -each.score):
+    for line in sorted(with_dynamics_apart(lines), key=lambda each: -each.score):
         said = dynamic_of(line.text)
         if said is None or line.score < MIN_SCORE:
             continue
@@ -53,11 +53,12 @@ def dynamics_among(lines: Sequence[Line], space: float) -> list[Line]:
 def with_dynamics_apart(lines: Sequence[Line]) -> list[Line]:
     """The lines read, a dynamic before or after a word or two a line of its own.
 
-    What is printed *f marcato* or *sempre pp* is a dynamic and words, though it is read as one.
+    What is printed *f marcato* or *sempre pp* is a dynamic and words, though it is read as one, and
+    *sfzpp* are the dynamics of two notes close to one another.
     """
     out: list[Line] = []
     for line in lines:
-        cut = _cut_at(line.text) if len(line.text.split()) <= WORDS else None
+        cut = _cut_at(line) if len(line.text.split()) <= WORDS else None
         if cut is None:
             out.append(line)
             continue
@@ -76,12 +77,29 @@ def with_dynamics_apart(lines: Sequence[Line]) -> list[Line]:
     return out
 
 
-def _cut_at(text: str) -> tuple[int, int] | None:
+def _cut_at(line: Line) -> tuple[int, int] | None:
     """Where a dynamic at a line's begin or end ends, or begins; None where there is none."""
-    before, after = _BEFORE.match(text), _AFTER.search(text)
+    before, after = _BEFORE.match(line.text), _AFTER.search(line.text)
     if before:
         return before.end(1), before.end()
-    return after.span(1) if after else None
+    if after:
+        return after.span(1)
+    between = _between_two(line)
+    return None if between is None else (between, between)
+
+
+def _between_two(line: Line) -> int | None:
+    """Where the second of two dynamics begins that are read as one; None for any other line.
+
+    What may be one or two is one, and *ffp* is cut where its letters are farthest apart.
+    """
+    text = line.text
+    if dynamic_of(text) or " " in text:
+        return None
+    ways = [at for at in range(1, len(text)) if dynamic_of(text[:at]) and dynamic_of(text[at:])]
+    if len(line.places) != len(text):
+        return ways[0] if ways else None
+    return max(ways, key=lambda at: line.places[at][0] - line.places[at - 1][1], default=None)
 
 
 def without_dynamics_read(

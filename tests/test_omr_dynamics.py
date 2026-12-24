@@ -83,6 +83,31 @@ def test_a_dynamic_beside_a_word_or_two_is_a_line_of_its_own(text, parts):
     assert [line.text for line in with_dynamics_apart([_read(text, 200, 240)])] == parts
 
 
+@pytest.mark.parametrize(
+    ("text", "parts"),
+    [
+        ("sfzpp", ["sfz", "pp"]),
+        ("fmf", ["f", "mf"]),
+        ("<sfsf", ["<sf", "sf"]),
+        ("ppp", ["ppp"]),
+        ("sfp", ["sfp"]),
+        ("pmo", ["pmo"]),
+    ],
+)
+def test_two_dynamics_read_as_one_are_two(text, parts):
+    line = _read(text, 200, 240)
+    assert [each.text for each in with_dynamics_apart([line])] == parts
+    if text != "pmo":
+        assert len(dynamics_among([line], 8.0)) == len(parts)
+
+
+@pytest.mark.parametrize(("apart", "parts"), [((12, 0), ["f", "fp"]), ((0, 12), ["ff", "p"])])
+def test_letters_that_may_be_two_dynamics_in_two_ways_are_cut_at_the_wider_gap(apart, parts):
+    begun = 100, 128 + apart[0], 156 + sum(apart)
+    line = Line("ffp", 98, 225, 200, 255, 0.9, places=tuple((x, x + 28) for x in begun))
+    assert [each.text for each in with_dynamics_apart([line])] == parts
+
+
 def test_the_parts_of_a_line_stand_where_their_letters_do():
     places = ((100.0, 110.0), (115.0, 125.0), (150.0, 160.0), (160.0, 170.0), (170.0, 180.0))
     line = Line("ff con", 98, 225, 182, 255, 0.9, places=places)

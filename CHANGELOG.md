@@ -100,6 +100,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **two dynamics printed close together are read as two**, as a *sfz* with a *pp* after it.
 - Scans: **ties and slurs are told apart more often**: a slur is no longer made up of a tie whose
   end was not seen, a tie over a bar line is found when another voice moves in between, and a
   curve that the end of a line or of a page cuts in two is read as one. The bar of a letter, a
