@@ -50,6 +50,7 @@ LABELS = {
 READ = " read"
 """After a mark's name: its count over what was read (as ``benchmark_table`` counts it)."""
 SETS = [
+    *("Scan real prints", "Scan real prints, sealed"),
     *("Scan synthetic4", "Scan train5", "Scan synthetic2", "Scan train3", "Scan synthetic3"),
     *("Scan train4", "PDF synthetic4", "PDF train5", "PDF train4", "PDF synthetic3"),
     *("PDF train3", "PDF synthetic2", "PDF train", "PDF train2", "PDF synthetic"),
