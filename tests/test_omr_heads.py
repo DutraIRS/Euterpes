@@ -74,6 +74,17 @@ def test_a_half_note_is_seen_at_its_own_white_head():
     assert _seen(notes, heads, [_head(260, 90)]) == [(100, 100), (260, 90), (400, 100)]
 
 
+def test_a_half_note_in_a_chord_with_a_quarter_is_seen_at_its_own_white_head():
+    """Two voices a step apart that homr has in one; over them a ring that is no head."""
+    chord = [_Symbol("note_2", (106, 92)), _Symbol("note_4", (120, 102))]
+    voice = [_Symbol("note_4", (30, 100)), *chord, _Symbol("note_4", (200, 100))]
+    heads = [_head(x, 100) for x in (30, 124, 200)]
+    white = [_head(98, 90), _head(98, 70), _head(20, 90), _head(240, 90)]
+    placed = at_their_heads(voice, [voice[:1], chord, voice[3:]], [(60, 140)], heads, SPACE, white)
+    seen = [each.image_coordinates for each in placed]
+    assert seen == [(30, 100), (98, 90), (124, 100), (200, 100)]
+
+
 def test_a_half_note_takes_no_white_head_beyond_the_notes_beside_it():
     notes = [("note_4", (102, 100)), ("note_2.", (170, 90)), ("note_4", (198, 100))]
     heads = [_head(100, 100), _head(200, 100)]

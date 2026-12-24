@@ -12,7 +12,7 @@ import copy
 import math
 import re
 from collections import Counter
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -28,6 +28,8 @@ SQUARE = 0.35
 """How far from the middle of its line or space a head may stand, in steps, and tell its step."""
 NOT_TOLD = ""
 """The accidental of a note that was not read, until its head's place tells which note it is."""
+NO_PITCH = "_", "."
+"""How homr spells the pitch of a symbol that has none."""
 _LETTERS = "CDEFGAB"
 _CLEF = re.compile(r"clef_([GFC])([1-5])")
 _CLEF_NOTE = {"G": 7 * 4 + 4, "F": 7 * 3 + 3, "C": 7 * 4}
@@ -77,15 +79,21 @@ class _Reading:
         return (hand, step) not in self.said and self.before.get((hand, step)) == lift
 
 
-def with_the_clef_in_force(voice: Sequence[Any], is_printed: Callable[[Any], bool]) -> list[Any]:
+def with_the_clef_in_force(
+    voice: Sequence[Any],
+    is_printed: Callable[[Any], bool],
+    is_other: Callable[[Any], bool] = lambda _clef: False,
+) -> list[Any]:
     """The symbols homr read of a part, no line of it begun with another clef that is not there.
 
     homr makes a clef up where the edge of the paper has cut it off. The line goes on in the clef
-    before it, and each note there is the one that this has on the same line or space.
+    before it, and each note there is the one that this has on the same line or space. So does it
+    after one that was made of another sign.
 
     Args:
         voice: The symbols, in homr's order.
         is_printed: Whether a clef homr read is printed there.
+        is_other: Whether it is another sign that homr took for a clef.
     """
     out: list[Any] = []
     gone: set[int] = set()
@@ -100,7 +108,7 @@ def with_the_clef_in_force(voice: Sequence[Any], is_printed: Callable[[Any], boo
         elif symbol.rhythm.startswith(("note", "rest")):
             begun.add(hand)
         elif symbol.rhythm.startswith("clef") and force is not None:
-            made_up = hand not in begun and not is_printed(symbol)
+            made_up = is_other(symbol) or (hand not in begun and not is_printed(symbol))
             if made_up or read.middle.get(hand) == force:
                 gone.add(at)
         if at not in gone:
@@ -165,6 +173,7 @@ def with_steps_as_printed(
     It is altered as the sign before the head says; with none there, as the key and the notes
     before it in the bar have that step. Where that is unclear its accidental stays, if one was
     read at it. One whose accidental is ``NOT_TOLD`` was put in at its head, be that a small one.
+    So is one that homr gave no pitch, and where no head is, it is none.
 
     Args:
         voice: The symbols, each note seen at its head.
@@ -174,6 +183,7 @@ def with_steps_as_printed(
         over: The accidentals set over heads, by the same: each is of that one note.
     """
     out: list[Any] = []
+    voice = _with_a_pitch_each(voice, heads)
     lines = iter(_staves_of_hands(voice, staves))
     own = next(lines)
     for symbol, hand, down, reading in _on_their_staves(voice):
@@ -203,6 +213,24 @@ def with_steps_as_printed(
             symbol.lift = "_"
         out.append(symbol)
     return out
+
+
+def _with_a_pitch_each(voice: Sequence[Any], heads: Collection[Place]) -> list[Any]:
+    """The symbols, the notes without a pitch to be told by their heads, and none at no head.
+
+    One at a head that another note has is that note, read twice.
+    """
+    out, gone = list(voice), set()
+    pitched = {each.image_coordinates for each in voice if step_of(each.pitch) is not None}
+    for at, symbol in enumerate(voice):
+        if not symbol.rhythm.startswith("note") or symbol.pitch not in NO_PITCH:
+            continue
+        if symbol.image_coordinates in heads and symbol.image_coordinates not in pitched:
+            out[at] = copy.copy(symbol)
+            out[at].pitch, out[at].lift = "C4", NOT_TOLD
+        else:
+            gone.add(at)
+    return without(out, gone)
 
 
 def _on_their_staves(voice: Sequence[Any]) -> Iterator[tuple[Any, str, int | None, _Reading]]:

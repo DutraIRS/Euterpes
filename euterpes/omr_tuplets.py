@@ -29,7 +29,7 @@ from euterpes.core.reading.notes import Chord, Head
 from euterpes.core.reading.page import Box, Glyph
 from euterpes.core.reading.timing import FLAGGED, SURE, Bar, is_whole_rest, timed_bar
 from euterpes.omr_beams import Head as Place
-from euterpes.omr_beams import Stem, are_one, beamed, stem_of
+from euterpes.omr_beams import Stem, are_one, beamed, is_at, stem_of
 from euterpes.omr_brackets import Bracket, bracket_of
 from euterpes.omr_columns import Loose, Voices, by_columns
 from euterpes.omr_heads import centre
@@ -299,10 +299,14 @@ def _add(bar: _Bar, together: Together, staff: int, drawn: Drawn) -> None:
 
 
 def _by_their_stems(own: list[Any], drawn: Drawn) -> list[list[Any]]:
-    """The notes homr read as one chord by their stems: those up and those down are of two."""
+    """The notes homr read as one chord by their stems: those up and those down are of two.
+
+    One stem stands at each head of its chord; another voice's, moved aside, is off it.
+    """
     heads = [drawn.heads.get(each.image_coordinates) for each in own]
     seen = tuple(head for head in heads if head)
-    if len(seen) < 2 or drawn.stem(seen, None):
+    stem = drawn.stem(seen, None) if len(seen) > 1 else None
+    if len(seen) < 2 or (stem and all(is_at(stem, head, drawn.space) for head in seen)):
         return [own]
     goes_up = [head is not None and drawn.stem((head,), True) is not None for head in heads]
     parted = [
@@ -630,11 +634,12 @@ def _tuplets(
     if not _read_in_tuplets(bar) and (
         not marks or (_is_full(bar, metre) and not any(mark.bracket for mark in marks))
     ):
-        # what adds up in plain notes is right, and a digit over it a finger's
-        plain, whole = _solved(bar, every, (), metre, space, sizes=frozenset(), most=SURE)
-        if whole is None or any(plain.values()):
-            return {}, _in_part(bar, {}, metre, space)[1]
-        return {}, _timed(bar, whole)
+        # what adds up in plain notes is right, and a digit over it a finger's; but threes often go
+        # on without their figure, which the notes of another voice tell
+        found, whole = _solved(bar, every, (), metre, space, sizes=UNNUMBERED, most=SURE)
+        if whole is not None and (len({*bar.voices}) > 1 or not any(found.values())):
+            return found, _timed(bar, whole)
+        return {}, _in_part(bar, {}, metre, space)[1]
     sizes = UNNUMBERED | {mark.number for mark in marks}
     found, whole = _solved(bar, every, marks, metre, space, sizes=sizes, most=FLAGGED)
     if found and not _against(found, seen) and (whole or _as_figured(found, seen)):

@@ -71,6 +71,29 @@ def clefs_printed(ink: Any, staves: Sequence[Lines], space: float) -> Callable[[
     return is_printed
 
 
+def is_of_a_clef(head: tuple[int, int, int, int], staff: Lines, ink: Any) -> bool:
+    """Whether what looks like a head is where a piece of ink on a staff is as large as a clef.
+
+    Args:
+        head: Around it: its left, top, right and bottom.
+        staff: The lines of its staff.
+        ink: The page's ink, true on false.
+    """
+    import cv2
+
+    space = staff.space
+    left, right = max(int(head[0] - 3 * space), 0), int(head[2] + 3 * space)
+    top, bottom = max(int(staff.staff.top - 3 * space), 0), int(staff.staff.bottom + 3 * space)
+    clear = without_lines(ink[top:bottom, left:right].astype("uint8"), space)
+    _count, _labels, stats, _centres = cv2.connectedComponentsWithStats(clear)
+    return any(
+        (wide >= WIDE * space and tall >= min(TALL.values()) * space)
+        and (x < head[2] - left and head[0] - left < x + wide)
+        and (y < head[3] - top and head[1] - top < y + tall)
+        for x, y, wide, tall, _area in stats[1:].tolist()
+    )
+
+
 def eights_below(page: Any, lines: list[list[Staff]], space: float) -> list[list[bool]]:
     """For each staff of each line of a page, whether an 8 stands under its clef.
 

@@ -95,6 +95,30 @@ def test_a_page_that_prints_no_metre_goes_on_in_that_of_the_page_before(tmp_path
     assert found[1].metre == before
 
 
+def test_notes_and_rests_begin_where_they_are_printed_but_for_the_rest_of_a_bar(tmp_path):
+    """homr read the second quaver and the rest of the whole bar as begun with the first."""
+    picture = _page(tmp_path)
+    page = cv2.imread(picture)
+    page[222:234, _across(1, 5) - 14 : _across(1, 5) + 14] = 0
+    x = _across(0, 1)
+    page[211:290, x - 14 : x + 14] = 255
+    for line in range(220, 281, SPACE):
+        page[line : line + 2, x - 14 : x + 14] = 0
+    cv2.ellipse(page, (x, HEAD - 20), (12, 9), -20, 0, 360, (0, 0, 0), -1)
+    page[200 : HEAD - 20, x + 9 : x + 12] = 0
+    cv2.imwrite(picture, page)
+    voice, chord = _voice(), vocabulary.EncodedSymbol("chord")
+    voice[2].pitch, voice[2].image_coordinates = "A4", (x + 8.0, HEAD - 24.0)
+    rest = vocabulary.EncodedSymbol("rest_1", position="upper")
+    rest.image_coordinates = (_across(1, 5) + 0.0, 228.0)
+    voice[15:15] = [chord, rest]
+    voice[2:2] = [chord]
+    mended, _said = _mended(picture, voice, lines=[[STAFF]], space=float(SPACE))
+    said = [symbol.rhythm.partition("_")[0] for symbol in mended]
+    assert said[:14] == ["timeSignature/4", *["note"] * 12, "barline"]
+    assert said[14:18] == ["note", "chord", "rest", "note"]
+
+
 def test_a_line_goes_on_in_its_clef_where_the_page_prints_no_other(tmp_path):
     voice = _voice()
     for symbol in voice[:14]:
@@ -147,6 +171,40 @@ def test_lines_that_a_coarse_scan_made_thick_are_no_beams(tmp_path):
     cv2.imwrite(picture, page)
     mended, _said = _mended(picture, _voice(), lines=[[STAFF]], space=float(SPACE))
     assert {note.rhythm for note in _notes(mended)} == {"note_12"}
+
+
+def test_a_beat_said_once_more_is_a_rest_whatever_homr_made_of_its_sign(tmp_path):
+    """It read a repeat, a metre and a clef there, and the notes after it by that clef."""
+    picture = _page(tmp_path)
+    page = cv2.imread(picture)
+    x = _across(1, 9)
+    first = _across(1, 6) - 20
+    page[196:290, first : x + 130] = 255
+    for line in range(200, 281, SPACE):
+        page[line : line + 2, first : x + 130] = 0
+    slash = numpy.array([[x + 12, 220], [x + 24, 220], [x, 260], [x - 12, 260]])
+    cv2.fillPoly(page, [slash], (0, 0, 0))
+    cv2.imwrite(picture, page)
+    voice = _voice()
+    for symbol in voice[27:]:
+        symbol.pitch = "A2" if symbol.pitch == "F4" else symbol.pitch  # as in the bass clef
+    made = [vocabulary.EncodedSymbol(what) for what in ("repeatStart", "timeSignature/8")]
+    made.append(vocabulary.EncodedSymbol("clef_F4", "_", position="upper"))
+    for symbol in made:
+        symbol.image_coordinates = (x + 5.0, 240.0)
+    clef = vocabulary.EncodedSymbol("clef_G2", "_", position="upper")
+    clef.image_coordinates = (40.0, 240.0)
+    voice[20:27] = made  # half of the bar is said once more
+    known = omr_worker.PageFound(lines=[[STAFF]], space=float(SPACE), figures=[])
+    found = {0: omr_worker.PageFound(metre=Fraction(3, 2)), 1: known}
+    mend = omr_worker._mending({"page": 1}, found, ["not looked at", picture], io.StringIO())
+    (mended,) = mend([[clef, *voice[1:]]])
+    assert {note.pitch for note in _notes(mended)} == {"F4"}
+    others = [each for each in mended if not each.rhythm.startswith("note")]
+    assert [each.rhythm for each in others] == [
+        *("clef_G2", "barline", "rest_2.", "barline", "barline")
+    ]
+    assert others[2].image_coordinates == pytest.approx((x + 6, 240), abs=3)
 
 
 def test_a_digit_read_over_a_note_takes_its_trill_off(tmp_path):

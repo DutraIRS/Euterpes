@@ -61,6 +61,11 @@ class _Page:
             way, side = (1, 12) if up else (-1, -12)
             cv2.line(self.ink, (x + side, tip + 5 * way), (x + side + 14, tip + 14 * way), 1, 7)
 
+    def short_lines(self, x: int, *ys: int) -> None:
+        """The lines of the staff that a head far over or under it stands on, or past."""
+        for y in ys:
+            self.ink[y : y + 2, x - 20 : x + 20] = 1
+
     def dot(self, x: int, y: int) -> None:
         cv2.circle(self.ink, (x, y), 4, 1, -1)
 
@@ -84,18 +89,25 @@ def _said(voice: list[Any]) -> str:
     for symbol in voice:
         if symbol.rhythm == "chord":
             said += "&"
+        elif "barline" in symbol.rhythm:
+            said += " |"
         elif symbol.image_coordinates:
             x, y = symbol.image_coordinates
             hand = {"upper": "", "upper2": "'", "lower": "_"}[symbol.position]
             said += f" {symbol.rhythm.partition('_')[2]}{hand}@{x:.0f},{y:.0f}"
-        else:
-            said += " |"
     return said.replace("& ", "&").strip()
 
 
 def _between_two(page: _Page) -> list[Any]:
     """Two crotchets that were read, far enough from each other for a third."""
     return [_symbol("note_4", page.note(100, B4)), _symbol("note_4", page.note(500, B4))]
+
+
+def test_a_bar_line_and_a_note_after_it_that_were_passed_over_are_put_in():
+    page = _Page()
+    voice = _between_two(page)
+    page.note(300, C5)
+    assert _said(page.read(voice, bars=(200,))) == "4@100,140 | 4@300,130 4@500,140"
 
 
 def test_a_head_with_a_stem_that_no_note_has_is_a_note():
@@ -157,6 +169,7 @@ def test_what_is_more_than_the_flags_of_the_shortest_note_is_none():
     page = _Page()
     voice = _between_two(page)
     page.note(300, 280, stem=150)
+    page.short_lines(300, 200, 220, 240, 260, 280)
     for at in range(6):
         page.ink[135 + 20 * at : 142 + 20 * at, 312:335] = 1
     assert _said(page.read(voice)) == "4@100,140 4@300,280 4@500,140"
@@ -166,10 +179,12 @@ def test_a_head_between_two_staves_is_on_the_one_its_short_lines_lead_from():
     page = _Page()
     voice = [*_between_two(page), _symbol("note_4", page.note(700, 440), hand="lower")]
     page.note(300, 320)  # nearer to the lower staff, seven spaces under the upper one
-    assert "4_@300,320" in _said(page.read(voice))
-    for y in range(200, 330, SPACE):
-        page.ink[y : y + 3, 280:320] = 1
-    assert "4@300,320" in _said(page.read(voice))
+    page.note(400, 320)
+    page.short_lines(400, 320, 340, 360, 380)
+    page.note(600, 320)  # no staff's
+    page.short_lines(300, *range(200, 321, SPACE))
+    said = "4@100,140 4@300,320 4_@400,320 4@500,140 4_@700,440"
+    assert _said(page.read(voice)) == said
 
 
 def test_the_dots_beside_a_head_are_its_notes():
@@ -209,14 +224,22 @@ def test_the_dots_of_a_repeat_sign_are_not_the_last_notes():
     assert _said(page.read(voice)) == "4@100,140"
 
 
-@pytest.mark.parametrize("down", [10, 14])
-def test_a_dot_is_that_of_the_nearer_head_and_the_lower_ones_between_two(down):
+@pytest.mark.parametrize(
+    ("down", "said"),
+    [
+        (7, "8.@100,140&4'@100,160"),
+        (8, "8@100,140&4.'@100,160"),  # as near to both, but for a line's width
+        (10, "8@100,140&4.'@100,160"),
+        (14, "8@100,140&4.'@100,160"),
+    ],
+)
+def test_a_dot_is_that_of_the_nearer_head_and_the_lower_ones_between_two(down, said):
     """The stem of each of them is a third away from the other, and no stem of that one's."""
     page = _Page()
     voice = [_symbol("note_8", page.note(100, B4)), _symbol("chord")]
     voice.append(_symbol("note_4", page.note(100, B4 + 20, up=False), "G4", "upper2"))
     page.ink[B4 + down - 4 : B4 + down + 4, 119:127] = 1
-    assert _said(page.read(voice)) == "8@100,140&4.'@100,160"
+    assert _said(page.read(voice)) == said
 
 
 def _of_two_voices(page: _Page) -> tuple[int, int]:
@@ -277,6 +300,105 @@ def test_what_is_not_all_of_a_note_is_none():
     page.head(400, C5, white=True)
     page.ink[C5 - 70 : C5, 411:413] = 1
     assert _said(page.read(voice)) == "4@100,140 4@500,140"
+
+
+class _HalfNotes(_Page):
+    """A page with a half note that was read at each end, and room for more between."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.voice = [_symbol("note_2", self.half(x, B4)) for x in (100, 500)]
+
+    def half(self, x: int, *ys: int, stem: int = 70, wide: int = 13) -> tuple[int, int]:
+        """A half note, or a chord of them, with its stem up; where the first of its heads is."""
+        for y in ys:
+            self.head(x, y, wide=wide, white=True)
+        self.ink[min(ys) - stem : max(ys), x + 11 : x + 13] = 1
+        return x, ys[0]
+
+    def said(self) -> str:
+        """What is read between the two."""
+        said = _said(self.read(self.voice))
+        assert said.startswith("2@100,140") and said.endswith("2@500,140")
+        return said[len("2@100,140") : -len("2@500,140")].strip()
+
+
+def test_a_white_head_with_a_stem_is_a_half_note_and_keeps_its_dot():
+    page = _HalfNotes()
+    page.half(300, C5)
+    page.half(400, C5, stem=46)
+    page.dot(423, C5)
+    assert page.said() == "2@300,130 2.@400,130"
+
+
+def test_a_ring_with_a_short_line_or_unlike_the_other_half_notes_is_none():
+    page = _HalfNotes()
+    page.half(200, C5, stem=42)
+    page.half(260, C5, wide=10)
+    page.head(330, C5, white=True)
+    page.half(400, C5 + 5)  # on no line or space
+    assert page.said() == ""
+
+
+@pytest.mark.parametrize("ring", [(325, 90), (300, 110), (320, 90)])
+def test_a_ring_on_the_stem_of_a_black_note_is_no_half_note(ring):
+    """Its beams or its flags close it off."""
+    page = _HalfNotes()
+    page.voice.insert(1, _symbol("note_4", page.note(300, G4)))
+    page.head(*ring, white=True)
+    assert page.said() == "4@300,160"
+
+
+@pytest.mark.parametrize(
+    ("x", "y", "up", "stem"),
+    [
+        (224, B4, False, 70),  # beside it, on the space under it
+        (228, C5 - 2, False, 70),  # beside it, as high
+        (232, 80, False, 70),
+        (176, 90, True, 70),
+        (200, 190, True, 40),
+    ],
+)
+def test_a_black_note_of_another_voice_beside_a_white_head_is_not_on_its_stem(x, y, up, stem):
+    page = _HalfNotes()
+    page.half(200, C5)
+    page.voice.insert(1, _symbol("note_4", page.note(x, y, up=up, stem=stem)))
+    assert "2@200,130" in page.said().replace("'", "")
+
+
+def test_a_white_head_on_the_stem_of_a_half_note_is_of_that_chord():
+    page = _HalfNotes()
+    page.voice.insert(1, _symbol("note_2", page.half(300, B4, G4)))
+    assert page.said() == "2@300,140&2@300,160"
+
+
+def test_a_white_head_is_not_of_a_chord_of_black_ones():
+    page = _HalfNotes()
+    page.voice.insert(1, _symbol("note_4", page.note(300, G4)))
+    page.head(300, C5, white=True)
+    assert page.said() == "4@300,160"
+
+
+def test_a_white_head_that_any_note_has_is_no_half_note_more():
+    page = _HalfNotes()
+    page.voice.insert(1, _symbol("note_1", page.half(300, B4)))
+    assert page.said() == "1@300,140"
+
+
+def test_a_black_note_without_a_head_takes_no_white_one():
+    page = _HalfNotes()
+    page.half(300, B4)
+    page.voice.insert(1, _symbol("note_4", (250, B4)))
+    assert page.said() == "4@250,140 2@300,140"
+
+
+def test_a_white_head_is_no_second_note_where_one_was_read_that_has_none():
+    page = _HalfNotes()
+    page.half(300, C5)
+    page.voice.insert(1, _symbol("note_2", (340, B4), "F5"))
+    assert page.said() == "2@340,140"
+    page.voice[1] = _symbol("note_2", (340, LOWER + 40), hand="lower")
+    assert page.said() == "2@300,130 2_@340,440"
 
 
 def test_nothing_is_put_on_a_staff_of_no_hand_or_a_page_of_no_notes():
@@ -352,6 +474,17 @@ def test_notes_of_one_pitch_each_seen_at_the_head_before_move_on_in_order():
     assert voice[1].image_coordinates == (140, B4)  # what homr read is not changed
 
 
+def test_half_notes_move_on_to_the_white_heads_as_black_ones_do_to_theirs():
+    page = _HalfNotes()
+    page.half(200, B4)
+    page.voice[1:1] = [_symbol("note_2", (130, B4)), _symbol("note_2", page.half(300, B4))]
+    page.half(400, B4)
+    page.voice.insert(3, _symbol("note_2", (310, B4)))
+    page.voice.insert(4, _symbol("note_4", (450, B4)))
+    page.note(450, B4)
+    assert page.said() == "2@200,140 2@300,140 2@400,140 4@450,140"
+
+
 def test_notes_seen_at_the_head_after_move_back_in_order():
     page = _Page()
     heads = [page.note(x, B4) for x in (100, 200, 300)]
@@ -401,6 +534,7 @@ def test_notes_that_were_read_as_quite_others_do_not_move_on():
     page = _Page()
     voice = _slipped(page, "B4", "D5", "A5", "B4")
     page.note(300, 80)
+    page.short_lines(300, 80)
     assert "4@300,80" in _said(page.read(voice))
 
 

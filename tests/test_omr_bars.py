@@ -109,6 +109,36 @@ def test_a_bar_line_that_the_scan_broke_goes_on_after_the_gap():
     ]
 
 
+@pytest.mark.parametrize(
+    ("upper", "lower", "found"),
+    [
+        ((450, 2, 500, 523), (452, 2, 516, 540), [(450, "|")]),
+        ((452, 2, 500, 523), (450, 2, 516, 540), [(450, "|")]),
+        ((450, 3, 500, 523), (453, 3, 516, 540), []),  # together as wide as a letter's stroke
+        ((450, 2, 500, 523), (453, 2, 516, 540), []),  # not one stroke
+        ((450, 2, 500, 512), (452, 2, 508, 540), [(450, "|")]),
+        ((450, 2, 500, 506), (452, 2, 502, 540), [(452, "|")]),
+        ((450, 2, 500, 540), (452, 2, 500, 520), [(450, "|")]),  # one that is thick in part
+        ((450, 2, 500, 506), (452, 2, 505, 540), []),  # no part of one, but some dirt
+        ((450, 2, 500, 519), (452, 2, 505, 525), []),  # together no staff tall
+    ],
+)
+def test_a_bar_line_may_step_aside_on_its_way_down(upper, lower, found):
+    """So it is on a coarse picture of a page a little askew."""
+    alone = [(x, 2, 500, 540) for x in (300, 600, 1300)]
+    kinds = _kinds(*alone, upper, lower, line=[UPPER])
+    assert [each for each in kinds if each[0] not in (300, 600, 1300)] == found
+    assert len(kinds) == 3 + len(found)
+
+
+def test_the_digits_of_a_time_signature_over_each_other_are_no_bar_line_that_steps_aside():
+    alone = [(x, 2, 500, 540) for x in (300, 600, 1300)]
+    three_and_four = (450, 2, 500, 523), (452, 2, 516, 540)
+    curves = (447, 3, 503, 506), (447, 3, 513, 516)
+    assert len(_kinds(*alone, *three_and_four, line=[UPPER])) == 4
+    assert len(_kinds(*alone, *three_and_four, *curves, line=[UPPER])) == 3
+
+
 def test_bar_lines_drawn_on_each_staff_alone_are_kept():
     alone = (300, 2, 500, 540), (700, 2, 620, 660)
     assert _kinds(*alone) == [(300, "|"), (700, "|")]
@@ -217,15 +247,26 @@ def test_a_bar_line_that_stops_a_little_short_of_the_outer_lines_is_one():
     assert (round(found[0].left), found[0].top) == (300, 502)
 
 
-@pytest.mark.parametrize(("strokes", "kind"), [([3], "|"), ([3, 3], "||"), ([10], "|.")])
-def test_on_a_coarse_picture_thin_strokes_are_wide_and_two_may_be_one(strokes, kind):
-    """The other bar lines there may be one pixel of the scan wide."""
-    plain = [(x, 1, 500, 540) for x in (300, 500, 700)]
+@pytest.mark.parametrize(
+    ("strokes", "wide", "kind"),
+    [([3], 1, "|"), ([3, 3], 2, "||"), ([10], 1, "|."), ([3, 3], 1, "|."), ([1, 2], 1, "||")],
+)
+def test_on_a_coarse_picture_the_other_bar_lines_tell_how_wide_a_thin_one_is(strokes, wide, kind):
+    """A thick one may be no wider than thin ones elsewhere, and two strokes may be one."""
+    plain = [(x, wide, 500, 540) for x in (300, 500, 700)]
     drawn = [(1000 + 6 * at, width, 500, 540) for at, width in enumerate(strokes)]
     assert _kinds(*plain, *drawn, line=[UPPER])[-1] == (1000, kind)
 
 
-def test_the_kind_does_not_hang_on_how_wide_the_other_strokes_are():
+def test_the_thick_strokes_that_begin_repeats_do_not_say_how_wide_a_thin_one_is():
+    begun = [(x + at, wide, 500, 540) for x in (300, 500, 700) for at, wide in ((0, 5), (9, 1))]
+    plain = [(x, 1, 500, 540) for x in (900, 1000)]
+    final = (1200, 3, 500, 540), (1206, 3, 500, 540)
+    found = _kinds(*begun, *plain, *final, line=[UPPER], dots=(317, 517, 717))
+    assert [kind for _x, kind in found] == [".|:"] * 3 + ["|"] * 2 + ["|."]
+
+
+def test_a_thick_stroke_is_one_however_wide_the_others_are():
     """A page of a choir with a bracket before each line has as many wide ones."""
     brackets = [(x, 5, 500, 540) for x in (300, 500, 700)]
     final = (1000, 2, 500, 540), (1005, 5, 500, 540)

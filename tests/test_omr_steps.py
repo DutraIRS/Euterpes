@@ -181,6 +181,20 @@ def test_no_note_is_left_with_an_alteration_that_is_not_told():
     assert with_steps_as_printed(voice, [UPPER, LOWER], {})[-1].lift == "_"
 
 
+def test_a_note_without_a_pitch_is_the_one_its_head_stands_on_and_none_where_no_head_is():
+    voice = [_Symbol("clef_G2", (60, 140), "_", "upper"), _Symbol("note_8", (100, 140), "B4")]
+    for place, pitch in (((100, 140), "_"), ((140, 130), "_"), ((180, 180), ".")):
+        voice += [_Symbol("chord"), _Symbol("note_8", place, pitch)]
+    voice.append(_Symbol("rest_8", (300, 140), "_"))
+    for symbol in voice[1:]:
+        symbol.position = "upper" if symbol.rhythm != "chord" else "."
+    heads = {(100, 140): PLAIN, (140, 130): PLAIN}
+    out = with_steps_as_printed(voice, [UPPER, LOWER], heads)
+    said = [each.rhythm + (each.pitch if "note" in each.rhythm else "") for each in out]
+    assert said == ["clef_G2", "note_8B4", "chord", "note_8C5", "rest_8"]
+    assert voice[5].pitch == "_"  # what homr read is not changed
+
+
 def test_a_tie_carries_an_alteration_over_the_bar_line():
     first, over = ("B4", "b", 140, "b"), ("B4", "b", 140, PLAIN)
     assert _read(0, first, ("|", "", 0), over) == ["B4b", "B4b"]

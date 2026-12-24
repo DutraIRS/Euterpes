@@ -12,6 +12,7 @@ import pytest
 from euterpes.omr_made_up import (
     with_bars_ended_once,
     with_chords_of_one_length,
+    without,
     without_made_up_triplets,
 )
 
@@ -42,6 +43,24 @@ def _written(*bars: list[str]) -> list[str]:
 
 PLAIN = ["note_16"] * 16
 MADE_UP = ["note_24"] * 16
+
+
+def test_notes_that_stood_together_still_do_when_one_between_them_goes():
+    line = "a chord b chord c d chord e"
+    voice = [SimpleNamespace(rhythm=each) for each in line.split()]
+    said = {
+        gone: " ".join(each.rhythm for each in without(voice, gone))
+        for gone in ((2,), (0,), (4,), (0, 2), (2, 4), (5, 7), ())
+    }
+    assert said == {
+        (2,): "a chord c d chord e",
+        (0,): "b chord c d chord e",
+        (4,): "a chord b d chord e",
+        (0, 2): "c d chord e",
+        (2, 4): "a d chord e",
+        (5, 7): "a chord b chord c",
+        (): "a chord b chord c d chord e",
+    }
 
 
 def test_sixteen_triplet_semiquavers_among_plain_bars_are_plain():

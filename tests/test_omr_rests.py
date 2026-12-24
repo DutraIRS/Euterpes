@@ -90,6 +90,67 @@ def test_a_block_too_small_or_with_a_hole_or_by_no_staff_is_no_rest():
     assert _told(page) == []
 
 
+def test_a_block_that_a_stem_or_a_ledger_line_runs_into_is_a_rest():
+    page = _page()
+    _block(page, 100, 121, height=13)
+    _block(page, 101, 60, width=3, height=100)  # through its left end, and on
+    _block(page, 200, 127, height=13)
+    _block(page, 228, 60, width=3, height=90)  # just past its right end
+    _block(page, 300, 200, height=13)
+    _block(page, 290, 199, width=48, height=3)
+    _block(page, 400, 121, height=13)
+    _block(page, 397, 60, width=3, height=100)  # right beside its left end
+    _block(page, 500, 122, height=13)
+    _block(page, 501, 60, width=3, height=100)
+    _block(page, 504, 121, width=20, height=1)  # its edge is not quite straight
+    assert _told(page) == [(0, 0), (1, 0), (0, 0), (0, 0), (0, 0)]
+
+
+def test_a_half_rest_under_the_head_of_another_voice_is_a_rest():
+    page = _page()
+    _block(page, 100, 127, height=13)
+    _block(page, 110, 120, width=13, height=8)
+    assert _told(page) == [(1, 0)]
+
+
+def test_the_inside_of_a_black_blot_and_a_thick_line_are_no_rests():
+    page = _page()
+    for x in (100, 300):
+        _block(page, x, 122, height=13)
+        for row in range(1, 9):  # rounded off over and under
+            _block(page, x + row, 122 - row, width=28 - 2 * row, height=13 + 2 * row)
+    _block(page, 200, 121, width=46, height=13)
+    _block(page, 220, 60, width=3, height=100)
+    assert not _told(page)
+
+
+def test_a_short_beam_that_slants_is_no_rest():
+    page = _page()
+    for x in range(100, 132):
+        page[122 + (x - 100) // 6 : 134 + (x - 100) // 6, x] = 255
+    _block(page, 100, 122, width=3, height=70)
+    _block(page, 129, 127, width=3, height=70)
+    assert _told(page) == []
+
+
+def test_a_beam_is_no_rest_that_a_stem_runs_into():
+    page = _page()
+    for left, wide in ((100, 24), (200, 120)):  # of one note, and of two, thicker in the middle
+        _block(page, left, 122, width=wide, height=10)
+        _block(page, left + wide // 2 - 14, 121, height=13)
+        _block(page, left, 122, width=3, height=70)
+    page[120:135, 124:130] = page[120:135, 90:100] = 0
+    assert _told(page) == []
+
+
+def test_a_head_that_a_stem_runs_into_is_no_rest():
+    cv2 = pytest.importorskip("cv2")
+    page = _page()
+    cv2.ellipse(page, (120, 130), (17, 10), 0, 0, 360, 255, -1)
+    _block(page, 135, 60, width=3, height=70)
+    assert _told(page) == []
+
+
 @pytest.mark.parametrize("balls", [1, 2, 3, 4])
 def test_a_rest_has_a_ball_for_each_flag_of_its_note(balls):
     page = _page()

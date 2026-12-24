@@ -159,6 +159,7 @@ from euterpes.omr_metre import (
     without_made_up_metres,
     without_unprinted_metres,
 )
+from euterpes.omr_moments import with_moments_as_printed
 from euterpes.omr_ornaments import Ornament, find_ornaments, has_ornaments, write_ornaments
 from euterpes.omr_ottava import Shift, find_shifts, write_shifts
 from euterpes.omr_page import PrintedPage, printed_page, without_signs
@@ -174,6 +175,16 @@ from euterpes.omr_pedal import (
     write_pedal,
 )
 from euterpes.omr_picture import by_columns, grey_picture, ink_of, picture_of
+from euterpes.omr_put_in import Music, without_stems
+from euterpes.omr_repeats import (
+    Repeat,
+    as_long_as_they_repeat,
+    as_rests,
+    find_repeats,
+    is_at_one_of,
+    without_what_was_made_of_them,
+    write_repeats,
+)
 from euterpes.omr_rests import (
     Rest,
     as_long_as_their_bars,
@@ -892,6 +903,7 @@ class PageFound:
         shifts: The reach of each octave sign.
         slashed: The staff space and the stems slashed for a note repeated.
         trembled: The tremolos between two notes.
+        repeats: The signs that say the beat or the bar before once more.
         ornaments: The staff space and the turns, mordents and pralls.
         open: Whether the bar lines stand between the staves only, as in editions of old music.
         breaths: The breath marks, with the page's staves.
@@ -930,6 +942,7 @@ class PageFound:
     ornaments: tuple[float, list[Ornament]] | None = None
     open: bool = False
     trembled: list[Trembled] | None = None
+    repeats: list[Repeat] | None = None
     breaths: tuple[list[tuple[float, float, int]], list[Staff]] | None = None
     endings: list[Ending] | None = None
     extenders: tuple[list[tuple[Line, float]], list[Staff]] | None = None
@@ -1729,6 +1742,9 @@ def _changes_in(
         changes.append(("ends of slurs", lambda score: _write_staccatos(score, "", [], 0.0)))
     if found.open:
         changes.append(("open staves", say_open))
+    if found.repeats:  # last of all, for the notes are copied with all that is written at them
+        again = found.repeats
+        changes.append(("repeats", lambda score: write_repeats(score, again, _notes_seen)))
     return changes
 
 
@@ -2058,7 +2074,7 @@ def _mending(
             if page.fingerings:
                 page.fingerings = _seen_whole(page.fingerings, picture, page.space)
             digits = page.fingerings[0] if page.fingerings else []
-            page.trembled, page.timed, figured = [], [], list[Figured]()
+            page.trembled, page.repeats, page.timed, figured = [], [], [], list[Figured]()
             figures = page.figures and outside_marks(page.figures, page.dynamics)
             mended = _as_printed(
                 staffs,
@@ -2073,6 +2089,7 @@ def _mending(
                 goes_on,
                 page.signs or [],
                 [[bar.x for bar in line] for line in _bars_of_lines(page)],
+                page.repeats,
             )
             page.metre = metre_left(mended[0], goes_on) if mended else goes_on
             page.figured = None if figures is None else figured
@@ -2149,12 +2166,14 @@ def _as_printed(
     goes_on: Fraction | None = None,
     words: Sequence[Line] = (),
     bars: Sequence[Sequence[float]] = (),
+    repeats: list[Repeat] | None = None,
 ) -> Any:
     """The symbols, each note seen at its own head and as long as its beams on the page say.
 
     What was made of a digit over a note, one of ``digits``, is taken off it, and what is a piece
     of a note's head is taken out of them. The tremolos
-    between two notes are added to ``trembled``. The tuplets are those that ``figures`` show, and
+    between two notes are added to ``trembled``, and the signs that say a beat or a bar once more to
+    ``repeats``. The tuplets are those that ``figures`` show, and
     the notes under each are added to ``figured``, and the bars that come out full with them to
     ``timed``; where None are given, no digit was looked for, and they stay as they were read.
     ``goes_on`` is how long a bar is by the metre at the end of the page before. An accidental in
@@ -2177,6 +2196,10 @@ def _as_printed(
     rests: list[Rest] = []
     staves = lines_of(ink, [staff for line in lines for staff in line], space)
     ink = with_thin_lines(ink, staves)
+    again = find_repeats(ink, staves)
+    if repeats is not None:
+        repeats += again
+    rests += as_rests(again)
     for size, own in _by_size(lines, space).items():  # a small staff's signs are small too
         near = [
             (top - REACH * size, bottom + REACH * size) for top, bottom in (reach[at] for at in own)
@@ -2186,7 +2209,9 @@ def _as_printed(
         rests += [
             rest
             for rest in find_rests(clear, size, found, staves)
-            if any(a < rest.box[1] < b for a, b in near) and not in_words(centre(rest.box), texts)
+            if any(a < rest.box[1] < b for a, b in near)
+            and not in_words(centre(rest.box), texts)
+            and not any(sign.has(centre(rest.box)) for sign in again)
         ]
         bare = rubbed_out(ink, found)
         own_heads, own_white = (
@@ -2213,15 +2238,21 @@ def _as_printed(
     all_heads = black | {centre(head): head for head in white}
     mended, printed = [], (heads, white)
     for voice in staffs:
-        voice = with_bars_ended_once(without_endings_read(from_the_clef(voice)))
-        voice = as_high_as_written(with_the_clef_in_force(voice, is_printed), staves, space)
+        voice = without_what_was_made_of_them(from_the_clef(voice), again)
+        voice = with_bars_ended_once(without_endings_read(voice))
+        voice = with_the_clef_in_force(voice, is_printed, partial(is_at_one_of, again))
+        voice = as_high_as_written(voice, staves, space)
         voice = at_their_heads(voice, _chords(voice), reach, heads, space, white)
         mended.append(with_heads_left_over(voice, _chords(voice), staves, printed, ink, space))
     seen = {each.image_coordinates for voice in mended for each in voice} & all_heads.keys()
-    digits[:] = off_heads(digits, [all_heads[place] for place in seen], space)
+    read = [all_heads[place] for place in seen]
+    digits[:], bars = off_heads(digits, read, space), without_stems(bars, read, reach, space)
     mended = with_notes_passed_over(mended, staves, printed, bars, ink, space)
     mended = with_graces_passed_over(mended, staves, printed, bars, ink, space)
     staffs, mended = with_rests_as_printed(mended, rests, staves, all_heads, bars, space), []
+    of_page = Music(staffs, staves, all_heads, bars, space)
+    in_time = {centre(rest.box): rest.value > 0 for rest in rests}
+    staffs = with_moments_as_printed(of_page, in_time, ink)
     for voice in staffs:
         voice = with_steps_as_printed(voice, staves, signs, over)
         voice = with_lengths_as_beamed(voice, _chords(voice), black, ink, space)
@@ -2238,7 +2269,8 @@ def _as_printed(
         voice = with_chords_of_one_length(voice, _chords(voice))
         beams = _beams_over(_chords(voice), heads, ink, space)
         voice = with_triplets_beamed(voice, _chords(voice), beams)
-        mended.append(with_units_as_printed(voice, _chords(voice), metres))
+        voice = with_units_as_printed(voice, _chords(voice), metres)
+        mended.append(as_long_as_they_repeat(voice, again, goes_on))
     if figures is None:
         return [as_long_as_their_bars(voice, goes_on) for voice in mended]
     known = [

@@ -100,6 +100,25 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **a beat or a bar said once more by a sign is written out**: slashes after a beat, a slash
+  between two dots in an empty bar, and the two slashes over a bar line that stand for two bars
+  each become the notes they stand for. They were read as rests, bar lines or changes of metre, and
+  every note after them stood in the wrong place.
+- Scans: **bar lines that lean are found**: on a coarse picture of a page a little askew a bar line
+  steps aside on its way down, and it was taken for no line at all. The two thick strokes that end
+  a piece in French prints are a final bar line, not a double one.
+- Scans: **notes and rests begin where they stand**: what stands over each other begins together,
+  whichever voice it was read in, and what stands apart does not. A bar in which the recognition
+  joined the wrong notes had all that followed too early or too late.
+- Scans: **heads that touch are told apart**: a half note beside a black one, the notes of two
+  voices a third apart, and a chord whose stem is thin or runs into a rest or a short line. A gap
+  that beams and staff lines close off is no half note.
+- Scans: **notes far over or under their staff** are read at their heads, up to fourteen spaces
+  away, and a half note or a bar line that was passed over is put in. A piece of a clef, or the
+  letter o of a text, is no longer taken for a note.
+- Scans: a dot between the notes of two voices is the lower one's; triplets that go on without
+  their figure are told by the notes of the other voice; and of two metres that look alike, a 3/4
+  and a 9/4, the printed one is that which the bars fill.
 - Imported PDFs and MusicXML files that place their notes: **headers, footers, names and bar
   numbers come out as the page has them**. Lines of a header or a footer keep their distances,
   their side and their size, a footer only the last page has is written so, a name on several

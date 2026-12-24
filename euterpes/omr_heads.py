@@ -130,7 +130,9 @@ def _in_their_voices(
     """Give the notes that found no head those left over between their own voice's others.
 
     Where homr has the wrong notes begin together, as it does about a tuplet it misread, the
-    columns of the two do not meet. In one voice the order is still right.
+    columns of the two do not meet. In one voice the order is still right. One of a chord whose
+    others found theirs is a half note among quarters, or the other way round: it stands between
+    the notes before and after them.
 
     Args:
         columns: The notes of a line of music, those that begin together in one sequence.
@@ -146,18 +148,19 @@ def _in_their_voices(
             voices.setdefault(note.position, {}).setdefault(at, []).append(place)
     for own in voices.values():
         known = {at: [found[at][place] for place in places] for at, places in own.items()}
-        edge = -math.inf
+        runs: list[dict[int, list[int]]] = []
         for missed, group in itertools.groupby(own, key=lambda at: not any(known[at])):
-            run = list(group)
-            if not missed:
-                edge = max(_middle(head) for head in known[run[-1]] if head)
-                continue
-            after = (_middle(h) for at in own if at > run[-1] for h in known[at] if h)
-            notes = [[columns[at][place] for place in own[at]] for at in run]
-            for at, heads in zip(
-                run, _left_over(notes, free, (edge, next(after, math.inf)), space), strict=False
-            ):
-                for place, head in zip(own[at], heads, strict=True):
+            if missed:
+                runs.append({at: own[at] for at in group})
+            else:
+                runs += [{at: [place]} for at in group for place in own[at] if not found[at][place]]
+        for run in runs:
+            before = [_middle(h) for at in own if at < min(run) for h in known[at] if h]
+            after = (_middle(h) for at in own if at > max(run) for h in known[at] if h)
+            between = max(before[-1:], default=-math.inf), next(after, math.inf)
+            notes = [[columns[at][place] for place in run[at]] for at in run]
+            for at, heads in zip(run, _left_over(notes, free, between, space), strict=False):
+                for place, head in zip(run[at], heads, strict=True):
                     found[at][place] = head
                 free = [[head for head in each if head not in heads] for each in free]
 

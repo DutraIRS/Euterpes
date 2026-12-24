@@ -253,6 +253,32 @@ def test_a_metre_is_plain_only_where_no_other_looks_much_like_it(four, told) -> 
     assert lengths_printed([Fraction(9, 8)], groups) == told
 
 
+_THREE_OR_NINE = {Metre(3, 4): 0.94, Metre(9, 4): 0.91, Metre(6, 4): 0.85, Metre(9, 8): 0.5}
+
+
+@pytest.mark.parametrize(
+    ("bars", "likeness", "told"),
+    [
+        ([6, 6, 9], _THREE_OR_NINE, Fraction(3, 4)),
+        ([9, 9, 9, 6], _THREE_OR_NINE, Fraction(3, 4)),
+        ([9, 9, 18, 18, 6], _THREE_OR_NINE, Fraction(9, 4)),
+        ([9, 9, 9, 18, 6], _THREE_OR_NINE, None),
+        ([9, 9, 8], _THREE_OR_NINE, None),
+        ([12, 12, 6], _THREE_OR_NINE, Fraction(3, 4)),  # it looks less like a 6
+        ([6, 6], {Metre(3, 4): 0.76, Metre(9, 4): 0.75}, None),  # it looks like no metre much
+        ([8, 6], {Metre(4, 4): 0.94, Metre(4, 4, "common"): 0.93}, Fraction(1)),
+    ],
+)
+def test_of_two_metres_that_look_alike_the_bars_tell_which_is_printed(bars, likeness, told) -> None:
+    """Whatever length most of the bars were misread to have."""
+    sign = _sign(4)
+    voice = [sign]
+    for quavers in bars:
+        voice += [*(_symbol("note_8", 300.0) for _ in range(quavers)), _symbol("barline")]
+    left = with_units_as_printed(voice, [[each] for each in voice], {id(sign): likeness})
+    assert getattr(left[0], "printed", None) == told
+
+
 def _found(page: Any, *voice: Any) -> list[str]:
     return [each.rhythm for each in with_metres_passed_over(voice, page, [STAFF], float(SPACE))]
 

@@ -2,9 +2,9 @@
 
 The recogniser skips a note now and then: most of all where two voices are close together on a
 staff, far over or under it, and where a line of music has very many. All after it in its bar
-then begins too early, and its tuplet lacks a note. On the page it is plain: a black head as
-large as the others, squarely on a line or in a space, with a stem. What else is as black and as
-round, a letter, a digit, an accidental, is not all of that.
+then begins too early, and its tuplet lacks a note. On the page it is plain: a head as large as
+the others, squarely on a line or in a space, with a stem. What else is as black or as white and
+as round, a letter, a digit, an accidental, is not all of that.
 
 Where a note was read there that has no head, the head is its. Else a note is put in, as long as
 the beams or the flags at its stem and the dots beside it say; one on the stem of a chord is of
@@ -23,7 +23,7 @@ from typing import Any
 
 from euterpes.omr_beams import Head, Stem, are_one, stem_of
 from euterpes.omr_heads import centre, is_white
-from euterpes.omr_left_over import staff_of
+from euterpes.omr_left_over import is_music, staff_of
 from euterpes.omr_lines import Lines
 from euterpes.omr_made_up import of_rhythm
 from euterpes.omr_put_in import Group, Hand, Music, Place, add
@@ -36,6 +36,12 @@ ALIKE = 0.12
 IN_REACH = 1.6
 """How far to the side of a head the other heads on its stem are at most, in staff spaces."""
 
+HALF = 2.2
+"""How long the stem of a half note is at least, in staff spaces: one that goes away from the staff
+is two and a half, and the line beside another ring, that of a letter or of a sign, is shorter."""
+
+AT_ITS_STEM = 0.25
+"""How far from the edge of a ring the stem is at most that it is at, in staff spaces."""
 A_STEP = 1
 """How many steps the head that a note takes is from its pitch at most."""
 
@@ -48,6 +54,9 @@ DOT = 0.2, 0.55
 BESIDE = 0.7
 """How far right of a head, or of the dot before it, a dot begins at most, in staff spaces: those of
 a repeat sign after the bar's last note are farther."""
+AS_NEAR = 0.25
+"""How much farther than another a head is at most that is about as near to a dot, in staff
+spaces."""
 LEVEL = 0.8
 """How far over or under the middle of its head a dot is at most: that of a note on a line is in
 the space beside it."""
@@ -66,14 +75,32 @@ class _Page:
         """The stem that some heads share."""
         return stem_of(self.ink, heads, self.space)
 
-    def rhythm(self, head: Head, stem: Stem) -> str:
-        """How long a black note is, as the page's reader spells it: by its beams, flags, dots."""
-        return f"note_{self.length(head, stem)}{'.' * self.dots_beside(head)}"
+    def rhythm(self, head: Head, stem: Stem | None) -> str:
+        """How long a note is, as the page's reader spells it: by its beams, flags and dots.
+
+        Without a ``stem`` that says how long it is a half note.
+        """
+        length = 2 if stem is None else self.length(head, stem)
+        return f"note_{length}{'.' * self.dots_beside(head)}"
 
     def stems_both_ways(self, head: Head) -> list[Stem]:
         """The stem up from a head and the one down, those of them that are there."""
         stems = (stem_of(self.ink, [head], self.space, up) for up in (True, False))
         return [stem for stem in stems if stem is not None]
+
+    def is_at_the_stem_of(self, head: Head, ring: Head) -> bool:
+        """Whether the stem of a head goes by a ring."""
+        (x, y), (own, level) = centre(ring), centre(head)
+        if abs(own - x) > 2 * self.space:  # too far for its stem to be at both
+            return False
+        near = AT_ITS_STEM * self.space
+        return any(
+            ring[0] - near <= stem.x <= ring[2] + near
+            and self.space / 2
+            < (y - level if stem.tip > level else level - y)
+            <= abs(stem.tip - level)
+            for stem in self.stems_both_ways(head)
+        )
 
     def length(self, head: Head, stem: Stem) -> int:
         """Which part of a whole note a black one is, by the beams or the flags at its stem."""
@@ -93,8 +120,9 @@ class _Page:
         for dot in self.dots:
             level = centre(dot)[1]
             if 0 < dot[0] - edge <= BESIDE * self.space and abs(level - y) <= LEVEL * self.space:
-                own = min(column, key=lambda side: (abs(sum(side) / 2 - level), -side[0]))
-                if own == head[1::2]:
+                off = {side: abs(sum(side) / 2 - level) for side in column}
+                near = min(off.values()) + AS_NEAR * self.space
+                if head[1::2] == max(side for side in column if off[side] <= near):
                     edge, found = dot[2], found + 1
         return found
 
@@ -126,13 +154,19 @@ def with_notes_passed_over(
     for part in music.parts:
         taken = {each.image_coordinates for voice in voices for each in voice}
         with_a_head_each([group for line in part for group in line], heads, taken, ink, space)
-    taken = {each.image_coordinates for voice in voices for each in voice}
-    for head, stem, staff in _notes_left(heads[0], taken, staves, page):
+    music.put_in_bar_lines()
+    read = [each for voice in voices for each in voice if each.image_coordinates in of_page]
+    left = [(each, False) for each in _notes_left(heads[0], read, staves, page)]
+    left += [(each, True) for each in _halves_left(heads, read, staves, page)]
+    for (head, stem, staff), white in left:
         hand = music.hand_on(staff)
-        if hand is None or _joins_a_chord(music, hand, head, of_page, page):
+        if hand is None or _joins_a_chord(music, hand, head, white, of_page, page) or stem is None:
             continue
-        if stem is not None and not _takes_a_head(music, hand, centre(head), staves[staff]):
-            music.put_in(_note(music, hand, page.rhythm(head, stem), head), hand)
+        if _takes_a_head(music, hand, centre(head), white, staves[staff]):
+            continue
+        if not white or not _lacks_a_head(music, hand, of_page):
+            rhythm = page.rhythm(head, None if white else stem)
+            music.put_in(_note(music, hand, rhythm, head), hand)
     for group in (group for lines in music.parts for line in lines for group in line):
         _with_both_voices(group, of_page, page)
         _with_their_dots(group, of_page, page)
@@ -211,33 +245,75 @@ def _without_made_up(line: list[Group], of_page: Mapping[Place, Head], space: fl
     return [group for group in kept if group]
 
 
-def _is_black(symbol: Any) -> bool:
-    """Whether a symbol is a note of a known pitch and place with a black head, and no small one."""
+def _is_plain(symbol: Any) -> bool:
+    """Whether a symbol is a note of a known pitch and place, and no small one."""
     return bool(
         symbol.rhythm.startswith("note_")
         and "G" not in symbol.rhythm
-        and not is_white(symbol)
         and symbol.image_coordinates
         and step_of(symbol.pitch) is not None
     )
 
 
+def _is_black(symbol: Any) -> bool:
+    """Whether a symbol is such a note with a black head."""
+    return _is_plain(symbol) and not is_white(symbol)
+
+
+def _halves_left(
+    heads: tuple[Sequence[Head], Sequence[Head]],
+    read: Sequence[Any],
+    staves: Sequence[Lines],
+    page: _Page,
+) -> Iterator[tuple[Head, Stem | None, int]]:
+    """The white heads that no note has, like those of the half notes that were read.
+
+    A stem that bears a filled head bears no white one: a ring at it is what beams or flags close
+    off.
+    """
+    black, white = heads
+    halves = [each for each in read if each.rhythm.startswith("note_2") and is_white(each)]
+    taken = {each.image_coordinates for each in read}
+    like = {each.image_coordinates for each in halves}
+    left = [head for head in white if centre(head) in like or centre(head) not in taken]
+    for head, stem, staff in _notes_left(left, halves, staves, page):
+        y = centre(head)[1]
+        if stem is None or (
+            abs(stem.tip - y) >= HALF * page.space
+            and not any(page.is_at_the_stem_of(each, head) for each in black)
+        ):
+            yield head, stem, staff
+
+
+def _lacks_a_head(music: Music, hand: Hand, of_page: Mapping[Place, Head]) -> bool:
+    """Whether a white note of a hand on its line of music was seen at no head: any may be its."""
+    part, line, position = hand
+    return any(
+        is_white(each) and each.position[:5] == position and each.image_coordinates not in of_page
+        for group in music.parts[part][line]
+        for each in group
+        if each.rhythm.startswith("note") and "G" not in each.rhythm
+    )
+
+
 def _notes_left(
-    black: Sequence[Head], taken: set[Any], staves: Sequence[Lines], page: _Page
+    heads: Sequence[Head], read: Sequence[Any], staves: Sequence[Lines], page: _Page
 ) -> Iterator[tuple[Head, Stem | None, int]]:
     """The heads like those of notes that no note has, with their stems and staves.
 
     How large a head is here the notes that were read tell. One without a stem of its own is a
     note's only if it is on that of a chord.
     """
-    known = [_size(head, staves) for head in black if centre(head) in taken]
+    taken = {each.image_coordinates for each in read}
+    known = [_size(head, staves) for head in heads if centre(head) in taken]
     if not known:
         return
     usual = [median(sizes) for sizes in zip(*known, strict=True)]
     left = [
         (head, page.stem(head), staff_of(head, staves, page.ink))
-        for head in sorted(black)
+        for head in sorted(heads)
         if centre(head) not in taken
+        and is_music(head, staves, page.ink)
         and all(
             abs(size / own - 1) <= ALIKE
             for size, own in zip(_size(head, staves), usual, strict=True)
@@ -257,14 +333,14 @@ def _size(head: Head, staves: Sequence[Lines]) -> tuple[float, float]:
 
 
 def _joins_a_chord(
-    music: Music, hand: Hand, head: Head, of_page: Mapping[Any, Head], page: _Page
+    music: Music, hand: Hand, head: Head, white: bool, of_page: Mapping[Any, Head], page: _Page
 ) -> bool:
-    """Add a head to the chord whose stem it is on; whether there is one."""
+    """Add a head to the chord of its kind whose stem it is on; whether there is one."""
     part, line, _position = hand
     for group in music.parts[part][line]:
         for at, each in enumerate(group):
             other = of_page.get(each.image_coordinates)
-            if other is None:
+            if other is None or is_white(each) != white:
                 continue
             near = abs(centre(other)[0] - centre(head)[0]) <= IN_REACH * page.space
             alone = [page.stem(head), page.stem(other)] if near else []
@@ -276,14 +352,14 @@ def _joins_a_chord(
     return False
 
 
-def _takes_a_head(music: Music, hand: Hand, place: Place, staff: Lines) -> bool:
-    """Have a note without a head take one that is left over; whether there is such a note.
+def _takes_a_head(music: Music, hand: Hand, place: Place, white: bool, staff: Lines) -> bool:
+    """Have a note without a head take one of its kind that is left over; whether there is one.
 
     homr read the notes in order, and where many are alike they may all be seen at the head of the
     one before, or after. So those between the note and the head move on by one, if each comes to
     a head as near to its own pitch as before.
     """
-    line = _one_by_one(music, hand)
+    line = _one_by_one(music, hand, white)
     middle = _middle_line(line, staff)
     before = [k for k, (each, x) in enumerate(line) if x is not None and x < place[0]]
     end = before[-1] + 1 if before else 0
@@ -309,12 +385,19 @@ def _takes_a_head(music: Music, hand: Hand, place: Place, staff: Lines) -> bool:
     return False
 
 
-def _one_by_one(music: Music, hand: Hand) -> list[tuple[Any, float | None]]:
-    """The black notes of a hand on a line of music that begin alone, and where the heads are."""
+def _one_by_one(music: Music, hand: Hand, white: bool) -> list[tuple[Any, float | None]]:
+    """The notes of a hand with one kind of head that begin alone on a line of music.
+
+    Each with where its head is on the line.
+    """
     part, at, position = hand
     line = []
     for group in music.parts[part][at]:
-        own = [each for each in group if _is_black(each) and each.position[:5] == position]
+        own = [
+            each
+            for each in group
+            if _is_plain(each) and is_white(each) == white and each.position[:5] == position
+        ]
         if len(own) == 1:
             line.append((own[0], music.across(own)))
     return line

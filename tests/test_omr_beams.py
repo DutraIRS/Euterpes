@@ -150,7 +150,8 @@ def test_the_touching_heads_of_a_chord_are_joined_by_the_chords_stem():
         ([(60, 40), (60, 64)], [40, 64]),  # a fourth: apart already
         ([(60, 48), (78, 40)], [48, 40]),  # a second, side by side: the left one first
         ([(60, 40), (60, 56), (78, 64)], [40, 56, 64]),  # and one more over it, on its side
-        ([(60, 40), (70, 56)], []),  # neither over each other nor side by side: no heads
+        ([(60, 40), (70, 56)], [40, 56]),  # a third of two voices, one moved aside
+        ([(60, 40), (70, 50)], []),  # neither over each other nor side by side: no heads
     ],
 )
 def test_the_touching_heads_of_a_chord_are_told_apart(heads, middles):
@@ -161,6 +162,16 @@ def test_the_touching_heads_of_a_chord_are_told_apart(heads, middles):
         ink[40 : heads[-1][1], 54:67] = 1
     found = [(top + bottom) / 2 for _left, top, _right, bottom in each_head(ink, SPACE)]
     assert found == pytest.approx(middles, abs=2)
+
+
+def test_of_two_voices_a_third_apart_each_head_is_where_it_stands():
+    ink = numpy.zeros((120, 160), dtype=numpy.uint8)
+    for x, y in ((60, 40), (70, 56)):
+        cv2.ellipse(ink, (x, y), (10, 8), -20, 0, 360, 1, -1)
+    middles = [(left + right) / 2 for left, _top, right, _bottom in each_head(ink, SPACE)]
+    assert middles == pytest.approx([60, 70], abs=2)
+    ink[40:64, 51:79] = 1  # as wide as the two together: no head
+    assert each_head(ink, SPACE) == []
 
 
 def test_a_chord_whose_stem_goes_down_from_its_top_note_is_joined():
@@ -281,6 +292,71 @@ def test_a_ring_whose_hole_a_thick_staff_line_parts_is_no_filled_head(line):
     assert abs((white[0] + white[2]) / 2 - 80) <= 2
 
 
+@pytest.mark.parametrize(("x", "y"), [(124, 110), (112, 121), (76, 90)])
+def test_a_ring_that_touches_a_filled_head_is_one(x, y):
+    """A half note and another voice's note a step or a third away."""
+    ink = numpy.zeros((240, 300), numpy.uint8)
+    cv2.ellipse(ink, (100, 100), (12, 9), -20, 0, 360, 1, -1)
+    cv2.ellipse(ink, (100, 100), (10, 4), -30, 0, 360, 0, -1)
+    cv2.ellipse(ink, (x, y), (13, 10), -20, 0, 360, 1, -1)
+    (black,), (white,) = (
+        [((left + right) / 2, (top + bottom) / 2) for left, top, right, bottom in heads]
+        for heads in heads_told_apart(ink > 0, 20)
+    )
+    assert black == pytest.approx((x, y), abs=2)
+    assert white == pytest.approx((100, 100), abs=3)
+
+
+def test_a_wide_ring_that_a_filled_head_lies_half_upon_is_one_still():
+    """Two voices a step apart, their heads not moved aside enough."""
+    ink = numpy.zeros((240, 300), numpy.uint8)
+    for y in range(60, 141, 20):
+        ink[y : y + 2] = 1
+    cv2.ellipse(ink, (100, 100), (16, 10), -20, 0, 360, 1, -1)
+    cv2.ellipse(ink, (100, 100), (13, 5), -30, 0, 360, 0, -1)
+    cv2.ellipse(ink, (86, 90), (13, 10), -20, 0, 360, 1, -1)
+    assert [len(heads) for heads in heads_told_apart(ink > 0, 20)] == [1, 1]
+
+
+def test_what_a_stem_and_its_flag_close_off_over_their_head_is_no_ring():
+    """Two staff lines close it over and under: it is narrower than a head."""
+    ink = numpy.zeros((240, 300), numpy.uint8)
+    cv2.rectangle(ink, (91, 92), (110, 109), 1, 3)
+    cv2.ellipse(ink, (83, 115), (13, 10), -20, 0, 360, 1, -1)
+    assert [len(heads) for heads in heads_told_apart(ink > 0, 20)] == [1, 0]
+
+
+def test_the_loop_of_a_clef_that_touches_what_is_as_black_as_a_head_is_no_ring():
+    ink = numpy.zeros((240, 300), numpy.uint8)
+    cv2.ellipse(ink, (100, 100), (12, 12), 0, 0, 360, 1, 3)
+    cv2.ellipse(ink, (120, 116), (13, 10), -20, 0, 360, 1, -1)
+    assert [len(heads) for heads in heads_told_apart(ink > 0, 20)] == [1, 0]
+
+
+def test_what_a_beam_and_a_staff_line_close_off_beside_a_filled_head_is_no_ring():
+    ink = numpy.zeros((240, 300), numpy.uint8)
+    cv2.ellipse(ink, (100, 100), (13, 10), -20, 0, 360, 1, -1)
+    ink[98:101, 100:150] = ink[109:112, 100:150] = ink[98:112, 136:139] = 1
+    cv2.ellipse(ink, (122, 40), (7, 14), 0, 0, 360, 1, 2)  # a figure over it
+    assert [len(heads) for heads in heads_told_apart(ink > 0, 20)] == [1, 0]
+
+
+@pytest.mark.parametrize(("first", "slope"), [(133, -0.15), (139, 0.1)])
+def test_what_two_beams_close_off_with_the_staff_lines_between_them_is_no_ring(first, slope):
+    """The gap goes on past a stem, or past where it is as wide as a head."""
+    ink = numpy.zeros((300, 300), numpy.uint8)
+    for y in range(100, 181, 20):
+        ink[y : y + 2] = 1
+    for x in range(60, 193):
+        top = first + round((x - 60) * slope)
+        ink[top : top + 10, x] = ink[top + 14 : top + 24, x] = 1
+        if x in (60, 104, 148, 192):
+            ink[top - 70 : top + 24, x - 1 : x + 2] = 1
+            cv2.ellipse(ink, (x + 12, top - 70), (13, 9), -20, 0, 360, 1, -1)
+    _black, white = heads_told_apart(ink > 0, 20)
+    assert white == []
+
+
 def test_a_hole_beside_a_filled_head_or_over_it_makes_that_no_ring():
     ink = numpy.zeros((240, 300), numpy.uint8)
     cv2.ellipse(ink, (80, 100), (13, 9), 0, 0, 360, 1, -1)
@@ -347,6 +423,33 @@ def test_a_chords_stem_sticks_out_past_its_farthest_head():
 
 def test_a_line_that_goes_on_both_over_and_under_a_head_is_no_stem_of_it():
     ink, heads = _chord((100, 142), stem=(109, 40, 200))
+    assert stem_of(ink, heads, SPACE) is None
+
+
+def test_the_middle_of_heads_that_touch_is_no_stem_of_the_last():
+    """The chord's own goes down on their left, and past the last of them both ways."""
+    ink, heads = _chord(*((100, y) for y in range(100, 172, 14)), stem=(91, 100, 240))
+    assert stem_of(ink, heads[-1:], SPACE) is None
+    first = stem_of(ink, heads[:1], SPACE)
+    assert first is not None
+    assert (first.up, first.tip) == (False, pytest.approx(240, abs=1))
+
+
+@pytest.mark.parametrize("tops", [(72, 87, 102), (60, 74, 88, 102), (60, 70, 80, 90, 104)])
+def test_a_short_stem_under_beams_is_one(tops):
+    """The paper beside it is bare between its head and the last of them alone, or a sign's."""
+    ink, heads = _chord((100, 142), stem=(109, tops[0], 142))
+    for top in tops:
+        ink[top : top + 10, 60:200] = True
+    ink[tops[0] : 142, [96, 122]] = True
+    stem = stem_of(ink, heads, SPACE)
+    assert stem is not None
+    assert (stem.up, stem.tip) == (True, pytest.approx(tops[0], abs=1))
+
+
+def test_the_side_of_what_is_wider_than_a_line_is_no_stem():
+    ink, heads = _chord((100, 142), stem=(109, 142, 142))
+    ink[60:142, 109:125] = True
     assert stem_of(ink, heads, SPACE) is None
 
 

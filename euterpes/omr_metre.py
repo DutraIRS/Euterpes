@@ -210,9 +210,10 @@ def with_units_as_printed(
     bars, signs = bars_of(chords), metres_over(chords)
     new: dict[int, Any] = {}
     for sign in {id(sign): sign for sign in signs if id(sign) in seen}.values():
-        length = _usual([bar for bar, over in zip(bars, signs, strict=True) if over is sign])
+        own = [bar for bar, over in zip(bars, signs, strict=True) if over is sign]
+        length = _usual(own)
         likeness, unit = seen[id(sign)], int(sign.rhythm.split("/")[1])
-        plain = _plain(likeness)
+        plain = _plain(likeness) or _told_by(own, likeness)
         metre = plain or _of_bars_so_long(likeness, length, unit)
         if metre is not None:
             new[id(sign)] = copy.copy(sign)
@@ -267,6 +268,19 @@ def _plain(likeness: Likeness) -> Metre | None:
     """
     best = _surely_one(likeness)
     return best if best and best.beats != 5 else None
+
+
+def _told_by(bars: Sequence[Sequence[Chord]], likeness: Likeness) -> Metre | None:
+    """Which of some metres that look alike most bars are as long as; None where as many are not.
+
+    A 3 and a 9 differ by a stroke. The other bars were misread, whatever they come to.
+    """
+    best = max(likeness.values())
+    alike = [each for each, how in likeness.items() if how >= PLAIN and best - how < SURER]
+    long = Counter(length_of(bar) for bar in bars)
+    alike.sort(key=lambda metre: (long[metre.length], likeness[metre]), reverse=True)
+    others = [long[each.length] for each in alike if each.length != alike[0].length]
+    return alike[0] if alike and long[alike[0].length] > max(others, default=0) else None
 
 
 def _surely_one(likeness: Likeness) -> Metre | None:

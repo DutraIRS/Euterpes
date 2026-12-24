@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import pytest
 
 from euterpes.omr_lines import Lines
-from euterpes.omr_put_in import Music, staff_at
+from euterpes.omr_put_in import Music, staff_at, without_stems
 from euterpes.omr_words import Staff
 
 SPACE = 20
@@ -78,6 +78,67 @@ def test_a_bar_line_is_the_printed_one_between_the_notes_it_was_read_between():
     voice[1].image_coordinates = (320, 140)  # homr sees one a space off or more
     assert _music(voice, 200, 400, 600).places(0, 0) == [100, 200, 300, 400, 500]
     assert _music(_notes(100, "repeatEnd", 300), 40, 200, 400).places(0, 0) == [100, 200, 300]
+
+
+def _with_bar_lines(voice: list[_Symbol], *bars: float) -> str:
+    """The symbols once the bar lines that were passed over are in, each by its place."""
+    music = _music(voice, *bars)
+    music.put_in_bar_lines()
+    signs = {"barline": "|", "newline": "/", "repeatEnd": ":|", "rest_4": "r"}
+    said = ""
+    for each in music.voices()[0]:
+        place = f"{each.image_coordinates[0]:.0f}" if each.image_coordinates else ""
+        said += " " + signs.get(each.rhythm, "") + place
+    return said.strip()
+
+
+def test_a_bar_line_nobody_read_is_put_in_between_the_notes_beside_it():
+    voice = _notes(100, 300, "barline", 500, 700)
+    assert _with_bar_lines(voice, 200, 400, 600) == "100 |200 300 | 500 |600 700"
+    assert _with_bar_lines(_notes(100, 300), 200) == "100 |200 300"
+
+
+def test_a_line_of_music_ends_in_the_bar_line_printed_there():
+    voice = [*_notes(100, "newline"), *_notes(100, y=440)]
+    assert _with_bar_lines(voice, 900) == "100 |900 / 100"
+
+
+def test_a_line_of_music_begins_with_no_bar_line():
+    assert _with_bar_lines(_notes(100, 300), 60) == "100 300"
+
+
+def test_a_bar_line_that_was_read_between_other_notes_is_that_one_still():
+    assert _with_bar_lines(_notes(100, 300, "barline", 500), 200) == "100 300 | 500"
+    assert _with_bar_lines(_notes(100, "repeatEnd", 300), 150, 200) == "100 :| 300"
+    assert _with_bar_lines(_notes(100, 300, "barline", 500, 700), 250, 650) == (
+        "100 300 | 500 |650 700"
+    )
+
+
+def test_where_more_bar_lines_were_read_than_are_printed_none_was_passed_over():
+    voice = _notes(100, 200, "barline", 300, "barline", 400)
+    assert _with_bar_lines(voice, 150) == "100 200 | 300 | 400"
+
+
+@pytest.mark.parametrize(("rest", "said"), [(250, "|200 r250"), (150, "r150 |200")])
+def test_a_rest_is_on_its_side_of_a_bar_line_put_in(rest, said):
+    voice = _notes(100, 300)
+    voice.insert(1, _Symbol("rest_4", (rest, 140), "upper"))
+    assert _with_bar_lines(voice, 200) == f"100 {said} 300"
+
+
+def test_a_line_right_beside_a_head_is_its_stem_and_no_bar_line():
+    assert _with_bar_lines(_notes(100, 300, 500), 290) == "100 300 500"
+    assert _with_bar_lines(_notes(100, 300, 500), 280) == "100 |280 300 500"
+    voice = [*_notes(100, 300, 500), _Symbol("newline"), *_notes(290, y=440)]
+    assert _with_bar_lines(voice, 280) == "100 |280 300 500 / 290"
+
+
+def test_what_stands_at_the_edge_of_a_head_that_was_read_is_its_stem_and_no_bar_line():
+    lines = [(100, 180), (400, 480)]
+    heads = [(300, 101, 326, 119)]
+    bars = [280, 294, 298, 301, 326, 331, 332]
+    assert without_stems([bars, bars], heads, lines, SPACE) == [[280, 294, 332], bars]
 
 
 def test_the_hand_on_a_staff_is_the_one_with_most_notes_there():

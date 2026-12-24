@@ -86,13 +86,20 @@ def without(voice: Sequence[Any], gone: Container[int]) -> list[Any]:
     """The symbols of one part but those at some places, and what joined them to those beside them.
 
     homr writes ``chord`` between two symbols that stand together. Left behind, it would join the
-    notes beside it to something else.
+    notes beside it to something else; but two that stood together with one between them still do.
     """
-    return [
-        symbol
-        for at, symbol in enumerate(voice)
-        if at not in gone and not (symbol.rhythm == "chord" and (at - 1 in gone or at + 1 in gone))
-    ]
+    out: list[Any] = []
+    join, is_begun = None, False
+    for at, symbol in enumerate(voice):
+        if symbol.rhythm == "chord":
+            join = symbol
+            continue
+        is_begun = is_begun and join is not None
+        if at not in gone:
+            out += [join, symbol] if is_begun else [symbol]
+            is_begun = True
+        join = None
+    return out
 
 
 def without_made_up_triplets(

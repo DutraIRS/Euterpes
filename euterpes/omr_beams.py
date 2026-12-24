@@ -31,6 +31,10 @@ LINE = 0.15
 other."""
 SIDE = 0.4
 """How far it may be from the edge of the head it stands at, in staff spaces."""
+BARE = 0.3, 0.1
+"""How far beside a stem the paper is bare, in staff spaces, and along how much of it at least, on
+both sides: between its heads and its beams, however many. Where the heads of a chord touch, a
+column through them is as long, and nowhere bare."""
 STEP = 0.35
 """How far one head of a chord is at least under the next, in staff spaces: they are a step apart
 or more."""
@@ -68,6 +72,10 @@ ABREAST = 2.0, 3.5
 """How wide those two are, one on each side of the stem, in staff spaces."""
 OWN_SIDE = 0.42
 """How much of the width of the two is the one's alone."""
+RING = 1.3, 1.2
+"""How wide a ring is at least, and how tall at most, that is seen only once a filled head is taken
+out, in staff spaces: what a flag or the strokes of a final bar line close off is narrower, and the
+loop of a clef taller."""
 UNEVEN = 0.3
 """How far from a whole number of staff spaces the touching heads of a chord are tall, at most."""
 _SHORT = ("eighth", "16th", "32nd", "64th")
@@ -144,6 +152,24 @@ def each_head(ink: Any, space: float) -> list[Head]:
             out.append(head)
         elif wide <= ONE_WIDE:
             out += _stacked(head, space)
+        else:
+            out += _moved_aside(solid, _stacked(head, space), space)
+    return out
+
+
+def _moved_aside(solid: Any, heads: Sequence[Head], space: float) -> list[Head]:
+    """Heads over each other of which one is moved to the side, each as wide as its own middle.
+
+    Two voices a third apart have theirs so. None where one is as wide as two.
+    """
+    out: list[Head] = []
+    for left, top, right, bottom in heads:
+        quarter = (bottom - top) // 4
+        columns = solid[top + quarter : bottom - quarter, left:right].any(axis=0).nonzero()[0]
+        own = (left + int(columns[0]), top, left + int(columns[-1]) + 1, bottom)
+        if not 0.8 * space <= own[2] - own[0] <= ONE_WIDE * space:
+            return []
+        out.append(own)
     return out
 
 
@@ -162,7 +188,8 @@ def heads_told_apart(ink: Any, space: float) -> tuple[list[Head], list[Head]]:
     """The filled heads of a page and the white ones, one by one.
 
     Where ink has spread, half of a ring is as thick as a filled head, or its staff line is, which
-    parts the hole in two. What has a hole in its middle is no filled head all the same.
+    parts the hole in two. What has a hole in its middle is no filled head all the same. A ring
+    beside a filled head, a step from it, touches it: it is seen once that one is taken out.
     """
     filled, rings = each_head(ink, space), white_heads(ink, space, [])
     _labels, stats, centres = _holes(ink)
@@ -176,7 +203,35 @@ def heads_told_apart(ink: Any, space: float) -> tuple[list[Head], list[Head]]:
         if areas[inside].sum() >= HOLLOW * space**2:
             hollow.append(ring)
     filled = _apart_from(filled, hollow, space)
-    return filled, _apart_from(rings, filled, space)
+    rings = _apart_from(rings, filled, space)
+    beside = _rings_beside(filled, ink, stats[1:], space)
+    return filled, rings + _apart_from(beside, [*filled, *rings], space)
+
+
+def _rings_beside(filled: Sequence[Head], ink: Any, holes: Any, space: float) -> list[Head]:
+    """The white heads that touch filled ones, seen once those are taken out.
+
+    Each closes its hole in, of the ``holes`` in the ink: a gap that a beam and a staff line leave
+    goes on past the sides of what looks like a head there.
+    """
+    alone, solid = _filled(ink, WHITE * space**2, LOW * space), _solid(ink, space)
+    for left, top, right, bottom in filled:
+        alone[top:bottom, left:right] &= 1 - solid[top:bottom, left:right]
+    return [
+        ring
+        for ring in each_head(alone, space)
+        if ring[2] - ring[0] >= RING[0] * space
+        and ring[3] - ring[1] <= RING[1] * space
+        and _closed_in(ring, holes) >= HOLLOW * space**2
+    ]
+
+
+def _closed_in(ring: Head, holes: Any) -> float:
+    """How large the holes in the ink are together that lie wholly within a head."""
+    left, top, wide, tall, area = holes.T
+    across = (left > ring[0]) & (left + wide < ring[2])
+    down = (top >= ring[1]) & (top + tall <= ring[3])
+    return float(area[across & down].sum())
 
 
 def white_heads(ink: Any, space: float, filled: list[Head]) -> list[Head]:
@@ -261,9 +316,21 @@ def stem_of(ink: Any, heads: Sequence[Head], space: float, up: bool | None = Non
         if length < STEM * space or abs(bottom - lowest if goes_up else top - highest) > near:
             continue
         side = min(abs(column - (head[2] if goes_up else head[0])) for head in heads)
-        if side <= SIDE * space and (best is None or length > best[0]):
+        if (
+            side <= SIDE * space
+            and (best is None or length > best[0])
+            and _is_thin(ink, column, run, space)
+        ):
             best = (length, Stem(column, top if goes_up else bottom, goes_up))
     return None if best is None else best[1]
+
+
+def _is_thin(ink: Any, column: int, run: tuple[int, int], space: float) -> bool:
+    """Whether a run of ink down a column is a line, and not the middle of heads that touch."""
+    away = max(round(BARE[0] * space), 1)
+    left, right = max(column - away, 0), min(column + away, ink.shape[1] - 1)
+    bare = (ink[slice(*run), left] == 0) & (ink[slice(*run), right] == 0)
+    return bool(bare.mean() >= BARE[1])
 
 
 def is_at(stem: Stem, head: Head, space: float) -> bool:

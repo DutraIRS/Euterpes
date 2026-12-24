@@ -21,13 +21,23 @@ from euterpes.omr_accidentals import Accidental
 from euterpes.omr_beams import Head
 from euterpes.omr_lines import Lines
 from euterpes.omr_made_up import of_rhythm
+from euterpes.omr_picture import opened
 from euterpes.omr_put_in import Hand, Music, Place, add, between, ends_a_bar, sounds, staff_at
+from euterpes.omr_steps import NO_PITCH
 
 BLOCK = (1.1, 1.9), (0.54, 0.9)
 """How wide and tall a whole or a half rest is, in staff spaces: a staff line that a slur or a ring
 runs into is not so thick."""
 SOLID = 0.9
 """How much of its box is ink at least."""
+RUN_INTO = 1.3, 0.6
+"""How wide and tall one is at least that a stem or a ledger line runs into: the short beam of a
+single note is less."""
+BARE = 0.12
+"""How far around such a one the paper is bare, in staff spaces."""
+INTO_IT = 0.6
+"""How much of a side of it may have ink there all the same, what runs into it: a beam goes on, and
+so does the inside of a black head."""
 TALL = (1.4, 5.2)
 """How tall the other rests are, in staff spaces."""
 WIDE = (0.7, 1.8)
@@ -113,7 +123,34 @@ def find_rests(
         value = _on_its_line(box, staves) if is_block else _by_its_shape(shape, space)
         if value is not None:
             found.append((box, value))
+    known = {box for box, _value in found}
+    for box in _run_into(clear, space):
+        value = _on_its_line(box, staves)
+        if value is not None and not any(_overlap(box, other) for other in known):
+            found.append((box, value))
     return [Rest(box, value, _dots(box, dots, space)) for box, value in found]
+
+
+def _run_into(clear: Any, space: float) -> Iterator[Head]:
+    """The boxes of the blocks on a page that may be of one piece with a stem or a ledger line."""
+    import cv2
+    import numpy
+
+    wide, tall = (max(math.ceil(side * space), 1) for side in RUN_INTO)
+    solid = opened(clear, numpy.ones((tall, wide), numpy.uint8))
+    count, _labels, stats, _centres = cv2.connectedComponentsWithStats(solid)
+    off = max(round(BARE * space), 1)
+    ink = numpy.pad(clear > 0, off)
+    for x, y, width, height, _area in (stats[number].tolist() for number in range(1, count)):
+        across = ink[[y, y + height - 1 + 2 * off], off + x : off + x + width].mean(axis=1)
+        beside = ink[off + y : off + y + height, [x, x + width - 1 + 2 * off]].mean(axis=0)
+        fits = width <= BLOCK[0][1] * space and height <= BLOCK[1][1] * space
+        if fits and max(*across, *beside) <= INTO_IT:
+            yield x, y, x + width, y + height
+
+
+def _overlap(one: Head, other: Head) -> bool:
+    return one[0] < other[2] and other[0] < one[2] and one[1] < other[3] and other[1] < one[3]
 
 
 def _is_block(shape: Any, space: float) -> bool:
@@ -191,8 +228,7 @@ def with_rests_as_printed(
 
     A rest was read somewhere between the notes before it and after it: so is its sign, but for a
     whole rest's, which is in the middle of its bar whatever was read before it. A note that was
-    read without a pitch is a rest too if there is a sign for it, and else a note that nobody
-    knows, whose time is kept. A rest that has
+    read without a pitch is a rest too if there is a sign for it, and else stays. A rest that has
     no sign was made up, and is left out where the page has others of its value that are told. A
     sign that was not read is put where it stands, but for one far over or under its staff. What
     looks like a sign on the head of a note is a piece of it: a ring cut in two by its staff line.
@@ -331,12 +367,12 @@ def as_long_as_their_bars(voice: Sequence[Any], goes_on: Fraction | None = None)
         if symbol.rhythm.startswith("timeSignature"):
             bar = getattr(symbol, "printed", None)
         if getattr(symbol, "whole_bar", False):
-            symbol = of_rhythm(symbol, _of_length(bar) or symbol.read_as)
+            symbol = of_rhythm(symbol, rest_as_long_as(bar) or symbol.read_as)
         out.append(symbol)
     return out
 
 
-def _of_length(length: Fraction | None) -> str | None:
+def rest_as_long_as(length: Fraction | None) -> str | None:
     """The rest that lasts so long, with two dots at most."""
     for value in range(7):
         for dots in range(3):
@@ -408,7 +444,7 @@ def _is_rest(symbol: Any) -> bool:
 
 def _value(symbol: Any) -> int | None:
     """The note value of a rest that was read, or of a note without a pitch; else None."""
-    no_pitch = symbol.rhythm.startswith("note_") and symbol.pitch in ("_", ".")
+    no_pitch = symbol.rhythm.startswith("note_") and symbol.pitch in NO_PITCH
     if not (no_pitch or _is_rest(symbol)) or "G" in symbol.rhythm or symbol.rhythm.endswith("m"):
         return None  # a grace note, or homr's rest of many bars
     return max(int(symbol.get_duration().kern), 1).bit_length() - 1

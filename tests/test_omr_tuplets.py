@@ -44,6 +44,7 @@ class _Page:
         self.texts: list[tuple[str, float, float]] = []  # what is read where one looks for it
         self.looked: list[tuple[float, float, float, float]] = []
         self.apart = False  # whether a stem is looked for at the heads it goes down from too
+        self.through: set[Head] = set()  # those another voice's stem ends beside
         self.left = 100.0
         self.step = STEP
         self.lower = 0.0  # how far down the page the notes put down next are
@@ -108,7 +109,7 @@ class _Page:
         """The rhythms of each part's notes and rests once its tuplets are as printed."""
 
         def stem(heads: tuple[Head, ...], up: bool | None) -> Stem | None:
-            ways = {head not in self.down for head in heads}
+            ways = {head not in self.down for head in heads if head not in self.through}
             if self.apart and (len(ways) > 1 or (up is not None and up not in ways)):
                 return None
             highest = min(heads, key=lambda head: head[1])
@@ -518,6 +519,19 @@ def test_a_staff_that_lacks_a_note_is_timed_by_the_one_that_fills_the_bar():
     assert list(page.begins(1).values()) == ["0", "1/4", "1/2", "3/4"]
 
 
+def test_threes_without_a_figure_are_told_by_the_notes_of_the_other_staff():
+    """Printed music gives the figures up once the first bars have shown them."""
+    page = _in_common_time()
+    page.bar(*[(3, "note_8")] * 4)
+    own = page.parts[-1]
+    for at in range(len(own) - 6, len(own) - 25, -6):  # one with the first of each three
+        crotchet = page._symbol("note_4", own[at].image_coordinates[0], 1)
+        own[at + 1 : at + 1] = [vocabulary.EncodedSymbol("chord"), crotchet]
+    (rhythms,) = page.read()
+    assert rhythms[8:] == ["note_12", "note_4", "note_12", "note_12"] * 4
+    assert list(page.begins(0).values())[:4] == ["0", "1/12", "1/6", "1/4"]
+
+
 def test_a_voice_that_fills_the_bar_only_against_its_figure_does_not_time_it():
     """Five semiquavers under a five, and a dot misread: as plain ones they would fill it."""
     groups = [(1, "note_4."), (1, "note_16"), (1, "note_4"), (5, "note_16")]
@@ -554,6 +568,25 @@ def _whole_note_with(page: _Page, first: Any) -> None:
     own = page.parts[-1]
     at = next(k for k, each in enumerate(own) if each is first)
     own[at + 1 : at + 1] = [vocabulary.EncodedSymbol("chord"), whole]
+
+
+@pytest.mark.parametrize(("aside", "chords"), [(0, 1), (12, 2)])
+def test_a_note_off_the_stem_of_its_chord_is_another_voices(aside, chords):
+    """The upper one's stem ends beside the lower, which is moved aside and has its own."""
+    page = _in_common_time()
+    page.bar((4, "note_4"))
+    first = page.parts[0][-8]
+    x, y = first.image_coordinates
+    other = page._symbol("note_4", x - aside, 0)
+    del page.heads[other.image_coordinates]
+    other.image_coordinates = (x - aside, y + 20)
+    head = (int(x) - 12 - aside, int(y) + 11, int(x) + 12 - aside, int(y) + 29)
+    page.heads[other.image_coordinates] = head
+    page.down, page.through, page.apart = {head}, {head}, True
+    page.together[id(first)] = [first, other]
+    page.read()
+    begin = [chord for _on, voice in page.timed[-1].voices for chord in voice if not chord.onset]
+    assert (len(begin), sum(len(chord.places) for chord in begin)) == (chords, 2)
 
 
 @pytest.mark.parametrize("other", [-16, -14])
