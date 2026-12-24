@@ -41,6 +41,7 @@ from euterpes.core.importers.long_rests import (
     joined_rests,
     long_rest_of,
 )
+from euterpes.core.importers.lyric_looks import with_lyric_look
 from euterpes.core.importers.margins import with_margins
 from euterpes.core.importers.notate import silences
 from euterpes.core.importers.number_looks import with_number_look
@@ -403,7 +404,8 @@ def _read(root: ElementTree.Element, fit_bars: bool) -> tuple[Score, Printed]:
 def _placed(score: Score, printed: Printed, root: ElementTree.Element) -> Score:
     """A score whose header is settled, with its titles, lines and notes where they are printed."""
     page = _defaults(root)
-    score = with_number_look(score, root, None if page is None else 10 * page.tenth_mm)
+    space = None if page is None else 10 * page.tenth_mm
+    score = with_lyric_look(with_number_look(score, root, space), root, space)
     if printed.staff_tops and page is not None:  # its lines are placed: so are its titles
         score = with_title_looks(score, root, 10 * page.tenth_mm)
     return placed_as_printed(score, printed)

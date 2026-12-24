@@ -109,6 +109,14 @@ class Chord:
         return self.x + self.sign.box.width / 2
 
     @property
+    def stands_at(self) -> float:
+        """Where the middle of its heads is, of those on the stem's own side; or of its rest."""
+        if self.rest is not None:
+            return self.middle
+        aside = max if self.stem < 0 else min
+        return aside(head.glyph.box.middle_x for head in self.heads)
+
+    @property
     def written(self) -> Fraction:
         """How long it lasts as written, a whole note being 1: its value with its dots."""
         return written_length(self.value, self.dots)

@@ -23,7 +23,7 @@ from euterpes.core.importers.crossing import gathered
 from euterpes.core.importers.margins import paper_settings
 from euterpes.core.importers.notate import silences
 from euterpes.core.importers.slurs import with_ended_slurs, with_sung_slurs
-from euterpes.core.lilypond.bar_number_look import settings as number_settings
+from euterpes.core.lilypond import bar_number_look, lyric_look
 from euterpes.core.lilypond.extensions import BARS, PLACES, block_text
 from euterpes.core.lilypond.header_fields import look_commands
 from euterpes.core.lilypond.mark_reader import DYNAMICS
@@ -154,10 +154,13 @@ def _score_lines(score: Score, first: Score) -> list[str]:
         if not shown
     ]
     if score.bar_numbers:
-        hidden += number_settings(score.bar_number_look)
+        hidden += bar_number_look.settings(score.bar_number_look)
     settings = _own_indents(score, first)
     if hidden:
         settings.append(f"\\context {{ \\Score {' '.join(hidden)} }}")
+    sung = lyric_look.settings(score.lyric_look)
+    if sung:
+        settings.append(f"\\context {{ \\Lyrics {' '.join(sung)} }}")
     layout = f"\\layout {{ {' '.join(settings)} }}" if settings else "\\layout { }"
     lines += [f"  {layout}", "  \\midi { }", "}", ""]
     for paragraph in score.paragraphs:

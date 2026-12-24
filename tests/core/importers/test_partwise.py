@@ -119,10 +119,33 @@ def test_bar_widths_become_the_lines_bar_edges():
     assert score.system_places[0].bar_edges == (20.0, 35.0)
 
 
+def test_the_notes_stand_where_the_page_has_them_by_the_middle_of_their_heads():
+    sheet, space = partwise.Sheet(148, 210, 2.0, (8, 10, 12, 12)), 2.0
+    notes = [
+        partwise.Sounding(Fraction(1, 4), (Pitch.parse("C4"), Pitch.parse("E4")), at=9.0 * space),
+        partwise.Sounding(Fraction(1, 6), (), tuplet=(3, 2), tuplet_start=True, at=12.0 * space),
+        partwise.Sounding(Fraction(1, 12), (Pitch.parse("C4"),), tuplet=(3, 2), at=14.0 * space),
+        partwise.Sounding(Fraction(1, 2), (Pitch.parse("C4"),), at=17.0 * space),
+    ]
+    later = [
+        partwise.Sounding(Fraction(1, 2), (Pitch.parse("C4"),), at=3.0 * space),
+        partwise.Sounding(Fraction(1, 2), (Pitch.parse("C4"),), shown=Duration(2), at=5 * space),
+    ]
+    bars = [partwise.Bar({"1": notes}, time=(4, 4, ""), width=20.0 * space, new_line=True)]
+    bars.append(partwise.Bar({"1": later}, width=10.0 * space))
+    silent = partwise.Sounding(Fraction(1), whole_bar=True, at=5.0 * space)
+    bars.append(partwise.Bar({"1": [silent]}, width=10.0 * space))
+    bars[0].place = partwise.LinePlace(left=0, top=20)
+    score = read_musicxml(partwise.to_musicxml([partwise.Part(bars=bars)], {}, sheet))
+    assert score.system_places[0].columns == ((9.0, 12.0, 14.0, 17.0), (23.0, 25.0), ())
+
+
 def test_without_a_sheet_no_layout_is_written():
-    bars = _whole_bars(2, {1: {"new_line": True, "width": 30}})
+    note = partwise.Sounding(Fraction(1), (Pitch.parse("C4"),), at=5.0)
+    bars = [*_whole_bars(1, {}), partwise.Bar({"1": [note]}, new_line=True, width=30)]
     data = partwise.to_musicxml([partwise.Part(bars=bars)], {})
     assert b"<print" not in data and b"<defaults" not in data and b"width=" not in data
+    assert b"default-x" not in data
 
 
 def test_a_note_trembled_on_its_own_is_written_with_its_strokes():

@@ -6,8 +6,9 @@ voices that fill it, given their pitches, and written through the program's own 
 
 from __future__ import annotations
 
+import itertools
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from itertools import pairwise
@@ -31,6 +32,7 @@ from euterpes.core.reading.figures import (
 )
 from euterpes.core.reading.lanes import Gap, Lane
 from euterpes.core.reading.long_rests import bars_rested, has_thick_bar, is_long_rest
+from euterpes.core.reading.lyric_lines import SungAt, read_lyric_lines
 from euterpes.core.reading.margins import read_margins
 from euterpes.core.reading.marks import Marks, read_marks
 from euterpes.core.reading.metre import common_length, cuts
@@ -120,6 +122,7 @@ class _State:
     titles: Titles = field(default_factory=lambda: Titles({}))
     margins: partwise.Margins | None = None
     numbers: partwise.BarNumbers | None = None  # of the bars that begin the lines
+    lyrics: list[SungAt] = field(default_factory=list)  # the syllables so far
     hyphened: dict[tuple[int, int], bool] = field(default_factory=dict)
     sung: frozenset[tuple[str, float]] = frozenset()  # the fonts of the lyrics, with their sizes
     unsung: frozenset[tuple[int, int]] = frozenset()  # see ``unsung_staves``
@@ -163,7 +166,8 @@ def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
         state = _read_pages(pages, _State(running=Running(time=metre), shown=True))
     titles = state.titles
     lines = {name: _as_set(line) for name, line in titles.lines.items()}
-    dress = partwise.Dress(titles.texts, state.margins, lines, state.numbers)
+    sung = read_lyric_lines(state.lyrics)
+    dress = partwise.Dress(titles.texts, state.margins, lines, state.numbers, sung)
     written = partwise.to_musicxml([state.part], titles.fields, state.sheet, dress)
     return written, tuple(state.unsolved)
 
@@ -326,12 +330,23 @@ def _begin_line(state: _State, page: Page, system: System, bar: partwise.Bar) ->
     state.last_bottom = system.staves[-1].lines[4]
 
 
-def _widths(system: System, spans: list[tuple[float, float]], bars: list[partwise.Bar]) -> None:
-    """Each bar's width: from the bar line before it (or the staves' left end) to its own."""
+def _widths(
+    system: System,
+    spans: list[tuple[float, float]],
+    bars: list[partwise.Bar],
+    chords: Mapping[int, Chord],
+) -> None:
+    """Each bar's width: from the bar line before it (or the staves' left end) to its own.
+
+    And where along it each of its notes and rests stands.
+    """
     before = system.left
     for (_left, right), bar in zip(spans, bars, strict=True):
         edge = system.right if right > system.right else right
         bar.width = edge - before
+        for sound in itertools.chain.from_iterable(bar.voices.values()):
+            if sound.chord in chords:
+                sound.at = chords[sound.chord].stands_at - before
         before = edge
 
 
@@ -352,6 +367,10 @@ def _read_system(
     places = marks.dynamic_places
     bare = {staff for staves, staff in state.unsung if staves == len(system.staves)}
     words = read_words(page, systems, index, found, taken, held, state.sung, places, outlines, bare)
+    state.lyrics += [
+        SungAt(each.word, each.verse, system.staves[found.chords[each.chord].staff], page.number)
+        for each in words.syllables
+    ]
     extras = _extras(state, (joins, numbers, marks, words), found)
     spans = regions(system, found) or _with_empty_bars(page, system, signs, [])
     if not spans:
@@ -391,7 +410,7 @@ def _read_system(
     _mark_beams(state, made, found)
     _mark_endings(state, marks.endings, spans, made)
     if state.sheet is not None:
-        _widths(system, spans, made)
+        _widths(system, spans, made, dict(enumerate(found.chords, extras.before + 1)))
     _spread_rests(state, page, system, found, list(zip(spans, made, strict=True)))
 
 

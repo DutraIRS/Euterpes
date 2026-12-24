@@ -57,7 +57,11 @@ Euterpes reads the common part of LilyPond, including the ten pieces of the libr
   `\with { \override VerticalAxisGroup.remove-first = ##t }`,
 - how the bar numbers at the beginnings of the lines look, in `\context { \Score … }`:
   `\omit BarNumber`, and `\override BarNumber` with `font-size`, `font-series`, `font-shape`,
-  `self-alignment-X` and `padding`.
+  `self-alignment-X` and `padding`,
+- how the lyrics look, in `\context { \Lyrics … }`: `\override LyricText` with `font-size`,
+  `font-series` and `font-shape`, and `\override VerticalAxisGroup` with
+  `nonstaff-relatedstaff-spacing.basic-distance` (from the staff to the first verse) and
+  `nonstaff-nonstaff-spacing.minimum-distance` (from verse to verse).
 
 Slurs, ties, articulations, fermatas, trills and dynamics are drawn on the staff.
 

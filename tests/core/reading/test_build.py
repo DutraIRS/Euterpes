@@ -15,7 +15,7 @@ from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.importers.musicxml import read_musicxml_book
 from euterpes.core.importers.partwise import Bar, Sounding
 from euterpes.core.lilypond import parse
-from euterpes.core.model import Barline, Clef
+from euterpes.core.model import Barline, Clef, LyricLook
 from euterpes.core.pitch import Pitch
 from euterpes.core.reading import again, build
 from euterpes.core.reading.build import (
@@ -30,7 +30,7 @@ from euterpes.core.reading.curves import Joins
 from euterpes.core.reading.endings import Ending
 from euterpes.core.reading.lanes import Gap, Lane
 from euterpes.core.reading.marks import Marks
-from euterpes.core.reading.notes import Chord, Head
+from euterpes.core.reading.notes import Chord, Head, read_chords
 from euterpes.core.reading.outlines import Outlines
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
 from euterpes.core.reading.signatures import ClefSign, Signs, TimeSign
@@ -236,6 +236,11 @@ def test_its_title_composer_and_tempo_are_read():
     assert read.tempos[0].text == "Andante" and read.tempos[0].per_minute == 72
 
 
+def test_its_syllables_are_as_large_and_as_low_as_the_page_has_them():
+    _, read, _ = _song_scores()
+    assert read.lyric_look == LyricLook()
+
+
 def test_its_lyrics_are_those_of_the_source():
     _, read, truth = _song_scores()
 
@@ -295,6 +300,18 @@ def test_every_line_knows_where_its_bar_lines_stand():
     widths = [113.8, 123.8, 123.8]
     for place, width in zip(places, widths, strict=True):
         assert place.bar_edges[-1] * space == pytest.approx(width, abs=1.0)
+
+
+def test_the_notes_of_a_line_stand_where_the_page_has_them():
+    page = _page("piano")
+    (system,) = find_systems(page)
+    read = read_musicxml(read_score([page])[0])
+    chords = read_chords(page, [system], 0).chords
+    middles = {round((chord.stands_at - system.left) / system.space, 1) for chord in chords}
+    (place,) = read.system_places
+    along = [x for bar in place.columns for x in bar]
+    assert len(along) == len({event.onset for event in read.events()})
+    assert all(min(abs(x - middle) for middle in middles) < 0.11 for x in along)
 
 
 def test_a_part_in_another_key_is_read_in_its_own_key():

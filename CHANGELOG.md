@@ -100,6 +100,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Imported PDFs: **every note stands where the page has it**, along its line as well as on its
+  staff, as those of a scan do: note heads within a millimetre of the print went from 53 in 100
+  to 91.
+- Imports: **lyrics come out as the page has them**: their size and weight, how far under the
+  staff they stand and how far apart the verses are, in LilyPond's own words (`LyricText`,
+  `nonstaff-relatedstaff-spacing` in `\context { \Lyrics … }`), which are read and drawn. A
+  MusicXML file's own lyric font and heights are kept too.
 - Imports: **bar numbers come out as the page has them**: a page that prints none gets none, and
   where they are printed, their size, weight, slant and place at the beginning of the line are
   kept, from PDFs and scans. The file says it in LilyPond's own words (`\override BarNumber`,

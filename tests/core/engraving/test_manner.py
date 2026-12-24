@@ -45,7 +45,7 @@ BASS = r"\new Staff { \clef bass c1 }"
 
 def test_a_file_that_places_its_lines_is_set_in_lilyponds_manner():
     assert manner_of(parse("{ c'1 }").score) is HOUSE
-    assert manner_of(parse(f"{{ {PLACE.format(20, 10)} c'1 }}").score) is LILYPOND
+    assert manner_of(parse(f"{{ {PLACE.format(20, 10)} c'1 }}").score) == LILYPOND
 
 
 @pytest.mark.parametrize(
@@ -92,6 +92,21 @@ class TestLyrics:
     def test_they_keep_one_distance_from_their_staff(self, distance):
         (line,) = _lines(_placed("c''1", r'\addlyrics { "la" } ' + BASS, distance))
         assert _under(line, "la") == pytest.approx(7.5, abs=0.05)
+
+    def test_they_are_set_as_the_file_asks(self):
+        verses = r'\addlyrics { "la" } \addlyrics { "lo" } '
+        layout = (
+            r"\layout { \context { \Lyrics \override LyricText.font-size = #-5"
+            r" \override LyricText.font-shape = #'italic"
+            r" \override VerticalAxisGroup.nonstaff-relatedstaff-spacing.basic-distance = #6.5"
+            r" \override VerticalAxisGroup.nonstaff-nonstaff-spacing.minimum-distance = #3.5 } }"
+        )
+        text = _placed("c''1", verses + BASS, 20).replace(">> }", f">> {layout} }}")
+        (line,) = _lines(text)
+        assert _under(line, "la") == pytest.approx(8.5, abs=0.05)
+        assert _under(line, "lo") == pytest.approx(12.0, abs=0.05)
+        assert _words(line, "la").style is TextStyle.ITALIC
+        assert _words(line, "la").size == pytest.approx(2.2 * 2 ** (-5 / 6), abs=0.01)
 
     def test_a_near_staff_draws_them_up(self):
         verses = r'\addlyrics { "la" } \addlyrics { "lo" } '

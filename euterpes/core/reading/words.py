@@ -80,13 +80,14 @@ class _Metronome:
 
 @dataclass(frozen=True, slots=True)
 class Syllable:
-    """A syllable of the lyrics: (chord, verse from 1, text, syllabic, extender)."""
+    """A syllable of the lyrics: (chord, verse from 1, text, syllabic, extender), as printed."""
 
     chord: int
     verse: int
     text: str
     syllabic: str
     extender: bool
+    word: Word
 
 
 @dataclass(frozen=True, slots=True)
@@ -885,7 +886,7 @@ def _verse(
             if before
             else "single"
         )
-        result.append(Syllable(chord, verse, word.text, syllabic, extender))
+        result.append(Syllable(chord, verse, word.text, syllabic, extender, word))
     return result
 
 

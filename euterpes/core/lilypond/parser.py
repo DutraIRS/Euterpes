@@ -21,7 +21,7 @@ from dataclasses import dataclass, fields, replace
 from fractions import Fraction
 from pathlib import Path
 
-from euterpes.core.lilypond.bar_number_look import with_settings
+from euterpes.core.lilypond import bar_number_look, lyric_look
 from euterpes.core.lilypond.beat_settings import beats_of, metre_of_parts, structure_of
 from euterpes.core.lilypond.extensions import COMMANDS, SPACE, numbers
 from euterpes.core.lilypond.header_fields import MOVES, HeaderBlock, look_of, usual_look
@@ -1063,14 +1063,16 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         r"""What a ``\layout`` turns on or off: bar numbers, bar lines, signs, empty staves."""
         if _BAR_NUMBERS_HIDDEN.search(words):
             reading.bar_numbers = False
-        reading.bar_number_look = with_settings(reading.bar_number_look, words.replace(" ", ""))
+        joined = words.replace(" ", "")
+        reading.bar_number_look = bar_number_look.with_settings(reading.bar_number_look, joined)
+        reading.lyric_look = lyric_look.with_layout(reading.lyric_look, joined)
         if _BAR_LINES_HIDDEN.search(words):
             reading.bar_lines = False
         if _TIME_HIDDEN.search(words):
             reading.time_signatures = False
-        if _LONG_RESTS & commands or "skipBars=##t" in words.replace(" ", ""):
+        if _LONG_RESTS & commands or "skipBars=##t" in joined:
             reading.long_rests = True
-        formatter = _MARK_FORMATTER.search(words.replace(" ", ""))
+        formatter = _MARK_FORMATTER.search(joined)
         if formatter is not None:
             reading.mark_formatter = formatter[1]
         if "\\numericTimeSignature" in commands:  # in a \layout: its score's, or every one's
@@ -1078,7 +1080,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if "\\RemoveAllEmptyStaves" in commands:
             reading.remove_empty = "all"
         elif _HIDES_EMPTY & commands and not reading.remove_empty:
-            first = "remove-first=##t" in words.replace(" ", "")
+            first = "remove-first=##t" in joined
             reading.remove_empty = "all" if first else "empty"
 
     def _sheet(self, result: ParsedFile, words: str) -> None:

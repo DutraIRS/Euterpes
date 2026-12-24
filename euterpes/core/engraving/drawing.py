@@ -41,7 +41,7 @@ from euterpes.core.engraving.canvas import (
     ink_box,
 )
 from euterpes.core.engraving.long_rests import long_rest
-from euterpes.core.engraving.manner import WORDS
+from euterpes.core.engraving.manner import HOUSE, WORDS
 from euterpes.core.engraving.marks import MarkDrawer
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.notation import (
@@ -102,12 +102,10 @@ from euterpes.core.pitch import Key
 
 GRACE_SCALE = 0.65
 GRACE_STEM = 2.5
-LYRIC_TOP = 8.2
+LYRIC_TOP = 2 + HOUSE.sung
 """How far below a staff's top line the first line of lyrics stands: under the dynamics."""
 LYRIC_GAP = 0.5
 """The room lyrics keep from the staff and its ink, where they stand as near as LilyPond's."""
-LYRIC_IDEAL = 7.5
-"""How far below a staff's top line they stand where nothing asks for more or for less."""
 LYRIC_UNDER = 1.55
 """The room they keep over the top line of the next staff, which draws them nearer their own."""
 LYRIC_CAP, LYRIC_LOW = 0.72, 0.47
@@ -622,7 +620,7 @@ class SystemDrawer:
         """
         pedal_foot = self._markings.pedal_foot
         for staff in self._shown:
-            first = self._top(staff) + LYRIC_TOP
+            first = self._top(staff) + 2 + self._canvas.manner.sung
             if staff.number in pedal_foot:
                 first = max(first, pedal_foot[staff.number] + PEDAL_TO_LYRICS)
             sung = [
@@ -644,7 +642,7 @@ class SystemDrawer:
         near.
         """
         manner = self._canvas.manner
-        nearest = self._top(staff) + LYRIC_IDEAL
+        nearest = self._top(staff) + 2 + manner.sung
         following = self._shown[self._shown.index(staff) + 1 :]
         if following and sung:
             last = max(syllable.verse for _x, syllable in sung) * manner.verse
@@ -667,7 +665,8 @@ class SystemDrawer:
     def _lyric_line(self, line: list[tuple[float, Syllable]], y: float) -> None:
         size = self._canvas.manner.lyrics
         for index, (x, syllable) in enumerate(line):
-            self._add(Text(x, y, syllable.text, size, Anchor.CENTRE))
+            style = self._canvas.manner.sung_style
+            self._add(Text(x, y, syllable.text, size, Anchor.CENTRE, style))
             end = x + lyric_width(syllable.text, size) / 2
             following = (
                 line[index + 1][0] - lyric_width(line[index + 1][1].text, size) / 2

@@ -3,6 +3,8 @@
 from fractions import Fraction
 from pathlib import Path
 
+import pytest
+
 from euterpes.core.reading.notes import Chord, Head, read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, from_json
 from euterpes.core.reading.staves import find_systems
@@ -89,6 +91,19 @@ def test_the_piano_fixture_has_thirty_chords_on_two_staves():
 def test_chords_hold_their_heads_lowest_first():
     first = next(chord for chord in _found("piano").chords if chord.staff == 0)
     assert [head.position for head in first.heads] == [-3, -1, 1]
+
+
+@pytest.mark.parametrize(("stem", "place"), [(1, 30.0), (0, 30.0), (-1, 32.0)])
+def test_a_chord_stands_where_the_heads_on_their_side_of_the_stem_do(stem, place):
+    heads = tuple(Head(_head(x, y), 0) for x, y in ((30.0, 50.0), (32.0, 49.1)))
+    at = _head(30.0, 50.0).box.middle_x - 30.0
+    chord = Chord(heads[0].glyph.box.left, 0, heads, None, 2, 0, stem)
+    assert chord.stands_at == pytest.approx(place + at)
+
+
+def test_a_rest_stands_by_its_middle():
+    rest = _sign("rests.2", 40.0, 42.0, 50.0)
+    assert Chord(40.0, 0, (), rest, 2, 0, 0).stands_at == pytest.approx(41.0)
 
 
 def test_dots_lengthen_what_they_follow():

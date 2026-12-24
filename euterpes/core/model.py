@@ -681,6 +681,26 @@ class BarNumberLook:
     padding: float = 1.0
 
 
+@dataclass(frozen=True, slots=True)
+class LyricLook:
+    r"""How the syllables sung are set, in LilyPond's manner.
+
+    Attributes:
+        steps: How much larger than plain words, in LilyPond's steps: 6 double the size.
+        bold: Whether they are bold.
+        italic: Whether they are in italics.
+        under: How far below the middle of their staff the first verse stands where there is
+            room, in staff spaces (``nonstaff-relatedstaff-spacing.basic-distance``).
+        apart: From one verse to the next (``nonstaff-nonstaff-spacing.minimum-distance``).
+    """
+
+    steps: float = 1.0
+    bold: bool = False
+    italic: bool = False
+    under: float = 5.5
+    apart: float = 2.8
+
+
 USUAL_LOOKS = {
     "title": FieldLook(4.0, bold=True),
     "subtitle": FieldLook(1.0, bold=True),
@@ -989,6 +1009,8 @@ class Score:
     takes them away."""
     bar_number_look: BarNumberLook = BarNumberLook()
     r"""How those numbers are set (``\override Score.BarNumber.font-size = #0``)."""
+    lyric_look: LyricLook = LyricLook()
+    r"""How the lyrics are set (``\context { \Lyrics \override LyricText.font-size = #0 }``)."""
     bar_lines: bool = True
     r"""Whether bar lines are drawn; ``\hide BarLine`` or ``\remove "Bar_engraver"`` takes them
     away, as in music written without bars."""

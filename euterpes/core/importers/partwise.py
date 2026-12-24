@@ -9,13 +9,14 @@ for marks no note takes, and the score model itself.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 from xml.etree import ElementTree
 
 from euterpes.core.duration import Duration
 from euterpes.core.importers.musicxml import PIECE
+from euterpes.core.importers.placing import half_width
 from euterpes.core.model import Clef
 from euterpes.core.musicxml_names import (
     BEAMS_MARKED,
@@ -188,6 +189,9 @@ class Sounding:
     rest is written as short as its bar leaves it, with the value it shows."""
     chord: int = 0
     """Which chord of the pages it was read from, from 1; 0 for a rest that is not printed."""
+    at: float | None = None
+    """How far the middle of its heads, or of the rest, is from where the ``width`` of its bar is
+    measured from, in millimetres; None where nothing says it."""
 
 
 @dataclass
@@ -385,6 +389,23 @@ class BarNumbers:
 
 
 @dataclass(frozen=True, slots=True)
+class LyricLines:
+    """How the syllables sung are set.
+
+    Attributes:
+        size: Their size, in points.
+        bold: Whether they are bold.
+        italic: Whether they are in italics.
+        under: How far below the top line of their staff each verse stands, in staff spaces.
+    """
+
+    size: float
+    bold: bool = False
+    italic: bool = False
+    under: tuple[float, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class Dress:
     """What a score's pages say around the music.
 
@@ -393,12 +414,14 @@ class Dress:
         margins: What stands in the pages' margins.
         titles: How the fields of the header are printed, by name.
         numbers: How its lines are numbered; None when that is not known.
+        lyrics: How what is sung is set; None when that is not known.
     """
 
     texts: tuple[Text, ...] = ()
     margins: Margins | None = None
     titles: Mapping[str, TitleLine] = field(default_factory=dict)
     numbers: BarNumbers | None = None
+    lyrics: LyricLines | None = None
 
 
 def to_musicxml(
@@ -435,6 +458,8 @@ def to_musicxml(
     first = root.find("part/measure")
     if dress.numbers is not None and first is not None:
         write_bar_numbers(first, dress.numbers)
+    if dress.lyrics is not None:
+        write_lyric_lines(root, dress.lyrics)
     written: bytes = ElementTree.tostring(root, encoding="utf-8")
     return written
 
@@ -483,6 +508,19 @@ def write_bar_numbers(measure: ElementTree.Element, numbers: BarNumbers) -> None
         said.set("font-size", f"{numbers.size:g}")
         said.set("halign", numbers.side)
         said.set("default-y", f"{10 * numbers.over:.1f}")
+
+
+def write_lyric_lines(root: ElementTree.Element, lines: LyricLines) -> None:
+    """Say how the syllables of a score are set: once their letters, and each one's height."""
+    defaults = root.find("defaults")
+    if defaults is not None:
+        font = ElementTree.SubElement(defaults, "lyric-font")
+        font.set("font-size", f"{lines.size:.2f}")
+        _style(font, lines.bold, lines.italic)
+    for lyric in root.iter("lyric"):
+        verse = int(lyric.get("number", "1"))
+        if verse <= len(lines.under):
+            lyric.set("default-y", f"{-10 * lines.under[verse - 1]:.1f}")
 
 
 def _style(words: ElementTree.Element, bold: bool, italic: bool) -> None:
@@ -594,17 +632,23 @@ def _write_part(element: ElementTree.Element, part: Part, sheet: Sheet | None = 
         _attributes(measure, bar, part, divisions if number == 1 else None)
         if bar.tempo is not None:
             _tempo(measure, bar.tempo)
-        back = Fraction(0)
-        for index, (name, notes) in enumerate(bar.voices.items()):
-            if index and back:
-                ElementTree.SubElement(
-                    ElementTree.SubElement(measure, "backup"), "duration"
-                ).text = str(int(back * 4 * divisions))
-            back = Fraction(0)
-            for note in notes:
-                _note(measure, note, name, divisions)
-                back += note.length - note.over
+        _voices(measure, bar, divisions, sheet)
         _right_barline(measure, bar)
+
+
+def _voices(measure: ElementTree.Element, bar: Bar, divisions: int, sheet: Sheet | None) -> None:
+    """The notes of each voice, and where each stands on the sheet when there is one."""
+    back = Fraction(0)
+    for index, (name, notes) in enumerate(bar.voices.items()):
+        if index and back:
+            ElementTree.SubElement(
+                ElementTree.SubElement(measure, "backup"), "duration"
+            ).text = str(int(back * 4 * divisions))
+        for note in notes:
+            _note(measure, note, name, divisions)
+            if sheet is not None:
+                _place(measure[-len(note.pitches or (None,)) :], note, sheet)
+        back = sum((note.length - note.over for note in notes), Fraction(0))
 
 
 def _left_barline(measure: ElementTree.Element, bar: Bar) -> None:
@@ -818,14 +862,18 @@ def _finger(element: ElementTree.Element, finger: tuple[int | str, bool]) -> Non
     mark.text = str(number)
 
 
+def _value(note: Sounding) -> Duration | None:
+    """The note value a note is drawn as; None for a rest of a whole bar."""
+    if note.shown is not None or note.whole_bar:
+        return note.shown
+    return Duration.from_length(note.length * (Fraction(*note.tuplet) if note.tuplet else 1))
+
+
 def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: int) -> None:
     if note.clef is not None:
         _clef(ElementTree.SubElement(measure, "attributes"), note.clef, note.staff)
     _directions(measure, note, voice)
-    shown = note.shown
-    if shown is None and not note.whole_bar:
-        plain = note.length * (Fraction(*note.tuplet) if note.tuplet else 1)
-        shown = Duration.from_length(plain)
+    shown = _value(note)
     for index, pitch in enumerate(note.pitches or (None,)):
         element = _head(measure, note, pitch, chord=index > 0)
         if not note.grace:
@@ -848,6 +896,16 @@ def _note(measure: ElementTree.Element, note: Sounding, voice: str, divisions: i
         _fingers(element, note, index)
         if index == 0:
             _lyrics(element, note)
+
+
+def _place(elements: Sequence[ElementTree.Element], note: Sounding, sheet: Sheet) -> None:
+    """Where the heads just written stand along the bar, each by its left."""
+    shown = _value(note)
+    if note.at is None or shown is None:
+        return
+    left = note.at - half_width(not note.pitches, shown) * sheet.space
+    for element in elements:
+        element.set("default-x", _tenths(sheet, left))
 
 
 def _head(
