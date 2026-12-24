@@ -23,6 +23,14 @@ def test_a_second_tap_for_the_same_click_does_not_count() -> None:
     assert calibration.counted == 1
 
 
+def test_a_click_without_a_tap_does_not_stop_the_count() -> None:
+    calibration = Calibration(tuple(i * 0.6 for i in range(16)))
+    assert calibration.tap(0.35) is False  # far late for the first click
+    taps = [calibration.tap(click * 0.6 + 0.050) for click in (2, 3, 5, 6)]
+    assert taps == [True] * 4
+    assert calibration.measure() == pytest.approx(0.050)
+
+
 def test_a_tap_too_late_answers_nothing() -> None:
     calibration = Calibration((0.0, 10.0))
     assert calibration.tap(0.5) is False

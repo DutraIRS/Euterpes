@@ -8,6 +8,7 @@ distances, so one stray tap does not spoil the measurement.
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from dataclasses import dataclass
 from statistics import median
 
@@ -70,21 +71,24 @@ class Calibration:
     def tap(self, at: float) -> bool:
         """Record a tap and return whether it answered a click.
 
-        A tap answers the latest click not followed by another tap, when it comes within
-        :data:`WINDOW` seconds after it. Taps that answer nothing are kept out of the
-        count.
+        A tap answers the latest click before it, when it comes within :data:`WINDOW` seconds
+        of it and no other tap has answered that click. Taps that answer nothing are kept out
+        of the count, and a click nobody answers is passed over.
         """
-        answered = self._next_click()
-        counted = answered is not None and 0 <= at - answered <= WINDOW
-        if counted and answered is not None:
+        click = self._last_click(at)
+        answered = click if click not in self._answered else None
+        if answered is not None:
             self._answered.add(answered)
-        self._taps.append(Tap(at, answered if counted else None))
+        self._taps.append(Tap(at, answered))
         del self._taps[:-MAX_TAPS]
-        return counted
+        return answered is not None
 
-    def _next_click(self) -> float | None:
-        """The click the next tap answers, or None when every click has its tap."""
-        return next((click for click in self._clicks if click not in self._answered), None)
+    def _last_click(self, at: float) -> float | None:
+        """The latest click at or before a moment, if it is near enough to be answered."""
+        index = bisect_right(self._clicks, at) - 1
+        if index < 0 or at - self._clicks[index] > WINDOW:
+            return None
+        return self._clicks[index]
 
     @property
     def ready(self) -> bool:
@@ -100,5 +104,5 @@ class Calibration:
         """The median delay of the counted taps, or None before there are enough."""
         if not self.ready:
             return None
-        distances = [tap.at - click for tap in self._taps if (click := tap.click)]
+        distances = [tap.at - tap.click for tap in self._taps if tap.click is not None]
         return median(distances)

@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 
 from euterpes import settings
 from euterpes.core.practice import Calibration
+from euterpes.core.practice.calibration import MIN_TAPS
 from euterpes.i18n import _
 from euterpes.services.player import Player
 
@@ -25,8 +26,12 @@ QPM = 100.0
 LEAD_IN = 0.6
 """Seconds before the first counted click: one click of the pulse, not counted."""
 
-TAPS_WANTED = 8
+TAPS_WANTED = MIN_TAPS
 """How many counted taps end the run."""
+
+CLICKS = tuple(LEAD_IN + number * 0.6 for number in range(16))
+"""When the clicks are counted, in seconds from the first: more than the taps wanted, for those
+who miss a few."""
 
 TAIL = 1.5
 """Seconds of clicks past the last tap before the run is given up."""
@@ -55,7 +60,7 @@ class CalibrationDialog(QDialog):
         self.setWindowTitle(_("Measure the input delay"))
         self.setModal(True)
         self._player = player
-        self._state = Calibration(tuple(LEAD_IN + i * 0.6 for i in range(TAPS_WANTED * 2)))
+        self._state = Calibration(CLICKS)
         self._deadline = float("inf")
         self._done_at: float | None = None
         self._text = QLabel(_("Tap any note in time with the clicks."))
@@ -107,7 +112,7 @@ class CalibrationDialog(QDialog):
         """Sound the clicks from now; the player stands alone while they last."""
         self._player.pause()
         self._player.start_pulse(QPM, 4)
-        self._state = Calibration(tuple(LEAD_IN + i * 0.6 for i in range(TAPS_WANTED * 2)))
+        self._state = Calibration(CLICKS)
         self._begin = self._player.now() + 0.05
         self._deadline = self._begin + self._state.clicks[-1] + TAIL
         self._done_at = None

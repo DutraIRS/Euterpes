@@ -41,8 +41,9 @@ def test_a_tapped_sequence_measures_the_expected_delay(qt, player, settings_file
     dialog.start()
     begin = 10.05  # start() stamps the run at player.now() + 0.05
     delay = 0.045
-    for tap in range(TAPS_WANTED):
+    for tap in range(1, TAPS_WANTED + 1):  # the first click went by before the first tap
         dialog.tap(begin + LEAD_IN + tap * PERIOD + delay)
+    assert dialog._progress.value() == dialog._progress.maximum()
     assert settings.get(settings.PRACTICE_DELAY_MS) == 45
     assert not player.pulse_running
     dialog.reject()
