@@ -105,6 +105,7 @@ from euterpes.core.lilypond.syntax import (
     TupletStyleNode,
     UnfoldNode,
     VoiceNumberNode,
+    all_within,
 )
 from euterpes.core.lilypond.token_reader import ParsedFile
 from euterpes.core.lilypond.words import as_duration
@@ -838,9 +839,12 @@ class _Interpreter:
         self._asides: list[tuple[ContextNode, _Where, Fraction, _Staff | None]] = []
         r"""The ``Dynamics`` and ``ChordNames`` contexts, each with the staff it is written
         under, if any yet."""
-        self._opened: _Voice | None = None
-        """The voice the music just read opened, for what follows it in the same braces."""
+        self._opened: tuple[_Staff, _Voice] | None = None
+        """The staff and voice the music just read opened, for what follows in its braces."""
         self._moved: dict[_Voice, _Voice] = {}
+        self._music: Node | None = None
+        self._written_staves: frozenset[str] | None = None
+        r"""The names of the staves, once a ``\change`` has asked for them."""
         self._parts_away: dict[tuple[_Voice, _Staff], _Voice] = {}
         self._groups: list[tuple[GroupKind, list[_Staff]]] = []
         self._times: dict[Fraction, TimeSignature] = {}
@@ -892,6 +896,8 @@ class _Interpreter:
         self._cadenzas: dict[Fraction, bool] = {}
         self._checks: dict[Span, Fraction] = {}
         self._repeats: list[Repeat] = []
+        self._endings: dict[Fraction, Fraction] = {}
+        """Where each ending after the first of its repeat begins, and where that first does."""
         self._frames: list[_Frame] = []
         self._syntax: dict[int, NoteSyntax] = {}
         self._memory = _Memory(_Relative(), _Heard(), _Heard())
@@ -914,6 +920,7 @@ class _Interpreter:
         self._long_rests[Fraction(0)] = long_rests
         if mark_formatter:
             self._mark_formatters[Fraction(0)] = mark_formatter
+        self._music = music
         if music is not None:
             self._walk(music, _Where(), Fraction(0))
             self._read_asides()
@@ -966,9 +973,10 @@ class _Interpreter:
         r"""Music in a row. If it opens with ``\new Voice``, what follows goes on in that voice.
 
         So LilyPond reads ``{ \new Voice \voiceOne \soprano }``, where the voice has only the
-        setting for its music.
+        setting for its music. The same is true of a staff: the music after the braces of
+        ``{ \new Staff { \clef bass } \cello }`` is on it.
         """
-        opened: _Voice | None = None
+        opened: tuple[_Staff, _Voice] | None = None
         for item in node.items:
             began, self._opened = position, None
             position = self._walk(item, where, position)
@@ -976,7 +984,7 @@ class _Interpreter:
                 continue
             if self._opened is not None:
                 opened = self._opened
-                where = replace(where, voice=opened, settled=True)
+                where = replace(where, staff=opened[0], voice=opened[1], settled=True)
             elif position != began:
                 where = replace(where, settled=True)
         self._opened = opened
@@ -1009,6 +1017,10 @@ class _Interpreter:
         """
         if node.kind not in STAFF_CONTEXTS:
             return position
+        if node.name not in self._staff_names():  # LilyPond stays where it is, and warns
+            what = N_("Kept as written but not shown: {what}")
+            self._report(Severity.INFO, what, node.span, what="\\change")
+            return position
         home = self._home_voice(where)
         staff = self._staff_named(node.name, None)
         if staff is self._staff_for(where):
@@ -1016,6 +1028,16 @@ class _Interpreter:
         else:
             self._moved[home] = self._away(home, staff)
         return position
+
+    def _staff_names(self) -> frozenset[str]:
+        """The names of the staves written anywhere in the score."""
+        if self._written_staves is None:
+            self._written_staves = frozenset(
+                node.name
+                for node in all_within(self._music)
+                if isinstance(node, ContextNode) and node.kind in STAFF_CONTEXTS
+            )
+        return self._written_staves
 
     def _away(self, home: _Voice, staff: _Staff) -> _Voice:
         """The part of a voice that is written on a staff it was moved to.
@@ -1067,24 +1089,13 @@ class _Interpreter:
             self._asides.append((node, where, position, made[-1] if made else None))
             return position
         if node.kind in STAFF_CONTEXTS:
-            around = where.staff if node.around else None
-            staff = around or self._staff_named(node.name, where.group)
-            staff.remove_empty = staff.remove_empty or bool(node.removal)
-            staff.remove_first = staff.remove_first or node.removal == "all"
-            if node.instrument:
-                staff.instrument, staff.instrument_size = node.instrument, node.instrument_size
-            staff.short_instrument = node.short_instrument or staff.short_instrument
-            staff.hidden |= node.hidden
-            staff.rhythm = staff.rhythm or node.kind == "RhythmicStaff"
-            own = program_of(node.sound)
-            staff.program = staff.program if own is None else own
-            inside = replace(where, staff=staff, voice=staff.default, settled=False)
-            position = self._walk(node.body, inside, position)
-            self._opened = None
-            return position
+            return self._staff_context(node, node.body, where, position)
         if node.kind in GROUP_CONTEXTS:
             members: list[_Staff] = []
-            end = self._walk(node.body, replace(where, group=members), position)
+            inside = replace(where, group=members)
+            if where.staff is not None:  # its music is on staves of its own
+                inside = replace(inside, staff=None, voice=None, unmade=_Unmade(), settled=False)
+            end = self._walk(node.body, inside, position)
             shared = program_of(node.sound)  # a piano's brace names the sound of both staves
             for member in members:
                 member.program = shared if member.program is None else member.program
@@ -1101,9 +1112,31 @@ class _Interpreter:
             voice = staff.voice(node.name)
             inside = replace(where, staff=staff, voice=voice, settled=True)
             position = self._walk(node.body, inside, position)
-            self._opened = voice
+            self._opened = staff, voice
             return position
         return self._walk(node.body, where, position)
+
+    def _staff_context(
+        self, node: ContextNode, body: Node, where: _Where, position: Fraction
+    ) -> Fraction:
+        """Music on a staff made or named for it."""
+        around = where.staff if node.around else None
+        first = where.staff is None and (where.unmade or self._implicit).staff is None
+        staff = around or self._staff_named(node.name, where.group)
+        staff.remove_empty = staff.remove_empty or bool(node.removal)
+        staff.remove_first = staff.remove_first or node.removal == "all"
+        if node.instrument:
+            staff.instrument, staff.instrument_size = node.instrument, node.instrument_size
+        staff.short_instrument = node.short_instrument or staff.short_instrument
+        staff.hidden |= node.hidden
+        staff.rhythm = staff.rhythm or node.kind == "RhythmicStaff"
+        own = program_of(node.sound)
+        staff.program = staff.program if own is None else own
+        inside = replace(where, staff=staff, voice=staff.default, settled=False)
+        self._opened = None
+        position = self._walk(body, inside, position)
+        self._opened = (self._opened or (staff, staff.default)) if first else None
+        return position
 
     def _staff_of_voice(self, name: str, where: _Where) -> _Staff:
         """The staff a voice goes on; one in no staff goes on with the voice of its name."""
@@ -1637,6 +1670,7 @@ class _Interpreter:
         for alternative in node.alternatives:
             end = self._walk(alternative, where, cursor)
             endings.append((cursor, end))
+            self._endings.setdefault(cursor, body_end)
             cursor = end
         passes = node.passes
         if frame.start is not None and not endings:  # the endings stood inside the braces
@@ -1649,12 +1683,14 @@ class _Interpreter:
         r"""``\alternative`` inside the braces of its repeat."""
         frame = self._frames[-1] if self._frames else None
         if frame is None or frame.number is None:
+            start = position
             if frame is not None:
                 frame.start, frame.passes = position, node.passes
             for ending in node.endings:
                 end = self._walk(ending, where, position)
                 if frame is not None:
                     frame.endings.append((position, end))
+                    self._endings.setdefault(position, start)
                 position = end
             return position
         if not node.endings:
@@ -2215,6 +2251,7 @@ class _Interpreter:
             lines,
             _cadenza_spans(self._cadenzas, length, times, lines),
             self._partials,
+            {at: first for at, first in self._endings.items() if at > first},
         )
         self._check_bars(bars, length)
         bars = renumbered(split_bars(bars, self._breaks, lines), self._bar_numbers)

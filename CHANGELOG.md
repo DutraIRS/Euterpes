@@ -100,6 +100,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **The bars after a second ending are where LilyPond has them.** When the repeated part ends within
+  a bar, each ending goes on from the same place in it, and a first ending that leaves its bar
+  short ends it there; every bar line after such a repeat stood wrong before.
+- Music that follows a staff in the same braces is written on that staff, not on a new one, and a
+  `\change Staff` to a staff there is none of changes nothing, where it made one.
 - PDFs, and MusicXML files that tell the places of their marks: a tempo mark ("Allegro vivace.",
   "♩ = 63") stands where the page has it and is as large, with `Score.MetronomeMark.font-size` and
   `extra-offset` in the file, which the program now reads and draws as LilyPond does.

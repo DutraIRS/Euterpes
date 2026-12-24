@@ -8,7 +8,8 @@ the interpreter.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Iterator
+from dataclasses import dataclass, field, fields
 from enum import Enum
 from fractions import Fraction
 
@@ -1061,6 +1062,20 @@ class NoteSyntax:
     copies: tuple[PitchUse, ...] = ()
     repeat: bool = False
     bare: bool = False
+
+
+def all_within(music: Node | None) -> Iterator[Node]:
+    """Every node of a piece of music, each once however many names stand for it."""
+    ahead: list[object] = [music]
+    seen: set[int] = set()
+    while ahead:
+        item = ahead.pop()
+        if isinstance(item, tuple):
+            ahead += item
+        elif isinstance(item, Node) and id(item) not in seen:
+            seen.add(id(item))
+            ahead += [getattr(item, field.name) for field in fields(item)]
+            yield item
 
 
 MUSIC_NODES = (

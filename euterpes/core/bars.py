@@ -30,6 +30,7 @@ def build_bars(
     barlines: Mapping[Fraction, Barline] | None = None,
     cadenzas: Sequence[tuple[Fraction, Fraction]] = (),
     partials: Mapping[Fraction, Fraction] | None = None,
+    endings: Mapping[Fraction, Fraction] | None = None,
 ) -> tuple[Bar, ...]:
     r"""Cut a piece of ``length`` whole notes into bars.
 
@@ -49,6 +50,10 @@ def build_bars(
             short: LilyPond counts no time in it, so a whole bar follows.
         partials: ``\partial`` written after the start of the piece, by position: how much
             of the bar there is still to come from that point.
+        endings: Where each ending of a repeat after the first begins, and where that first one
+            does. LilyPond goes back there to the place in the bar where the first began, and to
+            bars as long as they were: the bar before it ends there, and if it was not full the
+            next has its number.
 
     Returns:
         The bars in order, with no gaps. Empty when ``length`` is zero. A pickup bar has
@@ -57,29 +62,52 @@ def build_bars(
     """
     requested = barlines or {}
     remaining = sorted((partials or {}).items(), reverse=True)
-    changes = [after.position for now, after in pairwise(times) if after.time != now.time]
+    again = endings or {}
+    cuts = sorted({at.position for now, at in pairwise(times) if at.time != now.time} | {*again})
     bars: list[Bar] = []
     start = Fraction(0)
     number = 0 if partial else 1
     while start < length:
-        full = partial if (partial and not bars) else change_at(times, start).time.bar_length
-        end = min(start + full, length, *changes[bisect_right(changes, start) :][:1])
-        counted = 1
+        whole = _whole_at(start, times, again)
+        lead = _gone_again(bars, again.get(start), whole)
+        due = start + (partial if (partial and not bars) else whole - lead)
+        limit = min([length, *cuts[bisect_right(cuts, start) :][:1]])
+        end = min(due, limit)
+        closed = False
         for began, stopped in cadenzas:
             if start <= began < end:
                 closed = began == start and stopped in requested
-                counted = 0 if closed else 1
                 end = min(stopped if closed else max(end, stopped), length)
-        lead = Fraction(0)
         while remaining and remaining[-1][0] < end:  # latest first, so the next is at the end
             position, left = remaining.pop()
             if position >= start and left > 0:
-                end = min(position + left, length)
-                lead = full - left if position == start and bars else lead
+                due = position + left
+                end = min(due, limit)
+                lead = whole - left if position == start and bars else lead
         barline = requested.get(end, Barline.NORMAL)
         bars.append(Bar(len(bars), number, start, end - start, barline, max(lead, Fraction(0))))
-        start, number = end, number + counted
+        start, number = end, number + (not closed and not (end in again and end < due))
     return tuple(bars)
+
+
+def _whole_at(
+    position: Fraction, times: Sequence[TimeChange], endings: Mapping[Fraction, Fraction]
+) -> Fraction:
+    """How long a bar is that begins at a position; see :func:`build_bars` for the endings."""
+    change = change_at(times, position)
+    ending = max((at for at in endings if change.position < at <= position), default=None)
+    if ending is None:
+        return change.time.bar_length
+    return _whole_at(endings[ending], times, endings)
+
+
+def _gone_again(bars: Sequence[Bar], first: Fraction | None, whole: Fraction) -> Fraction:
+    """How much of a bar has gone by where an ending begins whose repeat's first is given."""
+    if first is None:
+        return Fraction(0)
+    held = next(bar for bar in reversed(bars) if bar.start <= first)
+    gone = first - held.start + gone_by(bars, held.index, whole)
+    return gone if gone < whole else Fraction(0)
 
 
 def split_bars(
