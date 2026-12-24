@@ -15,9 +15,18 @@ from itertools import pairwise
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, barline_middle
+from euterpes.core.engraving.arcs import along
 from euterpes.core.engraving.canvas import THIN_LINE, Canvas
 from euterpes.core.engraving.notation import notehead, rest_glyph
-from euterpes.core.engraving.primitives import Anchor, Curve, Glyph, Line, Polygon, Primitive, Text
+from euterpes.core.engraving.primitives import (
+    Anchor,
+    Curve,
+    Glyph,
+    Line,
+    Polygon,
+    Primitive,
+    Text,
+)
 from euterpes.core.engraving.primitives import TextStyle as Style
 from euterpes.core.engraving.skyline import Roof, Skyline
 from euterpes.core.model import Event, EventKind
@@ -40,6 +49,10 @@ HAIRPIN_HALF = 2 / 3
 """Half of how wide a hairpin opens."""
 _PIECE = 0.5
 """How long the pieces are that a hairpin's slope is measured in."""
+_PIECE_OF_CURVE = 0.1
+"""The same for a slur or a tie, which is steep near its ends."""
+_SWELL = 0.045
+"""How far the edge of a slur or a tie counts from the middle of its ink, halfway along it."""
 _LEAST = 1.0
 """The least length of a hairpin."""
 SPAN_PAD = 1.0
@@ -249,7 +262,12 @@ class _Outline:
 
     def _add(self, staff: int, voice: int, item: Primitive) -> None:
         for above in (False, True):
-            self._side(staff, above, voice).add(item)
+            ink = self._side(staff, above, voice)
+            if isinstance(item, Curve):
+                for roof in _along_curve(item, above):
+                    ink.add_edge(roof)
+            else:
+                ink.add(item)
 
     def _side(self, staff: int, above: bool, voice: int) -> Skyline:
         voices = self._ink.setdefault((staff, above), {})
@@ -289,6 +307,22 @@ def _height(item: Primitive) -> float:
     if isinstance(item, Curve):
         return item.start[1]
     return item.points[0][1] if isinstance(item, Polygon) else item.y
+
+
+def _along_curve(curve: Curve, above: bool) -> Iterator[Roof]:
+    """The upper edge of a slur or a tie, or its lower one, in short pieces.
+
+    It is steep by its ends, and has no thickness there.
+    """
+    count = max(8, math.ceil((curve.end[0] - curve.start[0]) / _PIECE_OF_CURVE))
+    away, outer = (-1.0, min) if above else (1.0, max)
+    swell = away * 4 * _SWELL
+    edge = [
+        (x, y + swell * at * (count - at) / count**2)
+        for at, (x, y) in enumerate(along(curve, count))
+    ]
+    for (left, one), (right, other) in pairwise(edge):
+        yield left, right, outer(one, other)
 
 
 def _is_note(item: Primitive) -> bool:

@@ -100,6 +100,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- In a file that places its own lines, slurs have the shape and the place LilyPond gives them. They
+  start by the heads or the stems, bow as far as the notes under them ask, go round dots, dashes,
+  accidentals, ties, tuplets' figures and shorter slurs, keep off the lines of the staff, and are as
+  thick as LilyPond's. The dynamics under them stand as near as it sets them.
+- There, the stems under a beam whose highest note is as far from the middle line as its lowest
+  point the way LilyPond turns them.
 - Imported scans, PDFs and MusicXML files keep **the side a tuplet's figure is on**, over its notes
   or under them. Where nothing says it, the figure goes where LilyPond puts it: to the side of most
   of its stems, or to the side of its voice where a staff has two.

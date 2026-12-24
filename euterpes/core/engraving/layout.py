@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import gc
 from bisect import bisect_right
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
@@ -46,16 +46,14 @@ from euterpes.core.engraving.primitives import (
     text_style,
 )
 from euterpes.core.engraving.scripts import ARTICULATION_SIDES
+from euterpes.core.engraving.slurs import Span, set_slurs, slur_spans
 from euterpes.core.engraving.ties import THICKNESS as TIE_THICKNESS
 from euterpes.core.engraving.ties import draw_ties
 from euterpes.core.model import (
-    Event,
     GroupKind,
     Paragraph,
     Score,
     Staff,
-    grace_slurs,
-    slur_pairs,
 )
 
 TOP_MARGIN = 1.5
@@ -624,9 +622,10 @@ def _finished(analysis: Analysis, drawers: Sequence[SystemDrawer]) -> list[Drawn
     drawn = [drawer.drawn for drawer in drawers]
     draw_ties(analysis, drawn)
     ties = {id(item) for line in drawn for item in line.items if isinstance(item, Curve)}
-    _slurs(analysis, drawn)
-    _nest_arcs(analysis, drawn, ties)
-    _clear_slur_marks(drawn)
+    settled = _slurs(analysis, drawn)
+    if not analysis.manner.near:
+        _nest_arcs(analysis, drawn, ties)
+    _clear_slur_marks(drawn, settled)
     _move_outside(drawn)
     _move_tweaked(analysis, drawn)
     if analysis.manner.near:
@@ -1515,8 +1514,11 @@ def _carry_tuplet_number(line: Drawn, word: Text, rise: float) -> None:
             line.items[place] = replace(other, y=other.y + rise)
 
 
-def _clear_slur_marks(lines: list[Drawn]) -> None:
-    """Bend slurs and ties away from accidentals and ornaments inside their span."""
+def _clear_slur_marks(lines: list[Drawn], settled: Collection[int] = frozenset()) -> None:
+    """Bend slurs and ties away from accidentals and ornaments inside their span.
+
+    Those of the ids ``settled`` have found their way round them already.
+    """
     tile = 16.0
     for line in lines:
         marks = [
@@ -1533,7 +1535,7 @@ def _clear_slur_marks(lines: list[Drawn]) -> None:
             for place in range(int(box[0] // tile), int(box[1] // tile) + 1):
                 marked.setdefault(place, []).append(box)
         for index, item in enumerate(line.items):
-            if not isinstance(item, Curve):
+            if not isinstance(item, Curve) or id(item) in settled:
                 continue
             # As it is; and if that cannot clear a mark hanging by one of its ends, diving
             # steeper there, as LilyPond's slur does under an accidental near its start.
@@ -1728,46 +1730,14 @@ def _overlap(a: tuple[float, float, float, float], b: tuple[float, float, float,
     return a[1] > b[0] and a[0] < b[1] and a[3] > b[2] and a[2] < b[3]
 
 
-def _slurs(analysis: Analysis, drawn: list[Drawn]) -> None:
-    """Draw every slur, from the event that starts it to the one that ends it, in its voice.
-
-    A slur sits on the head side (opposite the stems), from the outermost head of each end;
-    across a line break it is drawn as two halves, like a tie.
-    """
-    where: dict[int, tuple[int, list[Head]]] = {}
-    for number, lines in enumerate(drawn):
-        for (event_id, _note), head in lines.heads.items():
-            where.setdefault(event_id, (number, []))[1].append(head)
-    voices: dict[int, list[Event]] = {}
-    staff_of: dict[int, int] = {}
-    side_of: dict[int, tuple[int, int]] = {}
-    for item in analysis.placed:  # grace notes too: a slur may start or end on one
-        voice_id = item.event.slur_voice or id(item.voice)
-        voices.setdefault(voice_id, []).append(item.event)
-        staff_of[item.event.id] = item.staff.number
-        side_of[item.event.id] = item.event.slur_side, item.event.phrase_side
-    for events in voices.values():
-        events.sort(key=lambda event: (event.onset, event.id))
-        # Paired before asking what is drawn: a hidden slur's end pairs with its own start.
-        for first, last, phrase in slur_pairs(events):
-            start, end = first.id, last.id
-            if start in where and end in where:
-                across = staff_of[start] != staff_of[end]
-                ids, side = (start, end), side_of[start][phrase]
-                under = events[events.index(first) + 1 : events.index(last)]
-                passed = [(each.id, *where[each.id]) for each in under if each.id in where]
-                _slur(
-                    analysis,
-                    drawn,
-                    where[start],
-                    where[end],
-                    ids,
-                    across,
-                    side,
-                    passed,
-                    first.grace,
-                )
-    _grace_slurs(analysis, drawn, where)
+def _slurs(analysis: Analysis, drawn: list[Drawn]) -> set[int]:
+    """Draw every slur, in the program's own manner or as LilyPond does; the ids of LilyPond's."""
+    spans = slur_spans(analysis, drawn)
+    if analysis.manner.near:
+        return set_slurs(analysis, drawn, spans)
+    for span in spans:
+        _slur(analysis, drawn, span)
+    return set()
 
 
 def _nest_arcs(analysis: Analysis, drawn: list[Drawn], ties: set[int]) -> None:
@@ -1782,42 +1752,17 @@ def _nest_arcs(analysis: Analysis, drawn: list[Drawn], ties: set[int]) -> None:
             line.items[at] = done[-1]
 
 
-def _grace_slurs(
-    analysis: Analysis, drawn: list[Drawn], where: dict[int, tuple[int, list[Head]]]
-) -> None:
-    """The slur of each acciaccatura and appoggiatura, which no mark in the text asks for."""
-    for staff in analysis.score.staves:
-        for voice in staff.voices:
-            sides = {event.id: event.slur_side for event in voice.events if event.grace}
-            for pair in grace_slurs(voice.events):
-                if all(end in where for end in pair):
-                    ends, side = (where[pair[0]], where[pair[1]]), sides[pair[0]]
-                    _slur(analysis, drawn, *ends, pair, side=side, grace=True)
+def _slur(analysis: Analysis, drawn: list[Drawn], span: Span) -> None:
+    """One slur in the program's own manner, from the heads of one event to those of another.
 
-
-def _slur(
-    analysis: Analysis,
-    drawn: list[Drawn],
-    source: tuple[int, list[Head]],
-    landing: tuple[int, list[Head]],
-    ids: tuple[int, int],
-    across: bool = False,
-    side: int = 0,
-    passed: Sequence[tuple[int, int, list[Head]]] = (),
-    grace: bool = False,
-) -> None:
-    """One slur, from the heads of one event to those of another; ``ids`` are theirs.
-
-    Each end stands at its own note, and the arc bows as far as the notes it passes over
-    (``passed``: their event, line and heads) need.
-    A ``side`` asked for (1 above, -1 below) wins over the one the stems leave free: below, where
-    every stem under it goes up, and above as soon as one goes down.
-    A slur from a ``grace`` note runs head to head below them, whichever way the stems point.
+    Each end stands at its own note, and the arc bows as far as the notes it passes over need.
+    It sits on the head side (opposite the stems), from the outermost head of each end; across a
+    line break it is drawn as two halves, like a tie. A slur from a grace note runs head to head
+    below them, whichever way the stems point.
     """
-    (first_line, starts), (last_line, ends) = source, landing
-    event_id, last_id = ids
-    under = (event_id, *(each for each, _line, _heads in passed), last_id)
-    below = side < 0 if side else grace or all(analysis.up.get(each, True) for each in under)
+    (first_line, starts), (last_line, ends) = span.source, span.landing
+    event_id, last_id = span.ids
+    below = span.below(analysis)
     pick = max if below else min
     start = pick(starts, key=lambda head: head.y)
     end = pick(ends, key=lambda head: head.y)
@@ -1825,8 +1770,8 @@ def _slur(
     start_y, end_y = start.y, end.y
     # On the stems' side it starts and ends at their tips, or at the beam they reach.
     away = 1.0 if below else -1.0
-    first_stem = None if grace else _stem_tip(drawn[first_line], event_id, start, below)
-    last_stem = None if grace else _stem_tip(drawn[last_line], last_id, end, below)
+    first_stem = None if span.grace else _stem_tip(drawn[first_line], event_id, start, below)
+    last_stem = None if span.grace else _stem_tip(drawn[last_line], last_id, end, below)
     if first_stem is not None:  # past the stem, and so past a fingering over the head
         centre_start = first_stem[0] + _STEM_ASIDE
         start_y = first_stem[1] - away * (_ARC_GAP - _STEM_GAP)
@@ -1835,13 +1780,13 @@ def _slur(
         end_y = last_stem[1] - away * (_ARC_GAP - _STEM_GAP)
     start_y = _past_dots(drawn[first_line], event_id, start_y, below)
     end_y = _past_dots(drawn[last_line], last_id, end_y, below)
-    if across and not side and end.y < start.y:  # rising to the other staff, it bows under
+    if span.across and not span.side and end.y < start.y:  # it bows under
         below, start_y, end_y = True, start.y, end.y
     if first_line == last_line:
         line = drawn[first_line]
         over = [
             _reach(line, each, pick(heads, key=lambda head: head.y), below)
-            for each, number, heads in passed
+            for each, number, heads in span.passed
             if number == first_line
         ]
         arc = _arc(centre_start, centre_end, start_y, below, event_id, end_y)
@@ -1851,7 +1796,7 @@ def _slur(
         line = drawn[number]
         left = centre_start if number == first_line else line.slurs[0]
         if number == last_line:
-            left = min(left, centre_end - _BROKEN_REACH[analysis.manner.near])
+            left = min(left, centre_end - _BROKEN_REACH)
             right, y = centre_end, end_y
         else:
             right = line.slurs[1]
@@ -1859,9 +1804,8 @@ def _slur(
         line.items.append(_arc(left, right, y, below, event_id))
 
 
-_BROKEN_REACH = 3.0, 1.5
-"""The least length of the piece of a slur on a line that it does not start on, in the house's
-manner and in LilyPond's."""
+_BROKEN_REACH = 3.0
+"""The least length of the piece of a slur on a line that it does not start on."""
 
 
 def _reach(line: Drawn, event_id: int, head: Head, below: bool) -> tuple[float, float]:

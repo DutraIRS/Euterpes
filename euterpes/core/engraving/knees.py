@@ -38,6 +38,17 @@ def beam_stems(
     return ups
 
 
+def beam_up(places: Sequence[Sequence[int]], usual: bool) -> bool:
+    """Whether the stems under one beam go up in a file that places its own lines.
+
+    By the note farthest from the middle line, as ever; where one is as far over it as another
+    is under it, by the farthest note of each chord, taken together.
+    """
+    if max(map(max, places)) != -min(map(min, places)):
+        return usual
+    return sum(max(each, key=lambda place: (abs(place), place)) for each in places) < 0
+
+
 def _over_a_leap(places: Sequence[Sequence[int]], beams: int) -> list[bool] | None:
     """The stems up to a beam in the widest gap between the notes, and those down to it."""
     spans = sorted((min(each), max(each)) for each in places)

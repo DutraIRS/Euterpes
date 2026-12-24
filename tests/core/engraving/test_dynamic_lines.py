@@ -80,6 +80,8 @@ def _hairpins(system):
         ),
         (r"e'8[\p c' g f'] c''4\f r4", [("p", -0.28, 6.31), ("f", 0.04, 6.55)]),
         (r"g'4(\f f' g')\p g'", [("f", 0.04, 7.09), ("p", -0.28, 6.19)]),
+        (r"a'4(\p e') r2", [("p", -0.28, 6.16)]),
+        (r"e''4( d'')^\mf r2", [("mf", 0.16, -1.47)]),
         (r"g'4-.\p g'-.\f g'2-_\f", [("p", -0.28, 6.28), ("f", 0.04, 6.75), ("f", 0.04, 7.70)]),
         (r"<< { e''4\f a' g' f'\p } \\ { c'4 a c' e } >>", [("f", 0, 7.88), ("p", -0.28, 11.58)]),
         (
@@ -89,7 +91,19 @@ def _hairpins(system):
         (r"r4\f r2\p r4\mf", [("f", 0.07, 6.55), ("p", -0.28, 5.82), ("mf", 0.19, 6.55)]),
         (r"g'4-\tweak extra-offset #'(-0.65 . 0.5)\f g' g' g'", [("f", -0.61, 6.05)]),
     ],
-    ids=["stems", "ledgers", "beam", "slur", "scripts", "voices", "above", "rests", "moved"],
+    ids=[
+        "stems",
+        "ledgers",
+        "beam",
+        "slur",
+        "steep slur",
+        "slur over",
+        "scripts",
+        "voices",
+        "above",
+        "rests",
+        "moved",
+    ],
 )
 def test_a_dynamic_stands_where_lilypond_has_it(music, found):
     (system,) = _system(music)

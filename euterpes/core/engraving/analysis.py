@@ -18,7 +18,7 @@ from itertools import groupby
 from typing import NamedTuple
 
 from euterpes.core.engraving import metrics
-from euterpes.core.engraving.knees import beam_stems
+from euterpes.core.engraving.knees import beam_stems, beam_up
 from euterpes.core.engraving.long_rests import more_room
 from euterpes.core.engraving.manner import HOUSE, Manner, manner_of
 from euterpes.core.engraving.notation import (
@@ -509,6 +509,8 @@ def _stems(analysis: Analysis, staff: Staff) -> None:
                 for event, side in zip(group, sides, strict=True)
             ]
             usual = stem_up([place for each in places for place in each], sides[0])
+            if analysis.manner.near and not any(asked):
+                usual = beam_up(places, usual)
             beams = max(beam_count(event.duration) for event in group)
             analysis.beams.append((staff, group))
             for event, up in zip(group, beam_stems(places, asked, usual, beams), strict=True):

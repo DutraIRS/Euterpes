@@ -676,6 +676,8 @@ def test_solvable_slur_collision_moves_the_curve():
         5 - (box.left + box.right) / 2, -0.75 - (box.top + box.bottom) / 2, "accidentalSharp"
     )
     line = Drawn(items=[curve, mark])
+    _clear_slur_marks([line], {id(curve)})
+    assert line.items[0] is curve, "one that has found its way already is left alone"
     _clear_slur_marks([line])
     moved = line.items[0]
     assert isinstance(moved, Curve) and moved != curve

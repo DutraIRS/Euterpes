@@ -59,6 +59,22 @@ def test_stems_turned_by_hand_share_a_beam_with_the_others(music, stems):
     assert _ups(music) == [stems]
 
 
+@pytest.mark.parametrize(
+    ("music", "stems"),
+    [
+        ("f'8[ d'' f' e'']", "UUUU"),  # the highest is as far away as the lowest
+        ("e''8[ f' d'' g']", "DDDD"),
+        ("c''8[ a']", "DD"),
+        ("<c' a''>8[ g']", "DD"),  # the high note of a chord counts before a low one as far
+        ("g'8[ c'' <c' g'> a'']", "UUUU"),
+        ("<g' e'' a''>8[ <c' e' b'>]", "DD"),
+    ],
+)
+def test_notes_as_far_over_the_middle_line_as_under_it(music, stems):
+    place = r"NonMusicalPaperColumn.line-break-system-details = #'((Y-offset . 30))"
+    assert _ups(rf"\once \override Score.{place} {music}") == [stems]
+
+
 def test_a_group_by_the_metre_does_as_well():
     assert _ups("c'8 c''' c' c''' r2") == ["UDUD"]
 
