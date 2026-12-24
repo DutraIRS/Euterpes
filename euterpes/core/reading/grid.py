@@ -51,7 +51,7 @@ _BACKWARD = 0.5
 _TOUCHING = 0.3
 """What it costs that a chord touching the one before it begins later."""
 _OVERLAPPING = 1.0
-"""The same for a chord that would stand on the head of the one before it."""
+"""The same where their heads that touch are at one height, or one right over the other."""
 _APART = 0.2
 """Spaces: two notes nearer than this touch."""
 _UNLIKE = 2.7
@@ -153,8 +153,8 @@ class _Clock:
     def _touching(self, state: _State, k: int) -> float:
         """What it costs that a chord follows the column before it, when it touches one of it.
 
-        Notes that follow one another stand apart; those that touch are moved aside, all the more
-        where one is partly over the other. Notes of two voices far apart in height may be so.
+        Notes that follow one another stand apart; those that touch are moved aside. Only notes
+        of two voices far apart in height may be so close for want of room.
         """
         chord = self.chords[k]
         apart = {
@@ -162,12 +162,10 @@ class _Clock:
             for c in state.column
             if self.chords[c].staff == chord.staff
         }
-        if any(
-            gap < -_APART * self.space and _side_by_side(self.chords[c], chord)
-            for c, gap in apart.items()
-        ):
+        touched = [self.chords[c] for c, gap in apart.items() if gap < _APART * self.space]
+        if any(_side_by_side(mate, chord) for mate in touched):
             return _OVERLAPPING
-        return _TOUCHING if min(apart.values(), default=math.inf) < _APART * self.space else 0.0
+        return _TOUCHING if touched else 0.0
 
     def _led_to(self, state: _State, k: int) -> set[int]:
         """When a voice that no note leads to may enter: so that it ends as another note ends.

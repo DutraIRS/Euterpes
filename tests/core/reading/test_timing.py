@@ -108,6 +108,13 @@ def test_notes_that_touch_are_one_chord_moved_aside():
     assert found is not None and found.onsets == (0, 0, 0)
 
 
+def test_heads_a_second_apart_that_touch_begin_together_though_the_bar_is_short():
+    """A bar of one beat that opens a piece in two: the lower note is moved off the upper."""
+    notes = [_note(10, 2), _note(12.5, 2, DOWN, position=-1)]
+    found = timed(notes, Fraction(1, 2), SPACE, early=CUT_BAR)
+    assert found is not None and found.onsets == (0, 0)
+
+
 def test_a_second_voice_may_enter_together_with_the_first():
     """Both come in after the first beat over a low note, no rest printed before them."""
     notes = [
@@ -656,8 +663,12 @@ def test_a_two_note_tremolo_sounds_for_half_of_what_each_note_shows():
 
 
 def test_two_beamed_notes_of_a_voice_that_enters_late_are_no_duplet():
-    """Nothing is printed for the silence before them; the piece has numbered no duplet so far."""
-    lower = [_note(x, 3, DOWN, beam=beam) for x, beam in ((30.3, 0), (34.8, 0), (39.2, -1))]
+    """Nothing is printed for the silence before them; the piece has numbered no duplet so far.
+
+    The first is far under the note before it, and stands as near to it as if it touched it.
+    """
+    places = ((30.3, 0), (34.8, 0), (39.2, -1))
+    lower = [_note(x, 3, DOWN, beam=beam, position=-6) for x, beam in places]
     upper = [_note(27.8, 2, dots=1), _note(39.2, 3), _rest(43.9, 3), _note(47.7, 3)]
     chords = [*lower, *upper]
     for sizes, second in ((UNNUMBERED, Fraction(1, 4)), (UNNUMBERED | {2}, Fraction(3, 16))):

@@ -196,6 +196,8 @@ def _octave(
             continue  # an 8va sign over the first notes, not an 8 on the clef
         if box.bottom - 0.5 * space <= mark.top <= box.bottom + 2 * space:
             return (Clef.TREBLE_8VB if clef is Clef.TREBLE else clef), middle - 7
+        if mark.left <= system.left + space:
+            continue  # the number of the system's first bar, set where the staff begins
         if box.top - 3 * space <= mark.bottom <= box.top + 0.5 * space:
             return clef, middle + 7
     return clef, middle

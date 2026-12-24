@@ -294,6 +294,20 @@ def test_one_beam_drawn_in_pieces_counts_once_on_a_stem():
     assert module._levels(work, stem, beams, {0, 1, 2}) == 2
 
 
+def test_a_beam_drawn_in_pieces_laid_end_to_end_is_one_beam():
+    from euterpes.core.reading.notes import _beams
+
+    def piece(left, right):
+        corners = ((left, 38.0), (right, 38.0), (right, 38.9), (left, 38.9), (left, 38.0))
+        return Stroke("MLLLL", corners, filled=True)
+
+    pieces = (piece(32.2, 37.0), piece(37.0, 42.2), piece(42.2, 52.3))
+    apart = (piece(62.2, 72.0), piece(74.0, 82.0))
+    found = _beams(Page(0, 210, 297, (), strokes=(*pieces, *apart)), 1.75)
+    ends = sorted((round(beam.left, 1), round(beam.right, 1)) for beam in found)
+    assert ends == [(32.2, 52.3), (62.2, 72.0), (74.0, 82.0)]
+
+
 def test_strokes_across_a_stem_are_a_tremble_not_a_beam():
     chords = _found("dotted").chords
     assert [(c.value, c.dots, c.strokes) for c in chords[8:]] == [

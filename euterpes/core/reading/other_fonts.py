@@ -202,6 +202,10 @@ _SAME = 0.35
 """How far a sign's sides may be from Bravura's, as a logarithm: 1.4 times larger or smaller."""
 _DOT = (0.25, 0.45)
 """How wide and how tall a dot is, in staff spaces, whatever its character."""
+_EIGHT = 0.11
+"""How much of the height of a treble clef with an 8 under it is the 8."""
+_FIGURE = 0.7
+"""How tall a text's figures are, in sizes of its font."""
 _AFTER = 0.6
 """How far after its note a dot that lengthens it stands at most, in widths of the note."""
 _NEAR = 7
@@ -250,7 +254,8 @@ def signs_of(
         name = _confirmed(letter, box, size)
     else:
         return None
-    if name.startswith("tuplet"):
+    if name.startswith("tuplet"):  # as large as in a text of figures as tall
+        size = box.height / _FIGURE / _MM
         return [Word(name[-1], box, size, font, bold=False, italic=True)]
     if not name:
         return [Glyph(_dot(box, size), box, x, y, size, font)]
@@ -261,13 +266,16 @@ def signs_of(
         lower = Box(box.left, box.bottom - half, box.right, box.bottom)
         return [Glyph("dots.dot", each, x, each.middle_y, size, font) for each in (upper, lower)]
     if called == _TREBLE_8:
-        low = Box(box.left, box.bottom - 0.15 * box.height, box.right, box.bottom)
+        foot = box.bottom - _EIGHT * box.height
+        low = Box(box.left, foot, box.right, box.bottom)
         eight = Glyph("eight", low, low.left, low.bottom, 0.5 * size, font)
-        return [Glyph("clefs.G", box, x, y, size, font), eight]
+        return [Glyph("clefs.G", replace(box, bottom=foot), x, y, size, font), eight]
     if name in _DYNAMICS:  # a text's own size is no measure of them: their height is
         size = 4 * box.height / _sides(name)[1] / _MM
-    elif names.digit(called) is not None:  # LilyPond sets a figure from its foot
+    elif (digit := names.digit(called)) is not None:  # LilyPond sets a figure from its foot
         y = box.bottom
+        if name.startswith("fingering"):  # and a finger's from the font of the metre's
+            size = 4 * box.height / _sides(f"timeSig{digit}")[1] / _MM
     return [Glyph(called, box, x, y, size, font)]
 
 

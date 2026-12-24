@@ -546,7 +546,21 @@ def _beams(page: Page, space: float) -> list[_Beam]:
         if max(left_ys) - min(left_ys) < 0.3 * space:
             continue  # as thin as a ledger line, which some engravers draw as a filled shape
         found.append(_Beam(left, right, sum(left_ys) / len(left_ys), sum(right_ys) / len(right_ys)))
-    return found
+    return _whole_beams(found, space)
+
+
+def _whole_beams(pieces: Sequence[_Beam], space: float) -> list[_Beam]:
+    """The beams of a page, those put together that are drawn in pieces laid end to end."""
+    whole: list[_Beam] = []
+    for piece in sorted(pieces, key=lambda beam: beam.left):
+        for number, beam in enumerate(whole):
+            meets = abs(beam.right - piece.left) <= 0.02
+            if meets and abs(beam.right_y - piece.left_y) <= 0.05 * space:
+                whole[number] = _Beam(beam.left, piece.right, beam.left_y, piece.right_y)
+                break
+        else:
+            whole.append(piece)
+    return whole
 
 
 def _stemmed(work: _Work, heads: list[int], taken: set[int]) -> list[_Draft]:

@@ -86,7 +86,8 @@ def test_the_dots_of_a_repeat_in_one_sign_are_two():
 def test_a_clef_with_an_eight_under_it_is_a_clef_and_a_small_figure():
     clef, eight = _read(chr(metrics.codepoint("gClef8vb")), "Bravura", "gClef8vb")
     assert (clef.name, eight.name) == ("clefs.G", "eight")
-    assert eight.size < clef.size and eight.box.top > clef.y
+    assert eight.size < clef.size
+    assert eight.box.top == clef.box.bottom == pytest.approx(_box("gClef").bottom, abs=0.1)
 
 
 def test_a_dynamic_in_a_text_of_another_size_is_as_large_as_it_is_drawn():
@@ -99,7 +100,8 @@ def test_a_dynamic_in_a_text_of_another_size_is_as_large_as_it_is_drawn():
 
 def test_the_figure_of_a_tuplet_is_a_word_in_italics():
     found = signs_of(chr(0xE883), "Leland", Box(50, 30, 51, 32), (50, 32), SIZE)
-    assert found == [Word("3", Box(50, 30, 51, 32), SIZE, "Leland", bold=False, italic=True)]
+    size = 2 / 0.7 / (25.4 / 72)  # that of a text whose figures are 2 mm tall
+    assert found == [Word("3", Box(50, 30, 51, 32), size, "Leland", bold=False, italic=True)]
 
 
 def _glyph(name, sign, x, y, size=SIZE):
@@ -140,6 +142,18 @@ def test_a_dot_of_another_line_of_music_is_not_a_notes():
 def test_a_small_clef_is_one_of_a_change():
     small = _glyph("clefs.G", "gClef", 60, 40, 0.75 * SIZE)
     assert _settled(small, _glyph("clefs.G", "gClef", 20, 40)) == ["clefs.G_change", "clefs.G"]
+
+
+def test_a_finger_and_the_figure_of_a_tuplet_are_as_large_as_they_are_drawn():
+    """In LilyPond's PDFs both are set small, and are told from a metre by it."""
+    metre, finger = (
+        _read(chr(metrics.codepoint(name)), "Leland", name)[0]
+        for name in ("timeSig3", "fingering3")
+    )
+    assert (metre.name, finger.name) == ("three", "three")
+    assert metre.size == SIZE and 0.4 * SIZE < finger.size < 0.7 * SIZE
+    (tuplet,) = signs_of(chr(0xE883), "Leland", Box(50.0, 40.0, 52.0, 42.7), (50.0, 42.7), SIZE)
+    assert isinstance(tuplet, Word) and 0.4 * SIZE < tuplet.size < 0.6 * SIZE
 
 
 def test_a_figure_is_set_from_its_foot():

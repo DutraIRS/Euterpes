@@ -11,12 +11,14 @@ strokes. A page set sideways (/Rotate) is read as it is shown.
 
 from __future__ import annotations
 
+import copy
 import ctypes
 import hashlib
 import io
 import math
 from collections import Counter
 from collections.abc import Mapping
+from itertools import groupby
 from pathlib import Path
 from typing import Any
 
@@ -77,6 +79,8 @@ _DIGITS_AND_LETTERS = frozenset(
 _Boxes = dict[str, tuple[float, float, float, float]]
 
 
+_HAIR = 0.1
+"""How far a second printing is set from the first at most, in heights of what is printed."""
 _TEXT_FACES = ("ital", "roma", "bold", "obli")
 """Parts of a text face's name. A text font that holds only digits (a subset of one page's
 bar numbers) has the glyph names of LilyPond's font of digits; its name tells them apart."""
@@ -241,6 +245,7 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
     letters: list[_Letter | None] = []
     count = raw.FPDFText_CountChars(textpage.raw)
     chars = [_character(textpage, index, view, frames) for index in range(count)]
+    chars = _with_dropped(chars, objects, view, frames)
     numbered = _numbered(chars)
     for char in chars:
         if char is None or (numbered and not char.font and char.letter != "\0"):
@@ -315,6 +320,7 @@ class _Letter:
         "letter",
         "origin_x",
         "origin_y",
+        "owner",
         "pt_box",
         "pt_origin",
         "size",
@@ -327,6 +333,8 @@ class _Letter:
         self.letter = ""
         self.origin_x = 0.0
         self.origin_y = 0.0
+        self.owner: int | None = None
+        """The object that sets it, by its address."""
         self.pt_box = (0.0, 0.0, 0.0, 0.0)
         self.pt_origin = (0.0, 0.0)
         self.size = 0.0
@@ -356,6 +364,7 @@ def _character(
     if not text_object:
         return None
     char = _Letter()
+    char.owner = _address(text_object)
     char.font_handle = raw.FPDFTextObj_GetFont(text_object)
     buffer = ctypes.create_string_buffer(256)
     raw.FPDFFont_GetBaseFontName(char.font_handle, buffer, 256)
@@ -392,6 +401,75 @@ def _character(
         (cos, sin),
     )
     return char
+
+
+def _with_dropped(
+    chars: list[_Letter | None],
+    objects: list[Any],
+    view: _View,
+    frames: Mapping[int | None, pdfium.PdfMatrix],
+) -> list[_Letter | None]:
+    """The characters of a page, those put back that PDFium takes for a second printing.
+
+    A program that prints bold by setting a text twice, a hair apart, would have it read twice, so
+    PDFium leaves out a text set close to the same one among the last five. The heads of a third
+    are as close. Such a text's characters are those of the one it repeats, moved.
+    """
+    held: dict[int | None, list[_Letter]] = {}
+    for char in chars:
+        if char is not None:
+            held.setdefault(char.owner, []).append(char)
+    texts = [each for each in objects if each.type == raw.FPDF_PAGEOBJ_TEXT]
+    if all(_address(each.raw) in held for each in texts):
+        return chars
+    first = {owner: owner for owner in held}
+    added: dict[int | None, list[_Letter]] = {}
+    before: list[tuple[int | None, tuple[float, float, float, float]]] = []
+    for each in texts:
+        owner = _address(each.raw)
+        box = frames.get(owner, pdfium.PdfMatrix()).on_rect(*each.get_bounds())
+        if owner not in held and (found := _repeated(box, before)) is not None:
+            alike, (right, up) = found
+            held[owner] = [_moved(char, right, up, view) for char in held[alike]]
+            first[owner] = first[alike]
+            if max(abs(right), abs(up)) > _HAIR * (box[3] - box[1]):
+                added.setdefault(first[alike], []).extend(held[owner])
+        if owner in held:
+            before = [*before[-4:], (owner, box)]
+    whole: list[_Letter | None] = []
+    for owner, run in groupby(chars, lambda char: None if char is None else char.owner):
+        whole += [*run, *added.pop(owner, ())]
+    return whole
+
+
+def _repeated(
+    box: tuple[float, float, float, float],
+    before: list[tuple[int | None, tuple[float, float, float, float]]],
+) -> tuple[int | None, tuple[float, float]] | None:
+    """The nearest of the texts just set that is as large as one, and how far that one is moved."""
+    left, bottom, right, top = box
+    alike = [
+        (owner, (left - other[0], bottom - other[1]))
+        for owner, other in before
+        if abs((other[2] - other[0]) - (right - left)) <= 0.05
+        and abs((other[3] - other[1]) - (top - bottom)) <= 0.05
+    ]
+    return min(alike, key=lambda each: math.hypot(*each[1]), default=None)
+
+
+def _moved(char: _Letter, right: float, up: float, view: _View) -> _Letter:
+    """A character set again some points to the right of where it is, and up."""
+    made = copy.copy(char)
+    x, y = char.pt_origin
+    made.pt_origin = (x + right, y + up)
+    left, end, bottom, top = char.pt_box
+    made.pt_box = (left + right, end + right, bottom + up, top + up)
+    (old_x, old_y), (new_x, new_y) = view.point(x, y), view.point(*made.pt_origin)
+    across, down = (new_x - old_x) * MM, (new_y - old_y) * MM
+    box = char.box
+    made.box = Box(box.left + across, box.top + down, box.right + across, box.bottom + down)
+    made.origin_x, made.origin_y = char.origin_x + across, char.origin_y + down
+    return made
 
 
 def _signs_of(char: _Letter) -> list[Glyph | Word] | None:

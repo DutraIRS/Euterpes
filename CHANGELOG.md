@@ -100,6 +100,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **PDFs that Euterpes made are read from their own signs**, nearly note for note: beams drawn in
+  pieces, the notes of a third or a sixth (a PDF's text leaves out the second of two like heads
+  close together), fingerings, the figures of tuplets and the clef with an 8 under it.
+- PDFs: the number of bar 8 over a clef is no octave sign, and two heads a second apart that touch
+  begin together, though the bar be short.
 - **PDFs made with Sibelius are read from their own signs**, in seconds and without the scan reader:
   notes, slurs, dynamics, titles and the places of the lines. The fonts of Finale's older files have
   the same layout, and the signs of the newer standard (SMuFL) are known by their codes.

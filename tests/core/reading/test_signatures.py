@@ -4,7 +4,7 @@ from pathlib import Path
 
 from euterpes.core.model import Clef
 from euterpes.core.reading.notes import Found, Head, read_chords
-from euterpes.core.reading.page import Box, Glyph, Page, Stroke, from_json
+from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word, from_json
 from euterpes.core.reading.signatures import (
     KeySign,
     TimeSign,
@@ -132,6 +132,15 @@ def test_an_eight_under_a_treble_clef_lowers_it_an_octave():
     eight = Glyph("eight", Box(23.0, 49.0, 24.0, 50.0), 23.0, 50.0, 14.0, "Emmentaler-14")
     _p, _s, _f, signs = _signs_of([clef, eight], chords=[_note(60.0)])
     assert (signs.clefs[0].clef, signs.clefs[0].middle) == (Clef.TREBLE_8VB, 27)
+
+
+def test_an_eight_over_a_clef_raises_it_an_octave_but_the_number_of_a_bar_does_not():
+    clef = Glyph("clefs.G", Box(22.0, 37.5, 26.0, 49.8), 22.0, 45.25, 20.0, "Bravura")
+    for left, middle in ((23.5, 41), (20.5, 34)):  # over the clef; where the staff begins
+        over = Word("8", Box(left, 35.5, left + 1.0, 37.2), 7.0, "Georgia-Italic", False, True)
+        page = Page(0, 210, 297, (clef,), (over,), tuple(_staff_lines(40.0)))
+        signs = read_signs(page, find_systems(page), 0, Found((_note(60.0),), (), ()))
+        assert signs.clefs[0].middle == middle
 
 
 def test_a_c_clef_is_alto_on_the_middle_line_and_tenor_a_line_up():
