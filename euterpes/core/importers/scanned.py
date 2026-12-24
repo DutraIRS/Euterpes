@@ -16,6 +16,7 @@ import re
 from bisect import bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from difflib import SequenceMatcher
 from fractions import Fraction
 
 from euterpes.core.importers.beaming import own_beams
@@ -63,7 +64,12 @@ _PAGE_NUMBER = re.compile(r"^[-–—\[( ]*\d{1,4}[-–—\]) .]*$")
 _LETTERS = 4
 """The fewest letters of a title: a movement's number, such as III., or a ppp is not one."""
 
-_REPLACED = ("dedication", "title", "subtitle", "composer", "poet", "opus")
+_LEVEL = 0.005
+"""How near in height, in the page's, two lines are that stand in one row."""
+_ALIKE = 0.8
+"""How alike two readings of the same words are at least."""
+
+_REPLACED = ("dedication", "title", "subtitle", "instrument", "composer", "poet", "opus")
 """What the words of a page say better than an engine's guess, where they name a title."""
 
 # Cyrillic letters that look like Latin ones, which text recognition mixes up.
@@ -96,17 +102,18 @@ def titles(lines: Sequence[PageLine]) -> dict[str, str]:
     """The header fields the head of a first page holds, as far as they can be told apart.
 
     The title is the largest centred line, the subtitle the centred line under it, and a
-    centred line over it is what LilyPond calls the dedication. The
-    composer is the centred line after a "by" or "von", else the line set against the right
-    margin. The catalogue number is one such as ``BWV 1067`` or ``Op. 9``, on a line of its
-    own or after the composer's name. A line as wide as the page (:data:`TITLE_WIDTH`) is a
-    line of a paragraph, centred only by filling the width, and is none of these.
+    centred line over it is what LilyPond calls the dedication. The composer is the centred line
+    after a "by" or "von", else the line set against the right margin; a centred line level with
+    it is what the music is for. The catalogue number is one such as ``BWV 1067`` or ``Op. 9``,
+    on a line of its own or after the composer's name. A line as wide as the page
+    (:data:`TITLE_WIDTH`) is a line of a paragraph, centred only by filling the width, and is
+    none of these.
     """
     head = sorted(
         (
             replace(line, text=_latin(line.text.strip()))
             for line in lines
-            if line.top < HEAD_SHARE and line.text.strip()
+            if line.top < HEAD_SHARE and line.text.strip() and not _is_of_signs(line.text)
         ),
         key=lambda line: line.top,
     )
@@ -133,8 +140,6 @@ def titles(lines: Sequence[PageLine]) -> dict[str, str]:
         and any(map(str.isalpha, line.text))  # a page or finger number is none
         and line.text.lower() not in _BY
     ]
-    if under:
-        found["subtitle"] = under[0].text
     right = [line for line in head if line.right > 0.8 and line.left > 0.45]
     if author is None:
         author = next(
@@ -142,6 +147,7 @@ def titles(lines: Sequence[PageLine]) -> dict[str, str]:
         )
     if author is not None and author.text[:1].islower():
         author = None  # a name starts with a capital: this is the rest of a word cut off a line
+    found |= _under_the_title(under, author)
     if author is not None:
         name, *number = _AFTER_NAME.split(author.text, maxsplit=1)
         found["composer"] = name
@@ -151,6 +157,15 @@ def titles(lines: Sequence[PageLine]) -> dict[str, str]:
         if _CATALOGUE.match(line.text):
             found.setdefault("opus", line.text)
     return found
+
+
+def _is_of_signs(text: str) -> bool:
+    """Whether a line is music that the file's font spells as letters: one alone, or repeated.
+
+    A Roman number, as a movement has, is none.
+    """
+    letters = {letter for letter in text if letter.isalpha()}
+    return len(letters) == 1 and not letters & {"I", "V", "X"}
 
 
 def _latin(text: str) -> str:
@@ -168,6 +183,15 @@ def _latin(text: str) -> str:
     return " ".join(words)
 
 
+def _under_the_title(lines: Sequence[PageLine], author: PageLine | None) -> dict[str, str]:
+    """The subtitle, and what the music is for: a line between the names of who made it."""
+    level = [line for line in lines if author and abs(line.top - author.top) < _LEVEL]
+    found = {"instrument": level[0].text} if level else {}
+    if lines and lines[0] not in level:
+        found["subtitle"] = lines[0].text
+    return found
+
+
 def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
     """A scanned score with its titles, without invented names and misread dashes.
 
@@ -183,6 +207,8 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
         engine = {name: header.pop(name) for name in _REPLACED if name in header}
         if "composer" not in found and "composer" in engine:
             found["composer"] = engine["composer"]
+        if any(_same_words(line.text, engine.get("poet", "")) for line in lines):
+            found["poet"] = engine["poet"]  # the file has the words, not whose they are
         if _cut_short(found.get("title", ""), engine.get("title", "")):
             found["title"] = engine["title"]
         header = {**found, **header}
@@ -199,6 +225,11 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
         blank_gaps=True,
     )
     return own_beams(tidied_score)
+
+
+def _same_words(one: str, other: str) -> bool:
+    """Whether two readings are of the same words, perhaps a letter otherwise."""
+    return SequenceMatcher(None, one, other).ratio() >= _ALIKE
 
 
 def with_usual_repeats(score: Score) -> Score:

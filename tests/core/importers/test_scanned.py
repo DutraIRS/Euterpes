@@ -45,6 +45,35 @@ def test_a_line_filling_the_page_from_margin_to_margin_is_a_paragraph_not_a_titl
     assert titles([*HEAD, *instruction]) == titles(HEAD)
 
 
+def test_music_spelled_as_letters_by_its_font_is_no_line_of_the_titles():
+    lines = [
+        PageLine("Luther", 17.4, 0.44, 0.56, 0.03),
+        PageLine("ZZZZZZ", 40.0, 0.4, 0.6, 0.06),
+        PageLine("Z", 20.0, 0.8, 0.9, 0.07),
+    ]
+    assert titles(lines) == {"title": "Luther"}
+
+
+def test_a_poet_read_on_the_page_stays_beside_the_words_of_the_file():
+    header = (("title", "Luthcr"), ("poet", "Heine"), ("arranger", "Liszt"))
+    score = replace(parse(r"{ c'1 }").score, header=header)
+    lines = [PageLine("Luther", 17.4, 0.44, 0.56, 0.03), PageLine("Heine.", 9, 0.1, 0.2, 0.05)]
+    kept = {"title": "Luther", "poet": "Heine", "arranger": "Liszt"}
+    assert dict(tidy(score, lines).header) == kept
+
+
+def test_a_centred_line_level_with_the_composer_says_what_the_music_is_for():
+    lines = [
+        PageLine("The Three Fishers", 20, 0.4, 0.6, 0.03),
+        PageLine("Voice and Piano", 11, 0.44, 0.56, 0.0601),
+        PageLine("John Hullah", 9, 0.8, 0.9, 0.0612),
+    ]
+    found = {"title": "The Three Fishers", "composer": "John Hullah"}
+    assert titles(lines) == {**found, "instrument": "Voice and Piano"}
+    between = replace(lines[1], top=0.045)
+    assert titles([lines[0], between, lines[2]]) == {**found, "subtitle": "Voice and Piano"}
+
+
 def test_the_composer_follows_von_and_a_movement_number_is_no_title():
     german = [
         PageLine("FÜNFTE SYMPHONIE", 53, 0.32, 0.67, 0.14),

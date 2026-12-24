@@ -1,5 +1,6 @@
 """The layout of a scanned page, written into homr's MusicXML."""
 
+from dataclasses import replace
 from xml.etree import ElementTree
 
 import numpy
@@ -30,6 +31,26 @@ LAYOUT = PageLayout(
     lines=LINES,
     bar_lines=[[700.0, 1400.0], [500.0, 1400.0]],
 )
+
+
+def test_a_title_over_the_usual_margin_moves_it_up():
+    assert LAYOUT.top_margin == 100, "ten millimetres"
+    assert replace(LAYOUT, head=300.0).top_margin == 100
+    assert replace(LAYOUT, head=80.0).top_margin == 80 - SPACE, "a space under it, LilyPond's own"
+    assert replace(LAYOUT, head=3.0).top_margin == 0
+
+
+def test_the_lines_of_a_later_page_stand_under_its_own_margin():
+    """Its first line is as far from the top of the sheet as printed, whatever the first page's."""
+    first, later = _score(), _score()
+    write_layout(first, replace(LAYOUT, head=40.0), MEASURES, True)
+    write_layout(later, LAYOUT, MEASURES, False)
+    assert first.find("part/measure/print/page-layout") is None, "it is in the head"
+    printed = later.find("part/measure/print")
+    assert [child.tag for child in printed] == ["page-layout", "system-layout", "staff-layout"]
+    margin = "page-layout/page-margins/top-margin"
+    assert (first.findtext(f"defaults/{margin}"), printed.findtext(margin)) == ("30.00", "100.00")
+    assert len(later.findall("part/measure/print/page-layout")) == 1, "its other lines are chained"
 
 
 def _score():

@@ -100,6 +100,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **the title, the composer and the other lines over the music come out as printed**: how
+  large they are, whether bold or slanted, and how high on the page is measured from their ink.
+  The poet's name is kept, a line between the names of who made the music says what it is for,
+  and the lines of a later page stand where that page has them, whatever its margin.
 - Imports from PDFs: **the title, the composer and the other lines over the music come out as
   printed**, in their own size, weight, italics and height on the page, as plain LilyPond markup
   that LilyPond itself draws the same way. What is printed as LilyPond prints it is written plain.

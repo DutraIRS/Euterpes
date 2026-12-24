@@ -818,6 +818,43 @@ def test_a_programs_line_and_page_breaks_are_where_its_lines_and_pages_begin():
     assert (document.score.breaks, document.score.page_breaks) == (score.breaks, score.page_breaks)
 
 
+def test_a_page_with_a_margin_of_its_own_has_its_lines_where_they_are_printed():
+    """A LilyPond file has one top margin: what a page's own is more or less, its first line is."""
+    note = (
+        "<note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration>"
+        "<type>whole</type></note>"
+    )
+
+    def margins(top):
+        return (
+            "<page-layout><page-margins type='both'><left-margin>50</left-margin><right-margin>50"
+            f"</right-margin><top-margin>{top}</top-margin><bottom-margin>50</bottom-margin>"
+            "</page-margins></page-layout>"
+        )
+
+    def page(own):
+        placed = (
+            "<system-layout><top-system-distance>200</top-system-distance></system-layout></print>"
+        )
+        return read_musicxml(
+            (
+                "<score-partwise><defaults><scaling><millimeters>8</millimeters><tenths>40"
+                f"</tenths></scaling>{margins(80)}</defaults><part-list/><part id='P1'>"
+                "<measure number='1'><print>"
+                f"{placed}<attributes><divisions>1</divisions></attributes>{note}</measure>"
+                f"<measure number='2'><print new-page='yes'>{own}{placed}{note}</measure>"
+                "</part></score-partwise>"
+            ).encode()
+        )
+
+    usual = [place.y_offset for place in page("").system_places]
+    for own in (30, 95):
+        read = page(margins(own))
+        assert read.margins_mm[0] == 16, "the file's"
+        first, second = (place.y_offset for place in read.system_places)
+        assert (first, second - usual[1]) == (usual[0], pytest.approx((own - 80) / 10, abs=0.01))
+
+
 def test_the_notes_of_a_program_stand_where_its_file_has_them():
     """``default-x`` is where a note's left is, from the left of its measure, in tenths."""
 

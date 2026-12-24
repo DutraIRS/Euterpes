@@ -147,7 +147,8 @@ def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
     Raises:
         MusicXmlError: If it is not readable partwise MusicXML.
     """
-    return placed_as_printed(*_read(_partwise(data), fit_bars))
+    root = _partwise(data)
+    return _placed(*_read(root, fit_bars), root)
 
 
 PIECE = "euterpes-piece"
@@ -195,7 +196,7 @@ def read_musicxml_book(
             score = replace(score, header=(), paragraphs=(*head, *score.paragraphs))
         if finish is not None:
             score = finish(number, score)
-        scores.append(placed_as_printed(score, printed))
+        scores.append(_placed(score, printed, root))
     return tuple(scores)
 
 
@@ -206,7 +207,24 @@ def _partwise(data: bytes) -> ElementTree.Element:
         raise MusicXmlError(N_("timewise MusicXML is not supported; save it as partwise"))
     if root.tag != "score-partwise":
         raise MusicXmlError(N_("this is not a MusicXML score"))
+    _count_from_one_margin(root)
     return root
+
+
+def _count_from_one_margin(root: ElementTree.Element) -> None:
+    """Count the first line of each page from the top margin of the file.
+
+    A page may have a margin of its own, which its lines stand under; a LilyPond file has one.
+    """
+    margin = "page-layout/page-margins/top-margin"
+    usual = _float(root.findtext(f"defaults/{margin}"))
+    for printed in root.iterfind("part/measure/print"):
+        top = printed.find("system-layout/top-system-distance")
+        if top is None or usual is None:
+            continue
+        own, distance = _float(printed.findtext(margin)), _float(top.text)
+        if own is not None and distance is not None:
+            top.text = f"{distance + own - usual:.2f}"
 
 
 def _piece_starts(root: ElementTree.Element) -> list[int]:
@@ -378,10 +396,15 @@ def _read(root: ElementTree.Element, fit_bars: bool) -> tuple[Score, Printed]:
         score = replace(score, first_page_numbered=False)
     else:
         score = with_margins(score, root)
+    return score, printed
+
+
+def _placed(score: Score, printed: Printed, root: ElementTree.Element) -> Score:
+    """A score whose header is settled, with its titles, lines and notes where they are printed."""
     page = _defaults(root)
     if printed.staff_tops and page is not None:  # its lines are placed: so are its titles
         score = with_title_looks(score, root, 10 * page.tenth_mm)
-    return score, printed
+    return placed_as_printed(score, printed)
 
 
 STAFF_TENTHS = 40.0

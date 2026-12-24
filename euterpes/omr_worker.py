@@ -40,7 +40,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import Future
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from fractions import Fraction
 from functools import cache, partial
 from itertools import accumulate
@@ -200,6 +200,7 @@ from euterpes.omr_tempo import outside_marks, spelled_marks
 from euterpes.omr_threes import Beams, with_triplets_beamed
 from euterpes.omr_ties import pairs_among, tie_together, tied, untie, write_ties
 from euterpes.omr_timing import TimedBar, write_timed
+from euterpes.omr_titles import titles_printed, write_titles
 from euterpes.omr_tremolo import (
     Slashed,
     Trembled,
@@ -1472,6 +1473,10 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
         staves,
         [[sign.x for sign in signs] for signs in bars],
     )
+    titles = {}
+    if found.page == 0 and found.header and found.signs and found.beams:
+        titles = titles_printed(found.header, found.signs, found.beams[1], layout)
+        layout = replace(layout, head=min((each.top for each in titles.values()), default=None))
     measures = []
     for part in score.findall("part"):
         own: list[tuple[int | None, tuple[float, float]]] = []
@@ -1484,6 +1489,8 @@ def _write_layout(score: ElementTree.Element, found: PageFound) -> None:
                 own.append((None, (0.0, 0.0)))
         measures.append(own)
     write_layout(score, layout, measures, found.page == 0, _notes_seen)
+    if found.header:
+        write_titles(score, found.header, titles, layout)
 
 
 def _write_shifts(

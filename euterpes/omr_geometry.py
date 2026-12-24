@@ -22,6 +22,7 @@ from typing import Any
 from xml.etree import ElementTree
 
 from euterpes.core.duration import Duration
+from euterpes.core.engraving.title_block import UNDER_HEAD
 from euterpes.core.importers.placing import half_width
 from euterpes.core.musicxml_names import NOTE_TYPES
 from euterpes.omr_picture import grey_picture, ink_of, runs_of
@@ -50,6 +51,7 @@ class PageLayout:
         space: The distance between two lines of a staff.
         lines: The page's lines of music, top first, each its staves.
         bar_lines: For each line, where each of its bar lines stands, left to right.
+        head: How far down the page its titles begin; None for a page without any.
     """
 
     width: float
@@ -58,6 +60,7 @@ class PageLayout:
     space: float
     lines: list[list[Staff]]
     bar_lines: list[list[float]]
+    head: float | None = None
 
     def tenths(self, pixels: float) -> float:
         """A distance in tenths of a staff space."""
@@ -75,9 +78,14 @@ class PageLayout:
 
     @property
     def top_margin(self) -> float:
-        """The top margin, in pixels: :data:`MARGIN_MM`, or less where a staff stands higher."""
-        highest = min(staff.top for line in self.lines for staff in line)
-        return min(self.mm_to_pixels(MARGIN_MM), max(highest - ROOM * self.space, 0.0))
+        """The top margin, in pixels: :data:`MARGIN_MM`, or less where a staff or title is higher.
+
+        LilyPond sets the titles :data:`~euterpes.core.engraving.title_block.UNDER_HEAD` under it.
+        """
+        highest = min(staff.top for line in self.lines for staff in line) - ROOM * self.space
+        if self.head is not None:
+            highest = min(highest, self.head - UNDER_HEAD * self.space)
+        return min(self.mm_to_pixels(MARGIN_MM), max(highest, 0.0))
 
     @property
     def bottom_margin(self) -> float:
@@ -351,6 +359,10 @@ def write_layout(
             if line is not None and line != last:
                 starts[index] = line
                 _write_system(measure, layout, line, first=last is None)
+                if last is None and not first_page:  # its lines stand under its own margin
+                    own_page = ElementTree.Element("page-layout")
+                    _write_margins(own_page, layout)
+                    _printed(measure).insert(0, own_page)
                 last = line
         _write_widths(part, layout, found, starts, seen)
 
@@ -376,6 +388,13 @@ def _write_defaults(score: ElementTree.Element, layout: PageLayout) -> None:
     page = ElementTree.Element("page-layout")
     ElementTree.SubElement(page, "page-height").text = _number(layout.tenths(layout.height))
     ElementTree.SubElement(page, "page-width").text = _number(layout.tenths(layout.width))
+    _write_margins(page, layout)
+    defaults.insert(0, scaling)
+    defaults.insert(1, page)
+
+
+def _write_margins(page: ElementTree.Element, layout: PageLayout) -> None:
+    """The margins of a page, in its ``<page-layout>``."""
     margins = ElementTree.SubElement(page, "page-margins", type="both")
     for name, pixels in (
         ("left-margin", layout.left_margin),
@@ -384,18 +403,13 @@ def _write_defaults(score: ElementTree.Element, layout: PageLayout) -> None:
         ("bottom-margin", layout.bottom_margin),
     ):
         ElementTree.SubElement(margins, name).text = _number(layout.tenths(pixels))
-    defaults.insert(0, scaling)
-    defaults.insert(1, page)
 
 
 def _write_system(measure: ElementTree.Element, layout: PageLayout, line: int, first: bool) -> None:
     """The place of the line beginning at a measure, in the measure's ``<print>``."""
-    printed = measure.find("print")
-    if printed is None:
-        printed = ElementTree.Element("print")
-        measure.insert(0, printed)
+    printed = _printed(measure)
     for child in list(printed):
-        if child.tag in ("system-layout", "staff-layout"):
+        if child.tag in ("page-layout", "system-layout", "staff-layout"):
             printed.remove(child)
     staves = layout.lines[line]
     top = min(staff.top for staff in staves)
@@ -423,6 +437,15 @@ def _write_system(measure: ElementTree.Element, layout: PageLayout, line: int, f
         staff_layout = ElementTree.SubElement(printed, "staff-layout", number=str(number))
         gap = staff.top - (above.top + 4 * layout.space)
         ElementTree.SubElement(staff_layout, "staff-distance").text = _number(layout.tenths(gap))
+
+
+def _printed(measure: ElementTree.Element) -> ElementTree.Element:
+    """The ``<print>`` of a measure, put there if it has none."""
+    printed = measure.find("print")
+    if printed is None:
+        printed = ElementTree.Element("print")
+        measure.insert(0, printed)
+    return printed
 
 
 def _write_widths(

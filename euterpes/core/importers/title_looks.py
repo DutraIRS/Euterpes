@@ -12,6 +12,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from dataclasses import replace
+from difflib import SequenceMatcher
 from xml.etree import ElementTree
 
 from euterpes.core.engraving.manner import WORDS
@@ -38,6 +39,8 @@ _A_STEP = 0.15
 """How near a whole step of size words are taken to be of it."""
 _LEVEL = 0.2
 """How near its place a line is taken to stand there, in staff spaces."""
+_ALIKE = 0.8
+"""How alike two readings of the same words are at least."""
 
 type Printed = Mapping[str, tuple[FieldLook, float]]
 """How each field is set, its height left out, and how far under the top margin the line its
@@ -47,7 +50,8 @@ letters stand on is, in staff spaces."""
 def with_title_looks(score: Score, root: ElementTree.Element, space: float) -> Score:
     """The score with its header fields set as the file's credits print them.
 
-    ``space`` is a staff space in millimetres. A credit is of the field that has its words.
+    ``space`` is a staff space in millimetres. A credit is of the field that has its words,
+    which a reader of the page may have read a letter otherwise.
     """
     height = _number(root.findtext("defaults/page-layout/page-height"))
     margin = _number(root.findtext("defaults/page-layout/page-margins/top-margin"))
@@ -57,7 +61,7 @@ def with_title_looks(score: Score, root: ElementTree.Element, space: float) -> S
     for words in root.iterfind("credit[@page='1']/credit-words"):
         size, y = _number(words.get("font-size")), _number(words.get("default-y"))
         text = " ".join((words.text or "").split())
-        name = next((name for name, value in score.header if value and value == text), None)
+        name = _field_of(text, score)
         if name is None or name in printed or not size or size < 0 or y is None:
             continue
         look = FieldLook(
@@ -70,6 +74,16 @@ def with_title_looks(score: Score, root: ElementTree.Element, space: float) -> S
             base += rise_of(text, WORDS * magnified(look.steps))
         printed[name] = look, base
     return _set_as(score, printed)
+
+
+def _field_of(words: str, score: Score) -> str | None:
+    """The field of the header with some words, or with words as good as them."""
+
+    def alike(name: str) -> float:
+        return SequenceMatcher(None, score.header_field(name), words).ratio()
+
+    name = max((name for name, value in score.header if value), key=alike, default=None)
+    return name if name is not None and alike(name) >= _ALIKE else None
 
 
 def _set_as(score: Score, printed: Printed) -> Score:

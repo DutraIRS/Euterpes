@@ -1,0 +1,213 @@
+"""How the titles of a scanned page are printed: how large, bold or not, slanted or not, and where.
+
+The words of the page's head are read already; here their ink is measured. Most letters of a line
+stand on it, so the height at which most of them end is its baseline; a capital, a figure or a
+letter such as an *h* reaches about the same part of the size over it in every text font; and how
+wide the strokes are beside the size tells bold letters from plain ones.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+from difflib import SequenceMatcher
+from statistics import median
+from typing import TYPE_CHECKING, Any
+from xml.etree import ElementTree
+
+from euterpes.core.engraving.manner import WORDS
+from euterpes.core.engraving.title_block import rise_of
+from euterpes.omr_picture import grey_picture, ink_of
+from euterpes.omr_words import Header, Line, merged
+
+if TYPE_CHECKING:
+    from euterpes.omr_geometry import PageLayout
+
+CAPITAL, SMALL = 0.74, 0.48
+"""How high a capital and an x are, in times the size of their font."""
+_TALL = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789bdfhkl")
+"""The letters as high as a capital."""
+HEAVY = 0.13
+"""The strokes of bold letters are at least so wide, in times the size."""
+LEANS = 7
+"""Letters that lean so many degrees or more are italics."""
+_LEANS = range(0, 24, 2)
+"""The leans looked at, in degrees."""
+_A_STEP = 0.35
+"""How near a whole one of LilyPond's steps a size is taken to be of it: ink is that uneven."""
+_SAID = 0.8
+"""How alike a line on the page and a field of the header are at least, to be the same words."""
+FIELDS = ("title", "subtitle", "composer", "arranger", "dedication", "poet", "opus")
+"""The fields of a page's header that are looked for on it."""
+
+
+@dataclass(frozen=True, slots=True)
+class Printed:
+    """How a line of words is printed.
+
+    Attributes:
+        size: The size of its font, in the picture's pixels.
+        base: How far down the picture the line its letters stand on is.
+        bold: Whether they are bold.
+        italic: Whether they lean.
+        top: How far down the picture the highest of its letters begin.
+    """
+
+    size: float
+    base: float
+    bold: bool
+    italic: bool
+    top: float
+
+
+def titles_printed(
+    header: Header, lines: Sequence[Line], picture: Any, layout: PageLayout
+) -> dict[str, Printed]:
+    """How each field of the header is printed, those whose words are found on the page.
+
+    Args:
+        header: What the page says above its music.
+        lines: The words read on the page.
+        picture: The page, in grey, or its file.
+        layout: The page's layout.
+    """
+    page = grey_picture(picture)
+    over = merged([line for line in lines if line.bottom < layout.lines[0][0].bottom])
+    said = {}
+    for name in FIELDS:
+        words = getattr(header, name)
+        line = _line_of(words, over) if words else None
+        found = printed(page, line) if line is not None else None
+        if found is not None:
+            size = _stepped(found.size, layout.space)
+            said[name] = replace(found, size=size, top=found.base - rise_of(words, size))
+    return said
+
+
+def write_titles(
+    score: ElementTree.Element, header: Header, found: Mapping[str, Printed], layout: PageLayout
+) -> None:
+    """Say how the fields of the header are printed, each on a credit of its own.
+
+    Args:
+        score: The page's ``score-partwise``, its layout written.
+        header: What the page says above its music.
+        found: How the fields are printed.
+        layout: The page's layout.
+    """
+    if not layout.dpi:
+        return
+    after = next((at for at, child in enumerate(score) if child.tag == "part-list"), len(score))
+    for name, title in found.items():
+        credit = ElementTree.Element("credit", page="1")
+        ElementTree.SubElement(credit, "credit-type").text = name
+        said = ElementTree.SubElement(credit, "credit-words")
+        said.text = getattr(header, name)
+        said.set("font-size", f"{title.size * 72 / layout.dpi:.2f}")
+        said.set("default-y", f"{layout.tenths(layout.height - title.base):.1f}")
+        if title.bold:
+            said.set("font-weight", "bold")
+        if title.italic:
+            said.set("font-style", "italic")
+        score.insert(after, credit)
+        after += 1
+
+
+def _stepped(size: float, space: float) -> float:
+    """A size measured, or that of LilyPond's step it is about at, beside staves so spaced."""
+    steps = 6 * math.log2(size / (WORDS * space))
+    if abs(steps - round(steps)) > _A_STEP:
+        return size
+    return float(WORDS * space * 2 ** (round(steps) / 6))
+
+
+def _line_of(words: str, lines: Sequence[Line]) -> Line | None:
+    """The line of a page that says some words, read once more and perhaps a letter otherwise."""
+
+    def alike(line: Line) -> float:
+        return SequenceMatcher(None, line.text, words).ratio()
+
+    line = max(lines, key=alike, default=None)
+    return line if line is not None and alike(line) >= _SAID else None
+
+
+def printed(page: Any, line: Line) -> Printed | None:
+    """How a line of words is set on a grey page; None where its letters cannot be told."""
+    import cv2
+
+    margin = max(int(0.15 * line.height), 2)
+    top, left = max(int(line.top) - margin, 0), max(int(line.left) - margin, 0)
+    crop = page[top : int(line.bottom) + margin, left : int(line.right) + margin]
+    if min(crop.shape[:2], default=0) < 6:
+        return None
+    ink = ink_of(crop)
+    _count, _labels, found, _middles = cv2.connectedComponentsWithStats(ink, connectivity=8)
+    letters = [
+        (int(y), int(y + height))
+        for _x, y, _width, height, _area in found[1:]
+        if height >= 0.25 * line.height
+    ]
+    if not letters:
+        return None
+    slack = max(0.04 * line.height, 1.0)
+    feet = [foot for _head, foot in letters]
+    usual = max(feet, key=lambda at: sum(abs(at - foot) <= slack for foot in feet))
+    standing = [(head, foot) for head, foot in letters if abs(foot - usual) <= slack]
+    base = median(foot for _head, foot in standing)
+    size = _size([base - head for head, _foot in standing], line.text)
+    heavy = _stroke(ink) >= HEAVY * size
+    leans = _lean(ink, line.text) >= LEANS
+    return Printed(size, top + base, heavy, leans, top + base - rise_of(line.text, size))
+
+
+def _size(heights: Sequence[float], text: str) -> float:
+    """The size of the letters so high: as many of them are tall as in the words."""
+    heights = sorted(heights, reverse=True)
+    said = [letter for letter in text if letter.isalnum()]
+    tall = sum(letter in _TALL for letter in said)
+    if not tall:
+        return heights[len(heights) // 2] / SMALL
+    middle = round(tall * len(heights) / len(said)) // 2
+    return heights[min(middle, len(heights) - 1)] / CAPITAL
+
+
+def _lean(ink: Any, text: str) -> int:
+    """How many degrees the letters lean: stood up from it, their strokes stand upright.
+
+    Figures alone do not tell: most of a 7 is its slanted stroke.
+    """
+    import numpy
+
+    if sum(letter.isalpha() for letter in text) < 3:
+        return 0
+    rows, columns = numpy.nonzero(ink)
+
+    def upright(degrees: int) -> float:
+        stood = columns + numpy.rint(rows * numpy.tan(numpy.radians(degrees))).astype(int)
+        return float((numpy.diff(numpy.bincount(stood).astype(float)) ** 2).sum())
+
+    return max(_LEANS, key=upright)
+
+
+def _stroke(ink: Any) -> float:
+    """How wide the strokes of the letters are, in pixels.
+
+    A stroke is as wide at a point as the ink through it, across or down, whichever is less.
+    """
+    import numpy
+
+    flags = ink > 0
+    return float(numpy.median(numpy.minimum(_runs(flags), _runs(flags.T).T)[flags]))
+
+
+def _runs(flags: Any) -> Any:
+    """At each true flag, how long the run of them along its row is."""
+    import numpy
+
+    padded = numpy.pad(flags, ((0, 0), (1, 1))).astype(numpy.int8).ravel()
+    turns = numpy.diff(padded, append=0)
+    begins, ends = numpy.nonzero(turns == 1)[0] + 1, numpy.nonzero(turns == -1)[0] + 1
+    lengths = numpy.zeros(padded.size, int)
+    lengths[padded > 0] = numpy.repeat(ends - begins, ends - begins)
+    return lengths.reshape(flags.shape[0], flags.shape[1] + 2)[:, 1:-1]

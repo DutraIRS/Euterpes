@@ -1,12 +1,13 @@
 """The titles of a page that was read: engraved again, they stand and look as printed."""
 
+from dataclasses import replace
 from fractions import Fraction
 
 import pytest
 
 from euterpes.core.engraving import LayoutOptions, Text, layout_score
 from euterpes.core.importers import partwise
-from euterpes.core.importers.musicxml import read_musicxml
+from euterpes.core.importers.musicxml import read_musicxml, read_musicxml_book
 from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond.document import parse
 from euterpes.core.model import FieldLook
@@ -152,3 +153,32 @@ def test_what_the_readers_say_of_a_file_is_no_field_of_its_header():
     data = partwise.to_musicxml([partwise.Part(name="", staves=1, bars=[bar])], {"title": "Air"})
     assert b"euterpes-beams" in data
     assert read_musicxml(data).header == (("title", "Air"),)
+
+
+def test_titles_stand_as_printed_whatever_the_reader_calls_them_in_the_end():
+    """The words of a scan are sorted once more: what was a subtitle is what the music is for."""
+    titles = {
+        "title": _line(4.0, 5.0, bold=True),
+        "subtitle": _line(0.0, 9.0),
+        "composer": _line(0.0, 9.0),
+    }
+    data = _xml({**HEADER, "title": "Nocturne"} | {"arranger": ""}, titles)
+
+    def finish(_number, score):
+        renamed = (("title", "Noctume"), ("instrument", "in G"), ("composer", "Bach"))
+        return replace(score, header=renamed)
+
+    (score,) = read_musicxml_book(data, finish=finish)
+    engraved = _engraved(score)
+    heights = {words: engraved[words][0] for words in ("Noctume", "in G", "Bach")}
+    assert heights == pytest.approx({"Noctume": 5.0, "in G": 9.0, "Bach": 9.0}, abs=0.25)
+
+
+def test_other_words_than_those_printed_are_set_as_lilypond_sets_them():
+    titles = {"title": _line(8.0, 5.0)}
+
+    def finish(_number, score):
+        return replace(score, header=(("title", "Sonata"),))
+
+    (score,) = read_musicxml_book(_xml({"title": "Air"}, titles), finish=finish)
+    assert (score.header_looks, score.title_top) == ((), None)
