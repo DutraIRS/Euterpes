@@ -100,6 +100,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- In a file that places its lines of music, **the marks under a slur stand where LilyPond has
+  them**: a trill, a segno or the ring of an open note past the slur, an accent, a mordent, a bow
+  or a fingering past it only where it would run through them. A fermata stands clear of all that
+  is on its staff there, slurs, ties and the other voice's notes.
 - Sung words between two staves stand where LilyPond sets them, in files that place their own
   lines: as near their notes as the ink allows, and never pushed past the staff below them.
 - PDFs and scans: words are read with the room their page leaves them, to their own notes and to

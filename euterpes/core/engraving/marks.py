@@ -11,6 +11,7 @@ from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, barline_middle, positions
 from euterpes.core.engraving.canvas import OUTSIDE_GAP, TEXT_SIZE, THIN_LINE, Canvas, text_width
 from euterpes.core.engraving.dynamic_lines import Dynamic, Hairpin, draw_dynamic_lines
+from euterpes.core.engraving.fermatas import Waiting, set_waiting
 from euterpes.core.engraving.letters import rise_of, tail_of
 from euterpes.core.engraving.manner import WORDS
 from euterpes.core.engraving.metrics import Box
@@ -354,6 +355,8 @@ class MarkDrawer:
         """Dynamics and pedal signs kept until every note is drawn: event, staff, centre, low."""
         self._lows: dict[int, float] = {}
         """The line each event's dynamics and pedals ended on, for the words under them."""
+        self._waiting: list[Waiting] = []
+        """The fermatas of a file that places its lines, kept until the slurs are drawn."""
         self._stem_side: list[tuple[Placed, float, bool, float]] = []
         """What stands on a stem's side, kept until its end is known: the note, its centre,
         whether the stem is up, and the nearest a fingering may stand."""
@@ -426,14 +429,16 @@ class MarkDrawer:
         head += away * metrics.box("noteheadBlack").height / 2
         near, far = stacked(item, up, above)
         edge = head if tip is None else tip
-        after = draw_stack(self._canvas, item, near, centre, above, edge, tip is not None)
+        after = draw_stack(
+            self._canvas, item, near, centre, above, edge, self._waiting, tip is not None
+        )
         start = furthest(head, top - THIN_LINE / 2 if above else top + 4.0 + THIN_LINE / 2)
         if near or held:
             start = furthest(start, after)
         fingers = self._fingers if above else self._fingers_below
         fingered = fingers(item.event, centre, start + away * FINGER_PAD)
         edge = after if fingered is None else furthest(after, fingered)
-        draw_stack(self._canvas, item, far, centre, above, edge)
+        draw_stack(self._canvas, item, far, centre, above, edge, self._waiting)
 
     def rest(self, item: Placed, centre: float, position: float, box: Box) -> None:
         """The marks a rest can carry: a fermata above it, a dynamic below the staff."""
@@ -443,7 +448,7 @@ class MarkDrawer:
             for above in (True, False):
                 names = [*itertools.chain(*stacked(item, False, above))]
                 edge = y + (box.top if above else box.bottom)
-                draw_stack(self._canvas, item, names, centre, above, edge)
+                draw_stack(self._canvas, item, names, centre, above, edge, self._waiting)
             self._after(event, centre, top)
             self._keep(event, item.staff.number, centre, top, top + 4.0)
             return
@@ -469,7 +474,7 @@ class MarkDrawer:
         if self._canvas.manner.near:
             for above in (True, False):
                 names = [*itertools.chain(*stacked(item, False, above))]
-                draw_stack(self._canvas, item, names, centre, above, top + 2.0)
+                draw_stack(self._canvas, item, names, centre, above, top + 2.0, self._waiting)
             self._keep(event, item.staff.number, centre, top, top + 4.0)
             return
         high = top - 1.2
@@ -764,6 +769,10 @@ class MarkDrawer:
             self._canvas.add(Glyph(x, y, side[name], 1.0, event.id))
             free = y + far + away * MARK_PAD
         return free
+
+    def set_fermatas(self) -> None:
+        """The fermatas as LilyPond sets them, once the slurs and the ties are drawn."""
+        set_waiting(self._canvas, self._waiting)
 
     def set_dynamics(self, hairpins: Sequence[Hairpin]) -> None:
         """Dynamics and hairpins as LilyPond sets them, then the pedal signs under them."""

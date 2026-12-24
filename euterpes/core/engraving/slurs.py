@@ -52,6 +52,7 @@ _SCRIPTS = (
     "articTenuto",
     "articMarcato",
     "ornamentTurn",
+    "ornamentHaydn",
     "brassMuteClosed",
 )
 """The marks of a note that a slur goes round: it is they that stand next to the head."""
@@ -152,14 +153,14 @@ def _grace_spans(analysis: Analysis, where: dict[int, Place]) -> Iterator[Span]:
                     yield Span(pair, first, last, side=sides[pair[0]], grace=True)
 
 
-def set_slurs(analysis: Analysis, drawn: Sequence[Drawn], spans: Iterable[Span]) -> set[int]:
-    """Draw slurs as LilyPond sets them, on the lines their notes stand on; the ids of the curves.
+def set_slurs(analysis: Analysis, drawn: Sequence[Drawn], spans: Iterable[Span]) -> dict[int, Span]:
+    """Draw slurs as LilyPond sets them, on the lines their notes stand on; by the curves' ids.
 
     The shorter come first, and the phrasing slurs last: the longer go round them.
     """
     notes = _Notes(analysis)
     inks: dict[int, _Inks] = {}
-    made = set()
+    made: dict[int, Span] = {}
     for span in sorted(spans, key=lambda each: (each.phrase, len(each.under))):
         (first, _), (last, _) = span.source, span.landing
         for number in range(first, last + 1):  # a piece on every line it passes over
@@ -167,7 +168,7 @@ def set_slurs(analysis: Analysis, drawn: Sequence[Drawn], spans: Iterable[Span])
             arc = _Piece(ink, span, number).drawn()
             drawn[number].items.append(arc)
             ink.arcs.append((span, arc))
-            made.add(id(arc))
+            made[id(arc)] = span
     return made
 
 

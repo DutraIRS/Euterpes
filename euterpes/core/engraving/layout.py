@@ -46,6 +46,7 @@ from euterpes.core.engraving.primitives import (
     text_style,
 )
 from euterpes.core.engraving.scripts import ARTICULATION_SIDES
+from euterpes.core.engraving.slur_marks import clear_slurs
 from euterpes.core.engraving.slurs import Span, set_slurs, slur_spans
 from euterpes.core.engraving.ties import THICKNESS as TIE_THICKNESS
 from euterpes.core.engraving.ties import draw_ties
@@ -629,7 +630,8 @@ def _finished(analysis: Analysis, drawers: Sequence[SystemDrawer]) -> list[Drawn
     if not analysis.manner.near:
         _nest_arcs(analysis, drawn, ties)
     _clear_slur_marks(drawn, settled)
-    _move_outside(drawn)
+    clear_slurs(drawn, settled)
+    _move_outside(drawn, settled)
     _move_tweaked(analysis, drawn)
     if analysis.manner.near:
         for drawer in drawers:
@@ -1628,10 +1630,11 @@ _DIGIT_STEP = 0.25
 _DIGIT_MOST = 6.0
 
 
-def _move_outside(lines: list[Drawn]) -> None:
+def _move_outside(lines: list[Drawn], settled: Collection[int] = frozenset()) -> None:
     """Move a fingering, accent or trill that a curve runs through to the far side of it.
 
-    As LilyPond does: one with room inside a slur stays there.
+    As LilyPond does: one with room inside a slur stays there. It is so already with those of
+    the ids ``settled``.
     """
     for line in lines:
         marks = [
@@ -1642,7 +1645,8 @@ def _move_outside(lines: list[Drawn]) -> None:
         ]
         if not marks:
             continue
-        for curve in [item for item in line.items if isinstance(item, Curve)]:
+        curves = [c for c in line.items if isinstance(c, Curve) and id(c) not in settled]
+        for curve in curves:
             points, away = along(curve, _DIGIT_SAMPLES), bulge(curve)
             # the nearest to its note first, so that what is stacked past it goes with it
             for index in sorted(marks, key=lambda at: away * _height(line.items[at])):
@@ -1735,14 +1739,14 @@ def _overlap(a: tuple[float, float, float, float], b: tuple[float, float, float,
     return a[1] > b[0] and a[0] < b[1] and a[3] > b[2] and a[2] < b[3]
 
 
-def _slurs(analysis: Analysis, drawn: list[Drawn]) -> set[int]:
-    """Draw every slur, in the program's own manner or as LilyPond does; the ids of LilyPond's."""
+def _slurs(analysis: Analysis, drawn: list[Drawn]) -> dict[int, Span]:
+    """Draw every slur, in the program's own manner or as LilyPond does; LilyPond's by their ids."""
     spans = slur_spans(analysis, drawn)
     if analysis.manner.near:
         return set_slurs(analysis, drawn, spans)
     for span in spans:
         _slur(analysis, drawn, span)
-    return set()
+    return {}
 
 
 def _nest_arcs(analysis: Analysis, drawn: list[Drawn], ties: set[int]) -> None:

@@ -411,6 +411,7 @@ class SystemDrawer:
         """What hangs over or under the notes: dynamics, words, lyrics and the like."""
         near = self._canvas.manner.near
         if near:
+            self._markings.set_fermatas()
             self._markings.set_dynamics(self._spanning.open_hairpins())
         else:
             self._markings.place_dynamics()

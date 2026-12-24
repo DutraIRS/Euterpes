@@ -12,6 +12,7 @@ from collections.abc import Iterable, Sequence
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed
 from euterpes.core.engraving.canvas import THIN_LINE, Canvas
+from euterpes.core.engraving.fermatas import Waiting
 from euterpes.core.engraving.primitives import Glyph, Line
 
 ARTICULATION_SIDES = {
@@ -101,6 +102,11 @@ ESPRESSIVO_HALF = 0.4
 """Half the espressivo's opening, in staff spaces."""
 
 
+def glyphs_of(*names: str) -> frozenset[str]:
+    """The glyphs of some marks, over a note and under it."""
+    return frozenset(_glyph(name, above) for name in names for above in (True, False))
+
+
 def is_above(item: Placed, name: str, up: bool) -> bool:
     r"""Whether a mark of a note goes above it; ``up`` says which way the note's stem points.
 
@@ -150,13 +156,18 @@ def draw_stack(
     centre: float,
     above: bool,
     edge: float,
+    waiting: list[Waiting],
     past_stem: bool = False,
 ) -> float:
-    """Draw marks one past the other from the ``edge`` of what they stand at, and return theirs."""
+    """Draw marks one past the other from the ``edge`` of what they stand at, and return theirs.
+
+    A fermata is not drawn, nor what is past it: ``waiting`` gets them till the slurs are there.
+    """
     top = canvas.top(item.staff)
     away = -1.0 if above else 1.0
     furthest = min if above else max
     staff_edge = top - THIN_LINE / 2 if above else top + 4.0 + THIN_LINE / 2
+    late = False
     for before, name in zip(("", *names), names, strict=False):
         near, far, middle = _reach(name, above)
         pad = _FERMATA_PAD if name in _FERMATAS else MARK_PAD
@@ -176,7 +187,12 @@ def draw_stack(
         else:
             aside = (metrics.box("noteheadBlack").width - _STEM) / 2
             x = centre - middle - (away * aside if past_stem and _over_stem(names) else 0.0)
-            canvas.add(Glyph(x, y, _glyph(name, above), 1.0, item.event.id))
+            glyph = Glyph(x, y, _glyph(name, above), 1.0, item.event.id)
+            late = late or name in _FERMATAS
+            if late:
+                waiting.append(Waiting(glyph, item.staff.number, above))
+            else:
+                canvas.add(glyph)
         edge = y + far
     return edge
 

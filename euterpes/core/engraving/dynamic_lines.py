@@ -191,12 +191,12 @@ def draw_dynamic_lines(
 
     That is their line's y, by event, of those under a staff.
     """
-    owner = {item.event.id: (item.staff.number, id(item.voice)) for item in canvas.placed()}
+    outline = Outline(canvas)
     ends = _Ends(canvas, dynamics, hairpins)
     line_of: dict[int, _DynamicLine] = {}
     lines: list[_DynamicLine] = []
     for each in dynamics:
-        staff, voice = owner[each.event.id]
+        staff, voice = outline.owner[each.event.id]
         at = each.event.place(DYNAMIC_LINE)
         line = _DynamicLine(staff, voice, each.event.dynamic_above, at)
         line.signs.append(_lettered(each))
@@ -223,10 +223,10 @@ def draw_dynamic_lines(
         line.signs.append(ends.drawn(hairpin))
         for event in (hairpin.start.event, hairpin.end):
             line_of.setdefault(event.id, line)
-    return _placed(canvas, lines, _Outline(canvas, owner))
+    return _placed(canvas, lines, outline)
 
 
-def _placed(canvas: Canvas, lines: list[_DynamicLine], outline: _Outline) -> dict[int, float]:
+def _placed(canvas: Canvas, lines: list[_DynamicLine], outline: Outline) -> dict[int, float]:
     """Draw each line as near its staff as it can stand, from left to right."""
     found: dict[int, float] = {}
     for line in sorted(lines, key=lambda line: min(sign.tops[0][0] for sign in line.signs)):
@@ -239,11 +239,18 @@ def _placed(canvas: Canvas, lines: list[_DynamicLine], outline: _Outline) -> dic
     return found
 
 
-class _Outline:
-    """How far the ink of each staff reaches over it and under it, the next staff's apart."""
+class Outline:
+    """How far the ink of each staff reaches over it and under it, the next staff's apart.
 
-    def __init__(self, canvas: Canvas, owner: dict[int, tuple[int, int]]) -> None:
+    Attributes:
+        owner: The number of the staff of each event of the line, and what stands for its voice.
+    """
+
+    def __init__(self, canvas: Canvas) -> None:
         self._canvas = canvas
+        self.owner = {
+            item.event.id: (item.staff.number, id(item.voice)) for item in canvas.placed()
+        }
         self._ink: dict[tuple[int, bool], dict[int, Skyline]] = {}
         """By staff and side, the ink of each voice's notes, and under 0 all the rest."""
         for item in canvas.drawn.items:
@@ -251,10 +258,17 @@ class _Outline:
             if isinstance(item, Line | Polygon) and event_id is None:
                 continue  # the lines of the staves
             if (staff := canvas.staff_of(item)) is not None:
-                _staff, voice = owner.get(event_id or 0, (0, 0))
-                self._add(staff, voice if _is_note(item) else 0, item)
+                _staff, voice = self.owner.get(event_id or 0, (0, 0))
+                self.add(staff, item, voice if _is_note(item) else 0)
 
-    def _add(self, staff: int, voice: int, item: Primitive) -> None:
+    def edge(self, staff: int, above: bool, left: float, right: float) -> float:
+        """The edge of what a staff has furthest over it, or under it, between two x."""
+        voices = self._ink.get((staff, above), {}).values()
+        reached = [ink.edge(left - INK_ASIDE, right + INK_ASIDE) for ink in voices]
+        return min(reached, default=math.inf) if above else max(reached, default=-math.inf)
+
+    def add(self, staff: int, item: Primitive, voice: int = 0) -> None:
+        """Count one more thing of a staff."""
         for above in (False, True):
             ink = self._side(staff, above, voice)
             if isinstance(item, Curve):
