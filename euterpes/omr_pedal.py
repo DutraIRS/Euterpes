@@ -5,18 +5,20 @@ homr reads no pedal marks. The reader of words reads *Ped.* well enough (``Ped.`
 the ink of that size to read as well (:func:`large_as_ped`). The release star it passes by too, or
 takes for some character (``*``, ``崇``): a star is told by its petals (:func:`find_stars`), and by
 such a character only in a row of *Ped.* signs. Each goes to the note nearest where it takes
-effect: the star at its middle, *Ped.* at its start or its middle as the page has it. A *Ped.*
-while the pedal is down, its star missed or never printed, is a change: up and straight down again.
+effect: the star at its middle, *Ped.* at its start or its middle as the page has it, and both a
+little on where their middles are under the left edges of the heads. A *Ped.* while the pedal is
+down, its star missed or never printed, is a change: up and straight down again.
 """
 
 from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ElementTree
+from statistics import median
 from typing import Any
 
 from euterpes.omr_fingers import Box
-from euterpes.omr_words import PEDAL, Line, Staff, distance, write_direction
+from euterpes.omr_words import PEDAL, Line, Staff, distance, in_words, write_direction
 
 _STAR = re.compile(r"^[^\sA-Za-z0-9.,:;!?'’()\[\]\-–—=/&]{1,2}$")
 """The release star as the reader reads it: a sign or two outside the Latin alphabet."""
@@ -38,6 +40,12 @@ _TALL = (1.5, 2.8)
 """How tall it is."""
 _ACROSS = (1.1, 2.3)
 """How wide a star is, and how tall."""
+_ROUND = 0.15
+"""How much taller than wide it is at most."""
+_LOWER = 0.9
+"""How tall it is at most over how tall a *Ped.* is that it touches."""
+_FOOT = 0.3
+"""How far apart their feet are at most: both stand on one line, where the *f* of an *mf* hangs."""
 _PETALS = (6, 12)
 """How many petals it has."""
 _RIM = 0.65
@@ -49,8 +57,10 @@ _BETWEEN = 0.7
 _LARGE = 64
 """How many pixels wide and tall a shape is made before its petals are counted: in a small scan
 they are a pixel or two apart."""
-_START, _MIDDLE = 0.0, 0.5
-"""Where in a sign its note is, over the sign's width."""
+_Way = tuple[float, float]
+_START, _MIDDLE, _EDGE = (0.0, 0.0), (0.5, 0.0), (0.5, 0.7)
+"""Where at a sign the middle of its note is: so far in it, over its width, and so many staff spaces
+on. Half a head and a bit is how far that is from the head's left edge."""
 _TURNS = 72
 """In how many directions from its middle its ink is counted."""
 
@@ -72,26 +82,71 @@ def large_as_ped(clear: Any, space: float) -> list[Box]:
         clear: The page's ink without its lines, 255 on 0.
         space: The staff space.
     """
-    return [
-        box
-        for box, _shape in _pieces(clear)
-        if _WIDE[0] * space <= box[2] - box[0] <= _WIDE[1] * space
-        and _TALL[0] * space <= box[3] - box[1] <= _TALL[1] * space
-    ]
+    return [box for box, shape in _pieces(clear) if _is_as_large(shape, _WIDE, space)]
 
 
 def find_stars(clear: Any, space: float) -> list[Line]:
     """The release stars of a page, each as a line that says ``*``.
 
+    One that touches a *Ped.*, where the pedal comes up and goes down at once, has it with it, as a
+    line that says ``Ped.``: the reader of words makes little of the two together.
+
     Args:
         clear: The page's ink without its lines, 255 on 0.
         space: The staff space.
     """
+    found = []
+    for box, shape in _pieces(clear):
+        if _is_star(shape, space):
+            found.append(Line("*", *box, 1.0))
+        elif _is_as_large(shape, (_WIDE[0] + _ACROSS[0], _WIDE[1] + _ACROSS[1]), space):
+            found += _star_beside_ped(box, shape, space)
+    return found
+
+
+def _is_as_large(shape: Any, wide: tuple[float, float], space: float) -> bool:
+    """Whether a shape is as tall as a *Ped.*, and so wide."""
+    height, width = (side / space for side in shape.shape)
+    return bool(_TALL[0] <= height <= _TALL[1] and wide[0] <= width <= wide[1])
+
+
+def _is_star(shape: Any, space: float) -> bool:
+    """Whether a shape is a release star."""
+    sides = [side / space for side in shape.shape]
+    return all(_ACROSS[0] <= side <= _ACROSS[1] for side in sides) and _has_petals(shape)
+
+
+def _star_beside_ped(box: Box, shape: Any, space: float) -> list[Line]:
+    """The star and the *Ped.* that touch in a shape; none where it is something else.
+
+    The *Ped.* may be over a petal of the star, so that a star is told by its outer half.
+    """
+    import numpy
+
+    left, top, _right, bottom = box
+    width = shape.shape[1]
+    ways = []
+    for half in range(round(_ACROSS[0] * space / 2), round(_ACROSS[1] * space / 2) + 1):
+        for outer, on, ped in (
+            (shape[:, :half], 0, slice(2 * half, width)),
+            (shape[:, ::-1][:, :half], width - 2 * half, slice(0, width - 2 * half)),
+        ):
+            rows = outer.any(1).nonzero()[0]
+            whole = numpy.hstack((outer, outer[:, ::-1]))[rows[0] : rows[-1] + 1]
+            if (
+                0 <= len(whole) - 2 * half <= _ROUND * space
+                and len(whole) <= _LOWER * len(shape)
+                and len(shape) - rows[-1] - 1 <= _FOOT * space
+                and _is_as_large(shape[:, ped], _WIDE, space)
+                and _is_star(whole, space)
+            ):
+                ways.append((half, on, int(rows[0]), len(whole), ped))
+    if not ways:
+        return []
+    half, on, down, tall, ped = max(ways, key=lambda way: way[0])
     return [
-        Line("*", *box, 1.0)
-        for box, shape in _pieces(clear)
-        if all(_ACROSS[0] * space <= side <= _ACROSS[1] * space for side in shape.shape)
-        and _has_petals(shape)
+        Line("*", left + on, top + down, left + on + 2 * half, top + down + tall, 1.0),
+        Line("Ped.", left + ped.start, top, left + ped.stop, bottom, 1.0),
     ]
 
 
@@ -142,10 +197,15 @@ def pedal_signs(lines: list[Line], stars: list[Line], staves: list[Staff]) -> li
 
     Args:
         lines: What was read on the page: a sign level with a *Ped.* is a star as well.
-        stars: The stars told by their petals.
+        stars: The stars told by their petals, and the *Ped.* that one touches.
         staves: The page's staves.
     """
-    pedals = [line for line in lines if is_pedal(line)]
+    cut = [line for line in stars if is_pedal(line)]
+    pedals = [
+        line
+        for line in lines
+        if is_pedal(line) and not any(in_words(own.middle, [line]) for own in cut)
+    ]
     level = [
         line for line in lines if is_star(line) and in_a_pedal_row(line.top, line.bottom, pedals)
     ]
@@ -170,22 +230,22 @@ def with_a_pedal_down(signs: list[Line], before: list[Line]) -> list[Line]:
 
 
 def _nearest(
-    sign: Line, near: list[int], at: float, notes: list[tuple[float, float]]
+    sign: Line, near: list[int], at: _Way, notes: list[tuple[float, float]], space: float
 ) -> tuple[float, int]:
-    """How far the nearest of some notes is from a place in a sign, and which note it is."""
-    x = sign.left + at * (sign.right - sign.left)
+    """How far the nearest of some notes is from a place at a sign, and which note it is."""
+    x = sign.left + at[0] * (sign.right - sign.left) + at[1] * space
     return min((abs(notes[i][0] - x), i) for i in near)
 
 
 def _where_its_note_is(
-    pedals: list[tuple[Line, list[int]]], notes: list[tuple[float, float]]
-) -> float:
-    """Whether the page's *Ped.* signs begin at their notes or stand in the middle under them."""
+    pedals: list[tuple[Line, list[int]]], notes: list[tuple[float, float]], space: float
+) -> _Way:
+    """How the page's *Ped.* signs stand at their notes."""
 
-    def astray(at: float) -> float:
-        return sum(_nearest(*each, at, notes)[0] for each in pedals)
+    def astray(at: _Way) -> float:
+        return sum(_nearest(*each, at, notes, space)[0] for each in pedals)
 
-    return min((_START, _MIDDLE), key=astray)
+    return min((_MIDDLE, _START, _EDGE), key=astray)
 
 
 def place_pedal(
@@ -198,8 +258,9 @@ def place_pedal(
         staves: The page's staves, in reading order.
         notes: Where each note or rest is, its middle, in the same pixels.
 
-    One engraver begins *Ped.* at its note, another has it in the middle under the note: the page's
-    signs are all taken the way that brings them nearer to notes.
+    One engraver begins *Ped.* at its note, another has it in the middle under the note, and
+    LilyPond under the left edge of its head, as it has the stars: the page's signs are all taken
+    the way that brings them nearer to notes.
 
     A sign is printed under its staff, however near the next line of music is.
 
@@ -222,9 +283,11 @@ def place_pedal(
         if near:
             beside.append((index, sign, near))
     pedals = [(sign, near) for _index, sign, near in beside if is_pedal(sign)]
-    at = _where_its_note_is(pedals, notes)
+    space = median(staff.height for staff in staves) / 4
+    at = _where_its_note_is(pedals, notes, space)
+    ways = {True: at, False: _EDGE if at == _EDGE else _MIDDLE}
     placed = [
-        (index, _nearest(sign, near, at if is_pedal(sign) else _MIDDLE, notes)[1], sign.left, sign)
+        (index, _nearest(sign, near, ways[is_pedal(sign)], notes, space)[1], sign.left, sign)
         for index, sign, near in beside
     ]
     out: list[tuple[int, str]] = []

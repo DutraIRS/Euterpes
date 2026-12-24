@@ -9,7 +9,14 @@ import pytest
 
 from euterpes import omr_worker
 from euterpes.core.importers.musicxml import read_musicxml
-from euterpes.omr_pedal import find_stars, large_as_ped, pedal_signs, place_pedal, write_pedal
+from euterpes.omr_pedal import (
+    find_stars,
+    is_pedal,
+    large_as_ped,
+    pedal_signs,
+    place_pedal,
+    write_pedal,
+)
 from euterpes.omr_words import Line, Staff
 from tests.test_omr_wedges import _measure
 
@@ -85,6 +92,54 @@ def test_ink_with_no_petals_or_with_one_gone_and_a_star_of_another_size_are_no_s
     ]
     found = [find_stars((page > 127).astype("uint8") * 255, SPACE) for page in others]
     assert found == [[]] * len(others)
+
+
+def _ped_against(left, tall=None):
+    """A star that a *Ped.* touches, over one of its petals, and as tall a thing as ``tall``."""
+    cv2, numpy = pytest.importorskip("cv2"), pytest.importorskip("numpy")
+    page = numpy.zeros((140, 220), numpy.uint8)
+    page[50:82, 50:82] = drawn(8, across=32)[50:82, 50:82]
+    cv2.circle(page, (80, 60), 5, 255, -1)
+    letters = [(80, 58), (88, 45), (96, 82), (108, 55), (120, 82), (138, 45)]
+    cv2.polylines(page, [numpy.array(letters, "int32")], False, 255, 5)
+    if tall:
+        page[44 : 44 + tall, 104 : 104 + tall] = drawn(8, across=tall)[
+            50 : 50 + tall, 50 : 50 + tall
+        ]
+    page = page if left else page[:, ::-1]
+    return (page > 127).astype("uint8") * 255
+
+
+@pytest.mark.parametrize("left", [True, False])
+def test_a_star_that_touches_the_ped_beside_it_is_told_from_it(left):
+    star, ped = find_stars(_ped_against(left), SPACE)
+    assert (star.text, ped.text) == ("*", "Ped.")
+    begun, ended = (50, 82) if left else (138, 170)
+    assert (star.left, star.top, star.right, star.bottom) == pytest.approx(
+        (begun, 50, ended, 82), abs=3
+    )
+    assert ped.left >= star.right - 1 if left else ped.right <= star.left + 1
+    assert is_pedal(ped)
+
+
+def test_nothing_as_tall_as_the_ped_is_the_star_that_touches_it():
+    star, _ped = find_stars(_ped_against(True, tall=42), SPACE)
+    assert star.left == pytest.approx(50, abs=3)
+
+
+def test_a_star_that_stands_higher_than_what_it_touches_is_none():
+    """As the *m* of an *mf* does, whose *f* goes on down."""
+    cv2, numpy = pytest.importorskip("cv2"), pytest.importorskip("numpy")
+    page = _ped_against(True)
+    assert len(find_stars(page, SPACE)) == 2
+    cv2.polylines(page, [numpy.array([(120, 82), (112, 92)], "int32")], False, 255, 5)
+    assert find_stars(page, SPACE) == []
+
+
+def test_the_ped_told_from_its_star_is_there_once_where_it_was_read_with_it():
+    read = sign("Ped.", 200, width=90)
+    cut = [sign("*", 200, width=30, score=1.0), sign("Ped.", 232, width=58, score=1.0)]
+    assert pedal_signs([read], cut, STAVES) == cut
 
 
 def test_only_ink_as_large_as_a_ped_is_given_to_the_reader():
@@ -197,6 +252,17 @@ def test_where_a_ped_begins_at_its_note_and_where_it_stands_in_the_middle_under_
     assert [note for note, _step in place_pedal(begun, STAVES, notes)] == [0, 2, 3, 4]
     middle = [sign("Ped.", left, width=60) for left in (235, 538, 868)]
     assert [note for note, _step in place_pedal(middle, STAVES, notes)] == [1, 3, 4]
+
+
+def test_where_the_signs_stand_under_the_left_edges_of_their_heads():
+    """The notes are close, so that the middle of a sign is as near to the note before."""
+    space = (STAVES[0].bottom - STAVES[0].top) / 4
+    notes = [(100 + 1.3 * space * at, 120.0) for at in range(40)]
+    left = [
+        (name, notes[at][0] - 0.7 * space) for name, at in (("Ped.", 4), ("*", 7), ("Ped.", 12))
+    ]
+    signs = [sign(name, middle - 25, width=50) for name, middle in left]
+    assert place_pedal(signs, STAVES, notes) == [(4, "start"), (7, "stop"), (12, "start")]
 
 
 def test_a_sign_is_of_the_staff_over_it_though_the_next_is_nearer():

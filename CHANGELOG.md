@@ -100,6 +100,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **the pedal is read where its signs touch**: a release star printed against the next
+  *Ped.* is told from it, and each sign goes to the note whose head it stands under the edge of.
 - Scans: **the words of a page are read whole**: a line of words is read again by itself, without
   the bar line, the slur or the line of a held syllable that runs into its box, and no letter is
   cut in two where two boxes meet. Each letter keeps its own place, so that a syllable goes to its
