@@ -19,10 +19,15 @@ from euterpes.core.engraving.primitives import (
     Primitive,
     Text,
 )
+from euterpes.core.engraving.skyline import Skyline
 from euterpes.core.model import Event, EventKind, Staff
 
 TEXT_SIZE = 1.6
 """The size of words written at a note (``^"dolce"``, a markup), in staff spaces."""
+
+OUTSIDE_GAP = 0.46
+"""The room between what stands outside everything else and the ink under it, in staff spaces:
+LilyPond's ``outside-staff-padding``."""
 
 STAFF_LINE_REACH = 12.0
 BARLINE_REACH = 15.0
@@ -172,6 +177,10 @@ class Canvas:
         )
         self.signed = 0.0
         """Where the clefs and key signatures that open the line end."""
+        self.opened = 0.0
+        """Where all that opens the line ends, its time signature and repeat sign too."""
+        self.sky = Skyline((), self.words_width)
+        """How high the line reaches, once all that stands inside it is drawn (:meth:`close`)."""
         self.times: dict[Fraction, float] = {}
         """The left edge of the time signature drawn at a position of this line."""
         self._inks: list[tuple[float, float, float, float]] = []
@@ -200,6 +209,11 @@ class Canvas:
     def add(self, item: Primitive) -> None:
         """Draw one more thing."""
         self.drawn.items.append(item)
+        self.sky.add(item)
+
+    def close(self) -> None:
+        """Take the line as it now is, slurs and all, for what is set outside it."""
+        self.sky = Skyline(self.drawn.items, self.words_width)
 
     def top(self, staff: Staff) -> float:
         """The y of a staff's top line."""
@@ -314,23 +328,6 @@ class Canvas:
                 return y
             y += step
         return baseline
-
-    def ink_top(self, left: float, right: float, lowest: float) -> float:
-        """The highest point drawn so far between two x, above ``lowest``; ``lowest`` if none."""
-        top = lowest
-        for item in self.drawn.items:
-            if isinstance(item, Glyph):
-                box = metrics.box(item.name)
-                if (
-                    item.x + box.right * item.scale > left
-                    and item.x + box.left * item.scale < right
-                ):
-                    top = min(top, item.y + box.top * item.scale)
-            elif (
-                isinstance(item, Text) and left < item.x + text_width(item.text) and item.x < right
-            ):
-                top = min(top, item.y - item.size * 0.8)
-        return top
 
     def free_line(self, lane: tuple[int, bool], left: float, right: float) -> int:
         """The nearest line of a staff's side where nothing placed overlaps; it is taken."""

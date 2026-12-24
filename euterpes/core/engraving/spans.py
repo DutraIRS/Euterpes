@@ -1,9 +1,8 @@
-"""What stretches over several notes: hairpins, octave signs, trill lines and voltas."""
+"""What stretches over several notes: hairpins, octave signs and trill lines."""
 
 from __future__ import annotations
 
 from bisect import bisect_right
-from fractions import Fraction
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, positions
@@ -364,32 +363,3 @@ class SpanDrawer:
             right, y = end.left - clear, end.y
         if right > left:
             canvas.add(Line(left, start.y, right, y, SLIDE_LINE, event_id))
-
-    # Voltas -----------------------------------------------------------------------------------
-
-    def voltas(self) -> None:
-        """The brackets over the alternative endings."""
-        canvas = self._canvas
-        y = -3.0
-        for volta in canvas.score.voltas:
-            if volta.end <= canvas.start or volta.start >= canvas.end:
-                continue
-            starts_here = volta.start >= canvas.start
-            left = self._x_of_bar_start(volta.start) if starts_here else canvas.plan.prefix
-            ends_here = volta.end <= canvas.end
-            right = self._x_of_bar_end(volta.end) if ends_here else canvas.plan.right
-            canvas.add(Line(left, y, right - 0.4, y, 0.16))
-            if starts_here:
-                canvas.add(Line(left, y, left, y + 1.8, 0.16))
-                canvas.add(Text(left + 0.4, y + 1.6, volta.label, 1.5))
-
-    def _x_of_bar_start(self, position: Fraction) -> float:
-        plan = self._canvas.plan
-        bar = self._canvas.score.bar_at(position)
-        return plan.bar_starts.get(bar.index, plan.prefix) if bar else plan.prefix
-
-    def _x_of_bar_end(self, position: Fraction) -> float:
-        for bar in self._canvas.bars:
-            if bar.end == position:
-                return self._canvas.plan.barlines[bar.index]
-        return self._canvas.plan.right

@@ -426,7 +426,7 @@ def _set_lines(
     seconds_at: Callable[[Fraction], float] | None,
     names: tuple[list[tuple[int, str, float]], list[tuple[int, str, float]]],
     margin: float,
-) -> tuple[list[Plan], list[tuple[Drawn, dict[int, float]]], float, float, float]:
+) -> tuple[list[Plan], list[tuple[SystemDrawer, dict[int, float]]], float, float, float]:
     """The lines planned and roughly drawn, with room left of them for names and braces.
 
     Returns the plans, the lines, the indents of the first line and of the later ones, and how
@@ -490,18 +490,11 @@ def layout_score(
     plans, rough, first, later, gap = _set_lines(
         analysis, options, seconds_at, (names, short_names), margin
     )
-    drawn = [
+    drawers = [
         _drawn(analysis, plan, options, number == 0, line)
         for number, (plan, line) in enumerate(zip(plans, rough, strict=True))
     ]
-    draw_ties(analysis, drawn)
-    ties = {id(item) for line in drawn for item in line.items if isinstance(item, Curve)}
-    _slurs(analysis, drawn)
-    _nest_arcs(analysis, drawn, ties)
-    _clear_slur_marks(drawn)
-    _move_outside(drawn)
-    _move_tweaked(analysis, drawn)
-    _clear_words(drawn)
+    drawn = _finished(analysis, drawers)
     header, y, leaves = _above_music(score, options, header, margin)
     under = _extent(header)[1] if header else 0.0  # where what stands above the music ends
     systems = []
@@ -571,7 +564,7 @@ def _manner(score: Score, options: LayoutOptions) -> Manner:
 
 def _rough(
     analysis: Analysis, plan: Plan, options: LayoutOptions, first: bool
-) -> tuple[Drawn, dict[int, float]]:
+) -> tuple[SystemDrawer, dict[int, float]]:
     """A line of music as first drawn, and how far its staves must still move apart.
 
     Its staves are spaced by an estimate of how far their notes reach; they move where the ink
@@ -579,13 +572,14 @@ def _rough(
     (``alignment-distances``), which hold whatever the ink does, as in LilyPond.
     """
     drawing = SystemDrawer(analysis, plan, options, first)
-    drawn = drawing.draw()
-    return drawn, drawing.crowding() if options.measured_spacing else {}
+    drawing.draw()
+    return drawing, drawing.crowding() if options.measured_spacing else {}
 
 
-def _settled_tops(rough: Drawn, needed: dict[int, float]) -> dict[int, float]:
+def _settled_tops(drawer: SystemDrawer, needed: dict[int, float]) -> dict[int, float]:
     """Where each staff's top line stands once those that crowded have moved apart, by number."""
     tops, below = {}, 0.0
+    rough = drawer.drawn
     for number, top in zip(rough.staff_numbers, rough.staff_tops, strict=True):
         tops[number] = top + below
         below += needed.get(number, 0.0)
@@ -597,15 +591,39 @@ def _drawn(
     plan: Plan,
     options: LayoutOptions,
     first: bool,
-    line: tuple[Drawn, dict[int, float]],
-) -> Drawn:
+    line: tuple[SystemDrawer, dict[int, float]],
+) -> SystemDrawer:
     """A line of music as it prints: drawn once more where its staves' ink met.
 
     The second drawing pushes them apart by that much, and only by that much: nothing else
     moves, as it is drawn afresh.
     """
     rough, needed = line
-    return SystemDrawer(analysis, plan, options, first, needed).draw() if needed else rough
+    if not needed:
+        return rough
+    again = SystemDrawer(analysis, plan, options, first, needed)
+    again.draw()
+    return again
+
+
+def _finished(analysis: Analysis, drawers: Sequence[SystemDrawer]) -> list[Drawn]:
+    """The lines with their ties and slurs, and with what clears those.
+
+    A slur may run from one line into the next. The words are moved off them first; what stands
+    outside a line comes last.
+    """
+    drawn = [drawer.drawn for drawer in drawers]
+    draw_ties(analysis, drawn)
+    ties = {id(item) for line in drawn for item in line.items if isinstance(item, Curve)}
+    _slurs(analysis, drawn)
+    _nest_arcs(analysis, drawn, ties)
+    _clear_slur_marks(drawn)
+    _move_outside(drawn)
+    _move_tweaked(analysis, drawn)
+    _clear_words(drawn)
+    for drawer in drawers:
+        drawer.draw_outside()
+    return drawn
 
 
 NAME_SIZE = 1.7

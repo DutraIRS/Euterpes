@@ -100,6 +100,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Engraving: **the brackets of first and second endings are drawn as LilyPond draws them**: their
+  numbers in the music's own figures, clear of the notes, slurs and words under them, one height
+  for endings that follow each other, open where the piece goes on. A tempo mark is as large as
+  LilyPond's, stands nearer the staff, and keeps clear of slurs and brackets; rehearsal marks and
+  text marks keep clear of all of them.
 - Imports: **a rest of several bars stays one bar with its number**, from a PDF or a MusicXML file,
   as on the page: the file says `R1*12` once, under `\compressEmptyMeasures`. It was written as
   twelve bars. A thick bar and the old signs of a few bars are told apart. The bars stay apart

@@ -134,7 +134,7 @@ class TestTempo:
         (line,) = _lines(_placed(r"""\tempo "Allegro" c''1"""))
         time = next(i for i in line.items if isinstance(i, Glyph) and "timeSig" in i.name)
         assert _words(line, "Allegro").x == pytest.approx(time.x, abs=0.01)
-        assert _under(line, "Allegro") == pytest.approx(-1.1, abs=0.05)
+        assert _under(line, "Allegro") == pytest.approx(-1.33, abs=0.01)  # its g hangs
 
     def test_it_begins_at_a_new_time_signature_within_a_line_too(self):
         (line,) = _lines(_placed(r"""c''1 \time 3/4 \tempo "Allegro" c''2."""))

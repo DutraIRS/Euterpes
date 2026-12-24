@@ -31,7 +31,7 @@ class Manner:
     """
 
     words: float = 1.6
-    tempo: float = 1.8
+    tempo: float = WORDS
     lyrics: float = 1.7
     verse: float = 2.3
     number: float = 1.3

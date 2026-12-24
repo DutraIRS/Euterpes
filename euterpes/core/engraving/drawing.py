@@ -81,6 +81,7 @@ from euterpes.core.engraving.primitives import (
 )
 from euterpes.core.engraving.rests import HEAD, WHOLE, clear_place, hung, usual_place
 from euterpes.core.engraving.spans import SpanDrawer
+from euterpes.core.engraving.voltas import draw_voltas
 from euterpes.core.model import (
     Barline,
     Clef,
@@ -389,13 +390,10 @@ class SystemDrawer:
         self._spanning.trills()
         self._spanning.text_spans()
         self._markings.place_texts()
-        self._markings.tempos()
-        self._markings.over_bars()
         self._lyrics()
         self._spanning.hairpins()
         self._spanning.ottavas()
         self._spanning.glissandos()
-        self._spanning.voltas()
         self._bar_number()
         _white_out(self._drawn)
         self._drawn.stops = [
@@ -404,6 +402,22 @@ class SystemDrawer:
             for column in self._analysis.columns[bar.index]
         ] + [(self._end, self._plan.final_x)]
         return self._drawn
+
+    @property
+    def drawn(self) -> Drawn:
+        """The line as drawn so far."""
+        return self._drawn
+
+    def draw_outside(self) -> None:
+        """Draw what stands over everything else, once the slurs are drawn and words clear them.
+
+        The nearest first, as LilyPond's ``outside-staff-priority`` has them: the endings'
+        brackets, the tempo, the rehearsal marks.
+        """
+        self._canvas.close()
+        draw_voltas(self._canvas)
+        self._markings.tempos()
+        self._markings.over_bars()
 
     def crowding(self) -> dict[int, float]:
         """How far each staff must move from the one below it, from what was drawn.
@@ -534,6 +548,7 @@ class SystemDrawer:
 
     def _prefix(self) -> None:
         time_at = _opening_columns(self._score, self._start)[1]
+        begun = len(self._drawn.items)
         signs = opening_signs(
             self._score, self._start, self._shown, self._tops, self._plan.time_at_start
         )
@@ -546,6 +561,8 @@ class SystemDrawer:
         if self._score.bar_lines and opens_repeat(self._score, first):
             x = self._plan.prefix - BARLINE_WIDTHS[Barline.REPEAT_START]
             self._barline(x, Barline.REPEAT_START, self._start)
+        inks = [box for item in self._drawn.items[begun:] if (box := ink_box(item)) is not None]
+        self._canvas.opened = max((box[1] for box in inks), default=0.0)
 
     def _key(self, staff: Staff, key: Key, x: float, cancel: Key | None = None) -> float:
         """Draw a key signature, after naturals cancelling the old one. Returns where it ends."""

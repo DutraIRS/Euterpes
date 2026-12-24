@@ -96,14 +96,12 @@ def test_f010_a_text_spanner_of_a_voice_on_the_other_staff_is_drawn_above_the_up
     assert max(dash.y1 for dash in _dashes(system)) < system.staff_tops[0]
 
 
-@pytest.mark.xfail(strict=True, reason="F018")
 def test_f018_a_tempo_stands_within_one_and_a_half_spaces_of_the_staff() -> None:
     system = _layout("F018").systems[0]
     tempo = next(i for i in system.items if isinstance(i, Text) and "Allegro" in i.text)
     assert system.staff_tops[0] - tempo.y < 1.5
 
 
-@pytest.mark.xfail(strict=True, reason="F081")
 def test_f081_a_tempo_is_set_in_the_size_lilypond_uses() -> None:
     system = _layout("F081").systems[0]
     tempo = next(i for i in system.items if isinstance(i, Text) and "Allegro" in i.text)

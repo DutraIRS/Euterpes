@@ -8,7 +8,7 @@ from collections.abc import Mapping, Sequence
 from euterpes.core.duration import QUARTER, Duration
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, barline_middle, positions
-from euterpes.core.engraving.canvas import TEXT_SIZE, THIN_LINE, Canvas, text_width
+from euterpes.core.engraving.canvas import OUTSIDE_GAP, TEXT_SIZE, THIN_LINE, Canvas, text_width
 from euterpes.core.engraving.manner import WORDS
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.notation import flag_glyph, has_stem, y_of
@@ -31,8 +31,6 @@ NEAR_INK = 0.4
 """And off the notes and signs over or under them: about ``outside-staff-padding``."""
 NEAR_STEP = 0.1
 """How finely the nearest place is looked for."""
-NEAR_TEMPO = 1.1
-"""How far over the staff a tempo mark stands there."""
 TEXT_LINE = 2.0
 """The distance between two lines of words, when one would run into another."""
 FINGER_PAD = 0.5
@@ -56,8 +54,6 @@ BOX_LINE = 0.16
 
 MARK_RISE = 0.85
 r"""How far over the staff a ``\mark`` stands, as LilyPond's."""
-MARK_GAP = 0.46
-"""The room between it and the ink under it: LilyPond's ``outside-staff-padding``."""
 MARK_BEFORE_NOTE = 1.1
 """How far before the middle of a head one inside a bar stands."""
 FRAME_PAD, FRAME_LINE = 0.2, 0.1
@@ -66,11 +62,8 @@ _RING_SIDES = 48
 _HANGING = frozenset("gjpqyQ,;()")
 """The letters that reach under their line."""
 
-TEMPO_RISE = 2.6
-"""How far above the top staff line a tempo mark sits, in staff spaces."""
-
-TEMPO_GAP = 0.8
-"""The least room between a tempo mark and the notes or marks under it, in staff spaces."""
+TEMPO_RISE = 0.85
+"""How far above the top staff line the letters of a tempo mark end, as LilyPond's."""
 
 ARTICULATION_SIDES = {
     side: {
@@ -270,8 +263,7 @@ class _Words:
         self.size = size
         self.width = max(self._long(line) for line in self._lines)
         self.rise = (TEXT_CAP * size) / TEXT_SIZE + self._step * (len(self._lines) - 1)
-        hangs = not _HANGING.isdisjoint(self._lines[-1])
-        self.drop = TEXT_TAIL * size / TEXT_SIZE if hangs else 0.0
+        self.drop = _tail(self._lines[-1], size)
 
     def _long(self, line: str) -> float:
         return self._canvas.words_width(line, self.size, self._mark.bold)
@@ -287,6 +279,11 @@ class _Words:
             self._canvas.add(
                 Text(x, y, line, self.size, Anchor.LEFT, style, event_id, colour=mark.colour)
             )
+
+
+def _tail(words: str, size: float) -> float:
+    """How far the letters of some words hang under their line."""
+    return 0.0 if _HANGING.isdisjoint(words) else TEXT_TAIL * size / TEXT_SIZE
 
 
 def _frame_pad(mark: TextMark, width: float, rise: float, pad: float) -> tuple[float, float]:
@@ -912,9 +909,9 @@ class MarkDrawer:
         left, right, rise, drop = reach.left, reach.right, -reach.top, reach.bottom
         if mark.below:
             meant = canvas.tops[numbers[-1]] + 4.0 + MARK_RISE + rise
-            return canvas.clear_downwards(left, right, rise + MARK_GAP, drop, meant, NEAR_STEP)
-        meant = canvas.tops[numbers[0]] - MARK_RISE - drop
-        return canvas.clear_upwards(left, right, rise, drop + MARK_GAP, meant, NEAR_STEP)
+            return canvas.clear_downwards(left, right, rise + OUTSIDE_GAP, drop, meant, NEAR_STEP)
+        meant = canvas.tops[numbers[0]] - MARK_RISE
+        return min(meant, canvas.sky.highest(left, right) - OUTSIDE_GAP) - drop
 
     def _word_scale(self, mark: TextMark) -> float:
         """How large a mark's words are set, against :data:`TEXT_SIZE`."""
@@ -1125,11 +1122,9 @@ class MarkDrawer:
                 continue
             size, near = canvas.manner.tempo, canvas.manner.near
             left = canvas.times.get(mark.position, x - 0.6) if near else x - 0.6
-            right = left + text_width(words) * size / TEXT_SIZE
-            line = canvas.free_line((staff, False), left, right)
-            above = canvas.ink_top(left, right, top + 4.0) - TEMPO_GAP  # over high notes too
-            rise = NEAR_TEMPO if near else TEMPO_RISE
-            y = min(top - rise, above) - line * TEXT_LINE
+            right = left + canvas.words_width(words, size, bold=mark.bold)
+            above = canvas.sky.highest(left, right) - OUTSIDE_GAP  # over high notes too
+            y = min(top - TEMPO_RISE, above) - _tail(words, size)
             style = text_style(mark.bold, mark.italic)
             right_by, down_by = mark.shift
             left, y = left + right_by, y + down_by

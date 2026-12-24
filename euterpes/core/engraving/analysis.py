@@ -564,11 +564,16 @@ BARLINE_WIDTHS = {
 """The width each kind of bar line takes."""
 
 
-def barline_middle(kind: Barline) -> float:
-    """How far the middle of a bar line's strokes, without its dots, is from where it begins."""
+def barline_strokes(kind: Barline) -> tuple[float, float]:
+    """How far from where a bar line begins its strokes start and end, without its dots."""
     dots_before = _DOTS if kind.name.startswith("REPEAT_END") else 0.0
     dots_after = _DOTS if kind.name.startswith("REPEAT") and kind is not Barline.REPEAT_END else 0.0
-    return dots_before + (BARLINE_WIDTHS[kind] - dots_before - dots_after) / 2
+    return dots_before, BARLINE_WIDTHS[kind] - dots_after
+
+
+def barline_middle(kind: Barline) -> float:
+    """How far the middle of a bar line's strokes, without its dots, is from where it begins."""
+    return sum(barline_strokes(kind)) / 2
 
 
 def clef_before(staff: Staff, position: Fraction) -> Clef:
