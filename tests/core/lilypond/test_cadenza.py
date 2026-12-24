@@ -10,9 +10,10 @@ TEXT = (
 
 
 def test_the_cadenza_is_one_bar_as_long_as_its_music():
+    r"""LilyPond 2.26 counts no time in it, and so gives the bar after it the same number."""
     score = parse(TEXT).score
     assert [bar.length for bar in score.bars] == [1, Fraction(10, 4), 1]
-    assert [bar.number for bar in score.bars] == [1, 2, 3]
+    assert [bar.number for bar in score.bars] == [1, 2, 2]
 
 
 def test_a_cadenza_that_starts_inside_a_bar_still_ends_where_it_is_turned_off():

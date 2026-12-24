@@ -139,31 +139,57 @@ def test_the_files_own_header_stands_in_place_of_the_chosen_one():
     assert dress.texts(1, 2) == [("head", "left", "Song")]
 
 
-def _drawn(qt, dress):
-    """Where the words of a page's margins are drawn: their left edges and heights, by word."""
+def _drawn(qt, dress, area=None, every=False):
+    """How high the words of a page's margins stand, and whether they are italic, by word."""
     from PySide6.QtCore import QRectF
     from PySide6.QtGui import QColor, QImage, QPainter
 
     from euterpes.ui.page_dress import paint
 
-    said = {}
+    said, heights = {}, []
 
     class Painter(QPainter):
-        def drawText(self, box, flags, words):
-            said[words] = (box.top(), box.bottom(), self.font().italic())
+        def drawText(self, at, words):
+            heights.append(round(self.transform().map(at).y(), 3))
+            said[words] = (heights[-1], self.font().italic())
 
     sheet = QImage(600, 800, QImage.Format.Format_RGB32)  # kept while it is painted on
     painter = Painter(sheet)
-    paint(painter, QRectF(0, 0, 600, 800), 40, dress, 0, 1, 1, QColor("black"))
+    paint(painter, QRectF(0, 0, 600, 800), 40, dress, 0, 1, 1, QColor("black"), area)
     painter.end()
-    return said
+    return heights if every else said
 
 
 def test_the_page_number_stands_level_with_the_words_of_the_footer(qt):
     lines = (FooterLine("site", style="italic"), FooterLine("Studies", "center", beside=True))
     said = _drawn(qt, _dress(where="bottom-right", start=16, on_first=True, lines=lines))
-    assert said["16"][:2] == said["site"][:2] == said["Studies"][:2]
-    assert (said["site"][2], said["16"][2]) == (True, False)
+    assert said["16"][0] == said["site"][0] == said["Studies"][0]
+    assert (said["site"][1], said["16"][1]) == (True, False)
     taken = (*lines, FooterLine("Part 1", "right", beside=True))
     said = _drawn(qt, _dress(where="bottom-right", start=16, on_first=True, lines=taken))
-    assert said["16"][:2] != said["Part 1"][:2]
+    assert said["16"][0] > said["Part 1"][0]
+
+
+def test_the_last_page_has_lines_of_its_own(qt):
+    lines = (FooterLine("Copyright", first_only=True), FooterLine("Free", last_only=True))
+    dress = _dress(where="off", lines=lines)
+    assert [[text for *_, text in dress.texts(n, 3)] for n in range(3)] == [
+        ["Copyright"],
+        [],
+        ["Free"],
+    ]
+    assert [text for *_, text in dress.texts(0, 1)] == ["Copyright", "Free"]
+    assert set(_drawn(qt, dress)) == {"Copyright", "Free"}
+
+
+def test_a_laid_out_file_has_its_footer_on_the_margin_and_its_header_under_the_other(qt):
+    """The letters of the one end at the bottom margin; those of the other begin at the top's."""
+    from PySide6.QtCore import QRectF
+
+    lines, head = (FooterLine("one"), FooterLine("one")), (FooterLine("one", "right"),)
+    dress = _dress(where="off", lines=lines, head=head, laid_out=True, staff_points=20.0)
+    said = _drawn(qt, dress, QRectF(50, 60, 500, 690), every=True)
+    top, *foot = sorted(said)
+    assert foot[1] - foot[0] == pytest.approx(3 * 5.0, abs=0.01)
+    assert foot[1] == pytest.approx(750.0, abs=0.3)
+    assert 60 < top < 60 + 2 * 5.0

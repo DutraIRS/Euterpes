@@ -7,7 +7,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from statistics import median
 
-from euterpes.core.engraving.title_block import tail_of
+from euterpes.core.engraving.letters import tail_of
 from euterpes.core.importers import partwise
 from euterpes.core.reading.page import Word
 from euterpes.core.reading.phrases import POINT_MM

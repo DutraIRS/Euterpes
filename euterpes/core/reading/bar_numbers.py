@@ -44,6 +44,33 @@ def read_bar_numbers(laid: Sequence[tuple[Page, list[System]]]) -> partwise.BarN
     )
 
 
+def number_over(page: Page, system: System) -> int:
+    """The number printed over the beginning of a line, or 0."""
+    word = _number_of(page, system)
+    return int(word.text) if word is not None else 0
+
+
+def keep_numbers(bars: Sequence[partwise.Bar], look: partwise.BarNumbers | None) -> None:
+    """Leave the bars that begin lines the numbers over them, where they are bar numbers.
+
+    Each is higher than the one before it, in one score; the first line has none of its own.
+    Where one is not, or few lines have one, some are something else, and none is kept.
+    """
+    last = 0
+    told = look is not None and look.shown
+    for bar in bars:
+        if bar.staves:  # a score begins, and counts anew
+            bar.number = last = 0
+        if bar.number:
+            told = told and bar.number > last
+            last = bar.number
+    if bars:
+        bars[0].number = 0
+    if not told:
+        for bar in bars:
+            bar.number = 0
+
+
 def are_numbered(found: int, lines: int) -> bool | None:
     """Whether lines are numbered of which so many have a figure at their beginning, or None.
 

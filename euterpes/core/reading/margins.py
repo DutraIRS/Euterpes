@@ -13,18 +13,21 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
+from euterpes.core.engraving.letters import tail_of
+from euterpes.core.engraving.manner import WORDS
 from euterpes.core.importers import partwise
+from euterpes.core.importers.title_looks import steps_of
 from euterpes.core.reading.page import Page, Word
-from euterpes.core.reading.phrases import Phrase, alone, phrases
+from euterpes.core.reading.phrases import POINT_MM, Phrase, alone, phrases
 from euterpes.core.reading.staves import System, music_edges
 from euterpes.core.reading.titles import Titles, footer_top, level, whole_lines
 
 _Laid = tuple[Page, list[System]]
-_TEXT_POINTS = 11.0
-"""The size of LilyPond's text beside a staff of 20 points."""
 _ENGRAVER = re.compile(r"engrav\w+ by LilyPond|created (?:by|with) MuseScore", re.IGNORECASE)
 """What a program prints of itself: it did not make the score that is written here."""
 _SIDES = ("left", "center", "right")
+_LEVEL = 1.0
+"""How near one another the lines are that words on one line stand on, in millimetres."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +38,8 @@ class _Number:
     word: Word
     edge: str
     side: str
+    stands: bool
+    """Whether it stands where one that no other bears out must stand."""
 
 
 def read_margins(laid: Sequence[_Laid], titles: Titles) -> partwise.Margins | None:
@@ -56,8 +61,9 @@ def read_margins(laid: Sequence[_Laid], titles: Titles) -> partwise.Margins | No
                 for line in on_page
                 if _is_kept(line, number, found, numbers, lowest)
                 or (not number and _is_of_first(pages[0], edge, line, titles.head))
+                or (edge == "foot" and page is pages[-1][0] and _is_of_footer(pages[-1], line))
             ]
-            for number, on_page in enumerate(found)
+            for number, (on_page, (page, _)) in enumerate(zip(found, pages, strict=True))
         ]
         lines += _margin_lines(pages, edge, kept)
     if not lines and not numbers:
@@ -86,6 +92,7 @@ def _numbers(pages: Sequence[_Laid]) -> list[_Number]:
     """The page numbers: figures alone in a margin that go up by one from page to page.
 
     That of a single page stands flush with an edge of the music, or in the middle at its foot.
+    So does the only one of two pages, the second's 2 where the first page has none.
     """
     found: list[_Number] = []
     for index, (page, systems) in enumerate(pages):
@@ -108,15 +115,16 @@ def _numbers(pages: Sequence[_Laid]) -> list[_Number]:
                 for other in page.words
             )
             side = _side(page, systems, box.left, box.right)
-            if len(pages) > 1 or (outermost and (flush or (edge == "foot" and side == "center"))):
-                found.append(_Number(index, word, edge, side))
+            stands = outermost and (flush or (edge == "foot" and side == "center"))
+            if len(pages) > 1 or stands:
+                found.append(_Number(index, word, edge, side, stands))
     if not found:
         return []
     shifts = Counter((int(each.word.text) - each.page, each.edge) for each in found)
     best, times = shifts.most_common(1)[0]
-    if times < min(2, len(pages)):
-        return []
-    return [each for each in found if (int(each.word.text) - each.page, each.edge) == best]
+    kept = [each for each in found if (int(each.word.text) - each.page, each.edge) == best]
+    second = len(pages) == 2 and best[0] == 1 and kept[0].page == 1 and kept[0].stands
+    return kept if times >= min(2, len(pages)) or second else []
 
 
 def _number_side(numbers: Sequence[_Number]) -> str:
@@ -172,44 +180,80 @@ def _is_of_first(first: _Laid, edge: str, line: Phrase, heads: Sequence[Phrase])
     """Whether a line of the first page is of its running head or of its footer."""
     if edge == "head":
         return any(head.box == line.box for head in heads)
-    return line.box.top >= footer_top(*first)
+    return _is_of_footer(first, line)
+
+
+def _is_of_footer(place: _Laid, line: Phrase) -> bool:
+    return line.box.middle_y >= footer_top(*place)
 
 
 def _margin_lines(
     pages: Sequence[_Laid], edge: str, kept: Sequence[Sequence[Phrase]]
 ) -> list[partwise.MarginLine]:
-    """The lines of one margin, from the top: those of every page, the first and the later ones."""
-    fullest = max(range(1, len(pages)), key=lambda page: len(kept[page]), default=None)
-    made: list[tuple[Phrase, partwise.MarginLine]] = []
-    for which, at in (("first", 0), ("later", fullest)):
-        if at is None:
-            continue
-        page, systems = pages[at]
-        points = systems[0].space * 4 * 72 / 25.4
+    """The lines of one margin, from the top, each with the pages that print it.
+
+    At the foot, what stands on the last page and on none before it is of that page only.
+    """
+    looked = _told_by([len(lines) for lines in kept], edge)
+    made: list[partwise.MarginLine] = []
+    for which, at in looked:
         for line in kept[at]:
             if line.text.isdigit() or _ENGRAVER.search(line.text):
                 continue
-            step = round(6 * math.log2(line.size / (_TEXT_POINTS * points / 20)))
-            side = _side(page, systems, line.box.left, line.box.right)
-            margin = partwise.MarginLine(edge, line.text, side, which, line.bold, line.italic, step)
-            twin = next(
-                (n for n, (_, each) in enumerate(made) if replace(each, pages=which) == margin),
-                None,
-            )
-            if twin is not None:
-                made[twin] = made[twin][0], replace(margin, pages="all")
-            else:
-                made.append((line, margin))
-    if len(pages) == 1:
-        made = [(phrase, replace(line, pages="all")) for phrase, line in made]
-    rows: list[list[tuple[Phrase, partwise.MarginLine]]] = []
-    for pair in sorted(made, key=lambda pair: pair[0].box.middle_y):
-        if rows and level(rows[-1][0][0], pair[0]):
-            rows[-1].append(pair)
+            margin = _as_set(pages[at], edge, line, which)
+            twin = next((n for n, each in enumerate(made) if _alike(each, margin)), None)
+            if twin is None or (made[twin].pages == "first" and which != looked[1][0]):
+                made.append(margin)
+            elif made[twin].pages == "first":
+                made[twin] = replace(margin, pages="all")
+    rows: list[list[partwise.MarginLine]] = []
+    for margin in sorted(made, key=lambda each: (each.pages == "last", each.base or 0.0)):
+        if rows and _is_level(rows[-1][0], margin):
+            rows[-1].append(margin)
         else:
-            rows.append([pair])
-    return [
-        margin
-        for row in rows
-        for _, margin in sorted(row, key=lambda pair: _SIDES.index(pair[1].side))
-    ]
+            rows.append([margin])
+    return [each for row in rows for each in sorted(row, key=lambda one: _SIDES.index(one.side))]
+
+
+def _told_by(counts: Sequence[int], edge: str) -> list[tuple[str, int]]:
+    """The pages looked at for a margin's lines, each with the pages it speaks for.
+
+    ``counts`` are how many lines each page has there: the later pages are told by the fullest.
+    """
+    last = len(counts) - 1
+    if not last:
+        return [("all", 0)]
+    ends = edge == "foot"
+    between = range(1, last if ends else last + 1)
+    later = [("later", max(between, key=lambda page: counts[page]))] if between else []
+    return [("first", 0), *later, *([("last", last)] if ends else [])]
+
+
+def _is_level(one: partwise.MarginLine, other: partwise.MarginLine) -> bool:
+    """Whether two lines of the same pages stand on one line: lines are farther apart."""
+    return one.pages == other.pages and abs((one.base or 0.0) - (other.base or 0.0)) <= _LEVEL
+
+
+def _as_set(place: _Laid, edge: str, line: Phrase, which: str) -> partwise.MarginLine:
+    """A line of a margin with its side, its look and where it stands on its page."""
+    page, systems = place
+    size = line.size * POINT_MM
+    side, (left, right) = _side(page, systems, line.box.left, line.box.right), music_edges(systems)
+    apart = {"left": line.box.left - left, "right": right - line.box.right}.get(side, 0.0)
+    return partwise.MarginLine(
+        edge,
+        line.text,
+        side if apart <= _LEVEL else "left",
+        which,
+        line.bold,
+        line.italic,
+        steps_of(size / (WORDS * systems[0].space)),
+        line.box.bottom - tail_of(line.text, size),
+        line.box.left if apart > _LEVEL else None,
+    )
+
+
+def _alike(one: partwise.MarginLine, other: partwise.MarginLine) -> bool:
+    """Whether two pages print the same line, wherever it stands on them."""
+    bare, twin = (replace(each, pages="", base=None, left=None) for each in (one, other))
+    return bare == twin

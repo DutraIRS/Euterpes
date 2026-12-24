@@ -166,7 +166,7 @@ class TestTempo:
 
     def test_the_word_is_bold_and_the_number_plain_in_brackets(self):
         (line,) = _lines(_placed(r"""\tempo "Allegro" 4 = 60 c''1"""))
-        word, number = _words(line, "Allegro"), _words(line, "(♩ = 60)")
+        word, number = _words(line, "Allegro"), _words(line, "\u00a0= 60)")
         assert (word.style, number.style) == (TextStyle.BOLD, TextStyle.REGULAR)
         assert word.y == number.y
         assert number.x > word.x + 5
@@ -182,9 +182,9 @@ class TestTempo:
         *_, time = (i for i in line.items if isinstance(i, Glyph) and "timeSig" in i.name)
         assert _words(line, "Allegro").x == pytest.approx(time.x, abs=0.01)
 
-    def test_a_number_alone_has_no_brackets(self):
+    def test_a_number_alone_is_plain_too_and_has_no_brackets(self):
         (line,) = _lines(_placed(r"\tempo 4 = 60 c''1"))
-        assert _words(line, "♩ = 60").style is TextStyle.BOLD
+        assert _words(line, "\u00a0= 60").style is TextStyle.REGULAR
 
     def test_a_number_the_file_hides_is_not_shown(self):
         hidden = r"""\set Score.tempoHideNote = ##t \tempo "Allegro" 4 = 60 c''1"""
@@ -205,7 +205,7 @@ def test_words_are_measured_where_the_font_is_known():
             width=80.0, text_width=lambda text, size, w=wide: len(text) * size * w
         )
         (line,) = layout_score(score, options, None).systems
-        starts.append(_words(line, "(♩ = 60)").x - _words(line, "Allegro").x)
+        starts.append(_words(line, "(").x - _words(line, "Allegro").x)
     assert starts[1] == pytest.approx(2 * starts[0])
     assert starts[0] == pytest.approx(len("Allegro ") * 2.2 * 0.4 * BOLD_WIDTH)  # bold is wider
     assert score.bars[0].start == Fraction(0)

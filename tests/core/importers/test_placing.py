@@ -159,3 +159,40 @@ def test_the_room_for_a_line_is_the_sheet_less_its_margins_in_staff_spaces():
     )
     assert round(line_width(score), 1) == 96.7
     assert line_width(_score()) == DEFAULT_WIDTH
+
+
+def _with_a_break(upper, lower):
+    """Two staves whose second bar begins a line; how it is written, and read again."""
+    place = r"\once \override Score.NonMusicalPaperColumn.line-break-system-details"
+    marks = rf"\break {place} = #'((Y-offset . 60))"
+    score = parse(
+        f"<< \\new Staff {{ {upper} }} \\new Staff {{ {lower.replace('BREAK', marks)} }} >>"
+    ).score
+    text = write_score(score)
+    again = parse(text).score
+    assert again.breaks == score.breaks == (1,)
+    assert again.system_places == score.system_places
+    return text.split("\\new Staff")[1:]
+
+
+def test_a_line_that_begins_under_a_note_that_rings_on_is_said_by_another_staff():
+    """LilyPond and Euterpes break where the command stands, which no note has inside it."""
+    upper, lower = _with_a_break("c'2 d'2. e'4 f'2", "c'1 | BREAK c'1")
+    assert "\\break" in lower and "Y-offset" in lower
+    assert "\\break" not in upper and "Y-offset" not in upper
+
+
+def test_a_line_is_said_by_the_first_voice_that_begins_something_there():
+    upper, lower = _with_a_break("c'1 | d'1", "c'1 | BREAK c'1")
+    assert "\\break" in upper and "\\break" not in lower
+    upper, _ = _with_a_break(r"<< { c'2 d'2. e'4 f'2 } \\ { g1 g1 } >>", "c'1 | BREAK c'1")
+    first, second = upper.split("\\new Voice")[1:]
+    assert "\\break" in second and "\\break" not in first
+
+
+def test_a_line_that_begins_inside_a_note_of_every_voice_is_said_by_the_first():
+    score = parse("<< { c'2 d'2. e'4 f'2 } { s1 \\break s1 } >>").score
+    text = write_score(
+        replace(score, staves=(replace(score.staves[0], voices=score.staves[0].voices[:1]),))
+    )
+    assert text.count("\\break") == 1

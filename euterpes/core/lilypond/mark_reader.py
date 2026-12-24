@@ -20,8 +20,6 @@ _TRANSLATE = re.compile(r"\\translate#'\(\s*(-?\d+(?:\.\d+)?)\s*\.\s*(-?\d+(?:\.
 r"""``\translate #'(-6 . 0)`` in a markup, its tokens joined."""
 _NO_ROOM = re.compile(r"\\with-dimensions#'\(\s*0\s*\.\s*0\s*\)#'\(\s*0\s*\.\s*0\s*\)")
 r"""``\with-dimensions #'(0 . 0) #'(0 . 0)`` in a markup, its tokens joined: no room taken."""
-_COLUMN_ALIGN = re.compile(r"\\(center|right)-column\b")
-r"""``\center-column`` or ``\right-column`` in a markup: how its lines stand on one another."""
 
 DYNAMICS = frozenset(
     {"ppppp", "pppp", "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "ffff", "fffff"}
@@ -709,10 +707,8 @@ class MarkReader(MarkupReader):
             found = replace(found, hangs=True)
         lines = self._column_lines(start, end)
         if len(lines) > 1:
-            found = replace(found, text="\n".join(line.text for line in lines))
-            align = _COLUMN_ALIGN.search(written)
-            if align is not None:
-                found = replace(found, align="centre" if align[1] == "center" else "right")
+            text = "\n".join(line.text for line in lines)
+            found = replace(found, text=text, align=lines[0].align)
         return MarkupRead(dynamic, found, signs, fingers, self._marks_between(start, end))
 
     def _marks_between(self, start: int, end: int) -> tuple[str, ...]:

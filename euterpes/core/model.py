@@ -653,12 +653,16 @@ class FieldLook:
         italic: Whether they are in italics.
         lower: How far under the line of their row they stand, in staff spaces
             (``\raise #-1``: 1).
+        lines: The words line by line, where they stand on several (``\column``); empty for one.
+        align: How those lines stand on one another: ``left``, ``center`` or ``right``.
     """
 
     steps: float = 0.0
     bold: bool = False
     italic: bool = False
     lower: float = 0.0
+    lines: tuple[str, ...] = ()
+    align: str = "left"
 
 
 @dataclass(frozen=True, slots=True)
@@ -730,6 +734,11 @@ class FooterLine:
             staff spaces.
         beside: Whether it stands level with the line before it, as the items of one
             ``\fill-line`` do.
+        last_only: Whether only the last page prints it (``\if \on-last-page``).
+        gap: How far under the line before it stands at least, in staff spaces
+            (``baseline-skip``); 0 for LilyPond's own 3.
+        pad: How much room the column it is in leaves around itself (``\pad-markup``), in staff
+            spaces.
     """
 
     text: str
@@ -743,6 +752,9 @@ class FooterLine:
     beside: bool = False
     later_only: bool = False
     raised: float = 0.0
+    last_only: bool = False
+    gap: float = 0.0
+    pad: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -900,6 +912,7 @@ class Bar:
         barline: The line at its end.
         lead: How much of the bar has gone by where it begins: more than nothing after a
             ``\partial`` written later than the start of the piece.
+        goes_on: Whether it is the rest of the bar before it, which a line break cut in two.
     """
 
     index: int
@@ -908,6 +921,7 @@ class Bar:
     length: Fraction
     barline: Barline = Barline.NORMAL
     lead: Fraction = Fraction(0)
+    goes_on: bool = False
 
     @property
     def end(self) -> Fraction:

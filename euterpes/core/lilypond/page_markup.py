@@ -22,6 +22,8 @@ PAGE_NUMBER = "page:page-number-string"
 
 _LINES = frozenset({"\\line", "\\fill-line", "\\justify-line", "\\wordwrap", "\\justify"})
 _FIRST_PAGE = frozenset({"\\on-first-page", "\\on-first-page-of-part"})
+_LAST_PAGE = frozenset({"\\on-last-page", "\\on-last-page-of-part"})
+_BRACES = (TokenKind.OPEN_BRACE, TokenKind.CLOSE_BRACE)
 _NUMBER = "\0"
 """Stands for the page number among a line's words."""
 
@@ -70,6 +72,22 @@ class _Frame:
     r"""Whether it is a ``\column``: each word written in it straight is a line."""
     filled: bool = False
     r"""Whether it is a ``\fill-line``: its words stand apart across the page."""
+    last_only: bool = False
+    """Whether only the last page prints it."""
+    skip: float = 0.0
+    """How far apart the lines of a column stand (``baseline-skip``); 0 for LilyPond's own."""
+    pad: float = 0.0
+    """How much room a column leaves around itself (``\\pad-markup``)."""
+    begun: bool = False
+    """Whether a column holds a line already."""
+
+    def of_pages(self, pages: str) -> _Frame:
+        """The frame, its words for the pages a condition before it says (:func:`_pages`)."""
+        self.first_only |= pages == "page"
+        self.part_first |= pages in ("part", "later-part")
+        self.later_only |= pages in ("later", "later-part")
+        self.last_only |= pages == "last"
+        return self
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +108,9 @@ class MarkupLine:
         later_only: Whether every page but the first prints it.
         style: How the words of a line that is not a ``\fill-line`` are set: ``bold``,
             ``italic``, both or empty.
+        last_only: Whether only the last page prints it.
+        gap: How far under the line before it stands, as the column asks; 0 for LilyPond's own.
+        pad: How much room its column leaves around itself.
     """
 
     words: list[str]
@@ -102,11 +123,16 @@ class MarkupLine:
     items: tuple[tuple[float, str], ...] = ()
     later_only: bool = False
     style: str = ""
+    last_only: bool = False
+    gap: float = 0.0
+    pad: float = 0.0
 
 
 SPREAD = re.compile(r"line-width\s*\.\s*(\d+(?:\.\d+)?)\s*\)")
 r"""The width ``\override #'(line-width . 108.6)`` gives a markup, tokens joined."""
 _INDENT = re.compile(r"\\hspace#?(\d+(?:\.\d+)?)")
+_PAD = re.compile(r"\\pad-markup#?(\d+(?:\.\d+)?)")
+_SKIP = re.compile(r"baseline-skip\s*\.\s*(\d+(?:\.\d+)?)\s*\)")
 
 
 def _setting(tokens: Sequence[Token]) -> tuple[float, float, float]:
@@ -178,6 +204,9 @@ def _closed(stack: list[_Frame], lines: list[MarkupLine], tokens: Sequence[Token
                 frame.part_first,
                 items,
                 frame.later_only,
+                last_only=frame.last_only,
+                gap=_gap(stack),
+                pad=frame.pad,
             )
         )
     elif words:
@@ -187,21 +216,49 @@ def _closed(stack: list[_Frame], lines: list[MarkupLine], tokens: Sequence[Token
                 stack[-1].places.append(place)
 
 
+def _gap(stack: Sequence[_Frame]) -> float:
+    """How far under the line before the next one stands: as the columns around it ask.
+
+    The first line of a column inside another is a line of the outer one.
+    """
+    gap = 0.0
+    for frame in reversed(stack):
+        if frame.column:
+            if frame.begun:
+                gap = frame.skip
+                break
+            frame.begun = True
+    return gap
+
+
+def _asked(setting: re.Pattern[str], tokens: Sequence[Token], otherwise: float) -> float:
+    """The number the commands right before a brace set, else ``otherwise``."""
+    start = next((n for n in reversed(range(len(tokens))) if tokens[n].kind in _BRACES), -1)
+    asked = setting.search("".join(token.text for token in tokens[start + 1 :]))
+    return float(asked[1]) if asked else otherwise
+
+
 def _pages(condition: str, unless: bool) -> str:
     r"""Which pages a condition of ``\if`` or ``\unless`` keeps a block to."""
+    if condition in _LAST_PAGE:
+        return "" if unless else "last"
     if unless:
         return "later-part" if condition.endswith("-part") else "later"
     return "part" if condition.endswith("-part") else "page"
 
 
-def _column_line(column: _Frame, words: str, pending: str) -> MarkupLine:
+def _column_line(column: _Frame, words: str, pending: str, gap: float = 0.0) -> MarkupLine:
     r"""A word written straight in a ``\column``, which is a line of it."""
+    own = replace(column).of_pages(pending)
     return MarkupLine(
         [words],
         False,
-        column.first_only or pending == "page",
-        part_first=column.part_first or pending in ("part", "later-part"),
-        later_only=column.later_only or pending in ("later", "later-part"),
+        own.first_only,
+        part_first=own.part_first,
+        later_only=own.later_only,
+        last_only=own.last_only,
+        gap=gap,
+        pad=own.pad,
     )
 
 
@@ -226,7 +283,7 @@ def markup_lines(tokens: Sequence[Token]) -> list[MarkupLine]:
     lines: list[MarkupLine] = []
     stack: list[_Frame] = [_Frame(lined=True, first_only=False)]
     pending_kind = ""
-    pending_first = ""  # "page", "part" or "later": which pages the next block is for
+    pending_first = ""  # which pages the next block is for: see _pages
     unless = False
     joined = _joined(tokens)
     for at, token in enumerate(joined):
@@ -234,22 +291,30 @@ def markup_lines(tokens: Sequence[Token]) -> list[MarkupLine]:
             pending_kind = token.text
         elif token.kind is TokenKind.COMMAND and token.text == "\\unless":
             unless = True
-        elif token.kind is TokenKind.COMMAND and token.text in _FIRST_PAGE:
+        elif token.kind is TokenKind.COMMAND and token.text in _FIRST_PAGE | _LAST_PAGE:
             pending_first, unless = _pages(token.text, unless), False
         elif token.kind is TokenKind.OPEN_BRACE:
             outer = stack[-1]
             lined = bool(pending_kind) and pending_kind != "\\column"
-            frame = _Frame(lined, outer.first_only or pending_first == "page", start=at)
-            frame.part_first = outer.part_first or pending_first in ("part", "later-part")
-            frame.later_only = outer.later_only or pending_first in ("later", "later-part")
-            frame.column = pending_kind == "\\column"
-            frame.filled = pending_kind == "\\fill-line"
-            stack.append(frame)
+            frame = _Frame(
+                lined,
+                outer.first_only,
+                start=at,
+                part_first=outer.part_first,
+                later_only=outer.later_only,
+                column=pending_kind == "\\column",
+                filled=pending_kind == "\\fill-line",
+                last_only=outer.last_only,
+                skip=_asked(_SKIP, joined[:at], outer.skip),
+                pad=_asked(_PAD, joined[:at], outer.pad),
+            )
+            stack.append(frame.of_pages(pending_first))
             pending_kind, pending_first = "", ""
         elif token.kind is TokenKind.CLOSE_BRACE and len(stack) > 1:
             _closed(stack, lines, joined, at)
         elif token.kind is TokenKind.STRING and stack[-1].column:  # a line of the column
-            lines.append(_column_line(stack[-1], unquoted(token.text), pending_first))
+            own = _column_line(stack[-1], unquoted(token.text), pending_first, _gap(stack))
+            lines.append(own)
             pending_first = ""
         elif token.kind is TokenKind.STRING:
             stack[-1].words.append(unquoted(token.text))
@@ -312,6 +377,9 @@ def footer_lines(tokens: Sequence[Token]) -> tuple[FooterLine, ...]:
                     part_first=line.part_first,
                     style=line.style,
                     later_only=line.later_only,
+                    last_only=line.last_only,
+                    gap=line.gap,
+                    pad=line.pad,
                 )
             )
             continue
@@ -330,6 +398,9 @@ def footer_lines(tokens: Sequence[Token]) -> tuple[FooterLine, ...]:
                     style=style,
                     beside=order > 0,
                     later_only=line.later_only,
+                    last_only=line.last_only,
+                    gap=0.0 if order else line.gap,
+                    pad=line.pad,
                 )
             )
     raised = _RAISE.match("".join(token.text for token in _joined(tokens)))  # the whole's

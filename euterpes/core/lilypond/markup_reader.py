@@ -84,6 +84,8 @@ _WORD_PIECES = frozenset({TokenKind.WORD, TokenKind.PUNCTUATION, TokenKind.NUMBE
 """The tokens an unquoted word of a markup may be read as: ``D.C.`` is four of them."""
 
 COLUMNS = frozenset({"column", "center-column", "left-column", "right-column"})
+COLUMN_ALIGNS = {"center-column": "centre", "right-column": "right"}
+"""How the lines of a column stand on one another, where not by their left edges."""
 r"""The markup commands that set one item under another."""
 
 _FINGER_ROW = re.compile(r"[0-5](?:[-~][0-5])*")
@@ -640,6 +642,7 @@ class MarkupReader(TokenReader):
         """
         self._index = first
         asked: set[str] = set()
+        align = ""
         braced = self._accept(TokenKind.OPEN_BRACE)
         while self._at(TokenKind.COMMAND):
             name = self._markup_command(self._take())
@@ -648,6 +651,7 @@ class MarkupReader(TokenReader):
             asked.add(name)
             self._markup_arguments(name)
             if name in COLUMNS:
+                align = COLUMN_ALIGNS.get(name, "")
                 break
         lines: list[MarkupText] = []
         if asked & COLUMNS and self._accept(TokenKind.OPEN_BRACE):
@@ -665,6 +669,7 @@ class MarkupReader(TokenReader):
                     lines.append(
                         replace(
                             found,
+                            align=align,
                             italic=found.italic or "italic" in asked,
                             bold=found.bold or "bold" in asked,
                         )

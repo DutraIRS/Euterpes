@@ -52,7 +52,8 @@ def build_bars(
 
     Returns:
         The bars in order, with no gaps. Empty when ``length`` is zero. A pickup bar has
-        number 0 and the bars after it count from 1.
+        number 0 and the bars after it count from 1. One that a cadenza fills is not counted:
+        the bar after it has its number.
     """
     requested = barlines or {}
     remaining = sorted((partials or {}).items(), reverse=True)
@@ -63,9 +64,11 @@ def build_bars(
     while start < length:
         full = partial if (partial and not bars) else change_at(times, start).time.bar_length
         end = min(start + full, length, *changes[bisect_right(changes, start) :][:1])
+        counted = 1
         for began, stopped in cadenzas:
             if start <= began < end:
                 closed = began == start and stopped in requested
+                counted = 0 if closed else 1
                 end = min(stopped if closed else max(end, stopped), length)
         lead = Fraction(0)
         while remaining and remaining[-1][0] < end:  # latest first, so the next is at the end
@@ -75,7 +78,7 @@ def build_bars(
                 lead = full - left if position == start and bars else lead
         barline = requested.get(end, Barline.NORMAL)
         bars.append(Bar(len(bars), number, start, end - start, barline, max(lead, Fraction(0))))
-        start, number = end, number + 1
+        start, number = end, number + counted
     return tuple(bars)
 
 
@@ -99,10 +102,34 @@ def split_bars(
         for at in cuts:
             if start < at < bar.end:
                 part = replace(bar, index=len(split), start=start, length=at - start)
-                split.append(replace(part, barline=signs[at]))
+                split.append(replace(part, barline=signs[at], goes_on=start > bar.start))
                 start = at
-        split.append(replace(bar, index=len(split), start=start, length=bar.end - start))
+        part = replace(bar, index=len(split), start=start, length=bar.end - start)
+        split.append(replace(part, goes_on=start > bar.start))
     return tuple(split)
+
+
+def renumbered(bars: tuple[Bar, ...], numbers: Mapping[Fraction, int]) -> tuple[Bar, ...]:
+    r"""The bars, counted on from each number that is set (``\set Score.currentBarNumber``).
+
+    A bar takes the number set at its start. One set later in a bar counts from the next, or
+    from the rest of the bar where a line break cuts it there; so does one set in a pickup,
+    which stays bar 0.
+
+    Args:
+        bars: The bars in order.
+        numbers: The numbers set, by position.
+    """
+    waiting = sorted(numbers.items(), reverse=True)
+    ahead = 0  # how far the numbers are ahead of the count
+    found: list[Bar] = []
+    for bar in bars:
+        while waiting and waiting[-1][0] <= bar.start and bar.number:
+            ahead = waiting.pop()[1] - bar.number
+        found.append(replace(bar, number=bar.number + ahead) if bar.number else bar)
+        while waiting and waiting[-1][0] < bar.end:
+            ahead = waiting.pop()[1] - max(bar.number, 1)
+    return tuple(found)
 
 
 def folded(score: Score) -> tuple[Score, list[range]]:
@@ -178,7 +205,12 @@ def joined_bars(
 
 def is_continuation(bars: Sequence[Bar], index: int) -> bool:
     """Whether a bar is the rest of the one before it, which a line break cut in two."""
-    return index > 0 and bars[index - 1].number == bars[index].number
+    return index > 0 and bars[index].goes_on
+
+
+def is_counted(bars: Sequence[Bar], index: int) -> bool:
+    """Whether a bar begins a number: not the rest of one, nor what follows a cadenza."""
+    return index == 0 or bars[index - 1].number != bars[index].number
 
 
 def gone_by(bars: Sequence[Bar], index: int, full: Fraction) -> Fraction:

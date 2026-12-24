@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 
-from euterpes.core.duration import QUARTER, Duration
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, barline_middle, positions
 from euterpes.core.engraving.canvas import OUTSIDE_GAP, TEXT_SIZE, THIN_LINE, Canvas, text_width
@@ -23,7 +23,8 @@ from euterpes.core.engraving.primitives import (
     magnified,
     text_style,
 )
-from euterpes.core.model import MARK_STEPS, Event, OverBar, Staff, TempoMark, TextMark
+from euterpes.core.engraving.tempo_marks import as_lilypond_sets, tempo_words
+from euterpes.core.model import MARK_STEPS, Event, OverBar, Staff, TextMark
 
 NEAR_GAP = 0.5
 """How far words stand off the staff where they stand as near as LilyPond's."""
@@ -339,20 +340,6 @@ def _dynamic_box(name: str) -> Box:
 def _slant(mark: TextMark, width: float) -> float:
     r"""How much further turned words (``\rotate``) reach, over their line and under it."""
     return abs(math.sin(math.radians(mark.angle))) * width / 2
-
-
-def tempo_words(mark: TempoMark) -> str:
-    """A tempo mark as it reads: ``Allegro ♩ = 120``, the word or the number alone."""
-    return " ".join(filter(None, (mark.text, _beats(mark))))
-
-
-def _beats(mark: TempoMark) -> str:
-    """How fast a tempo mark's beat goes, ``♩ = 120``; empty where it gives only words."""
-    if mark.per_minute is None:
-        return ""
-    sign = (Duration.from_length(mark.beat) or QUARTER).sign
-    last = "" if mark.up_to is None else f"\u2013{mark.up_to:g}"
-    return f"{sign} = {mark.per_minute:g}{last}"
 
 
 class MarkDrawer:
@@ -1104,8 +1091,7 @@ class MarkDrawer:
     def tempos(self) -> None:
         """Tempo marks over the top staff, at the notes they start from, the word in bold.
 
-        Where the words of a file stand as LilyPond's do, one at a time signature starts with it
-        and the number after a word is in plain letters.
+        Where the words of a file stand as LilyPond's do, one at a time signature starts with it.
         """
         canvas = self._canvas
         if not canvas.drawn.staff_numbers:
@@ -1117,20 +1103,22 @@ class MarkDrawer:
             x = canvas.plan.centres.get(mark.position)
             if x is None or not canvas.start <= mark.position < canvas.end:
                 continue
-            words = mark.text if shown == "words" else tempo_words(mark)
+            mark = replace(mark, per_minute=None) if shown == "words" else mark
+            words = tempo_words(mark)
             if not words:
                 continue
             size, near = canvas.manner.tempo, canvas.manner.near
             left = canvas.times.get(mark.position, x - 0.6) if near else x - 0.6
-            right = left + canvas.words_width(words, size, bold=mark.bold)
-            above = canvas.sky.highest(left, right) - OUTSIDE_GAP  # over high notes too
-            y = min(top - TEMPO_RISE, above) - _tail(words, size)
-            style = text_style(mark.bold, mark.italic)
+            if near:
+                parts, width = as_lilypond_sets(mark, size, canvas.words_width)
+            else:
+                style = text_style(mark.bold, mark.italic)
+                parts = [Text(0.0, 0.0, words, size, Anchor.LEFT, style)]
+                width = canvas.words_width(words, size, bold=mark.bold)
+            above = canvas.sky.highest(left, left + width) - OUTSIDE_GAP  # over high notes too
+            y = min(top - TEMPO_RISE, above) - max(
+                _tail(part.text, size) for part in parts if isinstance(part, Text)
+            )
             right_by, down_by = mark.shift
-            left, y = left + right_by, y + down_by
-            beats = _beats(mark) if near and mark.text and shown != "words" else ""
-            if beats:
-                words = mark.text
-                after = left + canvas.words_width(words + "\u00a0", size, bold=mark.bold)
-                canvas.add(Text(after, y, f"({beats})", size))
-            canvas.add(Text(left, y, words, size, Anchor.LEFT, style))
+            for part in parts:
+                canvas.add(part.moved(left + right_by, y + down_by))

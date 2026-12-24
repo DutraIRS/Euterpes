@@ -15,7 +15,7 @@ from fractions import Fraction
 from itertools import pairwise
 from typing import Any, NamedTuple
 
-from euterpes.core.bars import build_bars, joined_bars, split_bars
+from euterpes.core.bars import build_bars, joined_bars, renumbered, split_bars
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_of
 from euterpes.core.jumps import find_jump, is_jump, with_jump
@@ -32,6 +32,7 @@ from euterpes.core.lilypond.syntax import (
     AutoBreaksNode,
     BarCheckNode,
     BarNode,
+    BarNumberNode,
     BeamCountNode,
     BeatsNode,
     BreakNode,
@@ -848,6 +849,8 @@ class _Interpreter:
         """Whether the whole score's words are set in the font of figures, by where it is asked."""
         self._next_tempo_shift: tuple[float, float] | None = None
         self._pickup: Fraction | None = None
+        self._bar_numbers: dict[Fraction, int] = {}
+        r"""The bar numbers ``\set Score.currentBarNumber`` sets, by where."""
         self._partials: dict[Fraction, Fraction] = {}
         self._barlines: dict[Fraction, Barline] = {}
         self._hand_voltas: dict[Fraction, str] = {}
@@ -1767,6 +1770,10 @@ class _Interpreter:
         self._cadenzas.setdefault(position, node.begins)
         return position
 
+    def _bar_number(self, node: BarNumberNode, where: _Where, position: Fraction) -> Fraction:
+        self._bar_numbers[position] = node.number
+        return position
+
     def _bar_check(self, node: BarCheckNode, where: _Where, position: Fraction) -> Fraction:
         if not where.grace:
             self._checks.setdefault(node.span, position)
@@ -2138,7 +2145,7 @@ class _Interpreter:
             self._partials,
         )
         self._check_bars(bars, length)
-        bars = split_bars(bars, self._breaks, lines)
+        bars = renumbered(split_bars(bars, self._breaks, lines), self._bar_numbers)
         joined = self._printed_as_one(bars)
         self._check_edges(bars, joined)
         built = self._named_marks(built, bars)
@@ -2537,6 +2544,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     PartialNode: _Interpreter._partial,
     BarNode: _Interpreter._bar,
     RepeatCommandsNode: _Interpreter._repeat_commands,
+    BarNumberNode: _Interpreter._bar_number,
     CadenzaNode: _Interpreter._cadenza,
     BarCheckNode: _Interpreter._bar_check,
     VoiceNumberNode: _Interpreter._voice_number,

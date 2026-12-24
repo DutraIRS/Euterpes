@@ -382,8 +382,8 @@ def _reminders(analysis: Analysis, staves: list[Staff]) -> None:
         notes, key=lambda item: (item.event.onset, not item.event.grace)
     ):
         while bar is not None and onset >= bar.end:
-            ended, bar = bar, next(bars, None)
-            if bar is None or bar.number != ended.number:  # not a bar cut in two
+            bar = next(bars, None)
+            if bar is None or not bar.goes_on:
                 memory.new_bar()
         moment = list(together)  # what sounds at once does not remind of itself
         for item in moment:
@@ -415,8 +415,8 @@ def _accidentals(analysis: Analysis, staff: Staff) -> None:
     key = rule.key
     for item in notes:
         while bar is not None and item.event.onset >= bar.end:
-            ended, bar = bar, next(bars, None)
-            if bar is None or bar.number != ended.number:  # not a bar cut in two
+            bar = next(bars, None)
+            if bar is None or not bar.goes_on:
                 rule.new_bar()
         if staff.key_at(item.event.onset) != key:
             key = staff.key_at(item.event.onset)

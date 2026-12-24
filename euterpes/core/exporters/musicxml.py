@@ -270,7 +270,7 @@ def _measures(score: Score) -> list[_Measure]:
                 cursor,
                 end,
                 bar.number,
-                implicit=bar.number == (measures[-1].number if measures else 0),
+                implicit=not bar.number or bar.goes_on or cursor > bar.start,
                 left_repeat=bool(measures) and measures[-1].opens,
                 right=right,
                 closes=any(sign in _BACKWARD for sign in signs),
@@ -490,8 +490,11 @@ class _Part:
 
     def _measure(self, index: int, measure: _Measure) -> Element:
         element = Element("measure", number=str(measure.number))
+        due = self._measures[index - 1].number + 1 if index else 1
         if measure.implicit:
             element.set("implicit", "yes")
+        elif measure.number != due:  # not the next in the count, so the number it shows is said
+            element.set("text", str(measure.number))
         self._attributes(element, index, measure)
         _left_barline(element, measure)
         cursor = measure.start

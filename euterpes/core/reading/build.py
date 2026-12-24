@@ -14,13 +14,13 @@ from fractions import Fraction
 from itertools import pairwise
 
 from euterpes.core.duration import Duration
+from euterpes.core.engraving.letters import tail_of
 from euterpes.core.engraving.rests import place_given
-from euterpes.core.engraving.title_block import tail_of
 from euterpes.core.importers import partwise
 from euterpes.core.model import Clef
 from euterpes.core.pitch import Key, Pitch
 from euterpes.core.reading import again, arranging, names
-from euterpes.core.reading.bar_numbers import read_bar_numbers
+from euterpes.core.reading.bar_numbers import keep_numbers, number_over, read_bar_numbers
 from euterpes.core.reading.curves import Joins, read_joins
 from euterpes.core.reading.endings import Ending
 from euterpes.core.reading.figures import (
@@ -44,6 +44,7 @@ from euterpes.core.reading.overrun import Overrun, missing_lines, overrun
 from euterpes.core.reading.page import Page, Word
 from euterpes.core.reading.phrases import POINT_MM, Phrase
 from euterpes.core.reading.prefatory import without_prefaces
+from euterpes.core.reading.sheet import sheet_of, standing_on_words
 from euterpes.core.reading.signatures import (
     ClefSign,
     Running,
@@ -166,17 +167,27 @@ def read_score(pages: Sequence[Page]) -> tuple[bytes, tuple[Unsolved, ...]]:
     if metre is not None:
         state = _read_pages(pages, _State(running=Running(time=metre), shown=True))
     titles = state.titles
-    lines = {name: _as_set(line) for name, line in titles.lines.items()}
+    lines = {name: _as_set(found) for name, found in titles.lines.items()}
     sung = read_lyric_lines(state.lyrics)
     dress = partwise.Dress(titles.texts, state.margins, lines, state.numbers, sung)
     written = partwise.to_musicxml([state.part], titles.fields, state.sheet, dress)
     return written, tuple(state.unsolved)
 
 
-def _as_set(line: Phrase) -> partwise.TitleLine:
-    """A line of the titles as it is printed, its letters over the line they stand on."""
+def _as_set(lines: Sequence[Phrase]) -> partwise.TitleLine:
+    """The words of a title as they are printed, their letters over the line they stand on."""
+    line = lines[0]
     base = line.box.bottom - tail_of(line.text, line.size * POINT_MM)
-    return partwise.TitleLine(line.size, base, line.bold, line.italic)
+    under = all(b.box.middle_y > a.box.bottom for a, b in pairwise(lines))
+    if len(lines) == 1 or not under:
+        return partwise.TitleLine(line.size, base, line.bold, line.italic)
+    ends = {
+        side: [getattr(each.box, edge) for each in lines]
+        for side, edge in (("left", "left"), ("center", "middle_x"), ("right", "right"))
+    }
+    align = min(ends, key=lambda side: max(ends[side]) - min(ends[side]))
+    texts = tuple(each.text for each in lines)
+    return partwise.TitleLine(line.size, base, line.bold, line.italic, texts, align)
 
 
 def _shown_metre(state: _State) -> tuple[int, int, str] | None:
@@ -206,7 +217,7 @@ def _read_pages(pages: Sequence[Page], state: _State) -> _State:
     pages = [without_prefaces(page) for page in pages]
     laid = [(page, find_systems(page)) for page in pages]
     laid = [(again.with_named_dots(page, systems), systems) for page, systems in laid]
-    state.sheet = _sheet([(page, systems) for page, systems in laid if systems])
+    state.sheet = sheet_of([(page, systems) for page, systems in laid if systems])
     state.sung = lyric_fonts(laid)
     state.unsung = unsung_staves(laid, state.sung)
     every = [(page, system) for page, systems in laid for system in systems]
@@ -239,7 +250,10 @@ def _read_pages(pages: Sequence[Page], state: _State) -> _State:
     if not kept.bars:
         raise ValueError("no music was found on these pages")
     state.margins = read_margins(laid, state.titles)
+    if state.sheet is not None and state.margins is not None:
+        state.sheet = standing_on_words(state.sheet, state.margins)
     state.numbers = read_bar_numbers(laid)
+    keep_numbers(kept.bars, state.numbers)
     _end_score(state)
     state.slurs.write(kept.bars)
     _write_octaves(kept.bars)
@@ -284,26 +298,6 @@ def _start_score(state: _State, part: partwise.Part, before: int) -> None:
     bar.staves = staves
     bar.piece = piece > 0
     state.opening = None
-
-
-def _sheet(laid: list[tuple[Page, list[System]]]) -> partwise.Sheet | None:
-    """The sheet the pages were set on: its size, staff size and margins, from what is drawn."""
-    if not laid:
-        return None
-    first, systems = laid[0]
-    tops: list[float] = []
-    bottoms: list[float] = []
-    for page, _ in laid:
-        boxes = [g.box for g in page.glyphs] + [w.box for w in page.words]
-        boxes += [stroke.box for stroke in page.strokes]
-        tops += [box.top for box in boxes]
-        bottoms += [box.bottom for box in boxes]
-    every = [system for _, found in laid for system in found]
-    left = min(system.left for system in every)
-    right = first.width - max(system.right for system in every)
-    top = min(min(tops), 15.0) if tops else 15.0
-    bottom = min(15.0, max(5.0, first.height - max(bottoms))) if bottoms else 15.0
-    return partwise.Sheet(first.width, first.height, systems[0].space, (top, bottom, left, right))
 
 
 def _begin_line(state: _State, page: Page, system: System, bar: partwise.Bar) -> None:
@@ -404,6 +398,7 @@ def _read_system(
         if first_bar:
             first_bar = False
             bar.repeat_start = bar.repeat_start or _opens_with_repeat(system, found, first)
+            bar.number = number_over(page, system)
             _begin_line(state, page, system, bar)
         _join_cut(state, bar, _boundary_at(system, right))
         made.append(bar)

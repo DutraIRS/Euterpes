@@ -74,6 +74,7 @@ from euterpes.core.lilypond.syntax import (
     AutoBreaksNode,
     BarCheckNode,
     BarNode,
+    BarNumberNode,
     BeamCountNode,
     BeatsNode,
     BreakNode,
@@ -161,6 +162,9 @@ MEASURE_POSITION = re.compile(
     r"(?:Score\.)?Timing\.measurePosition=#\(ly:make-moment\s+(-?)(\d+)(?:\s+|/)(\d+)\)"
 )
 r"""``\set Timing.measurePosition = #(ly:make-moment -1 4)``: sign, and the moment's two numbers."""
+
+_BAR_NUMBER = re.compile(r"(?:Score\.|Timing\.)*currentBarNumber=#?(\d+)")
+r"""``\set Score.currentBarNumber = #20``: the number set."""
 
 TUPLET_SPAN = re.compile(
     r"(?:\w+\.)?tupletSpannerDuration=#\(ly:make-moment\s+(\d+)(?:\s+|/)(\d+)\)"
@@ -991,9 +995,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._index = start  # read it again for its words: "Seikilos" under a picture
             self._undrawn |= {t.start for t in self._tokens[start:end] if t.text in MOVES}
             found = self._markup_words(usual.steps)
+            lines = self._column_lines(start, end)
             self._index = end
             if found is not None:
-                header.looks[name] = look_of(name, found)
+                header.looks[name] = look_of(name, found, lines)
                 mutopia = copyright_lines(
                     found.text, target.get("maintainer", ""), target.get("footer", "")
                 )
@@ -1940,6 +1945,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         self,
     ) -> (
         AutoBeamNode
+        | BarNumberNode
         | HairpinStyleNode
         | ShortInstrumentNameNode
         | BeamCountNode
@@ -1997,8 +2003,16 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _sign_setting(
         self, start: int, written: str
-    ) -> DoubleSlursNode | LongRestsNode | MarkCountNode | RepeatCommandsNode | TimeNode | None:
-        r"""What a ``\set`` says of slurs, repeat signs or the time signature's numbers."""
+    ) -> (
+        BarNumberNode
+        | DoubleSlursNode
+        | LongRestsNode
+        | MarkCountNode
+        | RepeatCommandsNode
+        | TimeNode
+        | None
+    ):
+        r"""What a ``\set`` says of slurs, repeat signs, bar numbers or the time signature's."""
         repeats = _REPEAT_COMMANDS.fullmatch(written)
         if repeats is not None:
             told = repeats[1]
@@ -2013,6 +2027,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             )
         if written.removeprefix("Staff.").removeprefix("Voice.").startswith("doubleSlurs"):
             return DoubleSlursNode(self._end(start), "##t" in written)
+        number = _BAR_NUMBER.fullmatch(written)
+        if number is not None:
+            return BarNumberNode(self._end(start), int(number[1]))
         joins = _SKIP_BARS.fullmatch(written)
         if joins is not None:
             return LongRestsNode(self._end(start), joins[1] == "t")

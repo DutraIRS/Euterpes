@@ -16,8 +16,8 @@ from statistics import median
 from typing import TYPE_CHECKING, Any
 from xml.etree import ElementTree
 
+from euterpes.core.engraving.letters import rise_of
 from euterpes.core.engraving.manner import WORDS
-from euterpes.core.engraving.title_block import rise_of
 from euterpes.omr_picture import grey_picture, ink_of
 from euterpes.omr_words import Header, Line, merged
 

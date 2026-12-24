@@ -15,6 +15,7 @@ from dataclasses import replace
 from difflib import SequenceMatcher
 from xml.etree import ElementTree
 
+from euterpes.core.engraving.letters import rise_of
 from euterpes.core.engraving.manner import WORDS
 from euterpes.core.engraving.primitives import magnified
 from euterpes.core.engraving.title_block import (
@@ -26,7 +27,6 @@ from euterpes.core.engraving.title_block import (
     UNDER_TOP,
     foot_of,
     head_foot,
-    rise_of,
     row_lines,
     titles,
 )
@@ -66,12 +66,20 @@ def with_title_looks(score: Score, root: ElementTree.Element, space: float) -> S
             steps_of(size * POINT_MM / (WORDS * space)),
             words.get("font-weight") == "bold",
             words.get("font-style") == "italic",
+            lines=_lines_in(words.text or ""),
+            align=words.get("justify", "left"),
         )
         base = (height - margin - y) / 10
         if words.get("valign") == "top":
             base += rise_of(score.header_field(name), WORDS * magnified(look.steps))
         printed[name] = look, base
     return _set_as(score, printed)
+
+
+def _lines_in(words: str) -> tuple[str, ...]:
+    """The lines a credit's words stand on; none for one."""
+    lines = tuple(line.strip() for line in words.splitlines() if line.strip())
+    return lines if len(lines) > 1 else ()
 
 
 def _of_fields(

@@ -2,6 +2,9 @@
 
 from fractions import Fraction
 
+import pytest
+
+from euterpes.core.engraving.margin_lines import ROW, set_lines
 from euterpes.core.importers import partwise
 from euterpes.core.importers.musicxml import read_musicxml
 from euterpes.core.importers.writing import write_score
@@ -58,3 +61,75 @@ def test_a_text_over_the_music_keeps_its_lines_and_its_style():
     assert (first.text, first.italic, first.before) == ("one two\nthree", True, True)
     assert first.line_styles == ((True, False), (True, False))
     assert (second.text, second.bold) == ("four", True)
+
+
+SPACE = 1.75
+
+
+def _on_a_page(*lines):
+    """The score of a page with these lines in its margins, printed and read again."""
+    note = partwise.Sounding(Fraction(1), (Pitch(0, 0, 4),))
+    bar = partwise.Bar({"1": [note]}, time=(4, 4, ""), width=60.0)
+    bar.place = partwise.LinePlace(0.0, 60.0, None, ())
+    sheet = partwise.Sheet(210.0, 297.0, SPACE, (10.0, 10.0, 20.0, 20.0))
+    dress = partwise.Dress((), partwise.Margins(lines))
+    part = partwise.Part(name="", staves=1, bars=[bar])
+    score = read_musicxml(partwise.to_musicxml([part], {"title": "S"}, sheet, dress))
+    text = write_score(score)
+    footer = parse(text).score.footer
+    assert [line.gap or ROW for line in footer] == [line.gap or ROW for line in score.footer]
+    return footer, text
+
+
+def _foot(text, spaces, side="left", pages="all", **more):
+    """A line of the footer so many staff spaces over the bottom margin."""
+    return partwise.MarginLine("foot", text, side, pages, base=287.0 - spaces * SPACE, **more)
+
+
+def _heights(lines):
+    found = set_lines(lines)
+    return [round(found.foot - text.y, 1) for text in found.texts]
+
+
+def test_the_lines_of_a_footer_stand_as_far_apart_as_printed():
+    printed = (10.4, 5.4, 3.2, 0.4)
+    footer, text = _on_a_page(*(_foot(f"line {n}g", at) for n, at in enumerate(printed)))
+    assert _heights(footer) == pytest.approx(printed, abs=0.15)
+    assert text.count("\\column") == 3, "a column for each distance"
+
+
+def test_lines_as_far_apart_as_lilypond_sets_them_are_written_plain():
+    footer, text = _on_a_page(_foot("one", 3.2), _foot("two", 0.2))
+    assert [line.gap for line in footer] == [0.0, 0.0]
+    assert "baseline-skip" not in text
+    footer, text = _on_a_page(_foot("Abg", 4.54), _foot("Abg", 0.84, size=6.0))
+    assert "baseline-skip" not in text, "its large letters keep it clear"
+
+
+def test_a_distance_as_usual_is_written_inside_a_column_with_another():
+    printed = (5.6, 3.4, 0.4)
+    footer, _ = _on_a_page(*(_foot(f"line {n}g", at) for n, at in enumerate(printed)))
+    assert _heights(footer) == pytest.approx(printed, abs=0.15)
+
+
+def test_a_footer_over_the_bottom_margin_keeps_the_room_under_it():
+    lines = _foot("now", 0.0, pages="first"), _foot("later", 3.0, pages="last")
+    footer, text = _on_a_page(*lines)
+    assert [(line.text, line.first_only, line.last_only, line.pad) for line in footer] == [
+        ("now", True, False, 0.0),
+        ("later", False, True, 3.0),
+    ]
+    assert "\\if \\on-last-page \\pad-markup #3 " in text
+    assert footer[1].gap == 0.0, "no page has both"
+
+
+def test_a_line_that_begins_inside_the_page_is_indented():
+    footer, _ = _on_a_page(_foot("within", 3.0, left=37.5), _foot("edge", 0.0, left=20.1))
+    assert [line.indent for line in footer] == [10.0, 0.0]
+
+
+def test_lines_at_two_heights_are_two_whatever_side_they_are_on():
+    footer, _ = _on_a_page(_foot("one", 3.0), _foot("two", 0.0, "center"))
+    assert [line.beside for line in footer] == [False, False]
+    footer, _ = _on_a_page(_foot("one", 0.2), _foot("two", 0.0, "center"))
+    assert [line.beside for line in footer] == [False, True]

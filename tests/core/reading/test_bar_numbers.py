@@ -2,7 +2,8 @@
 
 import pytest
 
-from euterpes.core.reading.bar_numbers import read_bar_numbers
+from euterpes.core.importers import partwise
+from euterpes.core.reading.bar_numbers import keep_numbers, number_over, read_bar_numbers
 from euterpes.core.reading.page import Box, Page, Stroke, Word
 from euterpes.core.reading.staves import find_systems
 
@@ -77,3 +78,33 @@ def test_what_a_page_does_not_tell_is_not_said():
     assert _read(*some, lines=6) is None
     assert _read(some[0], lines=6).shown is False, "one figure is no numbering"
     assert _read(_number("1", 0, end=-0.1), lines=2).shown is False, "the first line is not asked"
+
+
+def _bars(*numbers, begins=()):
+    return [partwise.Bar(number=n, staves=int(at in begins)) for at, n in enumerate(numbers)]
+
+
+def _kept(bars, shown=True):
+    keep_numbers(bars, partwise.BarNumbers(shown=shown))
+    return [bar.number for bar in bars]
+
+
+def test_the_numbers_over_the_lines_are_kept_when_they_go_up():
+    assert _kept(_bars(3, 0, 9, 0, 14)) == [0, 0, 9, 0, 14]
+    assert _kept(_bars(0, 9, 4)) == [0, 0, 0], "something else, such as a fingering"
+    assert _kept(_bars(0, 9, 14), shown=False) == [0, 0, 0]
+
+
+def test_a_second_score_counts_anew():
+    assert _kept(_bars(0, 9, 1, 0, 5, begins=(2,))) == [0, 9, 0, 0, 5]
+
+
+def test_the_number_over_a_line_is_the_figure_there():
+    words = (_number("12", 1, end=-0.1),)
+    staves = tuple(
+        Stroke("ML", ((LEFT, y + n * SPACE), (190, y + n * SPACE)), width=0.18)
+        for y in (60, 100)
+        for n in range(5)
+    )
+    page = Page(0, 210, 297, (), words, strokes=staves)
+    assert [number_over(page, system) for system in find_systems(page)] == [0, 12]

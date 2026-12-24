@@ -257,6 +257,7 @@ class Bar:
             ``heavy-heavy`` (the two thick lines between two repeats), or plain.
         continues: Whether it is the rest of the bar before, which a repeat sign or a double
             bar cuts in two.
+        number: The number printed over the beginning of the line that starts with it; 0 for none.
         new_line: Whether a line of the page begins with this bar.
         new_page: Whether a page begins with this bar.
         place: Where the line that begins with this bar stands.
@@ -284,6 +285,7 @@ class Bar:
     ending_stop: bool = False
     style: str = ""
     continues: bool = False
+    number: int = 0
     new_line: bool = False
     new_page: bool = False
     place: LinePlace | None = None
@@ -323,12 +325,16 @@ class TitleLine:
         base: How far under the top of the page the line its letters stand on is, in millimetres.
         bold: Whether it is bold.
         italic: Whether it is italic.
+        lines: The words line by line, where they stand on several; empty for one.
+        align: How those lines stand on one another: ``left``, ``center`` or ``right``.
     """
 
     size: float
     base: float
     bold: bool = False
     italic: bool = False
+    lines: tuple[str, ...] = ()
+    align: str = "left"
 
 
 @dataclass(frozen=True, slots=True)
@@ -339,10 +345,14 @@ class MarginLine:
         edge: ``head`` or ``foot``.
         text: Its words.
         side: ``left``, ``center`` or ``right``.
-        pages: Which pages print it: ``all``, the ``first`` or the ``later`` ones.
+        pages: Which pages print it: ``all``, the ``first``, the ``later`` ones or the ``last``.
         bold: Whether it is bold.
         italic: Whether it is italic.
         size: How much larger than LilyPond's text it is, in its steps.
+        base: How far under the top of its page the line its letters stand on is, in
+            millimetres; None when that is not known.
+        left: How far from the left of the page it begins, in millimetres, where it stands at
+            neither edge of the music nor in the middle; None for one that does.
     """
 
     edge: str
@@ -351,7 +361,9 @@ class MarginLine:
     pages: str = "all"
     bold: bool = False
     italic: bool = False
-    size: int = 0
+    size: float = 0
+    base: float | None = None
+    left: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -452,7 +464,7 @@ def to_musicxml(
         if text.centred:
             words.set("justify", "center")
     if dress.margins is not None:
-        _margins(root, dress.margins)
+        _margins(root, dress.margins, sheet)
     part_list = ElementTree.SubElement(root, "part-list")
     for number, part in enumerate(parts, 1):
         entry = ElementTree.SubElement(part_list, "score-part", id=f"P{number}")
@@ -538,17 +550,23 @@ def _title_credit(
     root: ElementTree.Element, name: str, text: str, line: TitleLine, sheet: Sheet
 ) -> None:
     """Say how a field of the header is printed, on a credit of its own."""
-    words = _credit(root, name, text, line)
+    words = _credit(root, name, "\n".join(line.lines) or text, line)
+    if line.lines:
+        words.set("justify", line.align)
     words.set("font-size", f"{line.size:g}")
     words.set("default-y", _tenths(sheet, sheet.height - line.base))
 
 
-def _margins(root: ElementTree.Element, margins: Margins) -> None:
+def _margins(root: ElementTree.Element, margins: Margins, sheet: Sheet | None) -> None:
     """The lines of the pages' margins, and where their number stands."""
     for line in margins.lines:
         words = _credit(root, f"{MARGIN_CREDITS}{line.edge}-{line.pages}", line.text, line)
         words.set("justify", line.side)
-        words.set("font-size", str(line.size))
+        words.set("font-size", f"{line.size:g}")
+        if sheet is not None and line.base is not None:
+            words.set("default-y", _tenths(sheet, sheet.height - line.base))
+        if sheet is not None and line.left is not None:
+            words.set("default-x", _tenths(sheet, line.left))
     fields = root.find("identification/miscellaneous")
     if margins.first is not None and fields is not None:
         ElementTree.SubElement(
@@ -624,6 +642,8 @@ def _write_part(element: ElementTree.Element, part: Part, sheet: Sheet | None = 
         measure = ElementTree.SubElement(element, "measure", number=str(number))
         if (bar.pickup and number == 1) or (bar.continues and number > 1):
             measure.set("implicit", "yes")
+        if bar.number:
+            measure.set("text", str(bar.number))
         if sheet is not None:
             if bar.width is not None:
                 measure.set("width", _tenths(sheet, bar.width))

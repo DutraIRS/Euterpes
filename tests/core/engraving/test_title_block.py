@@ -6,6 +6,7 @@ The numbers are LilyPond 2.26's, read from its PDF in staff spaces under the top
 import pytest
 
 from euterpes.core.engraving import LayoutOptions, Text, TextStyle, layout_score
+from euterpes.core.engraving.primitives import BOLD_WIDTH
 from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond import parse
 from euterpes.core.model import FieldLook
@@ -220,3 +221,48 @@ def test_a_line_of_the_header_without_braces_keeps_how_it_is_set(command):
 def test_titles_with_a_picture_are_set_by_the_program():
     titles = _titles(r'title = "Titlxgn" dedication = \markup \image #Y #6 "x.png"')
     assert titles["Titlxgn"].size == 3.0
+
+
+COLUMNS = (
+    r'title = "Titlxgn" composer = \markup \right-column { "Felix Horetzky" "1796-1870" } '
+    r'arranger = "Arrxngd" poet = \markup \center-column { "Words and more" "by me" }'
+)
+
+
+def test_a_name_on_several_lines_has_them_under_one_another():
+    """The second line is 3.5 spaces lower; what follows stands clear of its letters."""
+    titles = _titles(COLUMNS)
+    first, second = titles["Felix Horetzky"], titles["1796-1870"]
+    assert second.y - first.y == pytest.approx(3.5)
+    assert (first.anchor, first.x) == (second.anchor, second.x)
+    assert titles["Arrxngd"].y - second.y == pytest.approx(2.04, abs=0.06)
+
+
+def test_centred_lines_have_their_middle_under_the_widest():
+    layout = layout_score(
+        _score(COLUMNS), LayoutOptions(width=WIDTH, text_width=lambda words, size: len(words))
+    )
+    found = {item.text: item for item in layout.header if isinstance(item, Text)}
+    left = found["Words and more"].x - len("Words and more") / 2
+    edge = found["Felix Horetzky"].x - WIDTH
+    assert left == pytest.approx(edge)
+    assert found["by me"].x == found["Words and more"].x
+
+
+def test_bold_lines_are_wider_than_plain_ones():
+    def middle(command):
+        header = rf'poet = \markup {command} \center-column {{ "Words" "by" }}'
+        options = LayoutOptions(width=WIDTH, text_width=lambda words, size: 10.0 * len(words))
+        items = layout_score(_score(header), options).header
+        return next(item.x for item in items if isinstance(item, Text) and item.text == "by")
+
+    assert middle(r"\bold") - middle("") == pytest.approx(25.0 * (BOLD_WIDTH - 1.0))
+
+
+def test_the_lines_of_a_name_are_written_back():
+    score = _score(COLUMNS)
+    look = score.header_look("composer")
+    assert (look.lines, look.align) == (("Felix Horetzky", "1796-1870"), "right")
+    assert score.header_field("composer") == "Felix Horetzky 1796-1870"
+    again = parse(write_score(score)).score
+    assert (again.header, again.header_looks) == (score.header, score.header_looks)

@@ -1,9 +1,11 @@
 """The margins of the pages: running heads, feet and page numbers."""
 
+from dataclasses import replace
+
 from euterpes.core.reading.margins import read_margins
 from euterpes.core.reading.page import Box, Page, Stroke, Word
 from euterpes.core.reading.staves import find_systems
-from euterpes.core.reading.titles import read_titles
+from euterpes.core.reading.titles import footer_top, read_titles
 
 
 def _word(text, left, bottom, size=11.0, italic=False, bold=False):
@@ -23,12 +25,16 @@ def _middle(text, bottom, **more):
     return _word(text, 105 - word.box.width / 2, bottom, **more)
 
 
-def _margins(*pages):
+def _laid(*pages):
     staff = tuple(
         Stroke("ML", ((20, 80 + n * 1.75), (190, 80 + n * 1.75)), width=0.18) for n in range(5)
     )
     made = [Page(n, 210, 297, (), tuple(words), strokes=staff) for n, words in enumerate(pages)]
-    laid = [(page, find_systems(page)) for page in made]
+    return [(page, find_systems(page)) for page in made]
+
+
+def _margins(*pages):
+    laid = _laid(*pages)
     return read_margins(laid, read_titles(*laid[0]))
 
 
@@ -92,3 +98,43 @@ def test_what_a_program_says_of_itself_is_left_out():
     for word in words[1:]:
         line.append(_word(word, line[-1].box.right + 1, 285))
     assert not _said(_margins([TITLE, *line, _right("4", 285)]))
+
+
+def test_what_the_last_page_alone_prints_at_its_foot_is_of_that_page():
+    first, last = _middle("Copyright", 280), _middle("Typeset", 280)
+    pages = [[TITLE, first], [_word("2", 20, 12)], [_word("3", 20, 12), last]]
+    assert _said(_margins(*pages)) == [
+        ("foot", "first", "center", "Copyright"),
+        ("foot", "last", "center", "Typeset"),
+    ]
+
+
+def test_the_only_number_of_two_pages_is_the_seconds():
+    margins = _margins([TITLE], [_word("2", 20, 12)])
+    assert (margins.first, margins.place, margins.on_first) == (1, "top-outer", False)
+    assert _margins([TITLE], [_word("3", 20, 12)]) is None
+    assert _margins([TITLE], [_word("2", 60, 12)]) is None
+
+
+def test_a_line_keeps_where_it_stands_and_begins():
+    """At an edge of the music or in the middle it needs no place of its own from side to side."""
+    foot = [_word("Typeset", 20, 276), _word("two", 40, 280), _middle("three", 284)]
+    foot += [_word("four", 130, 288), _right("five", 292)]
+    lines = _margins([TITLE, *foot]).lines
+    assert [(line.text, line.side, line.left) for line in lines] == [
+        ("Typeset", "left", None),
+        ("two", "left", 40),
+        ("three", "center", None),
+        ("four", "left", 130),
+        ("five", "right", None),
+    ]
+    assert [round(line.base) for line in lines] == [275, 280, 284, 288, 292], (
+        "its letters hang lower"
+    )
+
+
+def test_a_tall_sign_in_a_footers_row_does_not_put_it_out_of_the_footer():
+    row = _word("Typeset", 20, 280)
+    top, end = footer_top(*_laid([TITLE, row])[0]), row.box.right
+    bar = replace(row, text="|", box=Box(end + 1, top - 0.3, end + 2, 280.4))
+    assert [line.text for line in _margins([TITLE, row, bar]).lines] == ["Typeset |"]

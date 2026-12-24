@@ -14,7 +14,7 @@ from dataclasses import replace
 from fractions import Fraction
 from itertools import groupby, pairwise, zip_longest
 
-from euterpes.core.bars import is_continuation
+from euterpes.core.bars import is_counted
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import (
     BARLINE_WIDTHS,
@@ -756,9 +756,9 @@ class SystemDrawer:
         return spans
 
     def _bar_number(self) -> None:
-        halfway = is_continuation(self._score.bars, self._bars[0].index)
-        if not self._first and self._score.bar_numbers and not halfway:
-            number, size = str(self._bars[0].number), self._canvas.manner.number
+        bar = self._bars[0]
+        if not self._first and self._score.bar_numbers and is_counted(self._score.bars, bar.index):
+            number, size = str(bar.number), self._canvas.manner.number
             if self._canvas.manner.near:
                 self._add(self._number_as_set(number))
             else:

@@ -615,6 +615,13 @@ class CadenzaNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class BarNumberNode(Node):
+    r"""``\set Score.currentBarNumber = 20``: the number of the bar from here on."""
+
+    number: int
+
+
+@dataclass(frozen=True, slots=True)
 class BarCheckNode(Node):
     """``|``: the composer says a bar ends here."""
 

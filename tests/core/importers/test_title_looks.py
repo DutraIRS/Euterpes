@@ -202,3 +202,15 @@ def test_words_printed_once_are_of_one_field():
     header = {"title": "Air", "subtitle": "Air"}
     score = _read(header, {"title": _line(8.0, 5.0)})
     assert dict(score.header_looks) == {"title": FieldLook(8.0)}
+
+
+def test_a_name_printed_on_two_lines_keeps_them():
+    composer = _line(0.0, 13.0, lines=("Bach", '"1685"'), align="center")
+    score = _read(HEADER | {"composer": 'Bach "1685"'}, {"composer": composer})
+    text = write_score(score)
+    assert r'\center-column { "Bach" "\"1685\"" }' in text
+    look = parse(text).score.header_look("composer")
+    assert (look.lines, look.align) == (("Bach", '"1685"'), "center")
+    names = _engraved(score)
+    assert names['"1685"'][0] - names["Bach"][0] == pytest.approx(3.5)
+    assert names["Bach"][0] == pytest.approx(13.0, abs=0.1)

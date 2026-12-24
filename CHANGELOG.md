@@ -100,6 +100,16 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Imported PDFs and MusicXML files that place their notes: **headers, footers, names and bar
+  numbers come out as the page has them**. Lines of a header or a footer keep their distances,
+  their side and their size, a footer only the last page has is written so, a name on several
+  lines stays on several lines, and a bar whose printed number is not the next in the count is
+  given it (`\set Score.currentBarNumber`). A line breaks where the page breaks it even where a
+  note of the top staff rings on into the next line.
+- Such files show a **tempo mark as LilyPond sets it**: words in bold, the number plain and in
+  brackets after them, and the beat as a small note.
+- A bar that a cadenza of its own fills is not counted, as in LilyPond: the bar after it has the
+  number it would have had without the cadenza.
 - Scans: **music that prints no metre** has bars as long as the notes in them. They were cut or
   filled up to four quarters.
 - Scans: **the pedal is read where its signs touch**: a release star printed against the next

@@ -21,7 +21,7 @@ from itertools import pairwise
 from xml.etree import ElementTree
 
 from euterpes.core import musicxml_names as xml_names
-from euterpes.core.bars import build_bars, split_bars
+from euterpes.core.bars import build_bars, renumbered, split_bars
 from euterpes.core.duration import Duration
 from euterpes.core.engraving.notation import beamable
 from euterpes.core.general_midi import program_for_name
@@ -962,6 +962,8 @@ class _Reader:
         self._pickup: Fraction | None = None
         self._measures: list[tuple[Fraction, Fraction]] = []
         """Where each measure of the first part begins and ends, as the file wrote them."""
+        self._numbers: dict[Fraction, int] = {}
+        """The numbers measures show, where the file says they are not as counted (``text``)."""
         self._unnumbered: set[Fraction] = set()
         """Where a measure after the first is ``implicit``: it has no number of its own."""
         self._rests_of_bars: frozenset[Fraction] = frozenset()
@@ -981,6 +983,15 @@ class _Reader:
         """Marks that found no note where they stand, by part and staff: for spacer rests."""
         self._slur_marks: list[SlurMark] = []
         """Where the slurs of the file start and stop."""
+
+    def _keep_measure(self, measure: ElementTree.Element, start: Fraction, end: Fraction) -> None:
+        """Keep where a measure of the first part is, how wide and the number it shows."""
+        self._measures.append((start, end))
+        width, shown = _float(measure.get("width")), measure.get("text", "")
+        if width is not None:
+            self._widths[start] = width
+        if shown.isdecimal():
+            self._numbers[start] = int(shown)
 
     def read_part(self, part: ElementTree.Element) -> None:
         index = len(self._staff_counts)
@@ -1004,10 +1015,7 @@ class _Reader:
                 self._fit(index, before, span[0], end, timed=measure.get(TIMED) == "yes")
             self._slur_graces(index, before)
             if index == 0:
-                self._measures.append((start, end))
-                width = _float(measure.get("width"))
-                if width is not None:
-                    self._widths[start] = width
+                self._keep_measure(measure, start, end)
             start = end
         for staff in list(state.pending_at):
             self._to_spacer(index, staff, state)
@@ -1762,7 +1770,7 @@ class _Reader:
         bars = build_bars(changes, length, pickup, self._barlines, overlong, short)
         unlined = {at for at, sign in self._barlines.items() if sign is Barline.INVISIBLE}
         broken = self._rests_of_bars & (self._breaks.keys() | unlined)
-        bars = split_bars(bars, broken, self._barlines)
+        bars = renumbered(split_bars(bars, broken, self._barlines), self._numbers)
         voltas = tuple(volta for _, volta in sorted(self._voltas.items()))
         inner = self._signs_inside(bars)
         passes = tuple(sorted(self._passes.items()))

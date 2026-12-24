@@ -25,7 +25,7 @@ from euterpes.core.importers.sides import AsPrinted, as_printed, numbers_of, sid
 from euterpes.core.importers.slurs import with_ended_slurs, with_sung_slurs
 from euterpes.core.lilypond import bar_number_look, lyric_look
 from euterpes.core.lilypond.extensions import BARS, PLACES, block_text
-from euterpes.core.lilypond.header_fields import look_commands
+from euterpes.core.lilypond.header_fields import field_words
 from euterpes.core.lilypond.mark_reader import DYNAMICS
 from euterpes.core.lilypond.words import (
     CLEF_WORDS,
@@ -115,17 +115,14 @@ def write_book(scores: Sequence[Score]) -> str:
     fields = [(name, value) for name, value in first.header if value and ":" not in name]
     if fields:
         lines.append("\\header {")
-        lines.extend(f"  {name} = {_header_words(first, name, value)}" for name, value in fields)
+        lines.extend(
+            f"  {name} = {field_words(name, value, first.header_look(name))}"
+            for name, value in fields
+        )
         lines += ["}", ""]
     for score in scores:
         lines += _score_lines(score, first)
     return "\n".join(lines)
-
-
-def _header_words(score: Score, name: str, value: str) -> str:
-    """A header field's words: a string, or a markup where they are not set as usual."""
-    commands = look_commands(name, score.header_look(name))
-    return ("\\markup " + commands if commands else "") + f'"{_escape(value)}"'
 
 
 def _score_lines(score: Score, first: Score) -> list[str]:
@@ -140,7 +137,7 @@ def _score_lines(score: Score, first: Score) -> list[str]:
             lines += [_paragraph_text(paragraph), ""]
     score = folded(score)[0]
     whole, guests = gathered(score)
-    moves = _Moves(guests, as_printed(score, whole))
+    moves = _Moves(guests, as_printed(score, whole), _line_marks(whole))
     score = whole
     lines.append("\\score {")
     lines.append("  <<")
@@ -213,6 +210,32 @@ def _paper_lines(score: Score) -> list[str]:
         if spaces is not None
     ]
     return [f"  {setting}" for setting in settings]
+
+
+def _line_marks(score: Score) -> dict[tuple[int, int], list[tuple[Fraction, int, str]]]:
+    r"""The breaks, and where each line stands, by the voice that says them.
+
+    That is the first voice with nothing sounding over the place, as nothing is written inside a
+    note. In music without ties, notes may ring on over the bar line that ends a line.
+    """
+    pages = set(score.page_breaks)
+    marks = [(at, 5, "\\pageBreak" if at in pages else "\\break") for at in score.breaks]
+    marks += [mark for place in score.system_places for mark in _system_place(place)]
+    voices = [
+        ((staff.number, index), voice)
+        for staff in score.staves
+        for index, voice in enumerate(voice for voice in staff.voices if voice.events)
+    ]
+    found: dict[tuple[int, int], list[tuple[Fraction, int, str]]] = {}
+    for mark in marks:
+        free = (key for key, voice in voices if not _sounds_over(voice, mark[0]))
+        found.setdefault(next(free, (0, 0)), []).append(mark)
+    return found
+
+
+def _sounds_over(voice: Voice, at: Fraction) -> bool:
+    """Whether a note or a rest of a voice begins before a place and ends after it."""
+    return any(event.onset < at < event.end for event in voice.events)
 
 
 def _fixed_breaks(score: Score) -> list[tuple[Fraction, int, str]]:
@@ -288,10 +311,12 @@ class _Moves:
     Attributes:
         guests: The staff each note is set on that is not its voice's own, by the note's id.
         turned: Which way the page turns the stems and the rests, where that has to be said.
+        lines: What begins the lines, by the voice that says it: its staff and its place there.
     """
 
     guests: Mapping[int, int]
     turned: AsPrinted
+    lines: Mapping[tuple[int, int], Sequence[tuple[Fraction, int, str]]]
 
 
 def _staff_blocks(score: Score, moves: _Moves) -> Iterator[list[str]]:
@@ -336,7 +361,9 @@ def _staff_text(score: Score, staff: Staff, moves: _Moves) -> list[str]:
     first = staff.number == 0
     kind = "RhythmicStaff" if staff.rhythm else "Staff"
     if len(voices) == 1:
-        body = _VoiceWriter(score, staff, voices[0], True, first, moves).lines()
+        writer = _VoiceWriter(score, staff, voices[0], True, first, moves)
+        writer.add_marks(moves.lines.get((staff.number, 0), ()))
+        body = writer.lines()
         added = [f"\\addlyrics {{ {line} }}" for line in _lyric_lines(voices[0])]
         return [f"\\new {kind}{name} \\fixed c' {{", *("  " + line for line in body), "}", *added]
     lines = [f"\\new {kind}{name} \\fixed c' <<"]
@@ -346,6 +373,7 @@ def _staff_text(score: Score, staff: Staff, moves: _Moves) -> list[str]:
         writer = _VoiceWriter(score, staff, voice, index == 0, first and index == 0, moves)
         command = "".join(f" {name}" for at, name in sides[index] if at == 0)
         writer.add_marks((at, 5, name) for at, name in sides[index] if at > 0)
+        writer.add_marks(moves.lines.get((staff.number, index), ()))
         voice_name = f"staff{staff.number + 1}voice{index + 1}"
         named = f' = "{voice_name}"' if any(f'"{voice_name}"' in line for line in lyrics) else ""
         lines.append(f"  \\new Voice{named} {{{command}")
@@ -567,15 +595,9 @@ class _VoiceWriter:
                 for change in self.score.times
             ]
             found += [(mark.position, 3, _tempo(mark)) for mark in self.score.tempos]
-            found += _irregular_bars(self.score)
+            found += _irregular_bars(self.score) + _numbers_set(self.score)
             found += _bar_signs(self.score, repeat_signs(repeats))
-            pages = set(self.score.page_breaks)
-            found += [
-                (at, 5, "\\pageBreak" if at in pages else "\\break") for at in self.score.breaks
-            ]
             found += _fixed_breaks(self.score)
-            for place in self.score.system_places:
-                found += _system_place(place)
         return sorted(found)
 
     def _emit_marks(self, position: Fraction) -> None:
@@ -864,6 +886,19 @@ def _irregular_bars(score: Score) -> list[tuple[Fraction, int, str]]:
         stops_short = end == score.bars[-1].end and end - start < full
         if end - start != full and not pickup and not stops_short and start not in rests:
             found.append((start, 3, f"\\partial {write_duration(as_duration(end - start))}"))
+    return found
+
+
+def _numbers_set(score: Score) -> list[tuple[Fraction, int, str]]:
+    r"""``\set Score.currentBarNumber`` at each bar whose number is not the next in the count."""
+    held = {event.onset: event.bars for event in score.events() if event.bars > 1}
+    found = []
+    due = 1
+    for bar in score.bars:
+        if bar.number and not bar.goes_on:
+            if bar.number != due:
+                found.append((bar.start, 3, f"\\set Score.currentBarNumber = #{bar.number}"))
+            due = bar.number + held.get(bar.start, 1)
     return found
 
 

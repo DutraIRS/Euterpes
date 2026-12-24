@@ -5,7 +5,7 @@ from fractions import Fraction
 from hypothesis import given
 from hypothesis import strategies as st
 
-from euterpes.core.bars import build_bars
+from euterpes.core.bars import build_bars, is_continuation, is_counted, renumbered, split_bars
 from euterpes.core.model import Barline, TimeChange, TimeSignature
 
 FOUR_FOUR = (TimeChange(Fraction(0), TimeSignature(4, 4)),)
@@ -101,3 +101,54 @@ def test_bars_cover_the_music_exactly_with_no_gaps(
         assert bar.start == position
         assert bar.length > 0
         position = bar.end
+
+
+def _numbers(bars):
+    return [bar.number for bar in bars]
+
+
+def test_bars_count_on_from_a_number_that_is_set():
+    bars = build_bars(FOUR_FOUR, Fraction(5))
+    assert _numbers(renumbered(bars, {})) == [1, 2, 3, 4, 5]
+    assert _numbers(renumbered(bars, {Fraction(2): 10})) == [1, 2, 10, 11, 12]
+    assert _numbers(renumbered(bars, {Fraction(1): 7, Fraction(3): 1})) == [1, 7, 8, 1, 2]
+
+
+def test_a_number_set_inside_a_bar_counts_from_the_next():
+    """As LilyPond 2.26 does: the bar's own number is printed by then."""
+    bars = build_bars(FOUR_FOUR, Fraction(4))
+    assert _numbers(renumbered(bars, {Fraction(3, 2): 10})) == [1, 2, 11, 12]
+
+
+def test_a_number_set_in_a_pickup_is_that_of_the_first_whole_bar():
+    bars = build_bars(FOUR_FOUR, Fraction(9, 4), partial=Fraction(1, 4))
+    for at in (Fraction(0), Fraction(1, 8), Fraction(1, 4)):
+        assert _numbers(renumbered(bars, {at: 5})) == [0, 5, 6]
+
+
+def test_the_rest_of_a_bar_that_a_line_break_cuts_goes_on_with_its_number():
+    signs = {Fraction(3, 2): Barline.REPEAT_START}
+    bars = split_bars(build_bars(FOUR_FOUR, Fraction(3)), [Fraction(3, 2)], signs)
+    assert [(bar.number, bar.goes_on) for bar in bars] == [
+        (1, False),
+        (2, False),
+        (2, True),
+        (3, False),
+    ]
+    again = renumbered(bars, {Fraction(3, 2): 9})
+    assert _numbers(again) == [1, 2, 9, 10]
+    assert [is_continuation(again, index) for index in range(4)] == [False, False, True, False]
+    assert [is_counted(bars, index) for index in range(4)] == [True, True, False, True]
+
+
+def test_a_bar_cut_twice_goes_on_twice():
+    signs = {Fraction(1, 4): Barline.DOUBLE, Fraction(1, 2): Barline.DOUBLE}
+    bars = split_bars(build_bars(FOUR_FOUR, Fraction(1)), signs, signs)
+    assert [bar.goes_on for bar in bars] == [False, True, True]
+
+
+def test_two_bars_of_one_number_are_two_bars():
+    """The first and the second ending of a repeat, as many editions number them."""
+    bars = renumbered(build_bars(FOUR_FOUR, Fraction(3)), {Fraction(2): 2})
+    assert _numbers(bars) == [1, 2, 2]
+    assert not is_continuation(bars, 2)

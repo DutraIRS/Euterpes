@@ -6,6 +6,8 @@ import pytest
 
 from euterpes.core.importers import partwise
 from euterpes.core.importers.musicxml import read_musicxml
+from euterpes.core.importers.writing import write_score
+from euterpes.core.lilypond import parse
 from euterpes.core.model import BarNumberLook
 from euterpes.core.pitch import Pitch
 
@@ -77,3 +79,13 @@ def test_a_page_of_a_scan_that_shows_numbers_speaks_for_all():
     score = read(said.format("", "none"), said.format(italic, "system"))
     assert score.bar_numbers and score.bar_number_look.italic
     assert not read(said.format("", "none"), said.format("", "none")).bar_numbers
+
+
+def test_the_number_printed_over_a_line_is_that_of_its_bar():
+    note = partwise.Sounding(Fraction(1), (Pitch(0, 0, 4),))
+    bars = [partwise.Bar({"1": [note]}, time=(4, 4, ""), number=n) for n in (0, 0, 20, 0)]
+    score = read_musicxml(partwise.to_musicxml([partwise.Part(bars=bars)], {}))
+    assert [bar.number for bar in score.bars] == [1, 2, 20, 21]
+    text = write_score(score)
+    assert text.count("\\set Score.currentBarNumber = #20 ") == 1
+    assert [bar.number for bar in parse(text).score.bars] == [1, 2, 20, 21]

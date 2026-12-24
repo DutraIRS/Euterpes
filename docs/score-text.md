@@ -58,6 +58,12 @@ Euterpes reads the common part of LilyPond, including the ten pieces of the libr
 - how the bar numbers at the beginnings of the lines look, in `\context { \Score … }`:
   `\omit BarNumber`, and `\override BarNumber` with `font-size`, `font-series`, `font-shape`,
   `self-alignment-X` and `padding`,
+- a bar's number where it is not the next in the count: `\set Score.currentBarNumber = #20`,
+- a name in the `\header` on several lines: `composer = \markup \right-column { "Franz Schubert"
+  "(1797-1828)" }`, or `\column` or `\center-column`,
+- the pages' headers and footers (`oddHeaderMarkup`, `oddFooterMarkup`): lines in a `\column` as
+  far apart as its `baseline-skip` says, `\pad-markup` for the room around them, `\hspace` before
+  a line, and `\if \on-first-page`, `\unless \on-first-page` or `\if \on-last-page`,
 - how the lyrics look, in `\context { \Lyrics … }`: `\override LyricText` with `font-size`,
   `font-series` and `font-shape`, and `\override VerticalAxisGroup` with
   `nonstaff-relatedstaff-spacing.basic-distance` (from the staff to the first verse) and

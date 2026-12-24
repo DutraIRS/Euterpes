@@ -937,7 +937,8 @@ def _header(score: Score, options: LayoutOptions, manner: Manner) -> list[Primit
     """A dedication's picture or words on top, the title centred, the composer on the right."""
     margin = GROUP_MARGIN if score.groups else LEFT_MARGIN
     if _as_lilypond(score, manner):
-        return [*title_block.titles(score, margin, margin + options.width)]
+        edges = margin, margin + options.width
+        return [*title_block.titles(score, *edges, options.text_width)]
     middle = options.width / 2 + margin
     picture = _dedication_picture(score, middle)
     items = _titles(score, options, middle)
@@ -1134,7 +1135,8 @@ def _above_music(
         y = foot + 2.0
     if near:
         end = title_block.foot_of(header) if foot is None else foot
-        piece = title_block.piece(score, margin, margin + options.width, end)
+        edges = margin, margin + options.width
+        piece = title_block.piece(score, *edges, end, options.text_width)
     else:
         piece = _piece(score, header, margin, foot)
     if piece:

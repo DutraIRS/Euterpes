@@ -6,22 +6,38 @@ are read into the score, and written as the ``\paper`` settings LilyPond prints 
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import replace
 from itertools import groupby
 from xml.etree import ElementTree
 
+from euterpes.core.engraving.letters import tail_of
+from euterpes.core.engraving.manner import WORDS
+from euterpes.core.engraving.margin_lines import ROW, pages_of, set_lines
+from euterpes.core.engraving.primitives import magnified
+from euterpes.core.importers.title_looks import number_in
 from euterpes.core.model import FooterLine, Score
 from euterpes.core.musicxml_names import MARGIN_CREDITS, PAGE_NUMBER
 
 _SIDES = ("left", "center", "right")
 _NUMBER = r"\if \should-print-page-number \fromproperty #'page:page-number-string"
-_CONDITIONS = {(True, False): r"\if \on-first-page ", (False, True): r"\unless \on-first-page "}
+_CONDITIONS = {
+    "first": r"\if \on-first-page ",
+    "later": r"\unless \on-first-page ",
+    "last": r"\if \on-last-page ",
+}
+_PAGE_MARGINS = "defaults/page-layout/page-margins"
+_ROW = 5.0
+"""How far from one height the words of one line may stand, in tenths of a staff space."""
+_LEVEL = 0.15
+"""How near where LilyPond sets it a line is taken to stand there, in staff spaces."""
 
 
 def with_margins(score: Score, root: ElementTree.Element) -> Score:
     """The score with what the margins of its pages print, as its file's root says it."""
-    score = replace(score, head=_lines(root, "head"), footer=_lines(root, "foot"))
+    margin = number_in(root.findtext(f"{_PAGE_MARGINS}/bottom-margin"))
+    foot = _lines(root, "foot", margin)
+    score = replace(score, head=_lines(root, "head"), footer=foot)
     for entry in root.iterfind("identification/miscellaneous/miscellaneous-field"):
         said = (entry.text or "").split()
         if entry.get("name") == PAGE_NUMBER and len(said) == 3 and said[0].isdigit():
@@ -34,8 +50,17 @@ def with_margins(score: Score, root: ElementTree.Element) -> Score:
     return score
 
 
-def _lines(root: ElementTree.Element, edge: str) -> tuple[FooterLine, ...]:
+def _lines(
+    root: ElementTree.Element, edge: str, margin: float | None = None
+) -> tuple[FooterLine, ...]:
+    """The lines of a margin, each as far under the one before it on its page as printed.
+
+    ``margin`` is how far over the foot of the page a footer stands, in tenths of a staff space:
+    that of a page whose own stands higher keeps that room around itself.
+    """
     found: list[FooterLine] = []
+    heights: list[float | None] = []
+    left = number_in(root.findtext(f"{_PAGE_MARGINS}/left-margin")) or 0.0
     for credit in root.iterfind("credit"):
         kind = credit.findtext("credit-type") or ""
         words = credit.find("credit-words")
@@ -48,17 +73,79 @@ def _lines(root: ElementTree.Element, edge: str) -> tuple[FooterLine, ...]:
             side if side in _SIDES else "left",
             first_only=kind.endswith("-first"),
             later_only=kind.endswith("-later"),
+            last_only=kind.endswith("-last"),
             size=float(words.get("font-size", 0)),
+            indent=_indent(number_in(words.get("default-x")), left),
             style=" ".join(name for name, value in styles.items() if value == name),
         )
-        found.append(replace(line, beside=bool(found) and _goes_beside(found[-1], line)))
-    return tuple(found)
+        height = number_in(words.get("default-y"))
+        level = bool(found) and _is_level(heights[-1], height)
+        found.append(replace(line, beside=level and _goes_beside(found[-1], line)))
+        heights.append(height)
+    found = list(_as_far_apart(found, heights))
+    if margin is None:
+        return tuple(found)
+    pairs = list(zip(found, heights, strict=True))
+    room = {
+        pages: _room_under([pair for pair in pairs if pages_of(pair[0]) == pages], margin)
+        for pages in {pages_of(line) for line in found}
+    }
+    return tuple(replace(line, pad=room[pages_of(line)]) for line in found)
+
+
+def _indent(start: float | None, left: float) -> float:
+    """How far from the left margin a line begins, in staff spaces; both are in tenths of one."""
+    apart = round((start - left) / 10, 1) if start is not None else 0.0
+    return apart if apart > _LEVEL else 0.0
+
+
+def _is_level(over: float | None, height: float | None) -> bool:
+    """Whether two lines stand at one height, in tenths of a staff space, as far as is known."""
+    return over is None or height is None or abs(over - height) <= _ROW
+
+
+def _room_under(lines: Sequence[tuple[FooterLine, float | None]], margin: float) -> float:
+    """How much higher than the bottom margin the letters of some lines end, in staff spaces."""
+    ends = [
+        height / 10 - tail_of(line.text, WORDS * magnified(line.size))
+        for line, height in lines
+        if height is not None
+    ]
+    room = round(min(ends) - margin / 10, 1) if ends else 0.0
+    return room if room > _LEVEL else 0.0
+
+
+def _as_far_apart(
+    lines: Sequence[FooterLine], heights: Sequence[float | None]
+) -> Iterator[FooterLine]:
+    """The lines with how far under the one before it each stands, where LilyPond differs.
+
+    ``heights`` are how far over the foot of the page they stand, in tenths of a staff space.
+    """
+    row: list[FooterLine] = []
+    over: float | None = None
+    for line, height in zip(lines, heights, strict=True):
+        if line.beside:
+            row.append(line)
+        else:
+            if (
+                row
+                and over is not None
+                and height is not None
+                and pages_of(row[0]) == pages_of(line)
+            ):
+                printed = round((over - height) / 10, 1)
+                if abs(set_lines([*row, line]).texts[-1].y - printed) > _LEVEL:
+                    line = replace(line, gap=printed)
+            row, over = [line], height
+        yield line
 
 
 def _goes_beside(before: FooterLine, line: FooterLine) -> bool:
     """Whether a line stands level with the one before it: farther to the right, like pages."""
-    pages = (before.first_only, before.later_only) == (line.first_only, line.later_only)
-    return pages and _SIDES.index(before.side) < _SIDES.index(line.side)
+    return pages_of(before) == pages_of(line) and _SIDES.index(before.side) < _SIDES.index(
+        line.side
+    )
 
 
 def paper_settings(score: Score) -> list[str]:
@@ -89,31 +176,56 @@ def _markup(lines: Sequence[FooterLine], number: str) -> str:
             rows[-1].append(line)
         else:
             rows.append([line])
-    written = []
-    for (first, later), alike in groupby(rows, key=lambda row: _pages(row[0])):
-        for row in alike:
-            slots = {line.side: _words(line) for line in row}
-            written.append((_CONDITIONS.get((first, later), ""), slots))
+    written = [
+        ((pages_of(row[0]), row[0].pad), row[0].gap, {line.side: _words(line) for line in row})
+        for row in rows
+    ]
     if number:
-        free = next((slots for when, slots in written if not when and number not in slots), None)
+        free = next(
+            (slots for (when, _), _, slots in written if when == "all" and number not in slots),
+            None,
+        )
         if free is None:
             free = {}
-            written.append(("", free))
+            written.append((("all", 0.0), 0.0, free))
         free[number] = _NUMBER
-    texts = [
-        f"{when}\\fill-line {{ {' '.join(slots.get(side, '""') for side in _SIDES)} }}"
-        for when, slots in written
+    groups = [
+        _CONDITIONS.get(when, "")
+        + (f"\\pad-markup #{pad:g} " if pad else "")
+        + _column([(gap, _filled(slots)) for _, gap, slots in alike])
+        for (when, pad), alike in groupby(written, key=lambda row: row[0])
     ]
-    if not texts:
+    if not groups:
         return "\\null"
-    return texts[0] if len(texts) == 1 else "\\column { " + " ".join(texts) + " }"
+    return groups[0] if len(groups) == 1 else "\\column { " + " ".join(groups) + " }"
 
 
-def _pages(line: FooterLine) -> tuple[bool, bool]:
-    return line.first_only, line.later_only
+def _filled(slots: Mapping[str, str]) -> str:
+    """A row across the page: what stands at its left, in its middle and at its right."""
+    return f"\\fill-line {{ {' '.join(slots.get(side, '""') for side in _SIDES)} }}"
+
+
+def _column(rows: Sequence[tuple[float, str]], within: float = ROW) -> str:
+    """Rows one under another, each as far under the one before it as it asks.
+
+    A column sets all its lines equally far apart; where one is to stand otherwise, it begins a
+    column of its own, whose first line stands where the outer one puts it. ``within`` is how
+    far apart the lines stand unless the column says.
+    """
+    (_, first), *rest = rows
+    if not rest:
+        return first
+    gap = rest[0][0]
+    alike = next((at for at, (each, _) in enumerate(rest) if each != gap), len(rest))
+    inner = [text for _, text in rest[:alike]]
+    if alike < len(rest):
+        inner[-1] = _column([(0.0, inner[-1]), *rest[alike:]], gap or ROW)
+    skip = f"\\override #'(baseline-skip . {gap or ROW:g}) " if (gap or ROW) != within else ""
+    return f"{skip}\\column {{ {' '.join([first, *inner])} }}"
 
 
 def _words(line: FooterLine) -> str:
     escaped = line.text.replace("\\", "\\\\").replace('"', '\\"')
     size = f"\\fontsize #{line.size:g} " if line.size else ""
-    return size + "".join(f"\\{style} " for style in line.style.split()) + f'"{escaped}"'
+    words = size + "".join(f"\\{style} " for style in line.style.split()) + f'"{escaped}"'
+    return f"\\line {{ \\hspace #{line.indent:g} {words} }}" if line.indent else words

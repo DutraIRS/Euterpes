@@ -237,14 +237,14 @@ class Titles:
         texts: The texts between the titles and the music, from the top.
         head: What stands over the title at an edge of the page: its running head.
         top: Where the title begins; None without one.
-        lines: The first line of each field as it is printed, by the field's name.
+        lines: The lines of each field as they are printed, from the top, by the field's name.
     """
 
     fields: dict[str, str]
     texts: tuple[partwise.Text, ...] = ()
     head: tuple[Phrase, ...] = ()
     top: float | None = None
-    lines: Mapping[str, Phrase] = field(default_factory=dict)
+    lines: Mapping[str, tuple[Phrase, ...]] = field(default_factory=dict)
 
 
 _DATES = re.compile(r"[\s(\[*†c.?]*\d{4}\b[\d\s()\[\]?*†c.,/\u2010-\u2014-]*")
@@ -301,7 +301,7 @@ def read_titles(page: Page, systems: Sequence[System]) -> Titles:
         ),
         tuple(p for p in over if p not in centred),
         title.box.top,
-        {name: found[0] for name, found in fields.items() if found},
+        {name: tuple(found) for name, found in fields.items() if found},
     )
 
 
