@@ -584,6 +584,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Android: going on to Dictation while another game was still getting ready no longer says that
+  something went wrong.
 - Android: a tap on Donate on a device without a browser no longer closes the app.
 - Android: the screen stays lit through a practice run on a MIDI keyboard, and while the metronome,
   the tuning tone or a recording sounds. It went dark after the phone's usual moment without a

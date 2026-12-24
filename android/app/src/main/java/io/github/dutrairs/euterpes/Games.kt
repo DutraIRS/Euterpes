@@ -145,7 +145,7 @@ class Games(
             tempo = preferences.getInt("game $chosen tempo", tempoOf(level))
             clef = preferences.getString("game sight clef", "treble") ?: "treble"
             loaded = chosen
-            make(mine)
+            if (kind == chosen) make(mine) // not once gone on to the piece or the dictation
         }
     }
 
