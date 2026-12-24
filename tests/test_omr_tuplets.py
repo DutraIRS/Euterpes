@@ -532,6 +532,39 @@ def test_threes_without_a_figure_are_told_by_the_notes_of_the_other_staff():
     assert list(page.begins(0).values())[:4] == ["0", "1/12", "1/6", "1/4"]
 
 
+def _of_a_printed_metre(printed: Fraction | None, *beams: Group) -> list[str]:
+    """The rhythms of a bar of beams under a time signature of two crotchets, no figure over any."""
+    page = _Page()
+    page.sign("timeSignature/4")
+    page.parts[0][-1].printed = printed
+    page.bar((2, "note_4"))
+    page.bar((2, "note_4"))
+    page.bar(*beams)
+    (rhythms,) = page.read()
+    return rhythms[4:]
+
+
+def test_six_under_a_beam_without_a_figure_are_two_threes_where_a_printed_metre_says_so():
+    beams = (6, "note_16"), (4, "note_16")
+    solved = ["note_24"] * 6 + ["note_16"] * 4
+    assert _of_a_printed_metre(Fraction(1, 2), *beams) == solved
+    assert _of_a_printed_metre(None, *beams) == ["note_16"] * 10
+
+
+def test_three_under_a_beam_without_a_figure_are_as_read_whatever_the_metre_says():
+    """More likely one was read that is not there, or a rest beside them was not."""
+    assert _of_a_printed_metre(Fraction(1, 2), (3, "note_8"), (1, "note_4")) == [
+        *["note_8"] * 3,
+        "note_4",
+    ]
+
+
+def test_notes_under_no_beam_are_no_tuplet_beside_six_that_are_one():
+    loose = (1, "note_4"), (1, "note_8")
+    read = ["note_16"] * 6 + ["note_4", "note_8"]
+    assert _of_a_printed_metre(Fraction(1, 2), (6, "note_16"), *loose) == read
+
+
 def test_a_voice_that_fills_the_bar_only_against_its_figure_does_not_time_it():
     """Five semiquavers under a five, and a dot misread: as plain ones they would fill it."""
     groups = [(1, "note_4."), (1, "note_16"), (1, "note_4"), (5, "note_16")]
@@ -1068,3 +1101,39 @@ def test_the_hook_of_a_bracket_read_as_a_seven_is_no_figure():
 def test_nothing_inside_a_staff_is_a_figure_only_because_the_fingerings_lean():
     curl, finger = _digit("2", y=140.0), _digit("4")
     assert tuplet_figures([curl, finger], [0.0, 0.2], STAFF) == [finger]
+
+
+def _to_the_lower_staff(page: _Page, note: Any) -> None:
+    (x, y), down = note.image_coordinates, STAVES[1][0] - STAVES[0][0]
+    left, top, right, bottom = page.heads.pop((x, y))
+    note.image_coordinates, note.position = (x, y + down), "lower"
+    page.heads[x, y + down] = (left, top + int(down), right, bottom + int(down))
+
+
+def test_where_a_hand_goes_from_staff_to_staff_both_together_fill_the_bar():
+    """Neither has all of the four crotchets of any."""
+    page = _Page()
+    for on_the_lower in (1, 3, 2):
+        page.bar((4, "note_4"))
+        for note in _last_notes(page, on_the_lower):
+            _to_the_lower_staff(page, note)
+    page.read()
+    assert [*page.begins(0).values(), *page.begins(1).values()] == ["0", "1/4", "1/2", "3/4"]
+
+
+def test_two_instruments_do_not_fill_a_bar_together():
+    """A hand goes from staff to staff in one part alone. Here one instrument lacks notes."""
+    page = _Page()
+    left = page.left
+    for group in ((3, "note_4"), (6, "note_8"), (7, "note_8")):
+        page.bar(group)
+    page.parts.append([])
+    page.left = left
+    for group in ((2, "note_2"), (4, "note_4"), (4, "note_4")):
+        page.bar(group)
+    page.read(lines=[STAVES, [(500.0, 580.0), (700.0, 780.0)]])
+    ends = [
+        max(chord.onset + chord.length for _staff, voice in bar.voices for chord in voice)
+        for bar in page.timed
+    ]
+    assert ends == [1, 1, 1]

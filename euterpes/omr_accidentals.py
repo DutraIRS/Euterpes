@@ -11,12 +11,16 @@ from __future__ import annotations
 
 import itertools
 from bisect import bisect_left, bisect_right
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
 from euterpes.omr_beams import Head
 from euterpes.omr_picture import closed, opened, runs_of
+from euterpes.omr_punches import LEVEL, NEAR, OVER, Punches, height_in, punches_of
+
+Told = Callable[[Head], bool]
+"""Whether something is true of a box on the page."""
 
 WIDE, TALL = (0.5, 2.0), (1.8, 3.7)
 """How wide and tall a sign with uprights is, in staff spaces."""
@@ -30,15 +34,6 @@ NOTCH = 0.14
 """How deep the notches in its top and its bottom are at least, over its height."""
 MIRRORED = 0.65
 """How much of its ink stays in place at least where it is mirrored."""
-BOWL = 0.72
-"""How far down a flat the line or space it stands on is, over its height."""
-NEAR = 0.9
-"""How far left of a head, or of another sign before it, a sign ends at most, in staff spaces."""
-OVER = 0.35
-"""How far past the left end of a head its sign may go, in staff spaces."""
-LEVEL = 0.3
-"""How far up or down from its head a sign stands at most, in staff spaces: another note's, a step
-off, is half a space away."""
 TOUCH = 0.15
 """How far apart the heads are at most that two voices set side by side, in staff spaces."""
 CHORD = 4.0
@@ -70,21 +65,28 @@ class Accidental:
     """A sign on the picture, or ink as large as one: its box, its kind, and the height it alters.
 
     The kind is written as homr writes how a note is altered: ``#``, ``b``, ``N``, ``##``, ``bb``;
-    None where it is not to be told. The shape is which pixels of the box are its own.
+    None where it is not to be told. The shape is which pixels of the box are its own; it is that
+    of another sign of the page where it was told by laying that over other ink (``is_laid``).
     """
 
     box: Head
     kind: str | None
     y: float
     shape: Any = field(repr=False, compare=False)
+    is_laid: bool = field(default=False, repr=False, compare=False)
 
 
-def find_accidentals(clear: Any, space: float) -> list[Accidental]:
+def _anything(_box: Head) -> bool:
+    return True
+
+
+def find_accidentals(clear: Any, space: float, of_music: Told = _anything) -> list[Accidental]:
     """The accidentals of a page, and what else on it is as large as one.
 
     Args:
         clear: The page's ink without its lines (:func:`without_lines`), 255 on 0.
         space: The staff space.
+        of_music: Whether a box is by the music, and in none of the page's words.
     """
     import cv2
 
@@ -98,10 +100,34 @@ def find_accidentals(clear: Any, space: float) -> list[Accidental]:
             continue
         shape = labels[y : y + height, x : x + width] == number
         kind = ("##" if _is_cross(shape) else None) if cross else _by_its_uprights(shape)
-        at = BOWL if kind in ("b", "bb") else 0.5
-        found.append(Accidental((x, y, x + width, y + height), kind, y + at * height, shape))
-    crossed = _crossed(labels, stats, found)
+        box = (x, y, x + width, y + height)
+        found.append(Accidental(box, kind, y + height_in(kind) * height, shape))
+    found = _as_the_others(found, space, of_music)
+    crossed = _crossed(labels, stats, found, _punches_on(found, of_music))
     return [each for each in found if each.kind or not _is_under(each, crossed)] + crossed
+
+
+def _as_the_others(signs: list[Accidental], space: float, of_music: Told) -> list[Accidental]:
+    """The signs, each of the kind on its page that it looks like, and like no other.
+
+    A stroke that broke, or that a stem touches, misleads what tells them by their uprights.
+    """
+    punches, out = _punches_on(signs, of_music), []
+    for sign in signs:
+        top, bottom = sign.box[1], sign.box[3]
+        if bottom - top >= TALL[0] * space and sign.kind not in ("bb", "##"):
+            kind = punches.kind_of(sign.shape) or sign.kind
+            if kind != sign.kind:
+                y = top + height_in(kind) * (bottom - top)
+                sign = Accidental(sign.box, kind, y, sign.shape)
+        out.append(sign)
+    return out
+
+
+def _punches_on(signs: Sequence[Accidental], of_music: Told) -> Punches:
+    """What the signs of a page look like: a letter of its words shows nothing of that."""
+    own = [sign for sign in signs if of_music(sign.box) and not sign.is_laid]
+    return punches_of({kind: [s.shape for s in own if s.kind == kind] for kind in _CROSSED})
 
 
 def _is_under(sign: Accidental, others: Sequence[Accidental]) -> bool:
@@ -112,10 +138,13 @@ def _is_under(sign: Accidental, others: Sequence[Accidental]) -> bool:
     )
 
 
-def _crossed(labels: Any, stats: Any, signs: Sequence[Accidental]) -> list[Accidental]:
+def _crossed(
+    labels: Any, stats: Any, signs: Sequence[Accidental], punches: Punches
+) -> list[Accidental]:
     """The signs that a slur, a rest or another sign runs into, told by the page's others.
 
-    All the ink of one of their shapes is there, and hardly any more inside it.
+    All the ink of one of their shapes is there, and hardly any more inside it. That is the shape
+    most like the others, or one of middle size where they are few.
     """
     import numpy
 
@@ -123,7 +152,9 @@ def _crossed(labels: Any, stats: Any, signs: Sequence[Accidental]) -> list[Accid
     for kind in _CROSSED:
         own = [(sign.shape, _closed_in(sign.shape)) for sign in signs if sign.kind == kind]
         whole = sorted((each for each in own if each[1].any()), key=lambda each: each[0].size)
-        if whole:
+        if kind in punches.kinds and (hole := _closed_in(punches.kinds[kind][0])).any():
+            shapes[kind] = punches.kinds[kind][0], hole
+        elif whole:
             shapes[kind] = whole[len(whole) // 2]
     told = {sign.box for sign in signs if sign.kind}
     found: list[Accidental] = []
@@ -177,8 +208,8 @@ def _laid_over(
         shape, _hole = shapes[kind]
         height, width = shape.shape
         x, y = corner[0] + column, corner[1] + row
-        at = BOWL if kind == "b" else 0.5
-        sign = Accidental((x, y, x + width, y + height), kind, y + at * height, shape)
+        box = (x, y, x + width, y + height)
+        sign = Accidental(box, kind, y + height_in(kind) * height, shape, is_laid=True)
         if not _is_under(sign, found):
             found.append(sign)
     return found
@@ -291,6 +322,7 @@ def signs_at(
     clear: Any,
     space: float,
     letters: Sequence[Head] = (),
+    of_music: Told = _anything,
 ) -> dict[Head, str | None]:
     """What is printed before each head: a sign's kind, PLAIN for nothing, None for what is unclear.
 
@@ -300,13 +332,14 @@ def signs_at(
         clear: The page's ink without its lines.
         space: The staff space.
         letters: What looks like a head and is none, as a letter of a dynamic: it is no sign either.
+        of_music: Whether a box is by the music, and in none of the page's words.
     """
     bare, rim = clear.copy(), round(RIM * space)
     for left, top, end, bottom in itertools.chain(*columns, letters):
         bare[max(top - rim, 0) : bottom + rim, left:end] = 0
     seen = (sign for sign in signs if sign.kind or _is_on(sign, bare))
     ends = sorted(seen, key=lambda sign: sign.box[2])
-    right = [sign.box[2] for sign in ends]
+    right, punches = [sign.box[2] for sign in ends], _punches_on(signs, of_music)
     out: dict[Head, str | None] = {}
     chord: list[Head] = []
     for heads in columns:
@@ -315,8 +348,52 @@ def signs_at(
         last = max(head[0] for head in heads) + OVER * space
         near = ends[bisect_left(right, first) : bisect_right(right, last)]
         for head in heads:
-            out[head] = _before(head, chord, near, (clear, bare), space)
+            sign = _before(head, chord, near, (clear, bare), space)
+            if not sign and punches.kinds:
+                sign = punches.before(_paper_before(head, clear, space), sign, space)
+            out[head] = sign
     return out
+
+
+def is_a_sign(
+    box: Head, before: Mapping[Head, str | None], signs: Sequence[Accidental], space: float
+) -> bool:
+    """Whether ink that may be something else is the sign of a head, being right before it.
+
+    It may be the bracket around one too: nothing else stands between a sign and its head.
+
+    Args:
+        box: The box around it.
+        before: What is printed before each head (:func:`signs_at`).
+        signs: The page's signs.
+        space: The staff space.
+    """
+    heads = [
+        head
+        for head in before
+        if -OVER * space <= head[0] - box[2] <= NEAR * space and box[1] < _height(head) < box[3]
+    ]
+    return any(
+        before[head]
+        or any(
+            abs(box[0] - sign.box[2]) <= OVER * space
+            and abs(sign.y - _height(head)) <= LEVEL * space
+            for sign in signs
+            if sign.kind
+        )
+        for head in heads
+    )
+
+
+def _paper_before(head: Head, clear: Any, space: float) -> Any:
+    """The page to the left of a head, with that head at mid height."""
+    import numpy
+
+    left, right = round(head[0] - ROW * space), round(head[0] + OVER * space)
+    reach = round((TALL[1] + 1) * space)
+    top = round(_height(head)) - reach
+    paper = clear[max(top, 0) : top + 2 * reach, max(left, 0) : right] > 0
+    return numpy.pad(paper, ((max(-top, 0), 0), (max(-left, 0), 0)))
 
 
 def _touch(chord: Sequence[Head], heads: Sequence[Head], space: float) -> bool:

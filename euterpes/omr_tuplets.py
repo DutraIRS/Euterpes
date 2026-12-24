@@ -33,7 +33,7 @@ from euterpes.omr_beams import Stem, are_one, beamed, is_at, stem_of
 from euterpes.omr_brackets import Bracket, bracket_of
 from euterpes.omr_columns import Loose, Voices, by_columns
 from euterpes.omr_heads import centre
-from euterpes.omr_made_up import of_rhythm
+from euterpes.omr_made_up import length_of, of_rhythm
 from euterpes.omr_metre import is_metre
 from euterpes.omr_steps import step_of
 from euterpes.omr_timing import TimedBar, as_timed
@@ -46,6 +46,8 @@ ASIDE = 1.5
 """How far from the middle of its notes a figure stands at most, in staff spaces."""
 OUT = 0.2
 """How far past the ends of its bracket a tuplet's notes are at most, in staff spaces."""
+SIX = 6
+"""How many notes under one beam are two threes, with no figure to say so."""
 NEAR = 6.0
 """How far from their beam or heads it stands at most, over their fingers' numbers, in staff
 spaces."""
@@ -173,7 +175,7 @@ def with_tuplets_as_printed(
         for part, staff in zip(chords, _staves(chords), strict=True)
     ]
     together = _side_by_side(read)
-    metres = _metres(together)
+    metres = _metres([bar for part in read for bar in part])
     marks = _at_their_notes(_figures(figures, reach, drawn), together, drawn.space)
     changed: dict[int, Any] = {}
     for bar in together:
@@ -515,8 +517,21 @@ def _joined(bars: Sequence[_Bar]) -> _Bar:
     return whole
 
 
+def _as_read(bar: _Bar) -> list[list[Any]]:
+    """What of a bar was read to begin together, without the rests of whole bars."""
+    together: dict[int, list[Any]] = defaultdict(list)
+    for column, own, chord in zip(bar.columns, bar.symbols, bar.chords, strict=True):
+        if not is_whole_rest(chord):
+            together[column] += own
+    return [together[column] for column in sorted(together)]
+
+
 def _metres(bars: Sequence[_Bar]) -> dict[int, Fraction]:
-    """How long the bars after each time signature are: as it says, or as most were read."""
+    """How long the bars after each time signature are: as it says, or as most were read.
+
+    A voice alone fills its bar, unless a hand goes from one staff to the other in it: then only
+    both staves do together. So these count for one more.
+    """
     lengths: dict[int, Counter[Fraction]] = defaultdict(Counter)
     for bar in bars:
         lengths[bar.metre] += Counter()
@@ -527,6 +542,8 @@ def _metres(bars: Sequence[_Bar]) -> dict[int, Fraction]:
                     voices[voice] += own[0].get_duration().fraction
             if voices:
                 lengths[bar.metre][max(voices.values())] += 1
+        if any(on != bar.voices[0][0] for on, _voice in bar.voices):
+            lengths[bar.metre][length_of(_as_read(bar))] += 1
     read = {
         metre: max(own, key=own.__getitem__, default=Fraction(1)) for metre, own in lengths.items()
     }
@@ -652,9 +669,13 @@ def _tuplets(
         not marks or (_is_full(bar, metre) and not any(mark.bracket for mark in marks))
     ):
         # what adds up in plain notes is right, and a digit over it a finger's; but threes often go
-        # on without their figure, which the notes of another voice tell
+        # on without their figure, which the notes of another voice tell, or a printed metre does
         found, whole = _solved(bar, every, (), metre, space, sizes=UNNUMBERED, most=SURE)
-        if whole is not None and (len({*bar.voices}) > 1 or not any(found.values())):
+        if whole is not None and (
+            len({*bar.voices}) > 1
+            or not any(found.values())
+            or (bar.printed and _are_beams_of_six(bar, found))
+        ):
             return found, _timed(bar, whole)
         return {}, _in_part(bar, {}, metre, space)[1]
     sizes = UNNUMBERED | {mark.number for mark in marks}
@@ -662,6 +683,20 @@ def _tuplets(
     if found and not _against(found, seen) and (whole or _as_figured(found, seen)):
         return found, _timed(bar, whole) if whole else _in_part(bar, seen, metre, space)[1]
     return _in_part(bar, seen, metre, space)
+
+
+def _are_beams_of_six(bar: _Bar, found: Mapping[int, Ratio | None]) -> bool:
+    """Whether the tuplets told under beams are sixes, each all the notes under one.
+
+    A beam of three is no such sign: three plain notes beside a rest are under one too.
+    """
+    beams: dict[int, list[Ratio | None]] = defaultdict(list)
+    for k, ratio in found.items():
+        if bar.chords[k].group >= 0:
+            beams[bar.chords[k].group].append(ratio)
+    return all(
+        not any(own) or (len(own) == SIX and {*own} == {RATIOS[SIX]}) for own in beams.values()
+    )
 
 
 def _is_full(bar: _Bar, metre: Fraction) -> bool:

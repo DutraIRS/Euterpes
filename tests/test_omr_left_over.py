@@ -225,3 +225,12 @@ def test_of_two_notes_without_a_head_in_a_bar_none_takes_one_far_off():
 def test_a_head_goes_to_one_note_only():
     notes = [_Symbol("note_4", (195.0, 215.0)), _Symbol("note_4", (215.0, 215.0))]
     assert _places(notes, [(203, 240)]) == [(203, 240), (215.0, 215.0)]
+
+
+@pytest.mark.parametrize(("second", "are_one"), [((345, 170), True), ((500, 170), False)])
+def test_the_heads_of_a_chord_seen_far_off_stand_over_one_another(second, are_one):
+    chord = [_Symbol("note_4", (900.0, y)) for y in (120.0, 160.0)]
+    end = _Symbol("barline", (600.0, 140.0), ".")
+    heads = [(150, 140), (700, 140), (330, 130), second]
+    found = _far(_FIRST, _BAR, chord, end, _LAST, black=heads)[1:3]
+    assert found == ([(330, 130), second] if are_one else [(900.0, 120.0), (900.0, 160.0)])

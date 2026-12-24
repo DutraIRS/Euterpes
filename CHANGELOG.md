@@ -100,6 +100,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans of old, hand-engraved prints read much better. A worn accidental is told by the page's
+  others, and one that fills in or breaks is no longer a rest. Stems that lean are followed to
+  their beams, and one that stops at an inner beam to the outer one.
+- Scans: a time signature is told by all staves of its line together, and stands where it is
+  printed: half of a C is no rest, and each line of music has its own. Two threes under one beam
+  need no figure where the metre says so. Nothing within a clef is a rest or a grace note.
+- Scans: a tempo in the middle of a piece no longer begins a new one, which hid all the music after
+  it. Letters of words, breath marks and slurs' ends are no longer taken for signs of the music.
 - The dynamics ***fz*, *rfz*, *sfp*, *sp* and *spp* are drawn**: a file could have them and
   nothing was shown.
 - In a file that places its lines of music, **the marks under a slur stand where LilyPond has

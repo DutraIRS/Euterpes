@@ -16,14 +16,14 @@ from dataclasses import dataclass
 from statistics import median
 from typing import Any
 
-from euterpes.omr_beams import Head, Stem, is_at, stem_of
+from euterpes.omr_beams import BEAM, Head, Stem, is_at, stem_of
 from euterpes.omr_made_up import of_rhythm
 from euterpes.omr_picture import runs_of
 
 BESIDE = 0.25, 0.4, 0.55
 """Where the beams at a stem are counted, in staff spaces to each side of it: a beam is there at
 every one of them, and what only stands near, an accidental or a finger, is not."""
-THICK = 0.3, 0.7
+THICK = BEAM, 0.7
 """How thick a beam is, in staff spaces."""
 ACROSS = 1.5
 """How far left of a stem its beam still is, in staff spaces, and nothing else that stands there."""
@@ -313,8 +313,8 @@ def flags_at(ink: Any, stem: Stem, head: Head, space: float) -> int:
     counts = []
     rows = slice(max(round(first), 0), max(round(last), 0))
     for beside in FLAGS:
-        column = min(round(stem.x + beside * space), ink.shape[1] - 1)
-        left = ink[rows, max(round(stem.x - beside * space), 0)]
+        column = min(round(stem.end + beside * space), ink.shape[1] - 1)
+        left = ink[rows, max(round(stem.end - beside * space), 0)]
         counts.append(
             sum(
                 after - begins + 1 >= FLAG * space and not left[begins : after + 1].all()
@@ -335,7 +335,7 @@ def _on_a_side(ink: Any, stem: Stem, heads: Sequence[Head], side: int, space: fl
         return Beams(0, all=True)
     counts = []
     for beside in BESIDE:
-        column = round(stem.x + side * beside * space)
+        column = round(stem.end + side * beside * space)
         if not 0 <= column < ink.shape[1]:
             return Beams(0, all=False)
         counts.append(_under_the_end(ink[:, column], stem, heads, space))
@@ -344,7 +344,7 @@ def _on_a_side(ink: Any, stem: Stem, heads: Sequence[Head], side: int, space: fl
 
 def _goes_on(ink: Any, stem: Stem, heads: Sequence[Head], space: float) -> bool:
     """Whether anything as thick as a beam is so far left of a stem that it may be its beam."""
-    column = round(stem.x - ACROSS * space)
+    column = round(stem.end - ACROSS * space)
     if column < 0:
         return False
     past = 2 * ACROSS * space  # as far as the steepest beam goes up or down on its way there

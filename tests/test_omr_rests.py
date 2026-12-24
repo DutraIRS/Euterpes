@@ -21,6 +21,7 @@ from euterpes.omr_rests import (
     as_whole_rests,
     find_rests,
     heights_of,
+    is_of_a_beam,
     with_rests_as_printed,
     write_heights,
 )
@@ -671,12 +672,20 @@ SIGNS = {rhythm: chr(0xE4E3 + at) for at, rhythm in enumerate(("1", "2", "4", "8
 
 
 def _read(
-    folder, *printed: tuple[str, int, int], words=(), figures=None, before=None, found=None
+    folder,
+    *printed: tuple[str, int, int],
+    words=(),
+    figures=None,
+    before=None,
+    found=None,
+    frame=None,
+    block=None,
 ) -> str:
     """Two bars of 3/4 read as a note and two crotchet rests, and as a bar of rest.
 
     The rests ``printed`` are drawn with the music font. The metre is that of the page ``before``
-    if that is given, and else the page's own. What is seen is told to ``found``.
+    if that is given, and else the page's own. What is seen is told to ``found``. There may be a
+    ``frame`` too, a sign as large as a clef about something, and a black ``block``.
     """
     image, drawing = pytest.importorskip("PIL.Image"), pytest.importorskip("PIL.ImageDraw")
     fonts = pytest.importorskip("PIL.ImageFont")
@@ -691,6 +700,10 @@ def _read(
     draw.rectangle((160, 180, 162, 238), fill=20)
     for rhythm, x, y in printed:
         draw.text((x, y), SIGNS[rhythm], font=music, fill=20, anchor="ms")
+    if frame is not None:
+        draw.rectangle(frame, outline=20, width=8)
+    if block is not None:
+        draw.rectangle(block, fill=20)
     page.save(folder / "page.png")
     voice = [_symbol("timeSignature/4"), _symbol("clef_G2", 70, "upper", 240)]
     voice[0].printed = Fraction(3, 4)
@@ -774,3 +787,25 @@ def test_a_letter_or_ink_far_from_the_music_is_no_rest_of_it(tmp_path):
     word = Line("je", 580, 200, 640, 280, 0.9)
     assert _read(tmp_path, *rests, ("8", 600, 240), words=[word]) == said
     assert _read(tmp_path, *rests, ("8", 600, 540)) == said
+
+
+@pytest.mark.parametrize(("right", "is_one"), [(178, True), (131, False)])
+def test_a_piece_of_a_beam_is_no_rest_for_the_beam_goes_on_beside_it(right, is_one):
+    """What a staff line cuts off it is a block as large as a half rest."""
+    page = _page()
+    _block(page, 40, 138, width=300, height=3)  # the line it is on
+    _block(page, 100, 128, width=right - 100, height=12)
+    rest = Rest((100, 128, 130, 140), 1)
+    assert is_of_a_beam(rest, page > 0, SPACE) == is_one
+    assert is_of_a_beam(Rest((48, 128, 100, 140), 1), page > 0, SPACE)  # that on its right
+    assert not is_of_a_beam(Rest((100, 128, 130, 140), 2), page > 0, SPACE)
+
+
+def test_a_piece_of_a_beam_or_of_the_clef_is_not_read_as_a_rest_of_the_page(tmp_path):
+    rests = ("4", 230, 240), ("4", 300, 240), ("1", 500, 220)
+    said = "note_4 rest_4 rest_4 rest_2."
+    clef = (66, 180, 106, 300)
+    assert _read(tmp_path, *rests, ("8", 86, 240)) == f"rest_8 {said}"
+    assert _read(tmp_path, *rests, ("8", 86, 240), frame=clef) == said
+    assert _read(tmp_path, *rests, ("2", 620, 240)) == f"{said} rest_2"
+    assert _read(tmp_path, *rests, ("2", 620, 240), block=(633, 228, 700, 240)) == said

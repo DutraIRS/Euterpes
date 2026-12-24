@@ -84,3 +84,21 @@ def test_a_clef_is_printed_where_there_is_ink_as_large_as_one(clef, x, width, he
     assert not is_printed(read)  # that of the staff over it
     read.image_coordinates = None
     assert is_printed(read)  # as far as is known
+
+
+def test_a_clef_that_the_rest_of_a_staff_line_ties_to_the_bar_line_is_printed():
+    """That line goes on to the staff over it, where a pair of staves begins, and to its clef."""
+    numpy = pytest.importorskip("numpy")
+    pytest.importorskip("cv2")
+    ink = numpy.zeros((500, 400), bool)
+    for top in (100, 300):
+        for line in range(top, top + 81, SPACE):
+            ink[line : line + 2, 20:380] = True
+    ink[100:382, 18:24] = True
+    for middle in (140, 340):  # a thick piece of a line is left where the thin ones are taken off
+        ink[middle - 4 : middle + 6, 20:80] = True
+        ink[middle - 60 : middle + 60, 60:102] = True
+    staves = [Lines(Staff(20, top, 380, top + 80), (20,), (top,), SPACE) for top in (100, 300)]
+    is_printed = clefs_printed(ink, staves, SPACE)
+    for middle in (140.0, 340.0):
+        assert is_printed(SimpleNamespace(rhythm="clef_G2", image_coordinates=(80.0, middle)))

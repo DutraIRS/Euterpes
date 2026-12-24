@@ -18,8 +18,13 @@ from euterpes.omr_words import Staff, notations_of
 # Lengths are in staff spaces: the distance between two lines of a staff.
 _ARCH = ((1.6, 3.4), (0.8, 2.2))
 """How wide and how tall an arch is; a slur over two notes is as wide, but flatter."""
-_DOT = (0.2, 0.65)
+_DOT = (0.2, 0.8)
 """How wide and how tall its dot is."""
+_ENDS = 0.2
+"""How much of its width each end of an arch is, and its middle."""
+_BENT = 0.25
+"""How far its middle is over both of its ends at least, over its height: a piece of a slur goes up
+or down all along."""
 _ASIDE_DOT = 0.3
 """How far to a side of the arch's middle its dot stands at most."""
 _ASIDE = 1.2
@@ -43,21 +48,36 @@ def find_fermatas(clear: Any, space: float) -> list[Fermata]:
     """The fermatas among the pieces of a page's ink, its staff lines taken away."""
     import cv2
 
-    stats = cv2.connectedComponentsWithStats(clear)[2][1:] / space
+    _count, labels, boxes, _centres = cv2.connectedComponentsWithStats(clear)
+    boxes = boxes[1:, :4]
+    stats = boxes / space
     wide, high = stats[:, 2], stats[:, 3]
     (narrowest, widest), (flattest, tallest) = _ARCH
-    arches = stats[(wide >= narrowest) & (wide <= widest) & (high >= flattest) & (high <= tallest)]
+    arches = (wide >= narrowest) & (wide <= widest) & (high >= flattest) & (high <= tallest)
     round_ones = (wide >= _DOT[0]) & (wide <= _DOT[1]) & (high >= _DOT[0]) & (high <= _DOT[1])
     dots = stats[round_ones]
     across, down = dots[:, 0] + dots[:, 2] / 2, dots[:, 1] + dots[:, 3] / 2
     found = []
-    for left, top, width, height in arches[:, :4]:
+    for at in arches.nonzero()[0].tolist():
+        left, top, width, height = stats[at]
         x, y = left + width / 2, top + height / 2
         inside = (abs(across - x) <= _ASIDE_DOT) & (abs(down - y) < height / 2)
         if inside.any():
             under = bool(down[inside][0] < y)
-            found.append(Fermata(float(x * space), float(y * space), under))
+            column, row, across_it, down_it = boxes[at].tolist()
+            shape = labels[row : row + down_it, column : column + across_it] == at + 1
+            if _is_bent(shape[::-1] if under else shape):
+                found.append(Fermata(float(x * space), float(y * space), under))
     return found
+
+
+def _is_bent(shape: Any) -> bool:
+    """Whether the middle of a piece of ink is over both of its ends."""
+    height, width = shape.shape
+    part = max(round(_ENDS * width), 1)
+    begins = 0, (width - part) // 2, width - part
+    first, middle, last = (shape[:, at : at + part].nonzero()[0].mean() for at in begins)
+    return bool(min(first, last) - middle >= _BENT * height)
 
 
 def write_fermatas(

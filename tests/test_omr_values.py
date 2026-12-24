@@ -124,6 +124,12 @@ def test_what_only_stands_beside_the_stem_is_no_beam():
     assert _read(ink, "note_8", "note_8") == ["note_8", "note_8"]
 
 
+def test_a_line_of_the_staff_that_a_coarse_scan_made_thick_is_no_beam():
+    ink = _page()
+    ink[LOW - 56 : LOW - 51, 20:280] = 1  # at the ends of the stems
+    assert _read(ink, "note_4", "note_4") == ["note_4", "note_4"]
+
+
 def test_the_strokes_of_a_tremolo_are_no_beams():
     ink = _page()
     ink[LOW - 34 : LOW - 27, 97:121] = 1
@@ -315,3 +321,34 @@ def test_a_beam_close_to_the_head_counts_and_a_ledger_line_there_is_none():
     ink = _page()
     ink[LOW - 18 : LOW - 14, 88:118] = 1
     assert _read(ink, "note_8", "note_4") == ["note_4", "note_4"]
+
+
+def _leaning(*, up: bool) -> numpy.ndarray:
+    """Two notes under one beam; the stem of the first is long and leans over to it."""
+    ink = numpy.zeros((400, 300), dtype=numpy.uint8)
+    for x, y in ((100, 250), (160, 250)):
+        cv2.ellipse(ink, (x, y), (10, 7), -20, 0, 360, 1, -1)
+    for row in range(200):
+        ink[250 - row, 109 + row // 20 : 111 + row // 20] = 1
+    ink[50:250, 168:170] = 1
+    ink[50:58, 118:170] = 1
+    return ink if up else ink[::-1, ::-1].copy()
+
+
+@pytest.mark.parametrize("up", [True, False])
+def test_the_beams_of_a_stem_that_leans_are_where_it_ends(up):
+    heads = [(100, 250), (160, 250)] if up else [(139, 149), (199, 149)]
+    assert _read(_leaning(up=up), "note_4", "note_4", heads=heads) == ["note_8", "note_8"]
+
+
+def test_the_flags_of_a_stem_that_leans_are_where_it_ends():
+    ink = _leaning(up=True)
+    ink[50:58, 121:] = 0  # no beam
+    for end in (53, 69):
+        cv2.line(ink, (119, end), (132, end + 28), 1, 4)
+    heads = [(100, 250), (160, 250)]
+    assert _read(ink, "note_32", "note_4", heads=heads) == ["note_16", "note_4"]
+    ink = _leaning(up=True)
+    ink[50:58, 121:] = 0
+    ink[66:88, 82:92] = 1  # a finger's number to its left, too near its foot to be a beam's end
+    assert _read(ink, "note_8", "note_4", heads=heads) == ["note_4", "note_4"]

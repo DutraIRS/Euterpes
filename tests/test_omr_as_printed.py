@@ -12,11 +12,15 @@ from typing import Any
 import pytest
 
 from euterpes import omr_worker
+from euterpes.omr_rests import Rest
 from euterpes.omr_words import Line, Staff
+from euterpes.paths import resource_path
 
 cv2 = pytest.importorskip("cv2")
 numpy = pytest.importorskip("numpy")
 vocabulary = pytest.importorskip("homr.transformer.vocabulary")
+image = pytest.importorskip("PIL.Image")
+drawing = pytest.importorskip("PIL.ImageDraw")
 
 SPACE = 20
 STAFF = Staff(20.0, 200.0, 1980.0, 280.0)
@@ -374,3 +378,105 @@ def test_tuplets_stay_as_they_were_read_where_no_digit_was_looked_for(tmp_path):
     mended, said = _mended(picture, voice, lines=[[STAFF]], space=float(SPACE))
     assert said == ""
     assert [note.rhythm for note in _notes(mended)][-5:] == ["note_24"] * 5
+
+
+def _with_a_c(folder: Path) -> str:
+    """The page with a C before its first note, as the music font has it."""
+    fonts = pytest.importorskip("PIL.ImageFont")
+    page = image.new("L", (2160, 420), 255)
+    page.paste(image.open(_page(folder)).crop((20, 0, 2000, 420)), (180, 0))
+    draw = drawing.Draw(page)
+    for line in range(200, 281, SPACE):
+        draw.rectangle((20, line, 180, line + 1), fill=0)
+    font = fonts.truetype(str(resource_path("fonts", "Bravura.otf")), 4 * SPACE)
+    draw.text((165, 240), chr(0xE08A), font=font, fill=0, anchor="ms")
+    page.save(folder / "page.png")
+    return str(folder / "page.png")
+
+
+@pytest.mark.parametrize("is_read", [True, False])
+def test_what_looks_like_a_sign_in_a_time_signature_is_none(tmp_path, monkeypatch, is_read):
+    """Half of a C is like a rest, and with one there homr's missing metre would not be found."""
+    _time, *voice = _voice()
+    for symbol in _notes(voice):
+        symbol.image_coordinates = (symbol.image_coordinates[0] + 160, HEAD - 4.0)
+    sign = vocabulary.EncodedSymbol("timeSignature/4", position="upper")
+    sign.image_coordinates = (165.0, 240.0)
+    voice = [vocabulary.EncodedSymbol("clef_G2", position="upper"), *[sign][: int(is_read)], *voice]
+    monkeypatch.setattr(omr_worker, "find_rests", lambda *_: [Rest((155, 215, 175, 265), 2)])
+    staff = Staff(20.0, STAFF.top, 2140.0, STAFF.bottom)
+    mended, said = _mended(_with_a_c(tmp_path), voice, lines=[[staff]], space=float(SPACE))
+    assert said == ""
+    assert [each.rhythm for each in mended[:3]] == ["clef_G2", "timeSignature/4", "note_12"]
+    assert len(_notes(mended)) == BARS * NOTES
+
+
+def _rest(x: float) -> Any:
+    symbol = vocabulary.EncodedSymbol("rest_8", position="upper")
+    symbol.image_coordinates = (x, 240.0)
+    return symbol
+
+
+def test_a_printed_metre_stays_though_homr_saw_the_rest_after_it_upon_it(tmp_path, monkeypatch):
+    """The rest stands farther right: its place is known once the page's own rests are."""
+    _time, *voice = _voice()
+    for symbol in _notes(voice):
+        symbol.image_coordinates = (symbol.image_coordinates[0] + 160, HEAD - 4.0)
+    sign = vocabulary.EncodedSymbol("timeSignature/4", position="upper")
+    sign.image_coordinates = (165.0, 240.0)
+    clef = vocabulary.EncodedSymbol("clef_G2", position="upper")
+    monkeypatch.setattr(omr_worker, "find_rests", lambda *_: [Rest((215, 225, 235, 260), 8)])
+    staff = Staff(20.0, STAFF.top, 2140.0, STAFF.bottom)
+    known = {"lines": [[staff]], "space": float(SPACE)}
+    voice = [clef, sign, _rest(180.0), *voice]
+    mended, said = _mended(_with_a_c(tmp_path), voice, **known)
+    assert said == ""
+    assert [each.rhythm.split("_")[0] for each in mended[:3]] == ["clef", "timeSignature/4", "rest"]
+
+
+def test_a_metre_read_where_a_rest_stands_is_none(tmp_path, monkeypatch):
+    x = _across(1, 0) - 30.0
+    monkeypatch.setattr(
+        omr_worker, "find_rests", lambda *_: [Rest((int(x) - 10, 225, int(x) + 10, 260), 8)]
+    )
+    sign = vocabulary.EncodedSymbol("timeSignature/4", position="upper")
+    sign.image_coordinates = (x, 240.0)
+    voice = _voice()
+    at = 1 + next(k for k, each in enumerate(voice) if each.rhythm == "barline")
+    voice[at:at] = [sign, _rest(x)]
+    mended, said = _mended(_page(tmp_path), voice, lines=[[STAFF]], space=float(SPACE))
+    assert said == ""
+    assert [each.rhythm for each in mended].count("timeSignature/4") == 1
+    assert any(each.rhythm.startswith("rest") for each in mended)
+
+
+@pytest.mark.parametrize("signed", [True, False])
+def test_the_sign_of_a_head_is_no_rest_beside_it(tmp_path, monkeypatch, signed):
+    """A natural's two uprights are like a rest's stroke with a flag at each end."""
+    x = _across(1, 6) - 13
+    monkeypatch.setattr(omr_worker, "find_rests", lambda *_: [Rest((x - 14, 250, x, 290), 8)])
+    monkeypatch.setattr(
+        omr_worker,
+        "signs_at",
+        lambda columns, *_: {
+            head: "N" if signed and 0 <= head[0] - x < STEP / 2 else ""
+            for column in columns
+            for head in column
+        },
+    )
+    mended, said = _mended(_page(tmp_path), _voice(), lines=[[STAFF]], space=float(SPACE))
+    assert said == ""
+    assert any(each.rhythm.startswith("rest") for each in mended) is not signed
+
+
+def test_a_digit_or_two_over_a_breath_mark_are_no_words_that_it_is_a_comma_of(tmp_path):
+    page = numpy.full((420, 2000), 255, numpy.uint8)
+    cv2.circle(page, (500, 190), 4, 0, -1)
+    cv2.ellipse(page, (496, 192), (9, 13), 0, -20, 80, 0, 3)
+    cv2.imwrite(str(tmp_path / "comma.png"), page)
+
+    def breaths(text: str) -> int:
+        word = Line(text, 440, 150, 560, 230, 0.9)
+        return len(omr_worker._breaths(str(tmp_path / "comma.png"), [STAFF], [word], float(SPACE)))
+
+    assert [breaths(text) for text in ("9 3", "il, le")] == [1, 0]

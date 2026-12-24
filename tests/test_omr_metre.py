@@ -17,6 +17,7 @@ from euterpes.omr_metre import (
     lengths_as_drawn,
     lengths_printed,
     metre_left,
+    metres_at,
     metres_seen,
     with_its_sign,
     with_metres_passed_over,
@@ -109,6 +110,13 @@ def test_a_time_signature_where_the_first_note_stands_is_none(first, x, kept):
     voice = [_sign(4), _symbol(first, x), _symbol("note_8", 400.0)]
     left = without_made_up_metres(voice, float(SPACE))
     assert [each.rhythm for each in left] == [each.rhythm for each in voice][0 if kept else 1 :]
+
+
+def test_a_time_signature_stays_where_only_a_rest_not_yet_in_its_place_stands_on_it():
+    voice = [_sign(4), _symbol("rest_2", 153.0), _symbol("note_8", 156.0)]
+    assert without_made_up_metres(voice, float(SPACE), by_rests=False) == voice
+    assert without_made_up_metres(voice, float(SPACE)) == voice[1:]
+    assert without_made_up_metres([voice[0], voice[2]], float(SPACE), by_rests=False) == voice[2:]
 
 
 def test_a_time_signature_whose_place_is_not_known_stays():
@@ -280,7 +288,7 @@ def test_of_two_metres_that_look_alike_the_bars_tell_which_is_printed(bars, like
 
 
 def _found(page: Any, *voice: Any) -> list[str]:
-    return [each.rhythm for each in with_metres_passed_over(voice, page, [STAFF], float(SPACE))]
+    return [each.rhythm for each in with_metres_passed_over(voice, page, [[STAFF]], float(SPACE))]
 
 
 def _line(first: float = 300.0) -> list[Any]:
@@ -295,7 +303,7 @@ def test_a_metre_that_homr_passed_over_is_found_before_the_first_note_of_its_lin
     assert found == line * 2  # both lines of notes lie on the one staff there is
     (sign,) = [
         each
-        for each in with_metres_passed_over(_line(), _figures(2, 4), [STAFF], float(SPACE))
+        for each in with_metres_passed_over(_line(), _figures(2, 4), [[STAFF]], float(SPACE))
         if each.rhythm.startswith("time")
     ]
     assert abs(sign.image_coordinates[0] - 156) < SPACE / 2  # where it is drawn
@@ -331,7 +339,7 @@ def test_a_staff_larger_than_the_pages_others_is_looked_at_by_its_own_size(first
     """What stands before its first note is too narrow for a metre, though not for a small one."""
     voice, staff = _line(first), Staff(80.0, STAFF.top, STAFF.right, STAFF.bottom)
     page = _page(("\ue08b", 2))
-    assert len(with_metres_passed_over(voice, page, [staff], SPACE / 1.5)) == len(voice)
+    assert len(with_metres_passed_over(voice, page, [[staff]], SPACE / 1.5)) == len(voice)
 
 
 def _signs_written(
@@ -402,3 +410,64 @@ def test_a_metre_much_like_two_is_one_of_them_all_the_same(monkeypatch) -> None:
     assert "timeSignature/4" in _found(page, *_line())
     alike[Metre(3, 4)], alike[Metre(9, 4)] = (0.75, 40.0), (0.74, 40.0)
     assert "timeSignature/4" not in _found(page, *_line())
+
+
+LOWER = Staff(STAFF.left, STAFF.top + 480, STAFF.right, STAFF.bottom + 480)
+"""The staff of a second page under the first, in one picture."""
+
+
+def test_a_time_signature_is_not_compared_with_that_of_the_next_line_of_music() -> None:
+    sign, page = _sign(4), numpy.vstack([_page(), _figures(3, 4)])
+    apart = metres_seen([sign], page, [[STAFF], [LOWER]], float(SPACE))[id(sign)]
+    assert max(apart.values()) == 0.0
+    together = metres_seen([sign], page, [[STAFF, LOWER]], float(SPACE))[id(sign)]
+    assert max(together, key=together.__getitem__) == Metre(3, 4)
+
+
+def _worn(page: Any, seed: int) -> Any:
+    """A page of a print so worn that its figures by themselves are not surely any."""
+    noise = numpy.random.default_rng(seed).normal(0, 1, (page.shape[0] // 4, page.shape[1] // 4))
+    large = cv2.resize(noise, page.shape[::-1], interpolation=cv2.INTER_CUBIC)
+    return numpy.clip(page + 90 * large, 0, 255).astype(numpy.uint8)
+
+
+def _found_on(page: Any, *lines: list[Staff]) -> list[str]:
+    voice = _line()
+    found = with_metres_passed_over(voice, page, lines, float(SPACE))
+    return [each.rhythm for each in found if each not in voice]
+
+
+def test_a_worn_metre_is_told_by_all_the_staves_of_its_line_together() -> None:
+    """It is in every one of them, at one place."""
+    page = numpy.vstack([_worn(_figures(3, 4), 1), _worn(_figures(3, 4), 2)])
+    assert _found_on(page, [STAFF], [LOWER]) == []
+    assert _found_on(page, [STAFF, LOWER]) == ["timeSignature/4"]
+    page[480:] = numpy.roll(page[480:], 8, axis=1)  # the picture leans a little
+    assert _found_on(page, [STAFF, LOWER]) == ["timeSignature/4"]
+    page = numpy.vstack([_worn(_figures(3, 4), 1), _worn(_page(), 2)])
+    assert _found_on(page, [STAFF, LOWER]) == []
+
+
+def test_a_bar_line_through_all_the_staves_is_no_metre() -> None:
+    """It looks like the 1 of a time signature, in every staff."""
+    page = numpy.vstack([_page(), _page()])
+    page[200:768, 154:160] = 20
+    assert _found_on(page, [STAFF, LOWER]) == []
+
+
+def test_the_rests_of_a_whole_bar_in_all_the_staves_are_no_metre() -> None:
+    """They look a little like a C with a stroke, and as much in every staff."""
+    page = numpy.vstack([_page(), _page()])
+    for top in (STAFF.top, LOWER.top):
+        page[int(top) + SPACE : int(top) + SPACE + 14, 170:203] = 20
+    assert _found_on(page, [STAFF, LOWER]) == []
+
+
+def test_a_time_signature_is_on_every_staff_of_its_line() -> None:
+    page = numpy.vstack([_figures(3, 4), _figures(3, 4)])
+    boxes = metres_at([[_sign(4), _symbol("note_4", 300.0)]], page, [[STAFF, LOWER]], float(SPACE))
+    assert [(top, bottom) for _left, top, _right, bottom in boxes] == [
+        (staff.top, staff.bottom) for staff in (STAFF, LOWER)
+    ]
+    assert all(left < 156 < right and right - left < 3 * SPACE for left, _t, right, _b in boxes)
+    assert metres_at([[_sign(4)]], numpy.vstack([_page()] * 2), [[STAFF, LOWER]], SPACE) == []

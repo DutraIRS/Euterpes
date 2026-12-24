@@ -88,12 +88,16 @@ def test_a_comma_over_a_staff_is_a_breath_mark(comma, middle):
         [(WEDGE, 200, 82)],
         [(NINE, 200, 90)],
         [(DOT, 200, 90)],
-        [(COMMA, 200, 40)],
+        [(COMMA, 200, 5)],
         [(COMMA, 200, 90), (DOT, 209, 96)],
     ],
 )
 def test_other_ink_is_no_breath_mark(drawn):
     assert find_breaths(_page(*drawn), [STAFF], []) == []
+
+
+def test_a_breath_mark_may_stand_high_over_the_beams():
+    assert find_breaths(_page((COMMA, 200, 30)), [STAFF], []) == [(203.5, 39.5, 0)]
 
 
 def test_a_comma_in_a_line_of_words_is_punctuation():
@@ -115,3 +119,31 @@ def test_a_breath_mark_is_written_on_the_note_before_it():
 
     marked = [note.find("notations/articulations/breath-mark") is not None for note in notes]
     assert marked == [False, True, False]
+
+
+def _marked(marks, *lines: str) -> list[bool]:
+    """Which notes breath marks are written on, those of each line of music 80 pixels apart."""
+    score = ElementTree.fromstring(
+        "<score-partwise><part>"
+        + "".join(f"<measure>{line}</measure>" for line in lines)
+        + "</part></score-partwise>"
+    )
+    staves = [Staff(20.0, top, 500.0, top + 64.0) for top in (100.0, 400.0)]
+    seen = [
+        (note, (100.0 + 80 * at, staves[number].top + 20))
+        for number, measure in enumerate(score.iter("measure"))
+        for at, note in enumerate(measure)
+    ]
+    write_breaths(score, marks, staves, seen)
+    return [note.find("notations/articulations/breath-mark") is not None for note, _at in seen]
+
+
+_NOTE, _REST = "<note><pitch/><staff>1</staff></note>", "<note><rest/><staff>1</staff></note>"
+
+
+def test_a_breath_mark_before_the_first_note_of_a_line_is_of_the_last_line():
+    lower = _NOTE.replace("1", "2")
+    lines = _NOTE * 2 + _REST + lower, _NOTE * 2
+    assert _marked([(60.0, 400.0, 1)], *lines) == [False, True, False, False, False, False]
+    assert _marked([(60.0, 100.0, 0)], *lines) == [False] * 6
+    assert _marked([(60.0, 400.0, 1)], _NOTE, "") == [False]

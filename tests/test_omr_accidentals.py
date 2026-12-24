@@ -11,6 +11,7 @@ from euterpes.omr_accidentals import (
     PLAIN,
     Accidental,
     find_accidentals,
+    is_a_sign,
     rubbed_out,
     signs_at,
     signs_over,
@@ -239,6 +240,20 @@ def test_a_worn_sign_does_not_tell_what_the_others_are():
     assert [sign.kind for sign in _found(ink) if 190 < sign.box[0] < 210] == ["b"]
 
 
+def test_a_sign_that_a_slur_runs_into_is_told_by_the_shape_most_like_the_others():
+    """Not by one of middle size: as many of the flats here have a longer upright as have not."""
+    ink = _page()
+    _draw(ink, "b", 100, 131)
+    _slur(ink, 100, 131)
+    for at, longer in enumerate((0, 0, 0, 9, 12, 15)):
+        x = 160 + 55 * at
+        _draw(ink, "b", x, 131)
+        _stroke(ink, (x + 1, 95 - longer), (x + 1, 100))
+    (crossed,) = [sign for sign in _found(ink) if 90 < sign.box[0] < 110]
+    assert (crossed.kind, crossed.is_laid) == ("b", True)
+    assert sum(sign.kind == "b" and not sign.is_laid for sign in _found(ink)) == 6
+
+
 def test_a_sign_with_a_blot_at_it_is_what_it_is_without_the_blot():
     ink = _page()
     _draw(ink, "#", 330, 121)
@@ -402,6 +417,39 @@ def test_an_editors_sharp_over_a_note_is_for_that_note_alone(tmp_path):
     ]
 
 
+@pytest.mark.parametrize(
+    ("ends", "level", "told", "is_sign"),
+    [
+        (140, 0, "N", True),
+        (140, 0, PLAIN, False),  # nothing before the head but this
+        (140, 0, None, False),
+        (100, 0, "N", False),  # the rest before the sign
+        (140, 60, "N", False),  # another line's, or another voice's
+    ],
+)
+def test_ink_right_before_a_head_with_a_sign_is_that_sign_and_no_rest(ends, level, told, is_sign):
+    head = (150, 121, 174, 141)
+    box = (ends - 14, 105 + level, ends, 155 + level)
+    assert is_a_sign(box, {head: told}, [], SPACE) is is_sign
+
+
+@pytest.mark.parametrize(
+    ("starts", "height", "kind", "is_sign"),
+    [
+        (131, 131, "b", True),
+        (131, 131, None, False),
+        (131, 171, "b", False),
+        (110, 131, "b", False),
+    ],
+    ids=["a bracket", "no sign", "another height", "over the sign"],
+)
+def test_the_bracket_between_a_sign_and_its_head_is_no_rest(starts, height, kind, is_sign):
+    """What is before the head is not told then, with the bracket in the way."""
+    head = (150, 121, 174, 141)
+    sign = Accidental((112, height - 35, 130, height + 10), kind, height, numpy.ones((45, 18)) > 0)
+    assert is_a_sign((starts, 105, 140, 155), {head: None}, [sign], SPACE) is is_sign
+
+
 def test_the_letters_of_a_dynamic_are_no_heads_of_the_chord_over_them(tmp_path):
     """What stands left of them is not right before its note, as it is past heads that touch."""
     sign, letters = (446, 172, 456, 208), [(x - 13, 256, x + 13, 275) for x in (472, 499)]
@@ -419,3 +467,23 @@ def test_an_accidental_in_a_word_or_by_an_ornament_is_not_the_notes(tmp_path, mo
         turn = Ornament("turn", 500.0, y)
         monkeypatch.setattr(omr_worker, "find_ornaments", lambda *_, turn=turn: [turn])
         assert _altered(tmp_path, (500, 105)) == ["b", middle, "b"]
+
+
+def test_the_signs_of_a_page_are_shown_what_is_of_its_music(tmp_path, monkeypatch):
+    """The letters of its words, and what is far from its staves, look like no signs of it."""
+    given = []
+
+    def spied(step):
+        def spy(*args):
+            given.append(args[-1])
+            return step(*args)
+
+        return spy
+
+    for name in ("find_accidentals", "signs_at"):
+        monkeypatch.setattr(omr_worker, name, spied(getattr(omr_worker, name)))
+    _altered(tmp_path, (500, 105), words=[Line("Ab dur", 440, 80, 560, 130, 0.9)])
+    of_the_staff, of_the_word, far = (300, 170, 320, 210), (480, 90, 500, 120), (300, 900, 320, 940)
+    assert len(given) == 2
+    for of_music in given:
+        assert [of_music(box) for box in (of_the_staff, of_the_word, far)] == [True, False, False]

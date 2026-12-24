@@ -35,6 +35,19 @@ BARE = 0.3, 0.1
 """How far beside a stem the paper is bare, in staff spaces, and along how much of it at least, on
 both sides: between its heads and its beams, however many. Where the heads of a chord touch, a
 column through them is as long, and nowhere bare."""
+LEAN = 0.06
+"""How far aside a stem goes at most for its length: one ruled by hand on a plate leans a little."""
+GOES_ON = 0.15
+"""How much farther a leaning stem goes in the column beside at least, in staff spaces: the edge of
+a slanted beam does not."""
+HAIR = 0.25
+"""How wide the white between two beams is at most that a stem ends at, in staff spaces: on old
+plates those in the middle of a group go to the inner beam alone."""
+BY_A_STEM = 0.25, 0.7, 1.2
+"""Where a beam past the end of a stem is seen, in staff spaces to one side: at every one, for it
+is as far away all along. That of another voice, right over or under it, is not."""
+THICK = 0.75
+"""How thick a beam is at most, in staff spaces."""
 STEP = 0.35
 """How far one head of a chord is at least under the next, in staff spaces: they are a step apart
 or more."""
@@ -95,6 +108,13 @@ class Stem:
     x: int
     tip: int
     up: bool
+    aside: int = 0
+    """How many columns farther right its far end is, where it leans."""
+
+    @property
+    def end(self) -> int:
+        """The column of its far end."""
+        return self.x + self.aside
 
 
 def filled_heads(
@@ -329,11 +349,14 @@ def stem_of(ink: Any, heads: Sequence[Head], space: float, up: bool | None = Non
         if run is None:
             continue
         top, bottom = run
-        length = bottom - top - (lowest - highest)
         goes_up = highest - top > bottom - lowest
         if up is not None and goes_up is not up:
             continue
-        if length < STEM * space or abs(bottom - lowest if goes_up else top - highest) > near:
+        if abs(bottom - lowest if goes_up else top - highest) > near:
+            continue
+        stem = Stem(column, top if goes_up else bottom, goes_up)
+        length = bottom - top - (lowest - highest)
+        if length < STEM * space and not _leans(ink, stem, (highest, lowest), space):
             continue
         side = min(abs(column - (head[2] if goes_up else head[0])) for head in heads)
         if (
@@ -341,8 +364,89 @@ def stem_of(ink: Any, heads: Sequence[Head], space: float, up: bool | None = Non
             and (best is None or length > best[0])
             and _is_thin(ink, column, run, space)
         ):
-            best = (length, Stem(column, top if goes_up else bottom, goes_up))
-    return None if best is None else best[1]
+            best = (length, stem)
+    if best is None:
+        return None
+    stem = _to_its_end(ink, best[1], (highest, lowest), space)
+    return _to_the_outer_beam(ink, stem, space)
+
+
+def _leans(ink: Any, stem: Stem, heads: tuple[float, float], space: float) -> bool:
+    """Whether a stem too short for one goes on in the columns beside, as long as one in the last.
+
+    The curved stroke of a clef leans too, and is so long in none. The ``heads`` are the rows of
+    the highest and the lowest it is at: it is told at a head by itself, for the edges of some that
+    touch look like the beginning of the stem beside.
+    """
+    if heads[0] != heads[1] or abs(stem.tip - heads[0]) < space:
+        return False
+    end = _to_its_end(ink, stem, heads, space)
+    inside = end.tip if stem.up else end.tip - 1
+    run = run_through(ink[:, end.end], inside, inside)
+    return run is not None and run[1] - run[0] >= STEM * space
+
+
+def _to_its_end(ink: Any, stem: Stem, heads: tuple[float, float], space: float) -> Stem:
+    """The stem as far as it goes on in the columns beside, all to one side: it may lean.
+
+    It begins at the farther of the ``heads``, the rows of the highest and the lowest it is at.
+    """
+    start = heads[1] if stem.up else heads[0]
+    sides: tuple[int, ...] = (-1, 1)
+    while True:
+        for side in sides:
+            column, inside = stem.end + side, stem.tip if stem.up else stem.tip - 1
+            if not 0 <= column < ink.shape[1]:
+                continue
+            run = run_through(ink[:, column], inside, inside)
+            tip = stem.tip if run is None else run[0 if stem.up else 1]
+            goes_on = abs(tip - stem.tip) >= GOES_ON * space
+            if goes_on and abs(stem.aside + side) <= LEAN * abs(tip - start):
+                stem, sides = Stem(stem.x, tip, stem.up, stem.aside + side), (side,)
+                break
+        else:
+            return stem
+
+
+def _to_the_outer_beam(ink: Any, stem: Stem, space: float) -> Stem:
+    """The stem to the far edge of its outer beam, where it ends at the white under that one."""
+    while True:
+        past = [_beam_past(ink, stem, side, space) for side in (-1, 1)]
+        farthest = max((each for each in past if each is not None), default=0)
+        if not farthest:
+            return stem
+        stem = Stem(stem.x, stem.tip + (-farthest if stem.up else farthest), stem.up, stem.aside)
+
+
+def _beam_past(ink: Any, stem: Stem, side: int, space: float) -> int | None:
+    """How far past the end of a stem the next beam ends, on one side of it, if one is there.
+
+    The stem ends at a beam, and past a hair of white there is another as thick.
+    """
+    reach = round(1.5 * space)
+    top = max(stem.tip - reach, 0)
+    thick, found = (BEAM * space, THICK * space), []
+    for beside in BY_A_STEM:
+        column = round(stem.end + side * beside * space)
+        if not 0 <= column < ink.shape[1]:
+            return None
+        rows, tip = ink[top : stem.tip + reach, column], stem.tip - top
+        if stem.up:
+            rows, tip = rows[::-1], len(rows) - tip
+        beams = [
+            (first, last + 1)
+            for first, last in runs_of(rows)
+            if thick[0] <= last + 1 - first <= thick[1]
+        ]
+        ends = [
+            after[1] - tip
+            for before, after in itertools.pairwise(beams)
+            if abs(before[1] - tip) <= HAIR * space and after[0] - before[1] <= HAIR * space
+        ]
+        if not ends:
+            return None
+        found.append(ends[0])
+    return found[0]
 
 
 def _is_thin(ink: Any, column: int, run: tuple[int, int], space: float) -> bool:
@@ -388,10 +492,11 @@ def _middle_row(head: Head) -> float:
 
 def beamed(ink: Any, first: Stem, second: Stem, space: float) -> bool:
     """Whether a beam runs from the end of one stem to the end of the next."""
-    if first.up is not second.up or second.x - first.x < space / 2:
+    width = second.end - first.end
+    if first.up is not second.up or width < space / 2:
         return False
     for share in (0.25, 0.5, 0.75):
-        column = ink[:, round(first.x + (second.x - first.x) * share)]
+        column = ink[:, round(first.end + width * share)]
         tip = first.tip + (second.tip - first.tip) * share
         inward = space if first.up else -space  # from the beam's outer edge towards the heads
         top, bottom = sorted((tip - 0.25 * inward, tip + 0.6 * inward))

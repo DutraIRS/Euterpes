@@ -1080,8 +1080,10 @@ def piece_heads(lines: list[Line], systems: list[list[Staff]]) -> list[Head]:
     last staff of one line and the first of the next stand the new piece's title, a short line
     centred on the staff, and its instruction, a block of lines as wide as a footnote
     (:data:`FOOTNOTE_WIDTH`), which the lines that follow belong to. A title alone, with no
-    instruction under it, is one when it is a number (``N. 2.``). The words at the notes of a
-    line stand near a staff and are no block.
+    instruction under it, is one when it is a number (``N. 2.``), and so is an instruction with
+    no title over it when it is a paragraph: a line by itself that does not fill the page's width
+    says how the same piece goes on (*Un peu mouvementé, mais très peu*). The words at the notes
+    of a line stand near a staff and are no block.
 
     Args:
         lines: Everything the reader found on the page.
@@ -1124,6 +1126,8 @@ def piece_heads(lines: list[Line], systems: list[list[Staff]]) -> list[Head]:
                 key=lambda each: each.bottom,
                 default=None,
             )
+            if title is None:
+                blocks = [block for block in blocks if _is_a_paragraph(block, staff)]
         elif titles:
             title = next((each for each in titles if _NUMBERED.match(each.text.strip())), None)
         if blocks or title is not None:
@@ -1137,6 +1141,12 @@ def piece_heads(lines: list[Line], systems: list[list[Staff]]) -> list[Head]:
                 )
             )
     return heads
+
+
+def _is_a_paragraph(block: list[Line], staff: Staff) -> bool:
+    """Whether a block of words is more than one line, or one from margin to margin."""
+    (first, *others), width = block, staff.right - staff.left
+    return bool(others) or first.right - first.left >= FULL_WIDTH * width
 
 
 def _blocks(words: list[Line], staff_width: float) -> list[list[Line]]:

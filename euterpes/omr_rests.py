@@ -27,7 +27,7 @@ from euterpes.omr_accidentals import Accidental
 from euterpes.omr_beams import Head
 from euterpes.omr_lines import Lines
 from euterpes.omr_made_up import of_rhythm, without
-from euterpes.omr_picture import opened
+from euterpes.omr_picture import opened, runs_of
 from euterpes.omr_put_in import Hand, Music, Place, add, between, ends_a_bar, sounds, staff_at
 from euterpes.omr_steps import NO_PITCH
 
@@ -44,6 +44,9 @@ BARE = 0.12
 INTO_IT = 0.6
 """How much of a side of it may have ink there all the same, what runs into it: a beam goes on, and
 so does the inside of a black head."""
+GOES_ON = 0.5
+"""How thick the ink right beside a block is at most, in staff spaces: a beam goes on beside a piece
+of it, and beside a rest there is but a line."""
 TALL = (1.4, 5.2)
 """How tall the other rests are, in staff spaces."""
 WIDE = (0.7, 1.8)
@@ -153,6 +156,28 @@ def _run_into(clear: Any, space: float) -> Iterator[Head]:
         fits = width <= BLOCK[0][1] * space and height <= BLOCK[1][1] * space
         if fits and max(*across, *beside) <= INTO_IT:
             yield x, y, x + width, y + height
+
+
+def is_of_a_beam(rest: Rest, ink: Any, space: float) -> bool:
+    """Whether a whole or a half rest is a piece of a beam on the page, which goes on beside it.
+
+    Without the staff lines a beam that crosses one is in pieces.
+
+    Args:
+        rest: The rest, as :func:`find_rests` has it.
+        ink: The page's ink with its lines, true on false.
+        space: The staff space.
+    """
+    if rest.value > 1:
+        return False
+    left, top, right, bottom = rest.box
+    off = max(round(BARE * space), 1)
+    beside = (at for at in (left - 1 - off, right + off) if 0 <= at < ink.shape[1])
+    return any(
+        last - first + 1 >= GOES_ON * space
+        for at in beside
+        for first, last in runs_of(ink[top:bottom, at])
+    )
 
 
 def _overlap(one: Head, other: Head) -> bool:

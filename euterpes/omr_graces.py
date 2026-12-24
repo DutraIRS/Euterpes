@@ -13,7 +13,7 @@ from typing import Any
 
 from euterpes.omr_beams import Head, each_head, stem_of
 from euterpes.omr_heads import centre
-from euterpes.omr_left_over import staff_of
+from euterpes.omr_left_over import is_past_the_clef, staff_of
 from euterpes.omr_lines import Lines
 from euterpes.omr_put_in import Hand, Music
 from euterpes.omr_steps import NOT_TOLD
@@ -62,7 +62,7 @@ def with_graces_passed_over(
         hand = music.hand_on(staff)
         x, _y = centre(head)
         ball = any(abs(x - clef[0]) <= CLEF * space for clef in clefs)
-        if hand is not None and not ball:
+        if hand is not None and not ball and is_past_the_clef(head, staves, ink):
             _put_in(music, hand, head, ink, space)
     return music.voices()
 

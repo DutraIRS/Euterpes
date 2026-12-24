@@ -20,8 +20,9 @@ first note does. A real one has a place of its own, with room before the first n
 from __future__ import annotations
 
 import copy
+import itertools
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
@@ -30,7 +31,7 @@ from typing import Any
 from xml.etree import ElementTree
 
 from euterpes.omr_made_up import Chord, bars_of, length_of, metres_over
-from euterpes.omr_words import Staff
+from euterpes.omr_words import Box, Staff
 from euterpes.paths import resource_path
 
 ROOM = 1.5
@@ -45,6 +46,13 @@ PLAIN = 0.8
 
 A_METRE = 0.9
 """How much a page looks like some metre, at least, to have one there, whichever it is."""
+TOGETHER = 0.65
+"""How much all staves of a line do, on the average and at one place, to have one there: it is
+printed in every staff, and what else looks like it is not. Only bar lines and stems go through
+all of them, and look like a 1, and whole bars' rests stand in all, and look a little like a C."""
+
+HALF = 1.0
+"""How far a time signature goes to either side of its middle, in staff spaces."""
 
 CLEF = 2.5
 """How far from the beginning of its staff a time signature stands at least, in staff spaces."""
@@ -57,6 +65,9 @@ WIDE = 2.6
 """How wide a piece of the staff the figures are drawn in, in staff spaces."""
 WIDTHS = (0.85, 1.0, 1.15)
 """How wide a page's figures may be, as shares of the font's."""
+ASIDE = 9
+"""How many of these pixels wide the place is where the figures of a line's staves stand, one over
+the other: a scan leans a little."""
 OFF = 0.6
 """How far off, up or down, the staff's own lines may be from where it was found, in spaces."""
 LINE = 0.13
@@ -99,17 +110,22 @@ SIGNS = {Metre(4, 4, "common"): 0xE08A, Metre(2, 2, "cut"): 0xE08B}
 """A C, and one with a stroke through it, in the music font."""
 
 
-def without_made_up_metres(voice: Sequence[Any], space: float) -> list[Any]:
+def without_made_up_metres(
+    voice: Sequence[Any], space: float, *, by_rests: bool = True
+) -> list[Any]:
     """A page's symbols of one part without the time signatures seen where a note stands.
 
     Args:
         voice: The symbols, in homr's order.
         space: The staff space, in the pixels the symbols are placed in.
+        by_rests: Whether one that a rest stands on is none either: the rests must have been given
+            the places they are printed at, for homr's are often a little off.
     """
+    kinds = ("note", "rest") if by_rests else ("note",)
     return [
         symbol
         for index, symbol in enumerate(voice)
-        if not (is_metre(symbol) and _on_a_note(symbol, voice[index + 1 :], space))
+        if not (is_metre(symbol) and _is_on_one(symbol, voice[index + 1 :], kinds, space))
     ]
 
 
@@ -152,12 +168,37 @@ def _begins_with_a_metre(voice: Sequence[Any]) -> bool:
     return False
 
 
-def _on_a_note(sign: Any, after: Sequence[Any], space: float) -> bool:
-    for symbol in after:
-        if symbol.rhythm.startswith(("note", "rest")) and symbol.image_coordinates:
-            place = sign.image_coordinates
-            return bool(place) and abs(symbol.image_coordinates[0] - place[0]) < ROOM * space
-    return False
+def _is_on_one(sign: Any, after: Sequence[Any], kinds: tuple[str, ...], space: float) -> bool:
+    """Whether a sign stands where the first note or rest after it does, if that is of a kind."""
+    first = next(
+        (s for s in after if s.rhythm.startswith(("note", "rest")) and s.image_coordinates), None
+    )
+    if first is None or not first.rhythm.startswith(kinds) or not sign.image_coordinates:
+        return False
+    return bool(abs(first.image_coordinates[0] - sign.image_coordinates[0]) < ROOM * space)
+
+
+def metres_at(
+    voices: Iterable[Sequence[Any]], page: Any, lines: Sequence[Sequence[Staff]], space: float
+) -> list[Box]:
+    """Where the time signatures of a page are printed, each on the staves of its line.
+
+    Args:
+        voices: The symbols of each part, in homr's order.
+        page: The page's picture, in grey.
+        lines: The staves of each line of music, in the same pixels.
+        space: The staff space.
+    """
+    boxes = []
+    for symbol in itertools.chain(*voices):
+        if is_metre(symbol) and symbol.image_coordinates and any(lines):
+            for staff, first, looks in _seen_at(page, lines, symbol.image_coordinates, space):
+                how, at = max(looks.values())
+                size = staff.height / 4 or space
+                if how >= SURE:
+                    x = first + at * size / PIXELS
+                    boxes.append((x - HALF * size, staff.top, x + HALF * size, staff.bottom))
+    return boxes
 
 
 def metres_seen(
@@ -171,11 +212,11 @@ def metres_seen(
         lines: The staves of each line of music, in the same pixels.
         space: The staff space.
     """
-    staves = [staff for line in lines for staff in line]
+    lines = [line for line in lines if line]
     return {
-        id(symbol): _likeness(page, staves, symbol.image_coordinates, space)
+        id(symbol): _likeness(page, lines, symbol.image_coordinates, space)
         for symbol in voice
-        if is_metre(symbol) and symbol.image_coordinates and staves
+        if is_metre(symbol) and symbol.image_coordinates and lines
     }
 
 
@@ -292,7 +333,7 @@ def _surely_one(likeness: Likeness) -> Metre | None:
 
 
 def with_metres_passed_over(
-    voice: Sequence[Any], page: Any, staves: Sequence[Staff], space: float
+    voice: Sequence[Any], page: Any, lines: Sequence[Sequence[Staff]], space: float
 ) -> list[Any]:
     """A page's symbols of one part, with the time signatures homr did not see.
 
@@ -302,10 +343,11 @@ def with_metres_passed_over(
     Args:
         voice: The symbols, in homr's order.
         page: The page's picture, in grey.
-        staves: Every staff of the page, in the same pixels.
+        lines: The staves of each line of music, in the same pixels.
         space: The staff space.
     """
     found: list[Any] = []
+    lines = [line for line in lines if line]
     begins, bar_line = True, None
     for symbol in voice:
         if symbol.rhythm == "newline":
@@ -316,8 +358,8 @@ def with_metres_passed_over(
             begins, bar_line = bool(symbol.image_coordinates), symbol.image_coordinates
         elif begins and symbol.rhythm.startswith(("note", "rest")):
             begins = False
-            if symbol.image_coordinates and staves:
-                found += _metre_before(symbol, bar_line, page, staves, space)
+            if symbol.image_coordinates and lines:
+                found += _metre_before(symbol, bar_line, page, lines, space)
         found.append(symbol)
     return found
 
@@ -326,23 +368,30 @@ def _metre_before(
     first: Any,
     bar_line: tuple[float, float] | None,
     page: Any,
-    staves: Sequence[Staff],
+    lines: Sequence[Sequence[Staff]],
     space: float,
 ) -> list[Any]:
     """The time signature between a bar line, or the clef of a staff, and the first note after."""
     x, y = first.image_coordinates
-    staff = min(staves, key=lambda each: abs((each.top + each.bottom) / 2 - y))
+    line, staff = min(
+        ((line, staff) for line in lines for staff in line),
+        key=lambda each: abs((each[1].top + each[1].bottom) / 2 - y),
+    )
     space = staff.height / 4 or space
     left = staff.left + CLEF * space if bar_line is None else bar_line[0]
     columns = round(left), round(x - space)
     if columns[1] - columns[0] < (WIDE * WIDTHS[-1] + 0.4) * space:  # no room for one
         return []
     piece = _piece(page, staff, columns, space)
-    seen = _looks_like(piece) if piece is not None else {}
-    likeness = {each: how for each, (how, _at) in seen.items()}
-    metre = _surely_one(likeness) if seen else None
-    if metre is None and seen and max(likeness.values()) >= A_METRE:
-        metre = max(likeness, key=likeness.__getitem__)  # its bars say which of those alike
+    if piece is None:
+        return []
+    seen = _looks_like([piece])
+    metre = _one_of(seen)
+    if metre is None and len(line) > 1:
+        pieces = [_piece(page, each, columns, each.height / 4 or space) for each in line]
+        if all(each is not None for each in pieces):
+            seen = _looks_like(pieces)
+            metre = _one_of_all(seen)
     if metre is None:
         return []
     sign = type(first)(f"timeSignature/{metre.unit}", position=first.position)
@@ -350,6 +399,20 @@ def _metre_before(
     place = columns[0] + along * (columns[1] - columns[0]), (staff.top + staff.bottom) / 2
     sign.image_coordinates = place
     return [sign]
+
+
+def _one_of(seen: Mapping[Metre, tuple[float, float]]) -> Metre | None:
+    """The metre in a piece of a staff; its bars say which of those that look alike."""
+    likeness = {each: how for each, (how, _at) in seen.items()}
+    best = max(likeness, key=likeness.__getitem__)
+    return _surely_one(likeness) or (best if likeness[best] >= A_METRE else None)
+
+
+def _one_of_all(seen: Mapping[Metre, tuple[float, float]]) -> Metre | None:
+    """The metre in all staves of a line, by what these look like together."""
+    best = max(seen, key=lambda metre: seen[metre][0])
+    is_figures = best.beats > 1 and not best.sign
+    return best if seen[best][0] >= TOGETHER and is_figures else None
 
 
 def lengths_printed(lengths: Sequence[Fraction], chords: Sequence[Any]) -> list[Fraction]:
@@ -376,36 +439,61 @@ def _alike(likeness: Likeness, length: Fraction) -> float:
 
 
 def _likeness(
-    page: Any, staves: Sequence[Staff], place: tuple[float, float], space: float
+    page: Any, lines: Sequence[Sequence[Staff]], place: tuple[float, float], space: float
 ) -> Likeness:
     """How much what stands at a place looks like each metre: on the nearer staff that has one.
 
-    homr sees the time signature of a pair of staves between them, or on either.
+    homr sees the time signature of a pair of staves between them, or on either. That of the next
+    line of music may be another.
     """
-    x, y = place
-    near = sorted(staves, key=lambda staff: abs((staff.top + staff.bottom) / 2 - y))[:2]
     seen = dict.fromkeys((*METRES, *SIGNS), 0.0)
-    for staff in near:
-        aside = (WIDE / 2 + 1) * (staff.height / 4 or space)
-        piece = _piece(page, staff, (round(x - aside), round(x + aside)), space)
-        if piece is None:  # off the page, or nothing but the staff
-            continue
-        for metre, (how, _at) in _looks_like(piece).items():
+    for _staff, _first, looks in _seen_at(page, lines, place, space):
+        for metre, (how, _at) in looks.items():
             seen[metre] = max(seen[metre], how)
     return seen
 
 
-def _looks_like(piece: Any) -> dict[Metre, tuple[float, float]]:
-    """How much a piece of a staff looks like each metre, and how far along it does so most."""
+def _seen_at(
+    page: Any, lines: Sequence[Sequence[Staff]], place: tuple[float, float], space: float
+) -> Iterator[tuple[Staff, int, dict[Metre, tuple[float, float]]]]:
+    """The two nearest staves of the line at a place that have anything there, and its looks.
+
+    With them comes the column of the page from where that is looked at.
+    """
+
+    def away(staff: Staff) -> float:
+        return abs((staff.top + staff.bottom) / 2 - y)
+
+    x, y = place
+    line = min((line for line in lines if line), key=lambda line: min(map(away, line)))
+    for staff in sorted(line, key=away)[:2]:
+        aside = (WIDE / 2 + 1) * (staff.height / 4 or space)
+        piece = _piece(page, staff, (round(x - aside), round(x + aside)), space)
+        if piece is not None:  # not off the page, and more than the staff
+            yield staff, round(x - aside), _looks_like([piece])
+
+
+def _looks_like(pieces: Sequence[Any]) -> dict[Metre, tuple[float, float]]:
+    """How much pieces of staves look like each metre, and how far along they do so most.
+
+    They are one over the other on the page, and the metre is at one place in all of them.
+    """
     import cv2
     import numpy
 
     looks = dict.fromkeys((*METRES, *SIGNS), (0.0, 0.0))
-    inked = numpy.cumsum(numpy.append(0, piece.max(axis=0) >= FAINT))
+    long = min(piece.shape[1] for piece in pieces)
+    pieces = [piece[:, :long] for piece in pieces]
+    inked = [numpy.cumsum(numpy.append(0, piece.max(axis=0) >= FAINT)) for piece in pieces]
     for metre, drawn in _drawings():
         wide = drawn.shape[1]
-        along = cv2.matchTemplate(piece, drawn, cv2.TM_CCOEFF_NORMED).max(axis=0)
-        along[inked[wide:] == inked[:-wide]] = 0.0  # OpenCV finds bare paper to be like anything
+        along = numpy.zeros(long - wide + 1, numpy.float32)
+        for piece, ink in zip(pieces, inked, strict=True):
+            like = cv2.matchTemplate(piece, drawn, cv2.TM_CCOEFF_NORMED).max(axis=0)
+            like[ink[wide:] == ink[:-wide]] = 0.0  # OpenCV finds bare paper to be like anything
+            if len(pieces) > 1:
+                like = cv2.dilate(like, numpy.ones((ASIDE, 1), numpy.uint8)).ravel()
+            along += like / len(pieces)
         at = int(along.argmax())
         looks[metre] = max(looks[metre], (float(along[at]), at + wide / 2))
     return looks

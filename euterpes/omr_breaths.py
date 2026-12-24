@@ -7,6 +7,7 @@ heavy at its foot), an accent (flat) or part of something larger.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 from xml.etree import ElementTree
 
@@ -16,8 +17,8 @@ TALL = (0.8, 1.8)
 """How tall a comma is, in staff spaces, at least and at most."""
 WIDE = (0.3, 0.9)
 """How wide."""
-OVER = 2.0
-"""How far above the top line its middle stands at most, in staff spaces."""
+OVER = 5.0
+"""How far above the top line its middle stands at most, in staff spaces: over the beams there."""
 UNDER = 0.5
 """How far below it."""
 CLEAR = 0.4
@@ -106,7 +107,8 @@ def write_breaths(
 ) -> None:
     """Write each breath mark on the note it follows in a MusicXML score.
 
-    That is the last note before it along its line, of the staff it stands over.
+    That is the last note before it along its line, of the staff it stands over; of one that stands
+    before the first note there, the last note of the line before.
 
     Args:
         musicxml: The score the recogniser wrote for the page.
@@ -114,20 +116,11 @@ def write_breaths(
         staves: The page's staves, in the same pixels.
         seen: The score's notes and rests, each with where on the picture it was seen.
     """
+    notes = [(note, where) for note, where in seen if _is_sung(note)]
     for x, _y, number in marks:
-        staff = staves[number]
-        before = [
-            (at_x, note)
-            for note, (at_x, at_y) in seen
-            if at_x < x
-            and staff.top - staff.height <= at_y <= staff.bottom + staff.height
-            and note.find("rest") is None
-            and note.find("chord") is None
-            and note.find("grace") is None
-        ]
-        if not before:
+        note = _note_before(x, staves[number], notes, musicxml)
+        if note is None:
             continue
-        note = max(before, key=lambda pair: pair[0])[1]
         notations = note.find("notations")
         if notations is None:
             notations = ElementTree.SubElement(note, "notations")
@@ -136,3 +129,33 @@ def write_breaths(
             articulations = ElementTree.SubElement(notations, "articulations")
         if articulations.find("breath-mark") is None:
             ElementTree.SubElement(articulations, "breath-mark")
+
+
+def _is_sung(note: ElementTree.Element) -> bool:
+    """Whether a breath may follow a note: no rest, no small note, and of a chord the first."""
+    return all(note.find(tag) is None for tag in ("rest", "chord", "grace"))
+
+
+def _note_before(
+    x: float,
+    staff: Staff,
+    notes: Sequence[tuple[ElementTree.Element, tuple[float, float]]],
+    score: ElementTree.Element,
+) -> ElementTree.Element | None:
+    """The last note before a column on a staff, or else the last of the line before."""
+    top, bottom = staff.top - staff.height, staff.bottom + staff.height
+    line = [(at_x, note) for note, (at_x, at_y) in notes if top <= at_y <= bottom]
+    before = [each for each in line if each[0] < x]
+    if before:
+        return max(before, key=lambda each: each[0])[1]
+    if not line:
+        return None
+    first = min(line, key=lambda each: each[0])[1]
+    for part in score.iter("part"):
+        earlier = None
+        for note in part.iter("note"):
+            if note is first:
+                return earlier
+            if _is_sung(note) and note.findtext("staff") == first.findtext("staff"):
+                earlier = note
+    return None

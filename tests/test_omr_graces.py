@@ -167,3 +167,15 @@ def test_a_page_with_no_heads_has_no_grace_notes():
     page.black.clear()
     page.voice = []
     assert page.read() == ""
+
+
+@pytest.mark.parametrize(("x", "said"), [(70, "4@200 4@500"), (130, "8G@130 4@200 4@500")])
+def test_a_small_piece_of_a_clef_is_no_grace_note(x, said):
+    """It is inside something as large as one, right where its staff begins."""
+    page = _Page()
+    page.voice = [page.note(200), page.note(500)]
+    page.black = [head for head in page.black if head[0] > 150]
+    page.ink[90:195, 80:120] = 0
+    page.small(x)
+    cv2.rectangle(page.ink, (x - 28, 68), (x + 28, 200), 1, 9)
+    assert page.read() == said

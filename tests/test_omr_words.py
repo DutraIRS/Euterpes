@@ -1090,6 +1090,15 @@ def test_an_instruction_with_no_title_over_it_is_a_head_of_paragraphs_alone():
     ]
 
 
+def test_a_tempo_between_two_lines_begins_no_piece():
+    tempo = word("Un peu mouvementé (mais très peu)", 120, 720)
+    tempo = replace(tempo, right=tempo.left + 0.5 * 1300)  # as wide as a sentence, on a line
+    assert piece_heads([tempo], [SYSTEM, NEXT_LINE]) == []
+    assert [head.title for head in piece_heads([NUMBER, tempo], [SYSTEM, NEXT_LINE])] == ["N. 2."]
+    whole = replace(tempo, right=tempo.left + 0.9 * 1300)  # from margin to margin: a paragraph
+    assert len(piece_heads([whole], [SYSTEM, NEXT_LINE])) == 1
+
+
 def test_a_centred_line_over_the_title_is_the_dedication():
     page = [line("flutetunes.com", 670, 20), line("Badinerie", 650, 70, height=45)]
 

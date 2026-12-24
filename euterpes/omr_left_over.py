@@ -26,6 +26,9 @@ from euterpes.omr_steps import SQUARE
 
 ACROSS = 1.2
 """How far along the line a head may be from where its note was seen, in staff spaces."""
+TOGETHER = 2.5
+"""How far apart along the line the heads of notes that begin together are at most, in staff
+spaces: a second sets one of them aside."""
 REACH = 14.0
 """How far over or under its staff a head is looked for, in staff spaces."""
 OUTSIDE = 0.15
@@ -90,7 +93,8 @@ def with_heads_left_over(
                 for at, is_long, head in free
                 if (at, is_long) == (staff, is_white(notes[0])) and before < centre(head)[0] < after
             ]
-            if len(here) == len(notes):
+            across = [centre(head)[0] for head in here]
+            if len(here) == len(notes) and max(across) - min(across) <= TOGETHER * space:
                 moved.update(_met(notes, [centre(head) for head in here]))
     return [moved.get(id(symbol), symbol) for symbol in voice]
 
@@ -224,8 +228,16 @@ def is_music(head: Head, staves: Sequence[Lines], ink: Any) -> bool:
     at = staff_of(head, staves, ink)
     if at < 0 or not _is_led_to(head, staves[at], ink):
         return False
-    x = (centre(head)[0] - staves[at].staff.left) / staves[at].space
-    return x >= CLEF or (x >= BEGINS and not is_of_a_clef(head, staves[at], ink))
+    return is_past_the_clef(head, staves[at : at + 1], ink)
+
+
+def is_past_the_clef(sign: Head, staves: Sequence[Lines], ink: Any) -> bool:
+    """Whether what looks like a sign is no piece of the clef that its staff begins with."""
+    at = staff_at(centre(sign), staves)
+    if at < 0:
+        return True
+    x = (centre(sign)[0] - staves[at].staff.left) / staves[at].space
+    return x >= CLEF or (x >= BEGINS and not is_of_a_clef(sign, staves[at], ink))
 
 
 def _is_led_to(head: Head, staff: Lines, ink: Any) -> bool:

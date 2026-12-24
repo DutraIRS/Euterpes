@@ -65,7 +65,23 @@ def test_nor_is_a_curve_of_another_size(clear, size):
     assert find_fermatas(clear, SPACE) == []
 
 
-@pytest.mark.parametrize("across", [2, 16])
+def test_a_fermata_with_a_large_dot_is_one(clear):
+    _arch(clear, 100, 100)
+    _dot(clear, 100, 108, 15)
+    assert len(find_fermatas(clear, SPACE)) == 1
+
+
+@pytest.mark.parametrize("way", [1, -1])
+def test_nor_is_a_piece_of_a_slur_with_a_dot_under_it(clear, way):
+    """It goes up or down all along, and is not bent."""
+    import cv2
+
+    cv2.line(clear, (76, 100 + 12 * way), (124, 100 - 12 * way), 255, 3)
+    _dot(clear, 100 + 4 * way, 109)
+    assert find_fermatas(clear, SPACE) == []
+
+
+@pytest.mark.parametrize("across", [2, 20])
 def test_nor_is_one_round_a_speck_or_a_head(clear, across):
     _arch(clear, 100, 100, wide=60, tall=40)
     _dot(clear, 100, 110, across)

@@ -31,6 +31,8 @@ WIDE = 1.85
 """How wide a line's first clef is at least, in staff spaces: a note without a flag is narrower."""
 TALL = {"G": 5.5, "F": 2.4, "C": 2.4}
 """How tall each kind of clef is at least."""
+BEFORE = 0.6
+"""How far from where a staff begins the bar line there goes at most, in staff spaces."""
 BESIDE = 3.0
 """How far along the line from where a clef was read its ink is at most."""
 
@@ -49,6 +51,11 @@ def clefs_printed(ink: Any, staves: Sequence[Lines], space: float) -> Callable[[
         import cv2
 
         clear = without_lines(ink.astype("uint8"), space)
+        for each in staves:  # what is left of the lines ties a clef to the bar line before it
+            staff, size = each.staff, each.space
+            rows = slice(max(round(staff.top - TALL["G"] * size), 0), round(staff.bottom + size))
+            columns = max(round(staff.left - size), 0), round(staff.left + BEFORE * size)
+            clear[rows, slice(*columns)] = 0
         _count, _labels, stats, centres = cv2.connectedComponentsWithStats(clear)
         return [
             (float(x), float(y), float(stat[2]), float(stat[3]))

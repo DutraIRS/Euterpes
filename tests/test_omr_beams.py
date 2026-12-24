@@ -9,6 +9,7 @@ import pytest
 from euterpes.omr_beams import (
     Stem,
     are_one,
+    beamed,
     beamed_together,
     each_head,
     filled_heads,
@@ -574,3 +575,95 @@ def test_a_note_whose_stem_is_told_is_under_the_beam_of_that_one():
         ElementTree.SubElement(note, "stem").text = "up"
     write_beams(score, ink, seen, SPACE)
     assert _written(score) == ["begin", "continue", "continue", "end"]
+
+
+def _leaning(*rows: int, aside: int = 1):
+    """A head whose stem goes up, two columns wide, and moves aside after so many rows each."""
+    ink, heads = _chord((100, 142), stem=(109, 142, 142))
+    ink = ink.copy()
+    column, bottom = 109, 142
+    for many in rows:
+        ink[bottom - many : bottom, column : column + 2] = True
+        column, bottom = column + aside, bottom - many
+    return ink, heads
+
+
+@pytest.mark.parametrize("aside", [1, -1])
+def test_a_stem_that_leans_is_followed_to_its_end(aside):
+    """One ruled by hand on a plate: no column has enough of it for a stem but the last."""
+    ink, heads = _leaning(16, 16, 50, aside=aside)
+    stem = stem_of(ink, heads, SPACE)
+    assert stem is not None and stem.tip == 60 and stem.end - 2 * aside in (109, 110)
+
+
+def test_the_curved_stroke_of_a_clef_is_no_leaning_stem():
+    ink, heads = _leaning(16, 16, 16, 16, 16)
+    assert stem_of(ink, heads, SPACE) is None
+
+
+def test_a_leaning_stem_goes_no_farther_than_it_may_lean():
+    """What is there is a slur's end, or a flag."""
+    ink, heads = _leaning(40, *[3] * 6)
+    stem = stem_of(ink, heads, SPACE)
+    assert stem is not None and (stem.aside, stem.tip) == (3, 142 - 52)
+
+
+def test_the_edge_of_a_slanted_beam_is_no_leaning_stem():
+    ink, heads = _leaning(60, *[2] * 30)
+    stem = stem_of(ink, heads, SPACE)
+    assert stem is not None and (stem.aside, stem.tip) == (0, 142 - 60)
+
+
+def test_a_stem_that_only_leans_is_not_sought_at_a_whole_chord():
+    """The edges of heads that touch look like the beginning of the stem beside."""
+    ink, heads = _leaning(16, 50)
+    assert stem_of(ink, heads, SPACE) is not None
+    ink, heads = _chord((100, 142), (100, 126), stem=(109, 142, 142))
+    ink = ink.copy()
+    ink[106:142, 109], ink[66:110, 110] = True, True
+    assert stem_of(ink, heads, SPACE) is None
+
+
+def _under_two_beams(white: int, thick: int = 8, slant: float = 0.0, *, up: bool = True):
+    """A stem that ends at the first of two beams, and where the far edge of the second is."""
+    ink, heads = _chord((100, 142), stem=(109, 90, 142))
+    ink = ink.copy()
+    ink[90:98, 80:180] = True
+    for x in range(80, 180):
+        bottom = 90 - white - round(slant * abs(x - 109))
+        ink[bottom - thick : bottom, x] = True
+    if up:
+        return ink, heads, 90 - white - thick
+    return (
+        ink[::-1, ::-1],
+        [(259 - 110, 259 - 149, 259 - 90, 259 - 135)],
+        260 - (90 - white - thick),
+    )
+
+
+@pytest.mark.parametrize("up", [True, False])
+def test_a_stem_in_the_middle_of_a_group_ends_at_the_outer_beam(up):
+    """On old plates it goes to the inner one alone, a hair of white under the other."""
+    ink, heads, tip = _under_two_beams(3, up=up)
+    stem = stem_of(ink, heads, SPACE)
+    assert stem is not None and (stem.up, stem.tip) == (up, tip)
+
+
+@pytest.mark.parametrize(
+    ("white", "thick", "slant"),
+    [(7, 8, 0.0), (3, 14, 0.0), (3, 3, 0.0), (1, 8, 0.3)],
+    ids=["too far", "too thick", "a line", "another voice's"],
+)
+def test_what_is_over_the_beam_of_a_stem_may_be_another_things(white, thick, slant):
+    ink, heads, _tip = _under_two_beams(white, thick, slant)
+    stem = stem_of(ink, heads, SPACE)
+    assert stem is not None and stem.tip == 90
+
+
+def test_a_beam_is_looked_for_between_the_ends_of_leaning_stems():
+    ink = numpy.zeros((100, 200), dtype=bool)
+    ink[20:28, 110:125] = True
+    first, second = Stem(100, 20, up=True, aside=10), Stem(130, 20, up=True, aside=-6)
+    assert beamed(ink, first, second, SPACE)
+    ink[20:28, 100:131] = True
+    assert not beamed(ink, first, Stem(116, 20, up=True), SPACE)  # they end side by side

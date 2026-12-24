@@ -56,6 +56,7 @@ from euterpes.core.text import N_
 from euterpes.omr_accidentals import (
     Accidental,
     find_accidentals,
+    is_a_sign,
     rubbed_out,
     signs_at,
     signs_over,
@@ -133,7 +134,7 @@ from euterpes.omr_graces import with_graces_passed_over
 from euterpes.omr_headers import header_by_place
 from euterpes.omr_heads import at_their_heads, centre, columns_of, line_of
 from euterpes.omr_joining import joined_pages
-from euterpes.omr_left_over import REACH, is_music, with_heads_left_over
+from euterpes.omr_left_over import REACH, is_music, is_past_the_clef, with_heads_left_over
 from euterpes.omr_letter_places import figure_beside, read_along
 from euterpes.omr_letters import letters_clear, number_boxes
 from euterpes.omr_line_picture import about_its_ink, alone, of_whole_letters
@@ -162,6 +163,7 @@ from euterpes.omr_metre import (
     lengths_as_drawn,
     lengths_printed,
     metre_left,
+    metres_at,
     metres_seen,
     with_its_sign,
     with_metres_passed_over,
@@ -201,6 +203,7 @@ from euterpes.omr_rests import (
     as_whole_rests,
     find_rests,
     heights_of,
+    is_of_a_beam,
     with_rests_as_printed,
     write_heights,
 )
@@ -1181,7 +1184,7 @@ def _breaths(
 ) -> list[tuple[float, float, int]]:
     """The breath marks of a page's own picture."""
     ink = ink_of(grey_picture(picture))
-    worded = [word for word in words if len(word.text.strip()) > 2]  # a lone comma is the mark
+    worded = [word for word in _of_letters(words) if len(word.text.strip()) > 2]  # not "9 3"
     return find_breaths(without_lines(ink, space) > 0, staves, worded)
 
 
@@ -2395,12 +2398,14 @@ def _as_printed(
             (top - REACH * size, bottom + REACH * size) for top, bottom in (reach[at] for at in own)
         ]
         clear = without_lines(ink.astype("uint8") * 255, size)
-        found = find_accidentals(clear, size)
+        of_music = partial(_is_of_music, near, texts)
+        found = find_accidentals(clear, size, of_music)
         rests += [
             rest
             for rest in find_rests(clear, size, found, staves)
-            if any(a < rest.box[1] < b for a, b in near)
-            and not in_words(centre(rest.box), texts)
+            if of_music(rest.box)
+            and is_past_the_clef(rest.box, staves, ink)
+            and not is_of_a_beam(rest, ink, size)
             and not any(sign.has(centre(rest.box)) for sign in again)
         ]
         page.altering += [(sign.box[0], sign.y) for sign in found if sign.kind in ("#", "b")]
@@ -2415,8 +2420,9 @@ def _as_printed(
         for at, those in of_line.items():
             of_notes = [head for head in those if is_music(head, staves, ink)]
             columns, letters = columns_of(of_notes, size), [*{*those} - {*of_notes}]
-            before = signs_at(columns, found, clear, size, letters)
+            before = signs_at(columns, found, clear, size, letters, of_music)
             signs.update((centre(head), sign) for head, sign in before.items())
+            rests = [rest for rest in rests if not is_a_sign(rest.box, before, found, size)]
             tops = [(staff.top, staff.bottom) for staff in lines[at]]
             above = signs_over(columns, found, tops, size)
             over |= _of_the_notes(above, texts, picture, size)
@@ -2438,7 +2444,11 @@ def _as_printed(
         voice = as_high_as_written(voice, staves, space)
         voice = at_their_heads(voice, _chords(voice), reach, heads, space, white)
         voice = without_notes_of(voice, [*heads, *white], of_marks)
-        mended.append(with_heads_left_over(voice, _chords(voice), staves, printed, ink, space))
+        voice = with_heads_left_over(voice, _chords(voice), staves, printed, ink, space)
+        voice = without_made_up_metres(voice, space, by_rests=False)
+        mended.append(with_metres_passed_over(voice, grey, lines, space))
+    signed = partial(_is_in_one, metres_at(mended, grey, lines, space))
+    rests = [rest for rest in rests if not signed(centre(rest.box))]
     seen = {each.image_coordinates for voice in mended for each in voice} & all_heads.keys()
     read = [all_heads[place] for place in seen]
     digits[:], bars = off_heads(digits, read, space), without_stems(bars, read, reach, space)
@@ -2458,7 +2468,6 @@ def _as_printed(
         voice = without_digits_as_trills(voice, digits, reach, ink, space)
         voice = without_slashes_as_beams(voice, slashed, space)
         voice = without_made_up_metres(voice, space)
-        voice = with_metres_passed_over(voice, grey, [s for line in lines for s in line], space)
         chords, metres = _chords(voice), metres_seen(voice, grey, lines, space)
         beams, drawn = _beams_over(chords, heads, ink, space), lengths_as_drawn(chords, metres)
         voice = without_made_up_triplets(voice, chords, beams, drawn)
@@ -2480,6 +2489,17 @@ def _as_printed(
         mended, chords, figures, drawn, staves, figured, timed, goes_on
     )
     return [as_long_as_their_bars(voice, goes_on) for voice in mended]
+
+
+def _is_in_one(boxes: Sequence[Box], place: tuple[float, float]) -> bool:
+    """Whether a place on the page is in one of some boxes."""
+    x, y = place
+    return any(left <= x <= right and top <= y <= bottom for left, top, right, bottom in boxes)
+
+
+def _is_of_music(near: Sequence[tuple[float, float]], words: Sequence[Line], box: NoteHead) -> bool:
+    """Whether something on the page is ``near`` the staves, and is no letter of its words."""
+    return any(top < box[1] < bottom for top, bottom in near) and not in_words(centre(box), words)
 
 
 def _text_in(picture: str, digits: list[Line]) -> Callable[[Box], str]:
