@@ -835,8 +835,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.annotati
                         if (last != points.last()) points += last
                         preview(AnnotationMark(-1, "ink", page, points.toList(), "", "", state.penColour, state.penWidth, state.penOpacity))
                     } else if (hit != null) {
-                        val delta = last - start
-                        preview(hit.copy(page = lastPage, points = hit.points.map { it + delta }))
+                        preview(hit.moved(lastPage, last - start))
                     }
                 }
                 change.consume()

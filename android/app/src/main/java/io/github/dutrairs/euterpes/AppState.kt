@@ -2157,7 +2157,27 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 item.toString()
             }
         }
-        scope.launch { engrave(keepView = true) }
+        val shown = sheets
+        scope.launch {
+            showMarks(shown) { marks ->
+                marks.map { if (it.number == entry.number) it.copy(text = text, image = image) else it }
+            }
+        }
+    }
+
+    /**
+     * Show the annotations as they are now: [change] is what was done to those of the sheets
+     * [shown]. The sheets stay the same, for the score engraved again would take their place and
+     * break off the stroke of the pen begun meanwhile. They are engraved again only when the
+     * score itself has changed since, or is changing.
+     */
+    private suspend fun showMarks(shown: Sheets?, change: (List<AnnotationMark>) -> List<AnnotationMark>) {
+        if (shown == null || shown !== sheets || engraving) {
+            engrave(keepView = true)
+            return
+        }
+        shown.annotations = change(shown.annotations)
+        shownEngraving = shownEngraving?.copy(annotations = annotationJson(annotationData))
     }
 
     fun createAnnotation(kind: String, page: Int, points: List<Offset>, text: String = "", image: String = "") {
@@ -2183,7 +2203,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 if (generation != annotationGeneration) return@withLock
                 rememberAnnotations()
                 annotationData = annotationData + made
-                engrave(keepView = true)
+                val mark = AnnotationMark.read(JSONObject(made)).copy(page = page, points = points)
+                showMarks(shown) { it + mark }
             }
         }
     }
@@ -2204,7 +2225,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 if (generation != annotationGeneration || moved == raw) return@withLock
                 rememberAnnotations()
                 annotationData = annotationData.map { if (it == raw) moved else it }
-                engrave(keepView = true)
+                showMarks(shown) { marks -> marks.map { if (it.number == number) it.moved(toPage, delta) else it } }
             }
         }
     }
@@ -2215,7 +2236,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         rememberAnnotations()
         annotationData = annotationData.filterNot { JSONObject(it).getInt("number") == number }
         selectedAnnotation = null
-        scope.launch { engrave(keepView = true) }
+        val shown = sheets
+        scope.launch { showMarks(shown) { marks -> marks.filterNot { it.number == number } } }
     }
 
     fun toggleEditing() {

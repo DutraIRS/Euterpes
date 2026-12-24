@@ -584,6 +584,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Android: writing on a score by hand keeps every stroke. Each stroke had the whole score sent and
+  drawn anew, and one begun or finished meanwhile, as in writing a word, was broken off or answered
+  with “The score changed while drawing”. A mark drawn, moved, changed or deleted now shows at
+  once.
 - A picture a score names is read again when its file changes: a cover cropped or replaced on the
   disk was shown and printed as it had been until Euterpes was started again. And the pictures of
   every score opened are no longer all kept in memory.

@@ -1456,6 +1456,29 @@ def test_annotations_in_margins_stay_on_their_page_and_move_between_pages():
     assert shown["points"][0] == pytest.approx([3, 1], abs=0.01)
 
 
+@pytest.mark.parametrize("view", ["pages", "scroll", "follow"])
+def test_a_mark_shows_where_the_app_drew_it_and_where_it_was_moved(view):
+    """The app changes the marks it shows by itself; the next engraving shows the same."""
+
+    def shown(item):
+        marks = json.dumps([item])
+        made = json.loads(mobile.engrave(100, 60, 5, None, view, 0, False, True, marks))
+        return made["annotations"][0]
+
+    mobile.open_text(LONG)
+    pages = len(json.loads(mobile.engrave(100, 60, 5, None, view))["pages"])
+    for page in range(pages):
+        for x, y in ((3, 1), (20, 12), (1, 30)):
+            item = json.loads(mobile.annotation_create(1, "ink", page, f"[[{x}, {y}], [{x}, 9]]"))
+            assert item["pane"] == page
+            assert shown(item)["pane"] == page
+            assert shown(item)["points"][0] == pytest.approx([x, y], abs=0.01)
+            onto = (page + 1) % pages
+            moved = json.loads(mobile.annotation_move(json.dumps(item), 2.5, -3, page, onto))
+            assert shown(moved)["pane"] == onto
+            assert shown(moved)["points"][0] == pytest.approx([x + 2.5, y - 3], abs=0.01)
+
+
 def _view(**choices):
     mobile.open_text(LONG)
     return json.loads(mobile.engrave(100.0, 400.0, 5.0, **choices))
