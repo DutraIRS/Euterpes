@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 
 from euterpes.core.engraving.letters import tail_of
@@ -18,7 +18,7 @@ from euterpes.core.engraving.manner import WORDS
 from euterpes.core.importers import partwise
 from euterpes.core.importers.title_looks import steps_of
 from euterpes.core.reading.page import Page, Word
-from euterpes.core.reading.phrases import POINT_MM, Phrase, alone, phrases
+from euterpes.core.reading.phrases import POINT_MM, Phrase, alone, is_bar, phrases
 from euterpes.core.reading.staves import System, music_edges
 from euterpes.core.reading.titles import Titles, footer_top, level, whole_lines
 
@@ -197,11 +197,11 @@ def _margin_lines(
     looked = _told_by([len(lines) for lines in kept], edge)
     made: list[partwise.MarginLine] = []
     for which, at in looked:
-        for line in kept[at]:
+        before = len(made)  # a line is told again by another page, not by its own
+        for line, margin in _all_set(pages[at], edge, kept[at], which):
             if line.text.isdigit() or _ENGRAVER.search(line.text):
                 continue
-            margin = _as_set(pages[at], edge, line, which)
-            twin = next((n for n, each in enumerate(made) if _alike(each, margin)), None)
+            twin = next((n for n, each in enumerate(made[:before]) if _alike(each, margin)), None)
             if twin is None or (made[twin].pages == "first" and which != looked[1][0]):
                 made.append(margin)
             elif made[twin].pages == "first":
@@ -212,7 +212,11 @@ def _margin_lines(
             rows[-1].append(margin)
         else:
             rows.append([margin])
-    return [each for row in rows for each in sorted(row, key=lambda one: _SIDES.index(one.side))]
+    return [
+        each
+        for row in rows
+        for each in sorted(row, key=lambda one: (_SIDES.index(one.side), one.left or 0.0))
+    ]
 
 
 def _told_by(counts: Sequence[int], edge: str) -> list[tuple[str, int]]:
@@ -232,6 +236,29 @@ def _told_by(counts: Sequence[int], edge: str) -> list[tuple[str, int]]:
 def _is_level(one: partwise.MarginLine, other: partwise.MarginLine) -> bool:
     """Whether two lines of the same pages stand on one line: lines are farther apart."""
     return one.pages == other.pages and abs((one.base or 0.0) - (other.base or 0.0)) <= _LEVEL
+
+
+def _all_set(
+    place: _Laid, edge: str, lines: Sequence[Phrase], which: str
+) -> Iterator[tuple[Phrase, partwise.MarginLine]]:
+    """Each line of a margin as it is set.
+
+    What is in the middle of the page beside a line that begins at a place of its own does so too:
+    it is there by the way. A bar stands on the line of the words nearest to it.
+    """
+    found = [_as_set(place, edge, line, which) for line in lines]
+    for line, own in zip(lines, found, strict=True):
+        beside = [each for other, each in zip(lines, found, strict=True) if level(other, line)]
+        if own.side == "center" and any(each.left is not None for each in beside):
+            own = replace(own, side="left", left=line.box.left)
+        if is_bar(line.text):
+            words = [
+                (abs(other.box.middle_x - line.box.middle_x), each.base)
+                for other, each in zip(lines, found, strict=True)
+                if level(other, line) and not is_bar(other.text)
+            ]
+            own = replace(own, base=min(words)[1]) if words else own
+        yield line, own
 
 
 def _as_set(place: _Laid, edge: str, line: Phrase, which: str) -> partwise.MarginLine:

@@ -10,7 +10,7 @@ RISE, TAIL = 0.74, 0.2
 SMALL_RISE = 0.48
 """...and those that are no higher than an x."""
 _LOW = frozenset("acegmnopqrsuvwxyz.,:;-– ")
-_HANGING = frozenset("gjpqyQ,;")
+_HANGING = frozenset("gjpqyQ,;|\u01c0")
 
 
 def rise_of(words: str, size: float) -> float:

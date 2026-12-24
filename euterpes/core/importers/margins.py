@@ -143,9 +143,11 @@ def _as_far_apart(
 
 def _goes_beside(before: FooterLine, line: FooterLine) -> bool:
     """Whether a line stands level with the one before it: farther to the right, like pages."""
-    return pages_of(before) == pages_of(line) and _SIDES.index(before.side) < _SIDES.index(
-        line.side
-    )
+    if before.side == line.side == "left":
+        farther = before.indent < line.indent
+    else:
+        farther = _SIDES.index(before.side) < _SIDES.index(line.side)
+    return farther and pages_of(before) == pages_of(line)
 
 
 def paper_settings(score: Score) -> list[str]:
@@ -176,10 +178,7 @@ def _markup(lines: Sequence[FooterLine], number: str) -> str:
             rows[-1].append(line)
         else:
             rows.append([line])
-    written = [
-        ((pages_of(row[0]), row[0].pad), row[0].gap, {line.side: _words(line) for line in row})
-        for row in rows
-    ]
+    written = [((pages_of(row[0]), row[0].pad), row[0].gap, _slots(row)) for row in rows]
     if number:
         free = next(
             (slots for (when, _), _, slots in written if when == "all" and number not in slots),
@@ -198,6 +197,19 @@ def _markup(lines: Sequence[FooterLine], number: str) -> str:
     if not groups:
         return "\\null"
     return groups[0] if len(groups) == 1 else "\\column { " + " ".join(groups) + " }"
+
+
+def _slots(row: Sequence[FooterLine]) -> dict[str, str]:
+    r"""The markup of what stands at each side of a row.
+
+    Of several words that begin at places of their own each is set over the ones before it, all
+    from the left edge (``\combine``), so none is moved by how wide the letters of another are.
+    """
+    slots: dict[str, str] = {}
+    for line in row:
+        before = slots.get(line.side)
+        slots[line.side] = f"\\combine {before} {_words(line)}" if before else _words(line)
+    return slots
 
 
 def _filled(slots: Mapping[str, str]) -> str:

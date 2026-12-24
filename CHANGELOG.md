@@ -100,6 +100,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- PDFs and scans: **footers with several texts in a row** ("Mutopia | Typeset using … / Project |
+  Placed in the public domain …") keep each text where it stands, instead of one after another.
+  A PDF's words in white, which nobody sees, are left out.
 - PDF export and the page view set **sung text as LilyPond does** in files with a page of their
   own: a syllable held over several notes begins at the first of them, hyphens repeat over a wide
   gap, and the line of a held syllable ends where its last note does.

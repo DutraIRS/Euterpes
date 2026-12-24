@@ -421,6 +421,15 @@ def test_a_white_disc_on_a_black_one_makes_a_ring_of_it(tmp_path):
     assert [stroke.filled for stroke in page.strokes] == [True]
 
 
+def test_white_letters_are_not_seen_unless_they_stand_on_something(tmp_path):
+    def said(grey, x):
+        return f"BT {grey} g /F1 12 Tf {x} 700 Td (Word) Tj ET\n"
+
+    drawn = said(0, 100) + said(1, 150) + _disc(212, 704, 20, 0) + said(1, 200)
+    page = read_pages(_drawn(tmp_path / "white.pdf", drawn))[0]
+    assert [round(word.box.left / 25.4 * 72, -1) for word in page.words] == [100, 200]
+
+
 def test_a_hyphen_at_the_end_of_a_line_is_a_hyphen(tmp_path):
     (page,) = read_pages(_two_lines(tmp_path / "lines.pdf", "hal-", "lelujah"))
     assert [word.text for word in page.words] == ["hal-", "lelujah"]

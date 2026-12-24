@@ -35,6 +35,11 @@ class Phrase:
     foot: float | None = None
 
 
+def is_bar(text: str) -> bool:
+    """Whether a piece of text is an upright line between others, drawn with letters."""
+    return not text.strip("|\u01c0\u2502\u2758 ")
+
+
 def continues(before: Word, word: Word, apart: float = 0.9) -> bool:
     """Whether a word goes on from another, no more than ``apart`` times its size after it."""
     if before.font != word.font or abs(before.size - word.size) > 0.05:

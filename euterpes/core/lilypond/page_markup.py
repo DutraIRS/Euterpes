@@ -10,7 +10,7 @@ the width a ``\justify-line`` spreads it to.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field, replace
 
 from euterpes.core.lilypond.lexer import Token, TokenKind
@@ -80,6 +80,25 @@ class _Frame:
     """How much room a column leaves around itself (``\\pad-markup``)."""
     begun: bool = False
     """Whether a column holds a line already."""
+    cells: list[tuple[int, MarkupLine]] = field(default_factory=list)
+    """The lines set as items of a ``\\fill-line``, each with its place among them."""
+    combined: int = 0
+    """How many more lines are set over the last of those (``\\combine``)."""
+    combining: int = 0
+    """How many ``\\combine`` stand before the next of them."""
+    ended: int = 0
+    """Where the last of them ends among the tokens."""
+
+    def item(self, line: MarkupLine, at: int) -> None:
+        """Take a line that ends ``at`` a token for the next item, or for more of the last."""
+        if self.combined:
+            self.combined -= 1
+        else:
+            self.words.append("")
+            self.places.append(at)
+        self.combined += self.combining
+        self.combining, self.ended = 0, at
+        self.cells.append((len(self.words) - 1, line))
 
     def of_pages(self, pages: str) -> _Frame:
         """The frame, its words for the pages a condition before it says (:func:`_pages`)."""
@@ -111,6 +130,8 @@ class MarkupLine:
         last_only: Whether only the last page prints it.
         gap: How far under the line before it stands, as the column asks; 0 for LilyPond's own.
         pad: How much room its column leaves around itself.
+        side: Where it stands across the page, for an item of a ``\fill-line``; else empty.
+        beside: Whether it stands level with the line before it.
     """
 
     words: list[str]
@@ -126,6 +147,8 @@ class MarkupLine:
     last_only: bool = False
     gap: float = 0.0
     pad: float = 0.0
+    side: str = ""
+    beside: bool = False
 
 
 SPREAD = re.compile(r"line-width\s*\.\s*(\d+(?:\.\d+)?)\s*\)")
@@ -188,32 +211,54 @@ def _closed(stack: list[_Frame], lines: list[MarkupLine], tokens: Sequence[Token
     \hspace #3 \fontsize #-1 \justify-line { ... } }`` is one line, indented and smaller.
     """
     frame = stack.pop()
-    words = frame.words
-    if frame.lined and any(words):
+    words, outer = frame.words, stack[-1]
+    if frame.lined and (any(words) or frame.cells):
         start = next((f.start for f in stack[1:] if f.lined), frame.start)
+        if outer.filled:  # an item of its own, after those before it
+            start = max(outer.start, outer.ended, *outer.places)
         size, spread, indent = _setting(tokens[start : at + 1])
-        items = _items(tokens, frame) if frame.filled else ()
-        lines.append(
-            MarkupLine(
-                words,
-                frame.filled,
-                frame.first_only,
-                size,
-                spread,
-                indent,
-                frame.part_first,
-                items,
-                frame.later_only,
-                last_only=frame.last_only,
-                gap=_gap(stack),
-                pad=frame.pad,
-            )
+        line = MarkupLine(
+            words,
+            frame.filled,
+            frame.first_only,
+            size,
+            spread,
+            indent,
+            frame.part_first,
+            _items(tokens, frame) if frame.filled else (),
+            frame.later_only,
+            "" if frame.filled else _style(tokens[start : frame.places[0]]),
+            frame.last_only,
+            pad=frame.pad,
         )
+        if outer.filled:
+            outer.item(line, at)
+        else:
+            lines += _level_lines(frame, line, _gap(stack))
     elif words:
         for word, place in zip(words, frame.places, strict=True):
             if word:
                 stack[-1].words.append(word)
                 stack[-1].places.append(place)
+
+
+def _level_lines(frame: _Frame, line: MarkupLine, gap: float) -> Iterator[MarkupLine]:
+    r"""The lines set as items of a ``\fill-line``, if it has any, and the line of its words."""
+    beside = False
+    for at, item in frame.cells:
+        yield replace(
+            item, side=side_of(at, len(frame.words)), gap=0.0 if beside else gap, beside=beside
+        )
+        beside = True
+    if any(line.words):
+        yield replace(line, gap=0.0 if beside else gap, beside=beside)
+
+
+def side_of(at: int, items: int) -> str:
+    r"""Where an item of a ``\fill-line`` stands across the page: its last at the right."""
+    if items == 1:
+        return "center"
+    return "left" if at == 0 else "right" if at == items - 1 else "center"
 
 
 def _gap(stack: Sequence[_Frame]) -> float:
@@ -287,6 +332,7 @@ def markup_lines(tokens: Sequence[Token]) -> list[MarkupLine]:
     unless = False
     joined = _joined(tokens)
     for at, token in enumerate(joined):
+        stack[-1].combining += token.text == "\\combine"
         if token.kind is TokenKind.COMMAND and token.text in _LINES | {"\\column"}:
             pending_kind = token.text
         elif token.kind is TokenKind.COMMAND and token.text == "\\unless":
@@ -334,10 +380,7 @@ def page_number_side(tokens: Sequence[Token]) -> str | None:
         words, filled = line.words, line.filled
         if _NUMBER not in words:
             continue
-        if not filled or len(words) == 1:
-            return "center"
-        at = words.index(_NUMBER)
-        return "left" if at == 0 else "right" if at == len(words) - 1 else "center"
+        return side_of(words.index(_NUMBER), len(words)) if filled else line.side or "center"
     return None
 
 
@@ -369,7 +412,7 @@ def footer_lines(tokens: Sequence[Token]) -> tuple[FooterLine, ...]:
             found.append(
                 FooterLine(
                     " ".join(words[at] for at in shown),
-                    "left",
+                    line.side or "left",
                     line.first_only,
                     size=line.size,
                     spread=line.spread,
@@ -380,26 +423,24 @@ def footer_lines(tokens: Sequence[Token]) -> tuple[FooterLine, ...]:
                     last_only=line.last_only,
                     gap=line.gap,
                     pad=line.pad,
+                    beside=line.beside,
                 )
             )
             continue
         for order, at in enumerate(shown):
-            side = "left" if at == 0 else "right" if at == len(words) - 1 else "center"
-            if len(words) == 1:
-                side = "center"
             size, style = line.items[at] if line.items else (line.size, "")
             found.append(
                 FooterLine(
                     words[at],
-                    side,
+                    side_of(at, len(words)),
                     line.first_only,
                     size=size,
                     part_first=line.part_first,
                     style=style,
-                    beside=order > 0,
+                    beside=order > 0 or line.beside,
                     later_only=line.later_only,
                     last_only=line.last_only,
-                    gap=0.0 if order else line.gap,
+                    gap=0.0 if order or line.beside else line.gap,
                     pad=line.pad,
                 )
             )

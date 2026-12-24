@@ -26,6 +26,7 @@ from euterpes.core.reading.phrases import (
     Phrase,
     alone,
     goes_on,
+    is_bar,
     lines_of,
     phrases,
     within,
@@ -467,6 +468,8 @@ _METRE = re.compile(r"\d+(?:[. ]+\d+)+")
 _METRONOME = re.compile(r"\(?=\s*(?:\d|$)")
 _ON_THE_LINE = 0.05
 """How far apart the feet of the letters of one line of text are at most, in times its size."""
+_NEAR = 0.9
+"""The widest gap between two pieces of one line of text, in times their size."""
 _TOUCHING = 0.12
 """The gap between two letters of one word in two fonts, at the most, in times their size."""
 _SMALL = 0.63
@@ -542,10 +545,11 @@ def _over_the_piece(makers: dict[str, list[Phrase]]) -> list[list[Phrase]]:
     return [[replace(as_one(row), text=" ".join(line.text for line in row))] for row in rows]
 
 
-def whole_lines(found: Sequence[Phrase], apart: float = 0.9) -> list[Phrase]:
+def whole_lines(found: Sequence[Phrase], apart: float = _NEAR) -> list[Phrase]:
     """The phrases of one line that go on from one another in another font, each line as one.
 
-    ``apart`` is the widest gap between two of them, in times their size.
+    ``apart`` is the widest gap between two of them, in times their size. Those of another size
+    or weight stand nearer, and a bar drawn between two pieces of text belongs to neither.
     """
     lines: list[Phrase] = []
     for phrase in sorted(found, key=lambda p: p.box.left):
@@ -567,6 +571,10 @@ def whole_lines(found: Sequence[Phrase], apart: float = 0.9) -> list[Phrase]:
 
 
 def _is_beside(before: Phrase, phrase: Phrase, apart: float) -> bool:
+    if is_bar(before.text) or is_bar(phrase.text):
+        return False
+    if before.bold != phrase.bold or abs(before.size - phrase.size) > 0.05 * phrase.size:
+        apart = min(apart, _NEAR)
     size = max(before.size, phrase.size) * POINT_MM
     gap = phrase.box.left - before.box.right
     if not -_TOUCHING * size <= gap <= apart * size or not level(before, phrase):

@@ -142,6 +142,43 @@ def test_a_tall_sign_in_a_footers_row_does_not_put_it_out_of_the_footer():
     assert [line.text for line in _margins([TITLE, row, bar]).lines] == ["Typeset |"]
 
 
+def test_the_texts_of_one_row_keep_a_place_each():
+    left = [_word("Mutopia", 34, 280, size=9, bold=True), _word("Project", 35, 284, 9, bold=True)]
+    right = [_word("x" * 74, 58, 279.2, size=8), _word("free to all", 58, 283.2, size=8)]
+    bars = [
+        replace(_word("|", 47, y + 0.8, size=12), box=Box(47, y - 3, 47.5, y + 0.8))
+        for y in (280, 284)
+    ]
+    lines = _margins([TITLE, *left, *right, *bars]).lines
+    assert [(line.text, line.side, line.left) for line in lines] == [
+        ("Mutopia", "left", 34),
+        ("|", "left", 47),
+        ("x" * 74, "left", 58),  # though it is in the middle of the page, by the way
+        ("Project", "left", 35),
+        ("|", "left", 47),
+        ("free to all", "left", 58),
+    ]
+    first, bar, _, second, *_ = (line.base for line in lines)
+    assert first == bar and second - first == pytest.approx(4)
+    assert {line.pages for line in lines} == {"all"}
+
+
+def test_texts_of_two_weights_are_joined_only_when_near():
+    near, far = _word("Typeset", 20, 276, bold=True), _word("Typeset", 20, 282, bold=True)
+    after = _word("by hand", near.box.right + 3, 276), _word("by hand", far.box.right + 5, 282)
+    lines = _margins([TITLE, near, far, *after]).lines
+    assert [line.text for line in lines] == ["Typeset by hand", "Typeset", "by hand"]
+
+
+def test_two_texts_alike_on_the_first_page_are_not_of_every_page():
+    foot = [_word("Typeset", 40, 280), _word("Typeset", 80, 280)]
+    lines = _margins([TITLE, *foot], [_word("other", 30, 60)]).lines
+    assert [(line.text, line.left, line.pages) for line in lines] == [
+        ("Typeset", 40, "first"),
+        ("Typeset", 80, "first"),
+    ]
+
+
 @pytest.mark.parametrize("address", ["www.hall.org", "http://hall.org/", "https://hall.org."])
 def test_a_footer_begins_at_a_line_with_an_address_of_the_web(address):
     lines = _margins([TITLE, _word("See", 20, 276), _word(address, 40, 280), _word("too", 20, 284)])

@@ -133,3 +133,23 @@ def test_lines_at_two_heights_are_two_whatever_side_they_are_on():
     assert [line.beside for line in footer] == [False, False]
     footer, _ = _on_a_page(_foot("one", 0.2), _foot("two", 0.0, "center"))
     assert [line.beside for line in footer] == [False, True]
+
+
+def test_texts_level_with_one_another_stand_each_at_its_own_place():
+    row = [
+        _foot("Mutopia", 3.0, left=32.6),
+        _foot("|", 3.0, left=48.3),
+        _foot("Typeset", 3.0, left=52.1),
+    ]
+    footer, text = _on_a_page(*row, _foot("right", 3.0, "right"), _foot("under", 0.0, left=33.1))
+    assert [(line.text, line.side, line.indent, line.beside) for line in footer] == [
+        ("Mutopia", "left", 7.2, False),
+        ("|", "left", 16.2, True),
+        ("Typeset", "left", 18.3, True),
+        ("right", "right", 0.0, True),
+        ("under", "left", 7.5, False),
+    ]
+    assert text.count("\\combine") == 2
+    drawn = set_lines(footer, 0.0, 100.0).texts
+    assert [item.x for item in drawn] == [7.2, 16.2, 18.3, 100.0, 7.5]
+    assert len({item.y for item in drawn[:4]}) == 1

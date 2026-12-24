@@ -301,7 +301,7 @@ def read_page(document: pdfium.PdfDocument, number: int, fonts: FontBoxes | None
         width_pt * MM,
         height_pt * MM,
         signs,
-        (*_words(letters), *figures),
+        (*_words(_seen(letters, [*signs, *strokes])), *figures),
         tuple(with_dashed_lines(strokes, signs)),
         pictures,
     )
@@ -369,6 +369,7 @@ class _Letter:
         "pt_box",
         "pt_origin",
         "size",
+        "white",
     )
 
     def __init__(self) -> None:
@@ -385,6 +386,7 @@ class _Letter:
         self.pt_box = (0.0, 0.0, 0.0, 0.0)
         self.pt_origin = (0.0, 0.0)
         self.size = 0.0
+        self.white = False
 
 
 def _address(item: Any) -> int | None:
@@ -412,6 +414,7 @@ def _character(
         return None
     char = _Letter()
     char.owner = _address(text_object)
+    char.white = _white(text_object, filled=True)
     char.font_handle = raw.FPDFTextObj_GetFont(text_object)
     buffer = ctypes.create_string_buffer(256)
     raw.FPDFFont_GetBaseFontName(char.font_handle, buffer, 256)
@@ -665,6 +668,23 @@ def _numbered(chars: list[_Letter | None]) -> bool:
     return any(char and not char.font and "\0" < char.letter < "\x09" for char in chars)
 
 
+def _seen(
+    letters: Sequence[_Letter | None], under: Sequence[Glyph | Stroke]
+) -> list[_Letter | None]:
+    """The letters without the white ones, which show only over something drawn.
+
+    They are there to take room: the bars that Mutopia sets at the edges of a footer.
+    """
+    return [
+        letter
+        if letter is None
+        or not letter.white
+        or any(each.box.holds(letter.box.middle_x, letter.box.middle_y) for each in under)
+        else None
+        for letter in letters
+    ]
+
+
 def _words(letters: list[_Letter | None]) -> list[Word]:
     words: list[Word] = []
     run: list[_Letter] = []
@@ -791,7 +811,7 @@ def _strokes(objects: list[Any], view: _View) -> list[Stroke]:
         stroke = _stroke(item, view)
         if stroke is None:
             continue
-        if not _white(item, stroke.filled):
+        if not _white(item.raw, stroke.filled):
             found.append(stroke)
         elif found and _is_a_disc_in(stroke, found[-1]):
             pen = (found[-1].box.width - stroke.box.width) / 2
@@ -843,10 +863,10 @@ def _stroke(item: Any, view: _View) -> Stroke | None:
 
 
 def _white(item: Any, filled: bool) -> bool:
-    """Whether the path only paints white: LilyPond blanks what lies under some words so."""
+    """Whether an object only paints white: LilyPond blanks what lies under some words so."""
     red, green, blue, alpha = (ctypes.c_uint() for _ in range(4))
     colour = raw.FPDFPageObj_GetFillColor if filled else raw.FPDFPageObj_GetStrokeColor
-    colour(item.raw, *(ctypes.byref(part) for part in (red, green, blue, alpha)))
+    colour(item, *(ctypes.byref(part) for part in (red, green, blue, alpha)))
     return min(red.value, green.value, blue.value) >= 250
 
 
