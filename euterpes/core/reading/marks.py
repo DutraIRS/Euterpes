@@ -97,6 +97,9 @@ class Marks:
         dynamic_places: Where each dynamic stands: (chord, its left end, its right, its height).
         dynamics_above: The chords whose dynamic stands over their staff.
         hairpins_above: The chords whose hairpin does.
+        dynamic_spots: By chord, how far the middle of its dynamic is right of its own, and the
+            line its letters stand on under the staff's top line, in staff spaces.
+        hairpin_spots: By chord, how far its hairpin's middle is under the staff's top line.
         unfinished: The staves where a hairpin goes on into the next line of music.
         endings: The brackets over a repeat's endings.
     """
@@ -113,6 +116,8 @@ class Marks:
     dynamic_places: tuple[tuple[int, float, float, float], ...] = ()
     dynamics_above: frozenset[int] = frozenset()
     hairpins_above: frozenset[int] = frozenset()
+    dynamic_spots: tuple[tuple[int, float, float], ...] = ()
+    hairpin_spots: tuple[tuple[int, float], ...] = ()
     endings: tuple[Ending, ...] = ()
 
 
@@ -200,6 +205,11 @@ def read_marks(
         tuple((chord, left, right, y) for chord, _text, left, right, y in dynamics),
         mine.over_their_staff((chord, y) for chord, *_place, y in dynamics),
         mine.over_their_staff((chord, y) for chord, (_kind, y) in hairpins.items()),
+        tuple(
+            (n, ((left + right) / 2 - found.chords[n].middle) / mine.space, mine.under_top(n, y))
+            for n, _text, left, right, y in dynamics
+        ),
+        tuple((n, mine.under_top(n, y)) for n, (kind, y) in hairpins.items() if kind != "stop"),
         tuple(endings),
     )
 
@@ -238,6 +248,10 @@ class _Mine:
         """The chords whose mark, given with how high on the page it is, stands over their staff."""
         chords, staves = self.found.chords, self.system.staves
         return frozenset(n for n, y in places if y < staves[chords[n].staff].top)
+
+    def under_top(self, chord: int, y: float) -> float:
+        """How far a height is under the top line of a chord's staff, in staff spaces."""
+        return (y - self.system.staves[self.found.chords[chord].staff].top) / self.space
 
     def owns(self, box: Box) -> bool:
         """Whether a sign or a word between two lines of music is of this one."""

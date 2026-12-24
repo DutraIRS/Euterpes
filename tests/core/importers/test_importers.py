@@ -761,7 +761,7 @@ def test_a_programs_layout_is_the_scores_sheet_staff_size_margins_and_places_of_
         for system in layout_score(score, LayoutOptions(width=line_width(score))).systems
     ]
     assert [(p.position, p.distances, p.bar_edges) for p in score.system_places] == [
-        (Fraction(0), (12.0,), (60.0, 130.0)),
+        (Fraction(0), (12.0,), (59.92, 129.92)),
         (Fraction(2), (10.0,), ()),  # the last measure has no width
     ]
     # The staff's top line 40 spaces below the top margin; 400 + 40 + 80 + 40 = 560 to the
@@ -777,7 +777,7 @@ def test_a_programs_layout_is_the_scores_sheet_staff_size_margins_and_places_of_
     assert "paper-width = 160\\mm" in text and "indent = 5\\mm" in text
     assert "short-indent = 0\\mm" in text and "left-margin = 10\\mm" in text
     assert text.count("line-break-system-details = #'((Y-offset . ") == 2
-    assert '\\euterpes-bars "60 130"' in text and "euterpes-commands: begin" in text
+    assert '\\euterpes-bars "59.92 129.92"' in text and "euterpes-commands: begin" in text
     assert text.count("\\autoBreaksOff") == 1, "every line has its place: the page is laid out"
     document = parse(text)
     assert not [d for d in document.diagnostics if d.severity.name != "INFO"]

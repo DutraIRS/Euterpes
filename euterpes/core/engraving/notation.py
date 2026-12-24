@@ -167,7 +167,8 @@ def stem_up(positions: Sequence[int], voice: int) -> bool:
 def second_sides(positions: Sequence[int], up: bool) -> list[bool]:
     """For the notes of a chord, whether each head sits on the far side of the stem.
 
-    Of two notes a second apart, one head goes to the other side, so the heads do not overlap.
+    Of two notes a second apart, or of one height with two accidentals, one head goes to the other
+    side, so the heads do not overlap.
     The result follows the order of ``positions``.
     """
     order = sorted(range(len(positions)), key=lambda index: positions[index], reverse=not up)
@@ -176,7 +177,7 @@ def second_sides(positions: Sequence[int], up: bool) -> list[bool]:
     for index in order:
         if (
             previous is not None
-            and abs(positions[index] - positions[previous]) == 1
+            and abs(positions[index] - positions[previous]) <= 1
             and not far[previous]
         ):
             far[index] = True

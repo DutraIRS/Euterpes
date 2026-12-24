@@ -216,25 +216,42 @@ class TestSkyline:
         return Skyline(items, lambda text, size, bold: size * len(text) * (2 if bold else 1))
 
     def test_nothing_is_infinitely_low(self):
-        assert self._of().highest(0, 100) == math.inf
+        assert self._of().edge(0, 100) == math.inf
 
     def test_a_slope_is_as_high_as_it_is_there(self):
         beam = Polygon(((0.0, 0.0), (20.0, -10.0), (20.0, -9.5), (0.0, 0.5)))
-        assert self._of(beam).highest(1.0, 2.0) == pytest.approx(-1.0, abs=0.3)
-        assert self._of(beam).highest(19.0, 30.0) == pytest.approx(-10.0)
+        assert self._of(beam).edge(1.0, 2.0) == pytest.approx(-1.0, abs=0.3)
+        assert self._of(beam).edge(19.0, 30.0) == pytest.approx(-10.0)
 
     def test_words_reach_from_where_they_are_held(self):
         left = self._of(Text(10.0, 0.0, "abc", 1.0))
         right = self._of(Text(10.0, 0.0, "abc", 1.0, Anchor.RIGHT))
         middle = self._of(Text(10.0, 0.0, "abc", 1.0, Anchor.CENTRE))
         for sky, inside, beside in ((left, 12.5, 9.5), (right, 7.5, 10.5), (middle, 11.0, 12.0)):
-            assert sky.highest(inside, inside + 0.1) == pytest.approx(-0.72)
-            assert sky.highest(beside, beside + 0.1) == math.inf
+            assert sky.edge(inside, inside + 0.1) == pytest.approx(-0.72)
+            assert sky.edge(beside, beside + 0.1) == math.inf
+
+    def test_the_feet_of_the_ink_are_found_too(self):
+        items = (
+            Glyph(5.0, 2.0, "noteheadBlack"),
+            Line(10.0, -3.0, 20.0, 1.0, 0.2),
+            Line(30.0, 1.0, 30.0, 4.0, 0.2),
+            Text(40.0, 0.0, "gg", 1.0),
+        )
+        feet = Skyline(items, lambda text, size, bold: size * len(text), down=True)
+        assert feet.edge(5.2, 5.4) == 2.0 + metrics.box("noteheadBlack").bottom
+        assert feet.edge(19.6, 25.0) == pytest.approx(1.1)
+        assert feet.edge(10.0, 10.1) == pytest.approx(-2.7, abs=0.11), "its lower side is there"
+        assert feet.edge(29.95, 30.0) == 4.0
+        assert feet.edge(41.0, 41.5) == pytest.approx(0.22)
+        assert feet.edge(50, 60) == -math.inf
+        feet.add_edge((50.0, 51.0, 7.0))
+        assert feet.edge(50, 60) == 7.0
 
     def test_long_ink_is_found_everywhere_along_it(self):
         rule = self._of(Line(0.0, -3.0, 90.0, -3.0, 0.2))
-        assert [rule.highest(x, x + 1) for x in (0.5, 40.0, 88.0)] == pytest.approx([-3.1] * 3)
+        assert [rule.edge(x, x + 1) for x in (0.5, 40.0, 88.0)] == pytest.approx([-3.1] * 3)
 
     def test_a_sign_is_as_high_as_its_ink(self):
         head = self._of(Glyph(5.0, 2.0, "noteheadBlack"))
-        assert head.highest(5.2, 5.4) == 2.0 + metrics.box("noteheadBlack").top
+        assert head.edge(5.2, 5.4) == 2.0 + metrics.box("noteheadBlack").top

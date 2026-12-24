@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
@@ -9,6 +10,7 @@ from dataclasses import replace
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, barline_middle, positions
 from euterpes.core.engraving.canvas import OUTSIDE_GAP, TEXT_SIZE, THIN_LINE, Canvas, text_width
+from euterpes.core.engraving.dynamic_lines import Dynamic, Hairpin, draw_dynamic_lines
 from euterpes.core.engraving.manner import WORDS
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.notation import flag_glyph, has_stem, y_of
@@ -22,6 +24,19 @@ from euterpes.core.engraving.primitives import (
     TextStyle,
     magnified,
     text_style,
+)
+from euterpes.core.engraving.scripts import (
+    ABOVE_ALWAYS,
+    ARTICULATION_SIDES,
+    ARTICULATIONS,
+    ESPRESSIVO_HALF,
+    MARK_PAD,
+    TURNED,
+    draw_espressivo,
+    draw_stack,
+    in_a_space,
+    is_above,
+    stacked,
 )
 from euterpes.core.engraving.tempo_marks import as_lilypond_sets, tempo_words
 from euterpes.core.model import MARK_STEPS, Event, OverBar, Staff, TextMark
@@ -66,81 +81,13 @@ _HANGING = frozenset("gjpqyQ,;()")
 TEMPO_RISE = 0.85
 """How far above the top staff line the letters of a tempo mark end, as LilyPond's."""
 
-ARTICULATION_SIDES = {
-    side: {
-        name: f"{base}{side.capitalize()}"
-        for name, base in (
-            ("staccato", "articStaccato"),
-            ("accent", "articAccent"),
-            ("tenuto", "articTenuto"),
-            ("marcato", "articMarcato"),
-            ("staccatissimo", "articStaccatissimo"),
-            ("portato", "articTenutoStaccato"),
-            ("snappizzicato", "pluckedSnapPizzicato"),
-        )
-    }
-    for side in ("above", "below")
-}
-"""The glyph of each articulation on the head side: below when the stem is up, above if down."""
-
-ARTICULATIONS = {
-    "fermata": "fermataAbove",
-    "shortfermata": "fermataShortAbove",
-    "longfermata": "fermataLongAbove",
-    "verylongfermata": "fermataVeryLongAbove",
-    "veryshortfermata": "fermataVeryShortAbove",
-    "trill": "ornamentTrill",
-    "prall": "ornamentShortTrill",
-    "mordent": "ornamentMordent",
-    "prallprall": "ornamentTremblement",
-    "prallmordent": "ornamentPrecompTrillWithMordent",
-    "turn": "ornamentTurn",
-    "reverseturn": "ornamentTurnInverted",
-    "slashturn": "ornamentTurnSlash",
-    "haydnturn": "ornamentHaydn",
-    "upbow": "stringsUpBow",
-    "downbow": "stringsDownBow",
-    "flageolet": "stringsHarmonic",
-    "thumb": "stringsThumbPosition",
-    "open": "brassMuteOpen",
-    "stopped": "brassMuteClosed",
-    "halfopen": "brassMuteHalfClosed",
-    "segno": "segno",
-    "coda": "coda",
-}
-"""The marks set above the note and the staff, stacked upwards in the order written.
-
-``_``, and the lower of two voices, set them below."""
-
-TURNED = {
-    **{name: name.replace("Above", "Below") for name in ARTICULATIONS.values()},
-    "stringsUpBow": "stringsUpBowTurned",
-    "stringsDownBow": "stringsDownBowTurned",
-}
-"""The glyph of each of those marks when it is set below."""
-
-
-def _is_above(item: Placed, name: str, up: bool) -> bool:
-    r"""Whether a mark of a note goes above it; ``up`` says which way the note's stem points.
-
-    ``^`` and ``_`` say so themselves. Among several voices each has its marks on its own side,
-    as ``\voiceOne`` to ``\voiceFour`` set them: past its stems, out of the others' way.
-    """
-    if name in item.event.forced_above:
-        return True
-    if name in item.event.forced_below:
-        return False
-    if item.number:
-        return item.number % 2 == 1
-    return name in ABOVE_ALWAYS or not up
-
 
 def _crossed(item: Placed, up: bool) -> list[str]:
     """The marks set by the head that go on the stem's side of a note, the nearest first."""
     names = [
         name
         for name in item.event.articulations
-        if name in ARTICULATION_SIDES["above"] and _is_above(item, name, up) == up
+        if name in ARTICULATION_SIDES["above"] and is_above(item, name, up) == up
     ]
     return sorted(names, key=lambda name: _NEARNESS.get(name, len(_NEARNESS)))
 
@@ -157,28 +104,12 @@ def _waits(item: Placed, up: bool) -> bool:
     return not up or bool(item.number) or bool(_crossed(item, up))
 
 
-def _in_a_space(y: float, top: float, away: float) -> float:
-    """The height of a mark's middle, moved ``away`` from the note into a space of its staff."""
-    if not top - 0.5 <= y <= top + 4.5:
-        return y
-    steps = (math.ceil if away > 0 else math.floor)(round((y - top) * 2, 6))
-    return top + (steps if steps % 2 else steps + away) / 2
-
-
 INSIDE_STAFF = frozenset({"staccato", "staccatissimo", "tenuto", "portato"})
 """Marks that sit by the head even inside the staff, in a space, as LilyPond sets them."""
 
-ESPRESSIVO_WIDTH = 2.4
-"""How wide the espressivo's two little hairpins are together, in staff spaces."""
-ESPRESSIVO_HALF = 0.4
-"""Half the espressivo's opening, in staff spaces."""
-
-ABOVE_ALWAYS = frozenset(ARTICULATIONS)
 PEDAL_GLYPHS = {"down": "keyboardPedalPed", "up": "keyboardPedalUp"}
 """The sustain pedal's signs: Ped. as it goes down, a star as it comes up."""
 
-MARK_PAD = 0.2
-"""The room between a mark and the stem, the beam or the mark before it: LilyPond's padding."""
 STAFF_PAD = 0.25
 """The least room between a mark and the staff's outer line, for those that keep out of it."""
 ORNAMENT_PAD = 0.7
@@ -309,9 +240,19 @@ def _ring(middle: tuple[float, float], radius: float, event_id: int) -> Polygon:
     )
 
 
-def _words_of(event: Event) -> tuple[TextMark, ...]:
-    r"""The words set on one line at an event, a dynamic over the staff (``^\mf``) first."""
+def _in_words(event: Event) -> bool:
+    """Whether an event's dynamic is set in its words, on their line."""
+    return any(mark.dynamic == event.dynamic for mark in event.texts)
+
+
+def _words_of(event: Event, near: bool) -> tuple[TextMark, ...]:
+    r"""The words set on one line at an event, a dynamic over the staff (``^\mf``) first.
+
+    Set as LilyPond's (``near``), such a dynamic has a line of its own.
+    """
     texts = tuple(mark for mark in _at_the_note(event) if not _set_apart(mark))
+    if near:
+        return texts
     if event.dynamic_above and not any(mark.dynamic == event.dynamic for mark in texts):
         own = TextMark("", dynamic=event.dynamic, dynamic_first=True, shift=event.dynamic_shift)
         return (own, *texts)
@@ -380,6 +321,15 @@ class MarkDrawer:
         stemmed = has_stem(event.duration)
         if item.number and not stemmed:  # no stem in the way of its voice's side
             up = item.number % 2 == 0
+        if self._canvas.manner.near:
+            for above in (True, False):
+                if stemmed and up == above:
+                    self._stem_side.append((item, centre, up, min(ys) if up else max(ys)))
+                else:
+                    self._stack(item, centre, up, above, min(ys) if above else max(ys))
+            self._after(event, centre, top)
+            self._keep(event, item.staff.number, centre, top, top + 4.0)
+            return
         reach, edge = self._head_side(item, centre, up, ys, top)
         half = metrics.box("noteheadBlack").height / 2
         over = min(min(ys) - half, top - THIN_LINE / 2, edge) - FINGER_PAD
@@ -403,10 +353,48 @@ class MarkDrawer:
             low = max(low, deep + 2.65)
         self._keep(event, item.staff.number, centre, high, low)
 
+    def _stack(
+        self,
+        item: Placed,
+        centre: float,
+        up: bool,
+        above: bool,
+        head: float,
+        tip: float | None = None,
+        held: bool = False,
+    ) -> None:
+        """What stands on one side of a note, as LilyPond stacks it: marks and fingerings.
+
+        ``head`` is the middle of the outermost head there, and ``tip`` the end of the stem when
+        that is the stem's side. A fingering clears the stem only where that has a mark, or is
+        ``held`` by a beam or a flag.
+        """
+        away, furthest = (-1.0, min) if above else (1.0, max)
+        top = self._canvas.top(item.staff)
+        head += away * metrics.box("noteheadBlack").height / 2
+        near, far = stacked(item, up, above)
+        edge = head if tip is None else tip
+        after = draw_stack(self._canvas, item, near, centre, above, edge, tip is not None)
+        start = furthest(head, top - THIN_LINE / 2 if above else top + 4.0 + THIN_LINE / 2)
+        if near or held:
+            start = furthest(start, after)
+        fingers = self._fingers if above else self._fingers_below
+        fingered = fingers(item.event, centre, start + away * FINGER_PAD)
+        edge = after if fingered is None else furthest(after, fingered)
+        draw_stack(self._canvas, item, far, centre, above, edge)
+
     def rest(self, item: Placed, centre: float, position: float, box: Box) -> None:
         """The marks a rest can carry: a fermata above it, a dynamic below the staff."""
         event, top = item.event, self._canvas.top(item.staff)
         y = y_of(position, top)
+        if self._canvas.manner.near:
+            for above in (True, False):
+                names = [*itertools.chain(*stacked(item, False, above))]
+                edge = y + (box.top if above else box.bottom)
+                draw_stack(self._canvas, item, names, centre, above, edge)
+            self._after(event, centre, top)
+            self._keep(event, item.staff.number, centre, top, top + 4.0)
+            return
         high = min(y - box.height - 0.6, top - 0.8)
         for name in event.articulations:
             glyph = ARTICULATIONS.get(name)
@@ -426,6 +414,12 @@ class MarkDrawer:
         their own.
         """
         event, top = item.event, self._canvas.top(item.staff)
+        if self._canvas.manner.near:
+            for above in (True, False):
+                names = [*itertools.chain(*stacked(item, False, above))]
+                draw_stack(self._canvas, item, names, centre, above, top + 2.0)
+            self._keep(event, item.staff.number, centre, top, top + 4.0)
+            return
         high = top - 1.2
         for name in event.articulations:
             glyph = ARTICULATIONS.get(name)
@@ -446,6 +440,7 @@ class MarkDrawer:
     def _keep(self, event: Event, staff: int, centre: float, high: float, low: float) -> None:
         """Keep an event's dynamic, pedals and words for after every note of the line."""
         above = event.dynamic_above and bool(dynamic_glyphs(event.dynamic))
+        above = above and not self._canvas.manner.near  # else with those under the staff
         if (dynamic_glyphs(event.dynamic) and not above) or event.pedal:
             self._dynamics.append((event, staff, centre, low))
         if _at_the_note(event) or above:
@@ -483,7 +478,8 @@ class MarkDrawer:
                 edge = reach + (glyph_box.bottom if up else glyph_box.top)
             elif name == "espressivo":
                 reach += towards * max(0.9, last + 0.2)
-                self._espressivo(centre, reach - towards * ESPRESSIVO_HALF, event.id)
+                y = reach - towards * ESPRESSIVO_HALF
+                draw_espressivo(self._canvas, centre, y, event.id)
                 last = 2 * ESPRESSIVO_HALF
                 edge = reach
         return reach, edge
@@ -632,7 +628,7 @@ class MarkDrawer:
         Returns where they end: ``start`` when there are none.
         """
         for name in item.event.articulations:
-            if name not in ABOVE_ALWAYS or _is_above(item, name, up) != above:
+            if name not in ABOVE_ALWAYS or is_above(item, name, up) != above:
                 continue
             glyph = ARTICULATIONS[name] if above else TURNED[ARTICULATIONS[name]]
             ink = metrics.box(glyph)
@@ -641,13 +637,6 @@ class MarkDrawer:
             self._canvas.add(Glyph(x, y, glyph, 1.0, item.event.id))
             start = y + (min(ink.top, -1.0) - 0.35 if above else max(ink.bottom, 1.0) + 0.35)
         return start
-
-    def _espressivo(self, centre: float, y: float, event_id: int) -> None:
-        """LilyPond's espressivo: a little crescendo and diminuendo, ``<>``, at the head side."""
-        left, right, half = centre - ESPRESSIVO_WIDTH / 2, centre + ESPRESSIVO_WIDTH / 2, centre
-        for edge in (-ESPRESSIVO_HALF, ESPRESSIVO_HALF):
-            self._canvas.add(Line(left, y, half, y + edge, THIN_LINE, event_id))
-            self._canvas.add(Line(half, y + edge, right, y, THIN_LINE, event_id))
 
     # After every note -------------------------------------------------------------------------
 
@@ -672,6 +661,10 @@ class MarkDrawer:
             tip = nearest - away * FINGER_PAD if end is None else end
             if end is not None and flag is not None:  # hung from the stem's end by its anchor
                 tip = end - metrics.anchor(flag, "stemDownSW")[1] + metrics.box(flag).bottom
+            if self._canvas.manner.near:
+                held = event.id in beamed or flag is not None
+                self._stack(item, centre, up, up, nearest, None if end is None else tip, held)
+                continue
             start = nearest
             if event.id in beamed or flag is not None:
                 start = furthest(nearest, tip + away * FINGER_PAD)
@@ -709,7 +702,7 @@ class MarkDrawer:
             if staff is not None:
                 top = self._canvas.top(staff)
                 if name in INSIDE_STAFF:
-                    free = _in_a_space(free + away * ink.height / 2, top, away)
+                    free = in_a_space(free + away * ink.height / 2, top, away)
                     free -= away * ink.height / 2
                 else:
                     free = min(free, top - STAFF_PAD) if up else max(free, top + 4.0 + STAFF_PAD)
@@ -719,6 +712,20 @@ class MarkDrawer:
             self._canvas.add(Glyph(x, y, side[name], 1.0, event.id))
             free = y + far + away * MARK_PAD
         return free
+
+    def set_dynamics(self, hairpins: Sequence[Hairpin]) -> None:
+        """Dynamics and hairpins as LilyPond sets them, then the pedal signs under them."""
+        dynamics = [
+            Dynamic(event, centre, dynamic_glyphs(event.dynamic))
+            for event, _staff, centre, _low in self._dynamics
+            if dynamic_glyphs(event.dynamic) and not _in_words(event)
+        ]
+        self._lows |= draw_dynamic_lines(self._canvas, dynamics, hairpins)
+        pedalled: dict[int, list[tuple[Event, float, float]]] = {}
+        for event, staff, centre, low in self._dynamics:
+            if event.pedal:
+                pedalled.setdefault(staff, []).append((event, centre, low))
+        self._place_pedals(pedalled)
 
     def place_dynamics(self) -> None:
         """Dynamics under each staff, once every note of the line is drawn.
@@ -730,9 +737,7 @@ class MarkDrawer:
         """
         pedalled: dict[int, list[tuple[Event, float, float]]] = {}
         for event, staff, centre, low in self._dynamics:
-            inline = event.dynamic_above or any(
-                mark.dynamic == event.dynamic for mark in event.texts
-            )
+            inline = event.dynamic_above or _in_words(event)
             dynamic = () if inline else dynamic_glyphs(event.dynamic)  # set in words instead
             if dynamic:
                 box = _dynamic_box(event.dynamic)
@@ -749,6 +754,10 @@ class MarkDrawer:
                 pedalled.setdefault(staff, []).append(
                     (event, centre, pedal_low if dynamic else low)
                 )
+        self._place_pedals(pedalled)
+
+    def _place_pedals(self, pedalled: Mapping[int, list[tuple[Event, float, float]]]) -> None:
+        """The pedal signs under each staff, each event's with its middle and what is over it."""
         for staff, marked in pedalled.items():
             # The pedal signs of a line stand level: under whatever reaches lowest at any.
             box = metrics.box(PEDAL_GLYPHS["down"])
@@ -898,7 +907,7 @@ class MarkDrawer:
             meant = canvas.tops[numbers[-1]] + 4.0 + MARK_RISE + rise
             return canvas.clear_downwards(left, right, rise + OUTSIDE_GAP, drop, meant, NEAR_STEP)
         meant = canvas.tops[numbers[0]] - MARK_RISE
-        return min(meant, canvas.sky.highest(left, right) - OUTSIDE_GAP) - drop
+        return min(meant, canvas.sky.edge(left, right) - OUTSIDE_GAP) - drop
 
     def _word_scale(self, mark: TextMark) -> float:
         """How large a mark's words are set, against :data:`TEXT_SIZE`."""
@@ -909,7 +918,7 @@ class MarkDrawer:
     ) -> None:
         """Set one event's words in the first free line of their side."""
         low = self._lows.get(event.id, low)  # the dynamics' line, where it ended
-        for mark in _words_of(event):
+        for mark in _words_of(event, self._canvas.manner.near):
             scale = self._word_scale(mark)
             cap = TEXT_CAP * scale
             left = centre - 0.6
@@ -1115,7 +1124,7 @@ class MarkDrawer:
                 style = text_style(mark.bold, mark.italic)
                 parts = [Text(0.0, 0.0, words, size, Anchor.LEFT, style)]
                 width = canvas.words_width(words, size, bold=mark.bold)
-            above = canvas.sky.highest(left, left + width) - OUTSIDE_GAP  # over high notes too
+            above = canvas.sky.edge(left, left + width) - OUTSIDE_GAP  # over high notes too
             y = min(top - TEMPO_RISE, above) - max(
                 _tail(part.text, size) for part in parts if isinstance(part, Text)
             )

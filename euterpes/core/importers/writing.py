@@ -17,6 +17,7 @@ from itertools import groupby, pairwise
 
 from euterpes.core.bars import folded, is_continuation
 from euterpes.core.duration import Duration
+from euterpes.core.engraving.dynamic_lines import DYNAMIC_LINE
 from euterpes.core.general_midi import NAMES
 from euterpes.core.importers.crossing import gathered
 from euterpes.core.importers.margins import paper_settings
@@ -670,6 +671,9 @@ class _VoiceWriter:
         self._stand_on(self.moves.guests.get(event.id, self.staff.number))
         if event.id in self.moves.turned.stems:
             self._line.append(self.moves.turned.stems[event.id])
+        if event.id in self.moves.turned.dynamics:
+            height = f"{self.moves.turned.dynamics[event.id]:g}"
+            self._line.append(f"\\once \\override {DYNAMIC_LINE} = #{height}")
         off = event.beam is BeamMark.OFF
         stated = event.beam in (BeamMark.OFF, BeamMark.AUTO) and event.id not in self._flagged
         if not event.grace and stated and off != self._beam_off:
@@ -965,13 +969,13 @@ def _plain_before(end: Fraction, limit: Fraction, ratio: Fraction) -> Fraction:
 
 
 def _chord_text(notes: Sequence[Note]) -> str:
+    heads = [write_pitch(each.pitch) + ("!" if each.forced_accidental else "") for each in notes]
     if len(notes) == 1:
-        note = notes[0]
-        return write_pitch(note.pitch) + ("!" if note.forced_accidental else "")
+        return heads[0]
     every_tied = all(note.tie for note in notes)
     inner = " ".join(
-        write_pitch(note.pitch) + _finger(note) + ("~" if note.tie and not every_tied else "")
-        for note in notes
+        head + _finger(note) + ("~" if note.tie and not every_tied else "")
+        for head, note in zip(heads, notes, strict=True)
     )
     return f"<{inner}>"
 
@@ -1030,7 +1034,7 @@ def _after(event: Event, slurs: str) -> str:
     if event.hairpin_end and not event.hairpin_start and not event.dynamic:
         text += "\\!"
     if event.dynamic:
-        text += f"{'^' if event.dynamic_above else ''}\\{event.dynamic}"
+        text += _dynamic(event)
     if event.hairpin_start:
         sign, words = ("\\<", "\\cresc") if event.hairpin_start == "cresc" else ("\\>", "\\dim")
         text += ("^" if event.hairpin_above else "") + (words if event.hairpin_text else sign)
@@ -1039,6 +1043,15 @@ def _after(event: Event, slurs: str) -> str:
     for span in event.trill_span:
         text += r"\startTrillSpan" if span == "start" else r"\stopTrillSpan"
     return text + "".join(_text_mark(mark) for mark in event.texts if mark.over_bar is None)
+
+
+def _dynamic(event: Event) -> str:
+    r"""A dynamic: ``\f``, ``^\f``, or ``-\tweak extra-offset #'(-0.6 . 0) \f`` when moved."""
+    side = "^" if event.dynamic_above else ""
+    right, down = event.dynamic_shift
+    if not right and not down:
+        return f"{side}\\{event.dynamic}"
+    return f"{side or '-'}\\tweak extra-offset #'({right:g} . {0.0 - down:g}) \\{event.dynamic}"
 
 
 _DYNAMIC_WORD = re.compile(r"[sr]?f+[pz]*|pf")

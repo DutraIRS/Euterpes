@@ -26,11 +26,12 @@ from itertools import pairwise
 from euterpes.core.bars import folded
 from euterpes.core.duration import Duration
 from euterpes.core.engraving import LayoutOptions, layout_score, metrics
-from euterpes.core.engraving.analysis import analyse
+from euterpes.core.engraving.analysis import analyse, barline_middle
 from euterpes.core.engraving.notation import notehead, rest_glyph
+from euterpes.core.engraving.planning import at_line_end
 from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond import parse
-from euterpes.core.model import Bar, Score
+from euterpes.core.model import Bar, Score, SystemPlace
 from euterpes.core.page_scale import staff_space_mm
 
 type Columns = tuple[tuple[float, ...], ...]
@@ -74,6 +75,7 @@ def placed_as_printed(score: Score, printed: Printed) -> Score:
     It is set to put the staff there as Euterpes engraves the line, with the line's notes where
     they are printed. A line the layout does not place keeps its place as given.
     """
+    score = _with_lines_begun(score)
     staff_tops = printed.staff_tops
     if not staff_tops or not score.system_places or not score.bars:
         return score
@@ -95,6 +97,25 @@ def placed_as_printed(score: Score, printed: Printed) -> Score:
         for place in score.system_places
     )
     return replace(score, system_places=places)
+
+
+def _with_lines_begun(score: Score) -> Score:
+    """The score with each bar line where it begins.
+
+    A layout tells the middle of a bar line, or of the lines of a double bar or a repeat sign.
+    """
+    places: list[SystemPlace] = []
+    starts = [place.position for place in score.system_places]
+    ends = [*starts[1:], score.length][: len(starts)]
+    for place, end in zip(score.system_places, ends, strict=True):
+        kinds = [bar.barline for bar in score.bars if place.position <= bar.start < end]
+        if place.bar_edges and len(kinds) == len(place.bar_edges):
+            kinds[-1] = at_line_end(kinds[-1])
+            edges = zip(place.bar_edges, kinds, strict=True)
+            begun = tuple(round(edge - barline_middle(kind), 2) for edge, kind in edges)
+            place = replace(place, bar_edges=begun)
+        places.append(place)
+    return replace(score, system_places=tuple(places))
 
 
 def _with_columns(score: Score, columns: Mapping[Fraction, Columns]) -> Score:

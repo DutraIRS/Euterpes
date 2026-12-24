@@ -1,5 +1,8 @@
 """Grace notes with their accidentals and slurs, and the side ties take among several voices."""
 
+import pytest
+
+from euterpes.core.engraving import metrics
 from euterpes.core.engraving.layout import layout_score
 from euterpes.core.engraving.options import LayoutOptions
 from euterpes.core.engraving.primitives import Curve, Glyph
@@ -58,3 +61,12 @@ def test_among_two_voices_each_ties_on_its_own_side():
     upper, lower = sorted((upper, lower), key=lambda curve: curve.start[1])
     assert upper.control1[1] < upper.start[1]  # up, away from the lower voice
     assert lower.control1[1] > lower.start[1]
+
+
+def test_one_note_with_two_accidentals_in_a_chord_has_its_heads_side_by_side():
+    score = parse(r"{ \time 4/4 <c'' cis''>4 <c'' e''> r2 }").score
+    system = layout_score(score, LayoutOptions(width=80.0)).systems[0]
+    heads = [i.x for i in system.items if isinstance(i, Glyph) and i.name == "noteheadBlack"]
+    first, second, third, fourth = sorted(heads)
+    assert second - first == pytest.approx(metrics.box("noteheadBlack").width, abs=0.2)
+    assert third == fourth

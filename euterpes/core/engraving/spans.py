@@ -7,6 +7,7 @@ from bisect import bisect_right
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, positions
 from euterpes.core.engraving.canvas import THIN_LINE, Canvas
+from euterpes.core.engraving.dynamic_lines import Hairpin
 from euterpes.core.engraving.marks import dynamic_glyphs, dynamic_width
 from euterpes.core.engraving.notation import y_of
 from euterpes.core.engraving.primitives import Anchor, Glyph, Line, Text, TextStyle
@@ -90,9 +91,25 @@ class SpanDrawer:
 
     # Hairpins ---------------------------------------------------------------------------------
 
+    def open_hairpins(self) -> list[Hairpin]:
+        """The hairpins that have a part on this line; one ends before a bar line, not past it."""
+        canvas, centres = self._canvas, self._canvas.plan.centres
+        return [
+            hairpin
+            for hairpin in self._found()
+            if hairpin.start.event.onset in centres
+            or (hairpin.start.event.onset < canvas.start < hairpin.end.onset)
+            if hairpin.end.onset in centres or hairpin.end.onset >= canvas.end
+        ]
+
     def hairpins(self) -> None:
         """Draw each crescendo and decrescendo of this line as two lines that spread."""
-        canvas = self._canvas
+        for hairpin in self._found():
+            self._hairpin(hairpin.start, hairpin.end)
+
+    def _found(self) -> list[Hairpin]:
+        """Each hairpin that begins before this line ends and closes no earlier than it begins."""
+        canvas, found = self._canvas, []
         ending = _ends_by_staff(canvas.analysis.placed)
         staves = {staff.number for staff in canvas.shown}
         for item in canvas.analysis.placed:
@@ -102,7 +119,8 @@ class SpanDrawer:
             closing = _closing(item, ending.get(item.staff.number, []))
             if closing is None or event.onset >= canvas.end or closing.event.onset < canvas.start:
                 continue
-            self._hairpin(item, closing.event)
+            found.append(Hairpin(item, closing.event))
+        return found
 
     def _hairpin(self, item: Placed, end: Event) -> None:
         """The part of one hairpin that stands on this line, from ``item`` to ``end``."""

@@ -10,13 +10,15 @@ from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
 from euterpes.core.engraving.analysis import Analysis, turned
+from euterpes.core.engraving.dynamic_lines import DYNAMIC_LINE
 from euterpes.core.engraving.notation import has_stem, staff_position
 from euterpes.core.engraving.rest_places import rest_place
 from euterpes.core.engraving.rests import hung
+from euterpes.core.importers.mark_places import moved_lines
 from euterpes.core.model import Event, EventKind, Score, Voice
 
 _VOICE_COMMANDS = ("\\oneVoice", "\\voiceOne", "\\voiceTwo", "\\voiceThree", "\\voiceFour")
@@ -130,10 +132,13 @@ class AsPrinted:
         stems: The ``\stemUp``, ``\stemDown`` or ``\stemNeutral`` to write before a note, by its
             event's id.
         rests: The rests, by id, that stand at another height than their voice gives them.
+        dynamics: How high the line of the dynamic or hairpin of an event stands over the middle
+            of the staff, where LilyPond would set it elsewhere.
     """
 
     stems: Mapping[int, str]
     rests: Collection[int]
+    dynamics: Mapping[int, float] = field(default_factory=dict)
 
 
 def as_printed(score: Score, gathered: Score) -> AsPrinted:
@@ -142,7 +147,8 @@ def as_printed(score: Score, gathered: Score) -> AsPrinted:
     ``gathered`` is the score with each voice whole on one staff, as it is written; ``score`` has
     each note on the staff it is printed on.
     """
-    if not any(event.stem or event.rest_pitch for event in score.events()):
+    placed = score.places_lines and any(event.place(DYNAMIC_LINE) for event in score.events())
+    if not placed and not any(event.stem or event.rest_pitch for event in score.events()):
         return AsPrinted({}, ())
     lanes: list[tuple[Voice, Numbers]] = []
     for staff in gathered.staves:
@@ -160,19 +166,20 @@ def as_printed(score: Score, gathered: Score) -> AsPrinted:
             for side in [1 if natural[event.id] else -1]
         ]
         found |= _turned(stems, numbers)
-    return AsPrinted(found, _raised(score, own))
+    raised = any(event.rest_pitch for event in score.events())
+    told = _left_to(score, own, stems=True) if placed or raised else None
+    if told is None:
+        return AsPrinted(found, ())
+    return AsPrinted(found, _raised(score, told), moved_lines(told) if placed else {})
 
 
-def _raised(score: Score, numbers: Mapping[int, Numbers]) -> set[int]:
+def _raised(score: Score, analysis: Analysis) -> set[int]:
     """The rests that stand elsewhere than their voices and the notes beside them put them."""
     heights = {
         event.id: event.rest_pitch
         for event in score.events()
         if event.rest_pitch is not None and event.kind is EventKind.REST
     }
-    if not heights:
-        return set()
-    analysis = _left_to(score, numbers, stems=True)
     found = set()
     for item in analysis.placed:
         event, height = item.event, heights.get(item.event.id)

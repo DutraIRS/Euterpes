@@ -464,9 +464,10 @@ _PLACED = {
     "Rest.staff-position": 1,
     "MultiMeasureRest.staff-position": 1,
     "MultiMeasureRest.expand-limit": 1,
+    "DynamicLineSpanner.Y-offset": 1,
 }
 """The properties that say where something stands, each with how many numbers it takes."""
-_PLACE = re.compile(r"(?:\w+\.)?(\w+)(?:\.|#')([a-z-]+)(?:=(#?'?[-\d.\s()]+))?")
+_PLACE = re.compile(r"(?:\w+\.)?(\w+)(?:\.|#')([A-Za-z-]+)(?:=(#?'?[-\d.\s()]+))?")
 r"""``Beam.positions=#'(1 . 2.5)``, ``Rest#'staff-position=#-2`` or the like of a ``\revert``."""
 _NUMBERS = re.compile(r"-?(?:\d+\.?\d*|\.\d+)")
 

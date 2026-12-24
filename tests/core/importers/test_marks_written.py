@@ -92,3 +92,11 @@ def test_the_text_of_beams_by_hand_holds_syllables_as_the_score_does(words):
     assert [[s.text for s in e.lyrics] for e in after] == [
         [s.text for s in e.lyrics] for e in before
     ]
+
+
+@pytest.mark.parametrize("pitches", [(Pitch(5, 0, 4),), (Pitch(3, 0, 4), Pitch(5, 0, 4))])
+def test_an_accidental_that_only_reminds_is_written_for_a_note_and_in_a_chord(pitches):
+    told = tuple(pitch.step == 5 for pitch in pitches)
+    first, second = _again(_score(replace(NOTE, pitches=pitches, reminders=told), NOTE))
+    assert tuple(note.forced_accidental for note in first.notes) == told
+    assert not second.notes[0].forced_accidental

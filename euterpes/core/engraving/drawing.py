@@ -368,7 +368,11 @@ class SystemDrawer:
         return shown or staves
 
     def draw(self) -> Drawn:
-        """Every primitive of the line, and where its notes are."""
+        """Every primitive of the line, and where its notes are.
+
+        Where words stand as LilyPond's do, :meth:`draw_around` comes after, once the slurs are
+        drawn, which all that hangs round the notes clears.
+        """
         self._staff_lines()
         self._groups()
         self._prefix()
@@ -392,23 +396,32 @@ class SystemDrawer:
         self._beaming.beams()
         self._markings.place_fingers(self._beaming.stem_ends)
         self._beaming.tuplets()
-        self._markings.place_dynamics()
-        self._spanning.trills()
-        self._spanning.text_spans()
-        self._markings.place_texts()
-        self._lyrics()
-        self._spanning.hairpins()
-        self._spanning.ottavas()
-        self._spanning.glissandos()
         if not self._canvas.manner.near:
+            self.draw_around()
             self._bar_number()
-        _white_out(self._drawn)
         self._drawn.stops = [
             (column.onset, self._plan.centres[column.onset])
             for bar in self._bars
             for column in self._analysis.columns[bar.index]
         ] + [(self._end, self._plan.final_x)]
         return self._drawn
+
+    def draw_around(self) -> None:
+        """What hangs over or under the notes: dynamics, words, lyrics and the like."""
+        near = self._canvas.manner.near
+        if near:
+            self._markings.set_dynamics(self._spanning.open_hairpins())
+        else:
+            self._markings.place_dynamics()
+        self._spanning.trills()
+        self._spanning.text_spans()
+        self._markings.place_texts()
+        self._lyrics()
+        if not near:
+            self._spanning.hairpins()
+        self._spanning.ottavas()
+        self._spanning.glissandos()
+        _white_out(self._drawn)
 
     @property
     def drawn(self) -> Drawn:
@@ -425,6 +438,11 @@ class SystemDrawer:
         draw_voltas(self._canvas)
         self._markings.tempos()
         self._markings.over_bars()
+
+    @property
+    def free_staves(self) -> bool:
+        """Whether two staves of the line stand as far apart as their ink asks, not the file."""
+        return any(staff.number not in self._set for staff in self._shown[:-1])
 
     def crowding(self) -> dict[int, float]:
         """How far each staff must move from the one below it, from what was drawn.
@@ -773,7 +791,7 @@ class SystemDrawer:
         wide = self._canvas.words_width(number, size, look.bold)
         left = -wide * (1 + look.side) / 2
         signs = Skyline(self._drawn.items, self._canvas.words_width)
-        ink = signs.highest(left, left + wide - CLEF_EDGE)
+        ink = signs.edge(left, left + wide - CLEF_EDGE)
         y = min(-look.padding, ink - OUTSIDE_GAP) - NUMBER_FOOT
         return Text(left, y, number, size, Anchor.LEFT, style)
 

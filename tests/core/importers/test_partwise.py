@@ -116,7 +116,7 @@ def test_bar_widths_become_the_lines_bar_edges():
     place = partwise.LinePlace(left=0, top=20)
     bars = _whole_bars(2, {0: {"width": 40, "place": place}, 1: {"width": 30}})
     score = read_musicxml(partwise.to_musicxml([partwise.Part(bars=bars)], {}, sheet))
-    assert score.system_places[0].bar_edges == (20.0, 35.0)
+    assert score.system_places[0].bar_edges == (19.92, 34.92), "where they begin"
 
 
 def test_the_notes_stand_where_the_page_has_them_by_the_middle_of_their_heads():
@@ -183,6 +183,37 @@ def test_a_hairpin_set_as_words_is_written_dashed_and_read_back_as_words():
         ("dim", False),
         ("", False),
     ]
+
+
+def test_where_a_dynamic_and_a_hairpin_are_printed_is_written_in_tenths():
+    pitch = (Pitch(0, 0, 4),)
+    data = partwise.to_musicxml(
+        [
+            partwise.Part(
+                bars=[
+                    partwise.Bar(
+                        voices={
+                            "1": [
+                                partwise.Sounding(
+                                    Fraction(1, 2),
+                                    pitch,
+                                    dynamic="p",
+                                    dynamic_at=(-0.3, 7.25),
+                                    hairpin="crescendo",
+                                    hairpin_at=6.5,
+                                ),
+                                partwise.Sounding(Fraction(1, 2), pitch, dynamic="f"),
+                            ]
+                        }
+                    )
+                ]
+            )
+        ],
+        {},
+    )
+    assert data.count(b"default-y") == 2
+    assert b'<dynamics relative-x="-3.0" default-y="-72.5" halign="center"><p />' in data
+    assert b'<wedge type="crescendo" default-y="-65.0" />' in data
 
 
 def test_a_dynamic_and_a_hairpin_keep_their_side_of_the_staff():

@@ -124,7 +124,7 @@ def _draw(canvas: Canvas, brackets: Sequence[_Bracket]) -> None:
     parts = [part for bracket in brackets for part in _parts(bracket)]
     for part in parts:
         left, right, foot = _under(canvas, part)
-        y = min(y, canvas.sky.highest(left, right) - OUTSIDE_GAP - foot)
+        y = min(y, canvas.sky.edge(left, right) - OUTSIDE_GAP - foot)
     for part in parts:
         canvas.add(part.moved(0.0, y))
 

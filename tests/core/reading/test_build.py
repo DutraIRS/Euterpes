@@ -10,7 +10,7 @@ from xml.etree import ElementTree
 
 import pytest
 
-from euterpes.core.engraving.analysis import turned
+from euterpes.core.engraving.analysis import BARLINE_WIDTHS, turned
 from euterpes.core.engraving.notation import has_stem
 from euterpes.core.exporters import write_musicxml
 from euterpes.core.importers import read_musicxml, write_score
@@ -197,6 +197,15 @@ def test_the_marks_fixture_reads_as_its_source():
     assert _bars(read) == _bars(truth)
 
 
+def test_its_dynamics_and_hairpins_are_told_where_they_are_printed():
+    data, _unsolved = read_score([_page("marks")])
+    marks = [
+        mark for kind in ("dynamics", "wedge") for mark in ElementTree.fromstring(data).iter(kind)
+    ]
+    placed = [mark for mark in marks if mark.get("type") != "stop"]
+    assert placed and all(mark.get("default-y") for mark in placed)
+
+
 def test_its_marks_are_those_of_the_source():
     _, read, truth = _marks_scores()
 
@@ -300,8 +309,9 @@ def test_every_line_knows_where_its_bar_lines_stand():
     assert [len(place.bar_edges) for place in places] == [2, 3, 2]
     space = read.staff_size * 25.4 / 72 / 4
     widths = [113.8, 123.8, 123.8]
-    for place, width in zip(places, widths, strict=True):
-        assert place.bar_edges[-1] * space == pytest.approx(width, abs=1.0)
+    for place, width, last in zip(places, widths, (1, 4, 6), strict=True):
+        line = BARLINE_WIDTHS[read.bars[last].barline]
+        assert (place.bar_edges[-1] + line) * space == pytest.approx(width, abs=1.0)
 
 
 def test_the_notes_of_a_line_stand_where_the_page_has_them():

@@ -2,6 +2,8 @@
 
 from itertools import pairwise
 
+import pytest
+
 from euterpes.core.reading.marks import read_marks
 from euterpes.core.reading.notes import read_chords
 from euterpes.core.reading.page import Box, Glyph, Page, Stroke, Word
@@ -215,6 +217,19 @@ def test_a_dynamic_and_a_hairpin_are_on_the_side_of_the_staff_they_are_printed_o
     dashes = [_line(93, 36, 110, 36, dashed=True)]
     _, marks = _read(notes, strokes=dashes, words=[_word("cresc.", 80, 36, 12)])
     assert marks.hairpins[0] == (1, "crescendo text") and 1 in marks.hairpins_above
+
+
+def test_where_a_dynamic_and_a_hairpin_stand_is_told_in_staff_spaces():
+    second = [_whole(50, 105.25), _whole(80, 105.25)]
+    wedge = [_line(82, 116, 108, 115), _line(82, 116, 108, 117)]
+    signs = [_sign("f", 50.45, 117.5), *[_whole(50, 45.25), _whole(110, 105.25)]]
+    found, marks = _read([*second, *signs], (40, 100), strokes=wedge, joined=True)
+    of = {number: chord.staff for number, chord in enumerate(found.chords)}
+    ((chord, right, down),) = marks.dynamic_spots
+    assert of[chord] == 1 and right == pytest.approx(-0.7 / SPACE)
+    assert down == pytest.approx(17.5 / SPACE), "from its own staff, not the line's first"
+    ((chord, down),) = marks.hairpin_spots
+    assert of[chord] == 1 and down == pytest.approx(16 / SPACE)
 
 
 def test_a_short_hairpin_is_a_hairpin():

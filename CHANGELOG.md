@@ -100,6 +100,16 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Such files show **dynamics, hairpins and the marks at notes where LilyPond sets them**: a
+  hairpin and the dynamics at its ends on one line, as near the staff as its ink lets them, and
+  dots, dashes, accents, fermatas and fingerings stacked in LilyPond's order. A page that sets
+  its dynamics elsewhere, such as midway between the two staves of a piano, keeps them there
+  (`DynamicLineSpanner.Y-offset`).
+- Imported pages: a hairpin that ends while its voice holds a note **ends there**; it used to go
+  on to the end of the music. An accidental printed as a reminder is kept inside a chord too.
+- Two notes of one name with different accidentals in a chord stand side by side.
+- Imported pages: **bar lines, double bars and repeat signs stand where the page has them**; a
+  repeat sign in the middle of a line stood up to two millimetres to the right of its place.
 - Scans: **a beat or a bar said once more by a sign is written out**: slashes after a beat, a slash
   between two dots in an empty bar, and the two slashes over a bar line that stand for two bars
   each become the notes they stand for. They were read as rests, bar lines or changes of metre, and

@@ -130,6 +130,9 @@ class Sounding:
         hairpin: ``crescendo``, ``diminuendo`` or ``stop``, beginning at the note; a hairpin set
             as words and dashes (``cresc.``) is ``crescendo text`` or ``diminuendo text``.
         hairpin_above: Whether the hairpin stands over the staff.
+        dynamic_at: How far the middle of its dynamic is printed right of its own, and the line
+            the letters stand on under the staff's top line, in staff spaces; None if not known.
+        hairpin_at: How far the hairpin's middle is printed under the staff's top line.
         lyrics: The syllables sung on it: (verse from 1, text, syllabic, extender).
         hidden: It takes its time but is not printed: a rest, for a voice that enters later, or
             what a note has left when it goes on over a bar line.
@@ -161,6 +164,8 @@ class Sounding:
     words: tuple[tuple[str, bool], ...] = ()
     hairpin: str = ""
     hairpin_above: bool = False
+    dynamic_at: tuple[float, float] | None = None
+    hairpin_at: float | None = None
     grace: bool = False
     grace_slash: bool = False
     whole_bar: bool = False
@@ -816,8 +821,23 @@ def _pedal(kind: str) -> ElementTree.Element:
     return other
 
 
-def _dynamics(name: str) -> ElementTree.Element:
+def _wedge(hairpin: str, at: float | None) -> ElementTree.Element:
+    kind, _, as_words = hairpin.partition(" ")
+    wedge = ElementTree.Element("wedge", type=kind)
+    if as_words:
+        wedge.set("line-type", "dashed")
+    if at is not None:
+        wedge.set("default-y", f"{-10 * at:.1f}")
+    return wedge
+
+
+def _dynamics(name: str, at: tuple[float, float] | None) -> ElementTree.Element:
     dynamics = ElementTree.Element("dynamics")
+    if at is not None:
+        right, down = at
+        dynamics.set("relative-x", f"{10 * right:.1f}")
+        dynamics.set("default-y", f"{-10 * down:.1f}")
+        dynamics.set("halign", "center")
     if name in _OTHER_DYNAMICS:
         ElementTree.SubElement(dynamics, "other-dynamics").text = name
     else:
@@ -829,12 +849,10 @@ def _directions(measure: ElementTree.Element, note: Sounding, voice: str) -> Non
     """The dynamic, words and hairpin at a note, as directions just before it."""
     marks: list[tuple[str, ElementTree.Element]] = []
     if note.dynamic:
-        marks.append(("above" if note.dynamic_above else "below", _dynamics(note.dynamic)))
+        dynamics = _dynamics(note.dynamic, note.dynamic_at)
+        marks.append(("above" if note.dynamic_above else "below", dynamics))
     if note.hairpin:
-        kind, _, as_words = note.hairpin.partition(" ")
-        wedge = ElementTree.Element("wedge", type=kind)
-        if as_words:
-            wedge.set("line-type", "dashed")
+        wedge = _wedge(note.hairpin, note.hairpin_at)
         marks.append(("above" if note.hairpin_above else "below", wedge))
     if note.pedal:
         marks.append(("below", _pedal(note.pedal)))

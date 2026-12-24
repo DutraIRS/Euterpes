@@ -1232,6 +1232,10 @@ def _sounding(
         dynamic_above=number in marks.dynamics_above,
         hairpin=next((kind for n, kind in marks.hairpins if n == number), ""),
         hairpin_above=number in marks.hairpins_above,
+        dynamic_at=next(
+            ((right, down) for n, right, down in marks.dynamic_spots if n == number), None
+        ),
+        hairpin_at=next((down for n, down in marks.hairpin_spots if n == number), None),
         pedal=next((kind for n, kind in marks.pedals if n == number), ""),
         fingers=given if any(given) else (),
         more_fingers=tuple((text, below) for n, text, below in marks.more_fingers if n == number),

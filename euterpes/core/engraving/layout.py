@@ -22,7 +22,6 @@ from euterpes.core.engraving.canvas import TEXT_SIZE, Drawn, Head, ink_box, text
 from euterpes.core.engraving.drawing import SystemDrawer, group_signs, opening_signs
 from euterpes.core.engraving.manner import HOUSE, Manner, manner_of
 from euterpes.core.engraving.marks import (
-    ARTICULATION_SIDES,
     BOX_LINE,
     BOX_PAD,
     INSIDE_STAFF,
@@ -45,6 +44,7 @@ from euterpes.core.engraving.primitives import (
     magnified,
     text_style,
 )
+from euterpes.core.engraving.scripts import ARTICULATION_SIDES
 from euterpes.core.engraving.ties import THICKNESS as TIE_THICKNESS
 from euterpes.core.engraving.ties import draw_ties
 from euterpes.core.model import (
@@ -574,7 +574,14 @@ def _rough(
     """
     drawing = SystemDrawer(analysis, plan, options, first)
     drawing.draw()
-    return drawing, drawing.crowding() if options.measured_spacing else {}
+    if not options.measured_spacing or not drawing.free_staves:
+        return drawing, {}
+    if not analysis.manner.near:
+        return drawing, drawing.crowding()
+    whole = SystemDrawer(analysis, plan, options, first)
+    whole.draw()
+    whole.draw_around()  # as near as can be told before the slurs are there
+    return drawing, whole.crowding()
 
 
 def _settled_tops(drawer: SystemDrawer, needed: dict[int, float]) -> dict[int, float]:
@@ -621,6 +628,9 @@ def _finished(analysis: Analysis, drawers: Sequence[SystemDrawer]) -> list[Drawn
     _clear_slur_marks(drawn)
     _move_outside(drawn)
     _move_tweaked(analysis, drawn)
+    if analysis.manner.near:
+        for drawer in drawers:
+            drawer.draw_around()
     _clear_words(drawn)
     for drawer in drawers:
         drawer.draw_outside()

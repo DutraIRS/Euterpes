@@ -27,7 +27,32 @@ def test_a_lines_y_offset_is_its_staffs_place_less_what_its_ink_reaches_over_the
     assert 0 < reach < 6
     assert fitted.system_places[0].y_offset == round(30 - reach, 2)
     assert fitted.system_places[1].y_offset == 7.0, "a line not placed keeps its own"
-    assert placed_as_printed(score, Printed({}, {})) is score
+    assert placed_as_printed(score, Printed({}, {})).system_places[1].y_offset == 7.0
+
+
+def test_a_bar_line_is_told_where_it_begins_and_measured_at_the_middle_of_its_strokes():
+    """The dots of a repeat sign do not count for the middle, and are where it begins."""
+    source = r"""{ \repeat volta 2 { c'1 } \repeat volta 2 { c' } c' \break
+      \repeat volta 2 { c' } \repeat volta 2 { c' | } c' \break c' }"""
+    first, second, last = ((20.0, 40.0, 60.0), (30.0, 50.0, 60.0), (10.0, 20.0))
+    score = parse(source).score
+    places = tuple(
+        SystemPlace(Fraction(at), None, (), edges)
+        for at, edges in ((0, first), (3, second), (6, last))
+    )
+    begun = placed_as_printed(replace(score, system_places=places), Printed({}, {})).system_places
+    signs = [bar.barline.name for bar in score.bars]
+    assert signs[:6] == [
+        "REPEAT_END_START_THICK",
+        "REPEAT_END",
+        "REPEAT_START",
+        "REPEAT_END_START_THICK",
+        "REPEAT_END",
+        "NORMAL",
+    ]
+    assert begun[0].bar_edges == (18.74, 38.91, 59.92)
+    assert begun[1].bar_edges == (28.74, 48.91, 59.92)
+    assert begun[2].bar_edges == last, "a line of other bars is left as it is"
 
 
 def test_the_fit_measures_the_score_as_its_file_is_read_back():
@@ -139,8 +164,8 @@ def test_a_moment_stands_where_most_of_its_notes_do():
 def test_a_moment_of_which_nothing_is_told_is_placed_by_its_time_between_the_two_around_it():
     source = "{ c''4 d'' e'' f'' }"
     assert _columns(source, (40.0,), {0: 8.0, 1: 14.0, 3: 30.0})[1] == ((8.0, 14.0, 22.0, 30.0),)
-    assert _columns(source, (40.0,), {0: 8.0, 1: 20.0})[1] == ((8.0, 20.0, 26.7, 33.3),)
-    assert _columns(source, (40.0,), {1: 14.0})[1] == ((1.0, 14.0, 22.7, 31.3),)
+    assert _columns(source, (40.0,), {0: 8.0, 1: 20.0})[1] == ((8.0, 20.0, 26.6, 33.3),)
+    assert _columns(source, (40.0,), {1: 14.0})[1] == ((1.0, 14.0, 22.6, 31.3),)
 
 
 def test_places_out_of_order_or_past_the_bar_lines_are_not_believed():
