@@ -669,6 +669,7 @@ def _picture_layout(opened: _Open, measurer: Measurer | None) -> Layout:
         width=PICTURE_WIDTH,
         system_distance=state().look.line_space,
         staff_distance=state().look.staff_space,
+        repeat_instrument_names=state().look.repeat_instrument_names,
         title_gap=state().look.title_gap,
         subtitle_gap=state().look.subtitle_gap,
         text_width=None if measurer is None else _measure_with(measurer),
