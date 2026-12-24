@@ -148,6 +148,22 @@ def test_what_only_looks_like_a_digit_on_the_picture_is_left_out(tmp_path):
     assert found[0].fingerings == ([digits[1]], [STAFF])
 
 
+def test_what_stands_in_a_dynamic_or_is_set_lighter_than_the_fingerings_is_none(tmp_path):
+    picture = _page(tmp_path)
+    page = cv2.imread(picture)
+    digits = []
+    for at, thick in enumerate([5] * 6 + [2]):
+        cv2.putText(page, "2", (100 + 100 * at, 120), cv2.FONT_HERSHEY_SIMPLEX, 1.1, 0, thick)
+        digits.append(Line("2", 98.0 + 100 * at, 90.0, 124.0 + 100 * at, 124.0, 0.99))
+    cv2.imwrite(picture, page)
+    found: omr_worker.Found = defaultdict(omr_worker.PageFound)
+    found[0].lines, found[0].space = [[STAFF]], float(SPACE)
+    found[0].dynamics = [Line("mf", 80.0, 85.0, 130.0, 130.0, 0.99)]
+    found[0].fingerings = (digits, [STAFF])
+    omr_worker._mending({"page": 0}, found, [picture], io.StringIO())([_voice()])
+    assert found[0].fingerings == (digits[1:6], [STAFF])
+
+
 def test_a_digit_read_on_the_head_of_a_note_is_a_piece_of_it(tmp_path):
     x = _across(0, 3)
     over = Line("4", x - 9.0, 160.0, x + 9.0, 184.0, 0.99)

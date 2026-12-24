@@ -763,9 +763,9 @@ PEDAL = re.compile(r"^[A-Z%&]e[doO]{1,2}\.?$")
 """The pedal sign as the reader reads it: ``Ped.``, ``Red.``, ``Seo.``, ``Sedo.``."""
 _OTTAVA = re.compile(r"^(8|15|22)\s*(va|vb|ma|mb|ba)\b", re.IGNORECASE)
 """An octave sign, ``8va``: a line over the notes, not words."""
-_NO_WORD = re.compile(r"\W*(?!(?:lh|rh|md|ms|mg|tr)\b)[b-df-hj-np-tv-xz]+\W*|\w*fz\w*")
+_NO_WORD = re.compile(r"\W*(?!(?:lh|rh|md|ms|mg|tr)\b)[b-df-hj-np-tv-xz]+\W*|\w*fz\w*|\d\s?b{1,2}")
 """What no word is: small letters none of which is a vowel, or an *fz*. They are a dynamic misread,
-flats or notes; the two hands and a trill are written so too."""
+flats, beside a finger or not, or notes; the two hands and a trill are written so too."""
 _A_PIECE = re.compile(r"(?!(?i:lh|rh|md|ms|mg|tr|dc|ds|gp|vs))(?:[a-z]{2}|[A-Z]{2})")
 """Two letters alone and no stop after them: a syllable or a piece of a longer word. Such are only
 the two hands, a trill, *da capo*, *dal segno*, a general pause and *volti subito*."""

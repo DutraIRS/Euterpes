@@ -102,15 +102,19 @@ from euterpes.omr_fingers import (
     MIN_SCORE,
     Box,
     Polyline,
+    apart,
     digit_boxes,
     digit_of,
     digits,
     leans,
+    off_graces,
     off_heads,
     off_rests,
     place_fingers,
+    set_as_usual,
     without_look_alikes,
     without_staff_lines,
+    without_the_pages_number,
     write_fingerings,
     write_triplets,
 )
@@ -725,7 +729,7 @@ def _page_words(
         _dump("digit-boxes", {"space": space, "boxes": boxes})
         clean = without_staff_lines(image, staff_lines, space)  # a digit on a line, whole
         for digit in side_by_side(partial(_read_digit, reader, image, clean), boxes):
-            fingers += digit
+            fingers += apart(digit, clean, staves_seen)
         figures = outside_marks(tuplet_figures(fingers, leans(fingers, clean), staves_seen), marks)
         fingers = outside_marks(without_look_alikes(fingers, clean, staves_seen), marks)
     staves = [
@@ -1398,6 +1402,8 @@ def _write_fingerings(score: ElementTree.Element, fingerings: PageWords, page: P
     seen = _notes_seen(score)
     notes = [(note, where) for note, where in seen if note.find("rest") is None]
     found = off_rests(found, [where for note, where in seen if note.find("rest") is not None])
+    found = off_graces(found, [where for note, where in notes if note.find("grace") is not None])
+    found = without_the_pages_number(found, page.page + 1, staves)
     chords = list(accumulate(int(note.find("chord") is None) for note, _where in notes))
     placed = place_fingers(found, staves, [where for _note, where in notes], chords)
     _dump(
@@ -1409,6 +1415,9 @@ def _write_fingerings(score: ElementTree.Element, fingerings: PageWords, page: P
         },
     )
     write_triplets([notes[i][0] for line, i, _above in placed if line.leaning], score)
+    said = {line.text.strip() for line, _i, _above in placed}
+    if len(said) == 1 and any(figure.text.strip() in said for figure in page.figures or []):
+        placed = []  # beside a page's triplets, 3s and no other finger are triplets' too
     placed.sort(key=lambda entry: entry[0].top)  # as the digits stand, the highest first
     column = median(staff.height for staff in staves) / 4 if staves else 0.0  # a staff space
     write_fingerings(
@@ -2072,7 +2081,8 @@ def _mending(
             if page.dynamics:
                 staffs = [without_dynamics_read(each, page.dynamics, page.space) for each in staffs]
             if page.fingerings:
-                page.fingerings = _seen_whole(page.fingerings, picture, page.space)
+                fingers, staves = _seen_whole(page.fingerings, picture, page.space)
+                page.fingerings = outside_marks(fingers, page.dynamics), staves
             digits = page.fingerings[0] if page.fingerings else []
             page.trembled, page.repeats, page.timed, figured = [], [], [], list[Figured]()
             figures = page.figures and outside_marks(page.figures, page.dynamics)
@@ -2142,15 +2152,15 @@ def _sure_digits(lines: Sequence[Line]) -> list[Line]:
 
 
 def _seen_whole(digits: PageWords, picture: str, space: float) -> PageWords:
-    """The digits of a page, less what the picture shows to be none.
+    """The digits of a page, less what the picture shows to be none, or no fingerings.
 
     homr sees the page made smaller, where a staccatissimo's wedge is a handful of pixels and
     hardly tapers. And what the reader of words takes for a digit, a turn for a 2, was not
     looked at yet.
     """
     lines, staves = digits
-    clear = without_lines(ink_of(grey_picture(picture)), space) > 0
-    return without_look_alikes(lines, 255 * (1 - clear.astype("uint8")), staves), staves
+    clear = 255 * (1 - (without_lines(ink_of(grey_picture(picture)), space) > 0).astype("uint8"))
+    return set_as_usual(without_look_alikes(lines, clear, staves), clear, staves), staves
 
 
 def _as_printed(

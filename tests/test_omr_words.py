@@ -827,7 +827,7 @@ def test_a_line_in_the_middle_level_with_the_pages_number_is_its_running_head():
 @pytest.mark.parametrize(
     ("texts", "words"),
     [
-        (("fmf", "sfzy", "xx", "bb", " xd.", "D.C."), False),
+        (("fmf", "sfzy", "xx", "bb", "5bb", " xd.", "D.C."), False),
         (("rh", "rit", "LH", "simile", "Jazz", "sf dolce"), True),
     ],
 )

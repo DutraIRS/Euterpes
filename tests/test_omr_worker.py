@@ -3,6 +3,7 @@
 import io
 import sys
 import types
+from dataclasses import replace
 from typing import ClassVar
 from xml.etree import ElementTree
 
@@ -406,6 +407,21 @@ def test_a_bare_8_read_as_a_digit_is_looked_at_as_an_octave_sign(homr, tmp_path,
     (tmp_path / "page.png").write_bytes(b"")
     assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", io.StringIO())
     assert [sign.text for sign in looked_at] == ["8"]
+
+
+def test_a_finger_printed_against_a_tuplets_figure_is_read_as_one(homr, tmp_path, monkeypatch):
+    both = Line("45", 300, 50, 322, 70, 0.9, places=((300, 311), (311, 322)))
+    monkeypatch.setattr(omr_worker, "_words", _reads())
+    monkeypatch.setattr(omr_worker, "_read_lines", lambda reader, image: [])
+    monkeypatch.setattr(omr_worker, "digit_boxes", lambda *args: [(300, 50, 322, 70)])
+    monkeypatch.setattr(omr_worker, "_read_box", lambda *args, **options: [both])
+    seen = []
+    monkeypatch.setattr(
+        omr_worker, "without_look_alikes", lambda read, *_page: seen.append(read) or read
+    )
+    (tmp_path / "page.png").write_bytes(b"")
+    assert omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", io.StringIO())
+    assert [line.text for line in seen[0]] == ["4", "5"]
 
 
 def test_a_slanted_page_takes_its_staff_space_from_the_lines_homr_traced(monkeypatch):
@@ -1053,6 +1069,39 @@ def test_a_digit_that_is_a_piece_of_a_verse_is_no_fingering(monkeypatch):
     page = omr_worker.PageFound(signs=[nought, thumb], space=14.0)
     omr_worker._write_fingerings(score, ([nought, thumb], staves), page)
     assert placed == [thumb]
+
+
+def _fingered(*found, **known):
+    """The fingerings written of these digits on two notes and a grace note."""
+    score = ElementTree.fromstring(
+        "<score-partwise><part id='P1'><measure number='1'/></part></score-partwise>"
+    )
+    for x, sort in ((170, "rest-less"), (600, "rest-less"), (800, "grace")):
+        note = ElementTree.SubElement(score[0][0], "note")
+        ElementTree.SubElement(note, sort)
+        note.append(ElementTree.Comment(f" imgpos: {x}, 230"))
+    page = omr_worker.PageFound(space=14.0, **known)
+    omr_worker._write_fingerings(score, (list(found), [Staff(100, 200, 900, 256)]), page)
+    return [note.findtext(".//fingering") for note in score.iter("note")]
+
+
+def test_a_pages_number_and_a_grace_notes_stem_are_no_fingerings():
+    thumb = Line("1", 594, 170, 606, 188, 0.99)
+    corner, stem = Line("2", 164, 150, 176, 168, 0.99), Line("1", 795, 208, 808, 235, 0.9)
+    assert _fingered(corner, thumb, stem) == ["2", "1", None]
+    assert _fingered(corner, thumb, page=1) == [None, "1", None]
+
+
+def test_threes_alone_beside_triplets_are_theirs():
+    three, thumb = Line("3", 164, 170, 176, 188, 0.99), Line("1", 594, 170, 606, 188, 0.99)
+    triplet = Line("3", 394, 290, 406, 308, 0.99)
+    assert _fingered(three) == ["3", None, None]
+    assert _fingered(three, figures=[replace(triplet, text="6")]) == ["3", None, None]
+    assert _fingered(three, figures=[triplet]) == [None, None, None]
+    assert _fingered(three, thumb, figures=[triplet]) == ["3", "1", None]
+    five = replace(three, text="5")
+    assert _fingered(five, figures=[triplet]) == ["5", None, None]
+    assert _fingered(five, figures=[triplet, replace(triplet, text="5")]) == [None, None, None]
 
 
 def test_the_first_pages_header_is_told_by_all_that_was_read_on_it():

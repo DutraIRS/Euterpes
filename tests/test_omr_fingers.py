@@ -1,5 +1,8 @@
 """The fingerings of a scanned page: digits given to the notes they stand at."""
 
+import itertools
+import math
+from dataclasses import replace
 from xml.etree import ElementTree
 
 import cv2
@@ -7,14 +10,18 @@ import numpy
 import pytest
 
 from euterpes.omr_fingers import (
+    apart,
     digit_boxes,
     digits,
     leans,
+    off_graces,
     off_heads,
     off_rests,
     place_fingers,
+    set_as_usual,
     without_look_alikes,
     without_staff_lines,
+    without_the_pages_number,
     write_fingerings,
     write_triplets,
 )
@@ -185,13 +192,49 @@ def test_ink_touching_a_stem_is_a_notes_head_or_flag_and_no_digit_box():
 
 
 def test_a_digit_at_the_tip_of_a_stem_is_no_part_of_its_note():
-    """Over a stem that points up, a digit touches the tip; a flag hangs along the stem."""
-    page = _page(("digit", 300, 262), ("digit", 500, 285))
-    for x in (312, 512):
-        cv2.line(page, (x, 268), (x, 330), 0, 2)
-        cv2.ellipse(page, (x - 6, 330), (6, 5), -20, 0, 360, 0, -1)
+    """Over a stem that points up, a digit touches the tip; a flag hangs along the stem, at its
+    right. A digit over the head may touch the stem from the left; a piece of a head does too."""
+    page = _page(("digit", 300, 262), ("digit", 512, 285), ("digit", 700, 285), ("digit", 900, 268))
+    for x, y in ((312, 330), (512, 330), (712, 330), (912, 284)):
+        cv2.line(page, (x, y - 62), (x, y), 0, 2)
+        cv2.ellipse(page, (x - 6, y), (6, 5), -20, 0, 360, 0, -1)
     boxes = digit_boxes(page, [STAFF], 10.0, [])
-    assert [x for x, _y in _centres(boxes)] == [30]
+    assert [x for x, _y in _centres(boxes)] == [30, 70]
+
+
+def test_two_digits_printed_against_each_other_are_found_in_one_box():
+    page = _page(("digit", 300, 280), ("digit", 311, 280))
+    cv2.putText(page, "mf", (500, 288), cv2.FONT_HERSHEY_SIMPLEX, 0.45, 0, 2)
+    ((left, _top, right, _bottom),) = digit_boxes(page, [STAFF], 10.0, [])
+    assert (left, right) == pytest.approx((301, 322), abs=2)
+
+
+SMALL_3 = """
+...######...
+..###..###..
+..##...####.
+..###...###.
+..##....###.
+.......###..
+....#####...
+......###...
+.......####.
+..##....###.
+.####...###.
+..##...####.
+..##...####.
+...#######..
+"""
+
+
+def test_a_small_digits_narrow_gaps_make_it_no_block():
+    """Its pieces are joined across gaps as wide as those between its strokes."""
+    page = _page()
+    ink = numpy.array([list(row) for row in SMALL_3.split()]) == "#"
+    page[270 : 270 + ink.shape[0], 500 : 500 + ink.shape[1]][ink] = 0
+    cv2.rectangle(page, (700, 270), (709, 283), 0, -1)
+    staff = Staff(100, 300, 1400, 352)
+    assert _centres(digit_boxes(page, [staff], 12.9, [])) == [(50, 280)]
 
 
 @pytest.mark.parametrize("under", [280, 281])  # one row of white between them, and two
@@ -243,11 +286,122 @@ def test_a_one_is_a_solid_stroke_and_a_beams_end_a_solid_block():
     assert [x for x, _y in _centres(digit_boxes(page, [STAFF], 10.0, []))] == [30]
 
 
+def _thin_line(page, *points):
+    """A line two pixels thick, as a bracket's or a slur's, through points."""
+    for (left, first), (right, last) in itertools.pairwise(points):
+        for x in range(left, right + 1):
+            y = first + round((last - first) * (x - left) / (right - left))
+            page[y : y + 2, x] = 0
+
+
+@pytest.mark.parametrize(
+    ("text", "over"),
+    [
+        *itertools.product("2345", (-6, -3, 0)),
+        ("5", 3),  # with the line it is nearly as full as a block
+        ("6", 3),
+    ],
+)
+def test_a_digit_that_a_thin_line_runs_through_is_found_by_itself(text, over):
+    """As where a fingering is printed on a tuplet's bracket or a slur, sloping or not."""
+    alone = _page()
+    _digit(alone, 500, 270, text)
+    box = digit_boxes(alone, [STAFF], 10.0, [])
+    page = alone.copy()
+    _thin_line(page, (440, 275 + over), (580, 261 + over))
+    (found,) = digit_boxes(page, [STAFF], 10.0, [])
+    assert found == pytest.approx(box[0], abs=2)
+    clean = without_staff_lines(page, [], 10.0)
+    assert (clean[:, 440:480] == 255).all(), "the digit is read without the line"
+
+
+def test_a_digit_close_to_the_hook_of_a_bracket_is_found_by_itself():
+    """The piece of the line between the two is no longer than the digit is wide."""
+    page = _page(("one", 500, 270))
+    (box,) = digit_boxes(page, [STAFF], 10.0, [])
+    hook = int(box[0]) - 8
+    _thin_line(page, (hook, 268), (580, 271))
+    page[268:280, hook - 1 : hook + 1] = 0
+    assert digit_boxes(page, [STAFF], 10.0, []) == [pytest.approx(box, abs=2)]
+
+
+def test_a_digit_that_a_slur_ends_at_is_found_by_itself():
+    page = _page(("digit", 500, 270))
+    (box,) = digit_boxes(page, [STAFF], 10.0, [])
+    right = int(box[2])
+    _thin_line(page, (right - 1, 272), (right + 60, 255))
+    assert digit_boxes(page, [STAFF], 10.0, []) == [pytest.approx(box, abs=2)]
+
+
+@pytest.mark.parametrize("end", [440, 580])
+@pytest.mark.parametrize("way", [-14, 14])
+def test_the_hook_of_a_bracket_is_no_digit_but_a_1_that_touches_it_is_one(end, way):
+    page = _page()
+    _thin_line(page, (440, 265), (580, 265))
+    first, last = sorted((265, 265 + way))
+    page[first:last, end - 1 : end + 1] = 0
+    page[first + 1, end - 2 : end + 2] = 0  # a hook as a scan has it: not quite even
+    assert digit_boxes(page, [STAFF], 10.0, []) == []
+    page[first:last, end - 2 : end + 2] = 0  # a stroke twice as thick
+    assert len(digit_boxes(page, [STAFF], 10.0, [])) == 1
+
+
+def test_a_thin_1_that_a_line_runs_through_is_no_hook():
+    page = _page()
+    _thin_line(page, (440, 270), (580, 270))
+    page[262:278, 499:501] = 0
+    page[263, 496:501] = 0
+    assert len(digit_boxes(page, [STAFF], 10.0, [])) == 1
+
+
 def test_ink_far_from_a_staff_or_in_a_line_of_words_is_no_digit_box():
     page = _page(("digit", 400, 150), ("digit", 500, 280), ("digit", 600, 280), ("digit", 700, 280))
     upright = Line("3rd", 480, 265, 560, 295, 0.9)
     slanted = Line("3rd", 560, 240, 720, 300, 0.9, ((580, 240), (720, 270), (700, 300), (560, 270)))
     assert _centres(digit_boxes(page, [STAFF], 10.0, [upright, slanted])) == [(60, 280)]
+
+
+@pytest.mark.parametrize(
+    "said, found", [("4小25", True), ("5bb", True), ("5 ab", False), ("b1", False), ("小", False)]
+)
+def test_a_digit_read_with_a_sign_or_the_flats_after_it_is_in_no_line_of_words(said, found):
+    """The reader takes a mordent for a character of a far script."""
+    line = Line(said, 480, 265, 560, 295, 0.9)
+    boxes = digit_boxes(_page(("digit", 500, 280)), [STAFF], 10.0, [line])
+    assert bool(boxes) == found
+
+
+@pytest.mark.parametrize(
+    "text, y, width, read",
+    [
+        ("45", 280, 22, [("4", 500, 511), ("5", 511, 522)]),
+        ("4", 280, 22, [("4", 500, 522)]),
+        ("29", 280, 13, [("29", 500, 513)]),  # one box of a number's, its neighbour half in it
+        ("11", 320, 22, [("11", 500, 522)]),  # the strokes that repeat a beat, in a staff
+    ],
+)
+def test_a_finger_printed_against_a_tuplets_figure_is_read_apart_from_it(text, y, width, read):
+    each = width / len(text)
+    places = tuple((500 + k * each, 500 + (k + 1) * each) for k in range(len(text)))
+    line, page = Line(text, 500, y - 10, 500 + width, y + 10, 0.95, places=places), _page()
+    assert [(one.text, one.left, one.right) for one in apart([line], page, [STAFF])] == read
+    at_its_clef = Staff(490, 300, 1400, 340)
+    assert apart([line], page, [at_its_clef]) == [line], "a bar's number"
+
+
+@pytest.mark.parametrize("lean", [(0.0, 0.06), (0.06, 0.0)])
+def test_of_two_digits_printed_against_each_other_the_figure_is_the_one_that_leans(lean):
+    page = numpy.full((300, 900), 255, numpy.uint8)
+    first, second = (
+        _set(page, x, "3", 5, (14, 24), slant) for x, slant in zip((400, 419), lean, strict=True)
+    )
+    places = ((400.0, 417.0), (417.0, 438.0))
+    both = replace(first, text="33", right=second.right, places=places)
+    parts = apart([both], page, [STAFF])
+    assert [math.isinf(each) for each in leans(parts, page)] == [slant > 0 for slant in lean]
+    for pair in (parts, [replace(each, text="2") for each in parts]):
+        fingers = without_look_alikes(pair, page, [STAFF])
+        assert [each.left < 410 for each in fingers] == [lean[0] == 0]
 
 
 def digit(text, x, y, score=0.95):
@@ -570,6 +724,21 @@ def test_an_italic_three_whose_strokes_part_leans_all_the_same():
     assert without_look_alikes([three], page) == []
 
 
+def test_an_italic_three_leans_by_the_tip_that_stands_apart_from_it():
+    """The staff line under it was rubbed out, and with it what joined its stroke's lower tip."""
+    page = numpy.full((200, 400), 255, numpy.uint8)
+    three = replace(Line("3", *_glyph(page, 80, size=(10, 30)), 0.99), left=80.0)
+    assert abs(leans([three], page)[0]) < 0.05
+    page[122:131, 72:78] = 0
+    assert leans([three], page)[0] > 0.1
+    page[122:131, 50:78] = 0  # what goes on is a slur
+    assert abs(leans([three], page)[0]) < 0.05
+    page[122:131, 50:78], page[112:129, 70:78] = 255, 0  # what is as large is another sign
+    assert abs(leans([three], page)[0]) < 0.05
+    page[112:129, 70:78], page[122:131, 69:74] = 255, 0  # and so is what stands further off
+    assert abs(leans([three], page)[0]) < 0.05
+
+
 def test_where_fingerings_are_italic_too_an_italic_three_stays():
     page = numpy.full((200, 400), 255, numpy.uint8)
     three = Line("3", *_glyph(page, 20, lean=0.25), 0.99)
@@ -602,6 +771,66 @@ def test_a_dash_of_a_broken_line_read_as_a_1_is_no_fingering():
     assert without_look_alikes([one, dash], page) == [one]
 
 
+def test_an_eighth_rest_in_a_staff_is_no_4():
+    """It is a knob over a thin stem: a 4 has more ink along its rows."""
+    page = numpy.full((300, 500), 255, numpy.uint8)
+    rest = Line("4", *_glyph(page, 100, size=(4, 40)), 0.8)
+    page[100:110, 92:104] = 0
+    four = Line("4", *_glyph(page, 200, size=(9, 40)), 0.8)
+    assert without_look_alikes([rest, four], page, [Staff(0, 90, 500, 150)]) == [four]
+    assert without_look_alikes([rest, four], page, [Staff(0, 200, 500, 260)]) == [rest, four]
+
+
+def _set(page, x, text, stroke, size=(20, 30), lean=0.0):
+    """A digit drawn as an outline of a box ``size`` wide and tall, its strokes this thick."""
+    wide, tall = size
+    for row in range(tall):
+        left = x + round(lean * (tall - 1 - row))
+        solid = row < stroke or row >= tall - stroke
+        page[100 + row, left : left + (wide if solid else stroke)] = 0
+    return Line(text, x, 100, x + wide + lean * tall, 100 + tall, 0.99)
+
+
+def test_digits_set_lighter_than_a_pages_fingerings_are_none():
+    """They are the numbers of its bars and the figures of its tuplets."""
+    page, over = numpy.full((300, 900), 255, numpy.uint8), [Staff(0, 200, 900, 240)]
+    fingers = [_set(page, 50 * at + 10, text, 10) for at, text in enumerate("1245")]
+    figure, number = _set(page, 300, "3", 6), _set(page, 350, "2", 6)
+    assert set_as_usual([*fingers, figure, number], page, over) == fingers
+    few = [*fingers[1:], figure, number]
+    assert set_as_usual(few[:4], page, over) == few[:4], "three do not tell how they are set"
+    in_a_staff = [Staff(0, 60, 900, 180)]
+    assert set_as_usual([*fingers, figure], page, in_a_staff) == [*fingers, figure]
+
+
+def test_a_metres_digit_is_no_finger():
+    """It fills half of the staff it stands in."""
+    page, staff = numpy.full((300, 900), 255, numpy.uint8), Staff(0, 95, 900, 175)
+    metre, finger = _set(page, 60, "4", 10, (24, 38)), _set(page, 300, "4", 6, (16, 25))
+    over = Line("3", 62, 97, 80, 120, 0.99)  # what is left of the metre's other digit
+    assert set_as_usual([metre, over, finger], page, [staff]) == [finger]
+    assert set_as_usual([metre, finger], page, [Staff(0, 200, 900, 280)]) == [metre, finger]
+    half = Line("3", 49, 97, 59, 120, 0.99)  # its left half, beside the stem of the 4
+    assert set_as_usual([metre, half, finger], page, [staff]) == [finger]
+
+
+def test_a_digit_with_its_notes_stem_in_its_box_is_as_heavy_as_the_others():
+    """Along most rows of the box there is the thin stem alone."""
+    page, over = numpy.full((300, 900), 255, numpy.uint8), [Staff(0, 200, 900, 240)]
+    fingers = [_set(page, 50 * at + 10, text, 10) for at, text in enumerate("1245")]
+    stemmed = replace(_set(page, 300, "5", 10), bottom=180.0)
+    page[130:180, 318:320] = 0
+    assert set_as_usual([*fingers, stemmed], page, over) == [*fingers, stemmed]
+
+
+def test_the_leaning_letter_of_a_trill_is_no_1_but_a_1_that_touches_a_flag_is():
+    page, over = numpy.full((300, 900), 255, numpy.uint8), [Staff(0, 200, 900, 240)]
+    fingers = [_set(page, 50 * at + 10, text, 10) for at, text in enumerate("1245")]
+    letter = _set(page, 300, "1", 10, (10, 30), 0.3)
+    flagged = _set(page, 400, "1", 10, (10, 45), 0.3)
+    assert set_as_usual([*fingers, letter, flagged], page, over) == [*fingers, flagged]
+
+
 def test_the_two_sides_of_a_hollow_head_are_no_fingerings():
     """Rubbing out the staff lines parts a whole note in two, which read as a 1 and a 0."""
     page = numpy.full((200, 400), 255, numpy.uint8)
@@ -609,6 +838,9 @@ def test_the_two_sides_of_a_hollow_head_are_no_fingerings():
     right = Line("0", *_glyph(page, 118, size=(10, 20)), 0.9)
     alone = Line("1", *_glyph(page, 300, size=(10, 20)), 0.9)
     assert without_look_alikes([left, right, alone], page) == [alone]
+    beside = [replace(left, text="4"), replace(right, text="2")]
+    assert without_look_alikes(beside, page, [Staff(0, 90, 400, 130)]) == []
+    assert without_look_alikes(beside, page, [Staff(0, 150, 400, 190)]) == beside, "two fingers"
 
 
 def test_a_figure_boxed_twice_is_one_fingering_and_a_wide_nought_none():
@@ -616,6 +848,31 @@ def test_a_figure_boxed_twice_is_one_fingering_and_a_wide_nought_none():
     loose = Line("5", 86.0, 87.0, 128.0, 133.0, 0.97)
     head = Line("0", 200.0, 100.0, 230.0, 122.0, 0.99)
     assert digits([loose, tight, head]) == [tight]
+
+
+def test_a_digit_in_a_box_wider_than_tall_is_read_with_more_than_itself():
+    """The hooks of a tuplet's bracket; where the digit is a finger's, it is boxed alone too."""
+    hooked = Line("3", 100.0, 100.0, 168.0, 136.0, 1.0)
+    alone = Line("1", 214.0, 106.0, 229.0, 127.0, 0.99)
+    assert digits([hooked, Line("1", 183.0, 100.0, 235.0, 134.0, 1.0), alone]) == [alone]
+
+
+def test_a_grace_notes_stem_and_beam_are_no_1():
+    stem, other = Line("1", 100, 100, 112, 130, 0.9), Line("1", 200, 100, 212, 130, 0.99)
+    two = Line("2", 300, 100, 312, 130, 0.99)
+    assert off_graces([stem, other, two], [(105.0, 125.0), (206.0, 140.0), (306.0, 125.0)]) == [
+        other,
+        two,
+    ]
+
+
+def test_the_pages_number_is_no_fingering():
+    staves = [Staff(100, 700, 1400, 740), Staff(100, 300, 1400, 340)]
+    number, middle = Line("3", 1380, 100, 1395, 125, 1.0), Line("3", 700, 100, 715, 125, 1.0)
+    low, other = Line("3", 1380, 270, 1395, 295, 1.0), Line("2", 1380, 200, 1395, 225, 1.0)
+    found = [number, middle, low, other]
+    assert without_the_pages_number(found, 3, staves) == [middle, low, other]
+    assert without_the_pages_number(found, 3, []) == found
 
 
 def test_a_rest_read_as_a_digit_is_no_fingering():

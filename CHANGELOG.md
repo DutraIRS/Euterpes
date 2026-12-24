@@ -100,6 +100,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Scans: **more fingerings are found**: on a bracket or a slur, whose thin line is taken out of the
+  digit first; small ones whose strokes nearly close; one beside its note's stem, beside a flat or
+  a mordent, and one printed against the figure of a tuplet. The numbers of pages and bars, a
+  metre's digits, the figures of tuplets, an eighth rest and the stem of a grace note are no
+  fingers: they are lighter or larger than the page's fingerings, or stand where none does.
 - Such files show **dynamics, hairpins and the marks at notes where LilyPond sets them**: a
   hairpin and the dynamics at its ends on one line, as near the staff as its ink lets them, and
   dots, dashes, accents, fermatas and fingerings stacked in LilyPond's order. A page that sets

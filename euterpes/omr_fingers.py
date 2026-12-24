@@ -3,7 +3,7 @@
 The reader of words finds the lines of text on a page, but few of the digits that stand alone
 over and under the notes: on a page of Hanon it found a third of them. So the digits are
 looked for as ink, :func:`digit_boxes`: a piece of ink standing by itself once the staff
-lines, beams and stems are taken away, one to two staff spaces tall and no wider than tall,
+lines, beams and stems are taken away, one to two staff spaces tall and hardly wider than tall,
 at a staff, is read with the reader's recogniser alone, and those that say one digit from 0
 to 5 are given to the note each stands at, then written into homr's MusicXML as that note's
 fingering, above or below it, which the LilyPond writer turns into ``-5`` or ``_5``.
@@ -21,6 +21,7 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import replace
 from fractions import Fraction
 from itertools import combinations, count
+from statistics import median
 from typing import Any
 from xml.etree import ElementTree
 
@@ -77,6 +78,10 @@ RUN_ALONG = 1.3
 """How long a run of ink along the page must be, in staff spaces, to be a line of the music
 and no part of a digit: a beam, a ledger line, a staff line homr did not trace. No digit is
 as wide."""
+THIN_LINE = 0.28
+"""How thick a tuplet's bracket or the end of a slur is down the page at most, in staff spaces."""
+HOOK = 0.4
+"""How much of a bracket's hook, from its end, its line may meet: a digit is crossed further on."""
 RUN_DOWN = 2.5
 """How long a run of ink down the page must be, in staff spaces, to be a stem or a bar line
 and no part of a digit. No digit is as tall, by :data:`HEIGHT`."""
@@ -117,10 +122,38 @@ ROW = 8.0
 STEM = 0.17
 """How wide the stroke of a 1 is at least, in its height: a printed 1 has a quarter to a third,
 a stem a tenth, which the reader takes for a 1 too."""
+REST = 0.19
+"""How wide the ink of a 4 is at least along most rows, in its height: an eighth rest in a staff,
+a knob over a stem, is read as a 4."""
+USUAL = 4
+"""How many fingerings a page has at least for them to tell how they are set."""
+LIGHT = 0.78
+"""How much of the usual ink along a row a digit has at least that is set as they are."""
+THICKEST = {1: 0.8, 2: 0.79, 3: 0.68, 4: 0.8, 5: 0.7}
+"""How thick each digit is at least where it is thickest, against the usual one, the same way: the
+strokes of a 3 and a 5 are lighter. One whose box holds a stem too has little ink along a row."""
+ITALIC_ONE = 0.1
+"""How far a 1 leans at least that is the *t* of a trill or a slanted stroke."""
+CORNER = 0.1
+"""How far from an end of the first staff the page's number stands at most, in the staff's width."""
 NARROW = 0.35
 """How wide a 1 is at least, in its height: with its flag, about half. A dash of a broken bar
 line, a fifth as wide as it is high, is read as a 1 as well."""
+TIP = 0.4
+"""How large the tip of a digit's stroke is at most that stands by itself, in the digit's ink."""
+TIP_OFF = 0.12
+"""How far from the digit's box it begins at most, in the digit's height."""
+TIP_ENDS = 0.35
+"""How far from the box it ends at most, the same way: what goes on is a slur or a line."""
+PAIR = 1.5
+"""How wide two digits printed against each other are at most, in their height."""
+TWO = 0.85
+"""How wide the ink of two digits printed against each other is at least, in its height: the
+digits of a number stand apart, each in a box of its own, narrower than this."""
 _DIGIT = re.compile(r"[0-5]")
+_NO_WORDS = re.compile(r"\d\s?b{1,2}|(?=.*\d)[^A-Za-zÀ-ɏ]+")
+"""A line with a digit that says no words, though it has letters: the flats of the next note after
+it, or a sign that the reader took for a character of a far script, as a mordent for 小."""
 
 
 Box = tuple[float, float, float, float]
@@ -147,9 +180,10 @@ def digit_boxes(
         lines: The lines of words the reader found: their letters are not digits.
         staff_lines: The staves' lines as homr traced them, each a row of points.
 
-    A digit stands by itself, between :data:`HEIGHT` spaces tall, no wider than tall and no
-    thinner than a fifth of its height (a stem is), and not a solid block (a beam's end is; a
-    1 is a solid stroke, no wider than :data:`THIN` of its height). It stands at a staff,
+    A digit stands by itself, between :data:`HEIGHT` spaces tall, no wider than tall, or than
+    :data:`PAIR` of its height where two are printed against each other, and no thinner than a
+    fifth of it (a stem is), and not a solid block (a beam's end is; a 1 is a solid stroke, no
+    wider than :data:`THIN` of its height). It stands at a staff,
     within :data:`NEAR` of it, over it, under it or on it where the staff is empty, and in no
     line of words.
 
@@ -185,26 +219,75 @@ def digit_boxes(
     downs = opened(ink, down)
     headless = cv2.bitwise_and(ink, cv2.bitwise_not(heads))
     rubbed = _rub_out(ink, staff_lines or [], space)
+    thin = _long_thin(ink, space, along)
+    ink &= ~thin
     beams = opened(ink, along)  # and ledger lines, the staff's gone
     stems = _stems(downs, headless, heads, beams, down, int(SLACK * space))
     runs = beams | stems | heads
     gap = 2 * int(GAP * space) + 1
     loose = _without_large(ink & ~runs, HEIGHT[1] * space)
     joined = closed(loose, numpy.ones((gap, 3), numpy.uint8))
-    labels, stats, at_a_stem = _labelled(joined, stems)
-    words = [line for line in lines if any(char.isalpha() for char in line.text)]
+    labels, stats, at_a_stem = _labelled(joined, stems, heads)
+    words = [
+        line
+        for line in lines
+        if any(char.isalpha() for char in line.text) and not _NO_WORDS.fullmatch(line.text.strip())
+    ]
+    crossed = cv2.dilate(thin, numpy.ones((3, 3), numpy.uint8))
     out: list[Box] = []
-    for label, (left, top, width, height, area) in enumerate(stats[1:].tolist(), 1):
+    for label, (left, top, width, height, _area) in enumerate(stats[1:].tolist(), 1):
         piece = labels[top : top + height, left : left + width] == label
-        if at_a_stem[label] or _slanted(piece) or _wedge(piece):
+        on = (crossed[top : top + height, left : left + width] > 0) & piece
+        if at_a_stem[label] or _slanted(piece) or _wedge(piece) or _is_a_hook(piece, on, space):
             continue
         box = _over_a_line((left, top, left + width, top + height), staff_lines or [], rubbed)
-        if not _shaped_as_a_digit(box, width, area, space):
+        own = piece & (ink[top : top + height, left : left + width] > 0)  # not what joins it
+        filled = int(own.sum()) - _in_the_lines_rows(own, on)
+        if not _shaped_as_a_digit(box, width, filled, space):
             continue
         middle = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
         if not in_words(middle, words) and any(_beside(box, staff) for staff in staves):
             out.append(box)
     return out
+
+
+def _long_thin(ink: Any, space: float, along: Any = None) -> Any:
+    """The ink of thin lines along the page: a tuplet's bracket, a slur's end or a hairpin.
+
+    A digit is often printed on one, or touches it. Such a line goes on for :data:`RUN_ALONG`
+    staff spaces beside the digit, and is no thicker than :data:`THIN_LINE` down the page. With
+    ``along``, a run so long, it is one too that is no longer than that with the digit's own ink
+    in its row, as between a digit and a bracket's hook. That takes a slice out of the digit.
+    """
+    import cv2
+
+    down = numpy.ones((int(THIN_LINE * space) + 1, 1), numpy.uint8)
+    thin = ink & ~opened(ink, down)
+    _count, labels, stats, _ = cv2.connectedComponentsWithStats(thin, connectivity=8)
+    long = stats[:, cv2.CC_STAT_WIDTH] > RUN_ALONG * space
+    long[0] = False
+    short = 0 if along is None else thin & opened(ink, along)
+    return numpy.where(long[labels], thin, short).astype(ink.dtype)
+
+
+def _is_a_hook(piece: Any, on: Any, space: float) -> bool:
+    """Whether a piece as thin as a line hangs on the end of one: the hook of a bracket.
+
+    ``on`` is where the piece meets such lines.
+    """
+    rows, high = numpy.flatnonzero(on.any(axis=1)), len(piece)
+    if not len(rows) or numpy.median(piece.sum(axis=1)) > THIN_LINE * space:
+        return False
+    return bool(rows[-1] < HOOK * high or rows[0] >= (1 - HOOK) * high)
+
+
+def _in_the_lines_rows(piece: Any, on: Any) -> int:
+    """How much of a piece's ink, beyond as much as is usual in its rows, a line through it adds."""
+    rows = on.any(axis=1)
+    if rows.all() or not rows.any():
+        return 0
+    along = piece.sum(axis=1)
+    return max(int((along[rows] - numpy.median(along[~rows])).sum()), 0)
 
 
 def _without_large(ink: Any, size: float) -> Any:
@@ -217,11 +300,14 @@ def _without_large(ink: Any, size: float) -> Any:
 
 
 def _shaped_as_a_digit(box: Box, width: int, area: int, space: float) -> bool:
-    """Whether a box of ink is between :data:`HEIGHT` tall, no wider than tall, and no block."""
+    """Whether a box of ink is between :data:`HEIGHT` tall, no block, and no wider than two digits.
+
+    Two of them may be printed against each other: see :func:`apart`.
+    """
     height = box[3] - box[1]
     if not (HEIGHT[0] * space <= height <= HEIGHT[1] * space):
         return False
-    if not (0.2 * height <= width <= 1.2 * height):
+    if not (0.2 * height <= width <= PAIR * height):
         return False
     return not (area > SOLID * width * height and width > THIN * height)
 
@@ -290,6 +376,7 @@ def without_staff_lines(page: Any, staff_lines: list[Polyline], space: float) ->
     ink = _ink(page)
     before = ink.copy()
     _rub_out(ink, staff_lines, space, slack=1)
+    ink &= ~_long_thin(ink, space)
     out = page.copy()
     out[cv2.bitwise_and(before, cv2.bitwise_not(ink)) > 0] = 255
     return out
@@ -374,16 +461,19 @@ def _joins_a_beam(labels: Any, count: int, heads: Any, beams: Any, slack: int) -
     return below | above
 
 
-def _labelled(ink: Any, stems: Any) -> tuple[Any, Any, Any]:
+def _labelled(ink: Any, stems: Any, heads: Any) -> tuple[Any, Any, Any]:
     """The pieces of ink, their labels and boxes, and by label which of them stand beside a stem.
 
     That is, touch it and lie along it by more than half their height: a digit over a stem, or
-    under one that points down, touches no more than its tip.
+    under one that points down, touches no more than its tip. A flag stands at the stem's right:
+    what touches it from the left, and none of the ``heads``, may be the digit over its head.
     """
     import cv2
 
     count, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
-    near = cv2.dilate(stems, numpy.ones((3, 3), numpy.uint8))
+    widened = numpy.ones((3, 3), numpy.uint8)
+    at_a_head = numpy.bincount(labels[cv2.dilate(heads, widened) > 0], minlength=count) > 0
+    near = cv2.dilate(stems, widened)
     stem_count, stem_labels, stem_stats, _ = cv2.connectedComponentsWithStats(near, connectivity=8)
     both = (labels > 0) & (stem_labels > 0)
     pairs = numpy.unique(labels[both].astype(numpy.int64) * stem_count + stem_labels[both])
@@ -391,7 +481,10 @@ def _labelled(ink: Any, stems: Any) -> tuple[Any, Any, Any]:
     top, stem_top = stats[of, cv2.CC_STAT_TOP], stem_stats[stem, cv2.CC_STAT_TOP]
     height, stem_height = stats[of, cv2.CC_STAT_HEIGHT], stem_stats[stem, cv2.CC_STAT_HEIGHT]
     along = numpy.minimum(top + height, stem_top + stem_height) - numpy.maximum(top, stem_top)
-    beside = numpy.bincount(of[2 * (along - 1) > height], minlength=count) > 0  # 1 is widened
+    end = stats[of, cv2.CC_STAT_LEFT] + stats[of, cv2.CC_STAT_WIDTH]
+    middle = stem_stats[stem, cv2.CC_STAT_LEFT] + stem_stats[stem, cv2.CC_STAT_WIDTH] / 2
+    taken = (2 * (along - 1) > height) & ((end > middle + 1) | at_a_head[of])  # 1 is widened
+    beside = numpy.bincount(of[taken], minlength=count) > 0
     return labels, stats, beside
 
 
@@ -512,16 +605,47 @@ def _beside(box: Box, staff: Staff) -> bool:
     return staff.left <= x <= staff.right and off <= NEAR * staff.height
 
 
+def apart(lines: Iterable[Line], page: Any, staves: Sequence[Staff]) -> list[Line]:
+    """The lines read in the digits' boxes, two digits in one box a line each.
+
+    A finger over the middle note of a tuplet is printed against the tuplet's own figure, over its
+    edge, and the two are read as one number. In a staff such ink is something else, as the two
+    strokes that repeat a beat, and at a staff's beginning, by its clef, it is a bar's number. The
+    figure is the one that leans more: with a piece of the other in its box it hardly seems to.
+    """
+    ink = _ink(page)
+    out: list[Line] = []
+    for line in lines:
+        text, wide = line.text.strip(), line.right - line.left >= TWO * line.height
+        two = re.fullmatch(r"\d\d", text) and wide and len(line.places) == 2
+        if two and not (_in_a_staff(line, staves) or _by_a_clef(line, staves)):
+            cut = (line.places[0][1] + line.places[1][0]) / 2
+            first = replace(line, text=text[0], right=cut, places=())
+            second = replace(line, text=text[1], left=cut, places=())
+            later = _shape(ink, first)[0] < _shape(ink, second)[0]
+            out += [replace(first, leaning=not later), replace(second, leaning=later)]
+        else:
+            out.append(line)
+    return out
+
+
+def _by_a_clef(line: Line, staves: Sequence[Staff]) -> bool:
+    """Whether a line begins no further right than the clef of the staff it stands nearest to."""
+    nearest = min(staves, key=lambda staff: distance(line, staff), default=None)
+    return nearest is not None and line.left < nearest.left + nearest.height / 2
+
+
 def without_look_alikes(lines: list[Line], page: Any, staves: Sequence[Staff] = ()) -> list[Line]:
     """The lines read, less the tuplet figures, note heads and strokes taken for fingerings.
 
     No digit is wider than it is tall: a 0 whose ink is so is a note head, a 2 a turn, a 1 a
     whole rest. A 3 or a 5 whose ink leans is a tuplet's figure, unless most of the page's 2s
-    and 4s lean too: then the edition prints its fingerings in italics. A 0 or a 1 with its
-    like close beside it is a head too: the two sides of a hollow one, parted where the staff
-    lines were rubbed out. A 1 whose stroke is thinner than :data:`STEM` of its height is a
-    piece of a stem, between a head and its beam, one narrower than :data:`NARROW` of it a dash
-    of a broken line, and one that tapers a staccatissimo's wedge.
+    and 4s lean too: then the edition prints its fingerings in italics. A 0 or a 1, or any digit
+    in a staff, with its like close beside it is a head too: the two sides of a hollow one,
+    parted where the staff lines were rubbed out. A 1 whose stroke is thinner than :data:`STEM`
+    of its height is a piece of a stem, between a head and its beam, one narrower than
+    :data:`NARROW` of it a dash of a broken line, and one that tapers a staccatissimo's wedge. A
+    4 in a staff whose stroke is thinner than :data:`REST` of its height is an eighth rest.
 
     Args:
         lines: What was read where the digit finder looked, in the page's pixels.
@@ -532,23 +656,106 @@ def without_look_alikes(lines: list[Line], page: Any, staves: Sequence[Staff] = 
     ink = _ink(page)
     shaped = [(line, digit_of(line.text), *_shape(ink, line)) for line in lines]
     slanted = [
-        (line, digit, digit is not None and lean > LEANS.get(int(digit), math.inf))
+        (
+            line,
+            digit,
+            digit is not None and (line.leaning or lean > LEANS.get(int(digit), math.inf)),
+        )
         for line, digit, lean, wide in shaped
         if digit is None or not wide
     ]
     fingers = [
         leans
         for line, digit, leans in slanted
-        if digit in ("2", "4") and all(distance(line, staff) > 0 for staff in staves)
+        if digit in ("2", "4") and not _in_a_staff(line, staves)
     ]
     italics = 2 * sum(fingers) > len(fingers)
     return [
         replace(line, leaning=True) if digit == "3" and leans else line
         for line, digit, leans in slanted
         if not (digit in ("3", "5") and leans and not italics)
-        and not (digit in ("0", "1") and _half_a_head(ink, line))
+        and not (digit != "3" and line.leaning)
+        and not ((digit in ("0", "1") or _in_a_staff(line, staves)) and _half_a_head(ink, line))
         and not (digit == "1" and (_is_a_stroke(ink, line) or _wedge(_ink_in(ink, line))))
+        and not (digit == "4" and _is_a_rest(ink, line, staves))
     ]
+
+
+def _in_a_staff(line: Line, staves: Sequence[Staff]) -> bool:
+    return any(distance(line, staff) <= 0 for staff in staves)
+
+
+def _is_a_rest(ink: Any, line: Line, staves: Sequence[Staff]) -> bool:
+    """Whether what was read as a 4 is an eighth rest in a staff: a knob, and a thin stem."""
+    return _in_a_staff(line, staves) and _stroke(ink, line) < REST
+
+
+def set_as_usual(digits: list[Line], page: Any, staves: Sequence[Staff]) -> list[Line]:
+    """The digits set as the page's fingerings are, all of one weight.
+
+    The numbers of pages and bars and the figures of tuplets are lighter than the fingerings of
+    most editions, and so is what is no digit at all, a flat, a clef's curl or a rest. How they
+    are set is told by those read surely over and under the staves; there a 1 that leans, no larger
+    than they, is a letter. Where there are fewer than :data:`USUAL`, all are kept, but for a
+    metre's.
+
+    Args:
+        digits: The digits, from :func:`digits`, in the page's pixels.
+        page: The page they were read on, without its staff lines.
+        staves: Its staves.
+    """
+    ink = _ink(page)
+    digits = _without_metres(digits, staves)
+    telling = [
+        line
+        for line in digits
+        if line.score >= MIN_SCORE
+        and line.text.strip() in ("1", "2", "4", "5")  # a 3 may be a triplet's
+        and not _in_a_staff(line, staves)
+    ]
+    if len(telling) < USUAL:
+        return digits
+    usual = median(_stroke(ink, line) for line in telling)
+    thickest = median(_thickest(ink, line) for line in telling)
+    height = median(line.height for line in telling)
+
+    def is_set_so(line: Line) -> bool:
+        digit = int(line.text)
+        light = _stroke(ink, line) < LIGHT * usual
+        if digit in THICKEST and light and _thickest(ink, line) < THICKEST[digit] * thickest:
+            return False
+        small = line.height <= 1.1 * height
+        return not (digit == 1 and small and _shape(ink, line)[0] > ITALIC_ONE)
+
+    return [line for line in digits if is_set_so(line)]
+
+
+def _without_metres(digits: Sequence[Line], staves: Sequence[Staff]) -> list[Line]:
+    """The digits less those of metres: one fills half of the staff it stands in.
+
+    What is taller than a third of its staff is one, and so is what stands over or under that in
+    the same staff, though a half of either was lost with the staff's lines.
+    """
+    of_metres: list[Line] = []
+    for staff in staves:
+        inside = [line for line in digits if distance(line, staff) <= 0]
+        for tall in inside:
+            if tall.height > staff.height / 3:
+                left, right = tall.left - tall.height / 2, tall.right + tall.height / 2
+                of_metres += [x for x in inside if x.left < right and left < x.right]
+    return [line for line in digits if not any(line is one for one in of_metres)]
+
+
+def _thickest(ink: Any, line: Line) -> float:
+    """How thick the ink in a line's box is where it is thickest, in pixels."""
+    import cv2
+
+    crop = numpy.pad(_ink_in(ink, line).astype(numpy.uint8), 1)
+    if not crop.any():
+        return 0.0
+    paper = numpy.argwhere((cv2.dilate(crop, numpy.ones((3, 3), numpy.uint8)) > 0) & (crop == 0))
+    off = ((numpy.argwhere(crop)[:, None] - paper[None]) ** 2).sum(axis=2)
+    return 2 * float(math.sqrt(off.min(axis=1).max()))
 
 
 def _ink_in(ink: Any, line: Line) -> Any:
@@ -596,13 +803,15 @@ def _stroke(ink: Any, line: Line) -> float:
 def leans(lines: list[Line], page: Any) -> list[float]:
     """How far the ink of each line leans to the right: hardly where it is upright."""
     ink = _ink(page)
-    return [_shape(ink, line)[0] for line in lines]
+    return [math.inf if line.leaning else _shape(ink, line)[0] for line in lines]
 
 
 def _shape(ink: Any, line: Line) -> tuple[float, bool]:
     """How far the ink in a line leans, and whether its largest piece is wider than tall.
 
     The strokes of a small 3 part where they are thinnest, and its lower half alone leans back.
+    And the tip of a stroke may stand outside the box, its line to the digit too thin to be seen:
+    without the tip at its lower left an italic 3 is upright.
     """
     import cv2
 
@@ -611,9 +820,34 @@ def _shape(ink: Any, line: Line) -> tuple[float, bool]:
         return 0.0, False
     count, _, stats, _ = cv2.connectedComponentsWithStats(crop.astype(numpy.uint8), connectivity=8)
     largest = 1 + int(numpy.argmax(stats[1:count, cv2.CC_STAT_AREA]))
-    moments = cv2.moments(crop.astype(numpy.uint8), True)
+    whole = _with_its_tips(ink, line, int(stats[largest, cv2.CC_STAT_AREA]))
+    moments = cv2.moments(whole.astype(numpy.uint8), True)
     lean = -moments["mu11"] / moments["mu02"] if moments["mu02"] else 0.0
     return lean, bool(stats[largest, cv2.CC_STAT_WIDTH] > stats[largest, cv2.CC_STAT_HEIGHT])
+
+
+def _with_its_tips(ink: Any, line: Line, largest: int) -> Any:
+    """Where there is ink in a line's box, and in the tips of its strokes close beside it.
+
+    Such a tip is :data:`TIP` as large as the digit's ``largest`` piece at most, begins no further
+    from the box than :data:`TIP_OFF` of its height and ends within :data:`TIP_ENDS` of it.
+    """
+    import cv2
+
+    top, bottom = int(line.top), math.ceil(line.bottom)
+    left, right, high = int(line.left), math.ceil(line.right), bottom - top
+    off, ends = max(round(TIP_OFF * high), 1), round(TIP_ENDS * high)
+    above, start = max(top - off - 1, 0), max(left - ends - 1, 0)
+    seen = (ink[above : bottom + off + 1, start : right + ends + 1] > 0).astype(numpy.uint8)
+    own = numpy.zeros(seen.shape, bool)
+    own[top - above : bottom - above, left - start : right - start] = _ink_in(ink, line)
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(seen, connectivity=8)
+    for label, (x, y, wide, tall, area) in enumerate(stats.tolist()):
+        whole = y > 0 and x > 0 and y + tall < seen.shape[0] and x + wide < seen.shape[1]
+        gap = max(left - start - (x + wide), x - (right - start))
+        if label and whole and gap <= off and area <= TIP * largest:
+            own |= labels == label
+    return own
 
 
 def digits(lines: list[Line]) -> list[Line]:
@@ -625,9 +859,9 @@ def digits(lines: list[Line]) -> list[Line]:
     digit the reader was unsure of, a 1 with a wide foot or a 5 whose hairline faded. A
     digit in parentheses is no fingering: a method book's ``(1)`` at a note refers to a
     footnote. It is read as the words it is, or as the digit with a parenthesis read beside
-    it, or over it, where the digit's box took one in. A 0 wider than it is tall is no figure
-    but a half note's head, which the reader of words takes for one. Of two read over each
-    other one digit is printed, the surer.
+    it, or over it, where the digit's box took one in. No digit is wider than it is tall: a 0 that
+    is one is a half note's head, and the box of another holds more than the digit, the hooks of a
+    tuplet's bracket. Of two read over each other one digit is printed, the surer.
     """
     parens = [line for line in lines if "(" in line.text or ")" in line.text]
     read = [
@@ -635,7 +869,7 @@ def digits(lines: list[Line]) -> list[Line]:
         for line in lines
         if digit_of(line.text) is not None
         and not any(_beside_it(line, p) for p in parens)
-        and not (digit_of(line.text) == "0" and line.right - line.left > line.height)
+        and line.right - line.left <= line.height
     ]
     sure = [line for line in read if line.score >= MIN_SCORE]
     vouched = [
@@ -697,6 +931,37 @@ def off_rests(lines: list[Line], rests: list[tuple[float, float]]) -> list[Line]
             and abs(y - (line.top + line.bottom) / 2) <= line.height
             for x, y in rests
         )
+    ]
+
+
+def off_graces(lines: list[Line], graces: Iterable[tuple[float, float]]) -> list[Line]:
+    """The digits that are no grace note: its stem from its small head to its beam is read as a 1.
+
+    Args:
+        lines: The digits, from :func:`digits`.
+        graces: Where each grace note is, its head's middle, in the same pixels.
+    """
+    heads = list(graces)
+    return [
+        line
+        for line in lines
+        if line.text.strip() != "1"
+        or not any(line.left < x < line.right and line.top < y < line.bottom for x, y in heads)
+    ]
+
+
+def without_the_pages_number(lines: list[Line], number: int, staves: Sequence[Staff]) -> list[Line]:
+    """The digits less the page's own number, which stands at a corner over its first staff."""
+    if not staves:
+        return lines
+    first = min(staves, key=lambda staff: staff.top)
+    corner = CORNER * (first.right - first.left)
+    return [
+        line
+        for line in lines
+        if line.text.strip() != str(number)
+        or first.top - line.bottom < first.height / 4
+        or first.left + corner < line.middle[0] < first.right - corner
     ]
 
 
