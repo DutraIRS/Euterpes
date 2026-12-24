@@ -45,6 +45,8 @@ _VALUES = frozenset(
 )
 """What a value begins with. Never a brace: one left out does not cost the music after it."""
 
+_NAME = re.compile(r"[^\W\d][\w-]*")
+
 SILENT_FUNCTIONS: dict[str, tuple[Argument, ...]] = {
     "once": (MUSIC,),
     "temporary": (MUSIC,),
@@ -63,7 +65,6 @@ SILENT_FUNCTIONS: dict[str, tuple[Argument, ...]] = {
     "chordRepeats": (LIST, MUSIC),
     "tabChordRepeats": (LIST, MUSIC),
     "label": (VALUE,),
-    "tagGroup": (VALUE,),
     "bookOutputName": (VALUE,),
     "bookOutputSuffix": (VALUE,),
     "defineBarLine": (VALUE, VALUE),
@@ -74,6 +75,7 @@ SILENT_FUNCTIONS: dict[str, tuple[Argument, ...]] = {
 FUNCTIONS: dict[str, tuple[Argument, ...]] = {
     **SILENT_FUNCTIONS,
     "single": (MUSIC, MUSIC),
+    "tag": (VALUE, MUSIC),
     "tweak": (PATH, VALUE, MUSIC),
     "propertyTweak": (PATH, VALUE, ITEM),
     "propertyOverride": (PATH, VALUE),
@@ -190,6 +192,16 @@ class FunctionReader(MarkupReader):
         token = self._peek()
         if token is not None and token.kind in _VALUES:
             self._skip_argument()
+
+    def _names_given(self) -> frozenset[str]:
+        r"""Take the names a function is given: ``#'print``, ``#'(print play)``, ``print,play``."""
+        first = self._index
+        if not (self._accept(TokenKind.SCHEME) or self._accept(TokenKind.STRING)):
+            self._accept(TokenKind.WORD)
+            while self._accept(TokenKind.PUNCTUATION, ",") or self._joined():
+                self._accept(TokenKind.WORD)
+        written = " ".join(token.text for token in self._tokens[first : self._index])
+        return frozenset(_NAME.findall(written))
 
     def _skip_label(self) -> None:
         """Skip the words before a pair of numbers, if there are any."""

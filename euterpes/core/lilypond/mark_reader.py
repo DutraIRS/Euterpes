@@ -607,7 +607,7 @@ class MarkReader(FunctionReader):
             collected.texts.append(TextMark(self._strings[name], below, neutral=neutral))
         elif self._own_command(name, collected):
             return
-        elif name in FUNCTIONS and name != "tweak":
+        elif name in FUNCTIONS and name not in ("tweak", "tag"):
             self._mark_function(name, collected, "-" if neutral else "_" if below else "^")
         else:
             self._directed_mark_command(name, collected, below, neutral)
@@ -815,12 +815,17 @@ class MarkReader(FunctionReader):
             self._kept(name, start)
 
     def _tagged_mark(self, collected: MarkCollector) -> bool:
-        r"""``-\tag #'midi \p``: the mark, unless the file removes that tag from its pages."""
+        r"""``-\tag #'midi \p``: the mark, unless the file removes that tag from its pages.
+
+        False, with nothing read, for ``c'4 \tag #'midi d'``: the tag is the next note's.
+        """
+        first = self._index
         self._take()
-        label = self._accept(TokenKind.SCHEME)
-        tags = set(_REMOVED_TAG.findall(label.text)) if label is not None else set()
-        self._mark(MarkCollector() if tags & self._removed_tags else collected)
-        return True
+        tags = self._names_given()
+        if self._mark(MarkCollector() if tags & self._removed_tags else collected):
+            return True
+        self._index = first
+        return False
 
     def _command_mark(self, name: str, collected: MarkCollector) -> bool:
         if name in self._mark_variables:
@@ -836,7 +841,7 @@ class MarkReader(FunctionReader):
         elif name.isdigit() or name in self._hand_fingers:
             self._unshown_fingering(name)
             return True
-        elif name == "tag" and self._removed_tags:
+        elif name == "tag":
             return self._tagged_mark(collected)
         elif name in _MARK_COMMANDS:
             _MARK_COMMANDS[name](collected, name)

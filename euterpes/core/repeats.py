@@ -31,6 +31,8 @@ class Repeat:
     body_end: Fraction
     endings: tuple[tuple[Fraction, Fraction], ...]
     count: int
+    taken: tuple[int, ...] = ()
+    """The ending each pass takes, where that is said; empty to count them as usual."""
 
     @property
     def end(self) -> Fraction:
@@ -45,8 +47,11 @@ class Repeat:
     def ending_of(self, number: int) -> int:
         """Which ending the pass with this number (from 0) takes.
 
-        With more passes than endings, the first ending is taken by the extra passes.
+        With more passes than endings, the first ending is taken by the extra passes, unless
+        :attr:`taken` says.
         """
+        if self.taken:
+            return self.taken[number]
         spare = self.passes - len(self.endings)
         return min(max(number - spare, 0), len(self.endings) - 1)
 
@@ -69,8 +74,7 @@ class Repeat:
         found = []
         for index, (start, end) in enumerate(self.endings):
             numbers = [n + 1 for n in range(self.passes) if self.ending_of(n) == index]
-            label = f"{numbers[0]}." if len(numbers) == 1 else f"{numbers[0]}.–{numbers[-1]}."
-            found.append(Volta(start, end, label))
+            found.append(Volta(start, end, volta_label(numbers)))
         return found
 
     def barlines(self) -> dict[Fraction, Barline]:

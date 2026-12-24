@@ -100,6 +100,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **`\unfoldRepeats` writes out the repeats kept in a name**, too, or those of the kinds it names,
+  so a score made to be heard has all its bars. `\volta 2 { ... }` and `\unfolded { ... }` stand
+  in the passes they are for, and endings that name their passes (`\volta 1,3`) are played, and
+  labelled over the staff, for those.
+- **`\tag`, `\keepWithTag` and `\removeWithTag` choose the music**: what a score leaves out by its
+  tags is not shown, where every version of a passage stood one after another before.
 - **Everything a name can be given** in the text is read as LilyPond reads it: a setting, a mark
   with a look of its own, a number, a word, a whole `\score`, `\layout`, `\header` or `\with`.
   A file that began by naming a setting, such as the words of a *rit.*, came out empty; that

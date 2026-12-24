@@ -84,6 +84,7 @@ from euterpes.core.lilypond.syntax import (
     ChangeNode,
     ChordModeNode,
     ChordNameNode,
+    ChosenNode,
     ClefNode,
     CompressedNode,
     ContextNode,
@@ -113,6 +114,7 @@ from euterpes.core.lilypond.syntax import (
     OttavaNode,
     OttavaWordsNode,
     PartialNode,
+    PassNode,
     PitchMode,
     PitchSyntax,
     PlaceNode,
@@ -128,6 +130,7 @@ from euterpes.core.lilypond.syntax import (
     StaffLinesNode,
     StemNode,
     SystemPlaceNode,
+    TagNode,
     TempoNode,
     TextFontNode,
     TimeNode,
@@ -137,8 +140,10 @@ from euterpes.core.lilypond.syntax import (
     TupletNode,
     TupletSpanNode,
     TupletStyleNode,
+    UnfoldNode,
     VoiceNumberNode,
 )
+from euterpes.core.lilypond.tags import TagAddition, TagChoice, changed
 from euterpes.core.lilypond.token_reader import (
     INCLUDED_AT,
     LILYPOND_FILES,
@@ -386,7 +391,9 @@ KEPT_BLOCKS = frozenset(
     {"lyricmode", "lyrics", "addlyrics", "chordmode", "chords", "drummode", "drums"}
     | {"figuremode", "figures", "notemode", "markuplist"}
 )
-ONE_ARGUMENT = frozenset({"mark", "jump", "tag", "barNumberCheck"})
+ONE_ARGUMENT = frozenset({"mark", "jump", "barNumberCheck"})
+REPEATS = frozenset({"volta", "segno", "percent", "tremolo"})
+"""The kinds of repeat ``\\unfoldRepeats`` writes out."""
 NUMBER_TAKERS = frozenset({"after", "enablePolymeter"})
 """Commands not read here that are followed by numbers, which are not durations of notes."""
 REMINDER_STYLES = frozenset({"piano", "piano-cautionary", "modern", "modern-cautionary"})
@@ -426,18 +433,22 @@ _MUSIC_NODES = (
     AlternativeNode,
     ChordModeNode,
     ChordNameNode,
+    ChosenNode,
     CompressedNode,
     ContextNode,
     GraceNode,
     LyricsNode,
     ModeNode,
     NoteNode,
+    PassNode,
     RepeatNode,
     RestNode,
     SequentialNode,
     SimultaneousNode,
+    TagNode,
     TransposeNode,
     TupletNode,
+    UnfoldNode,
 )
 """What makes a score where it stands outside every other thing: music, not a setting alone."""
 
@@ -669,8 +680,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         """How many braces or ``<< >>`` of music the reader is inside."""
         self._repeating = 0
         r"""How many ``\repeat`` bodies the reader is inside."""
-        self._unfolding = 0
-        r"""How many ``\unfoldRepeats`` the reader is inside: their repeats are written out."""
+        self._tag_groups: list[frozenset[str]] = []
+        r"""The tags each ``\tagGroup`` so far has put together."""
         self._defined = {
             match.group(1)
             for token in self._tokens
@@ -2441,14 +2452,45 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         body = self._body()
         return CompressedNode(self._end(start), body)
 
-    def _unfold_repeats(self) -> Node | None:
-        r"""``\unfoldRepeats music``: the repeats in it are written out, not marked."""
+    def _unfold_repeats(self) -> UnfoldNode:
+        r"""``\unfoldRepeats music``: the repeats in it, or those of some kinds, written out."""
+        start = self._take().start
+        token = self._peek()
+        kinds = REPEATS
+        if token is not None and (token.kind is TokenKind.SCHEME or token.text in REPEATS):
+            kinds = REPEATS & self._names_given() or REPEATS
+        body = self._body()
+        return UnfoldNode(self._end(start), body, kinds)
+
+    def _tag(self) -> TagNode:
+        r"""``\tag #'print music``."""
+        start = self._take().start
+        names = self._names_given()
+        body = self._body()
+        return TagNode(self._end(start), body, names)
+
+    def _tag_group(self) -> None:
+        r"""``\tagGroup #'(print screen)``: tags of which one is kept at a time."""
         self._take()
-        self._unfolding += 1
-        try:
-            return self._body()
-        finally:
-            self._unfolding -= 1
+        self._tag_groups.append(self._names_given())
+
+    def _with_tags(self) -> ChosenNode:
+        r"""``\keepWithTag #'print music`` or ``\removeWithTag``: the music without the rest."""
+        token = self._take()
+        names = self._names_given()
+        choice = TagChoice(token.text == "\\keepWithTag", names, tuple(self._tag_groups))
+        body = self._body()
+        chosen = None if body is None else changed(body, choice)
+        return ChosenNode(self._end(token.start), chosen)
+
+    def _add_to_tag(self) -> ChosenNode:
+        r"""``\pushToTag #'print { ... } music`` or ``\appendToTag``: more in what has the tag."""
+        token = self._take()
+        names = self._names_given()
+        more, body = self._body(), self._body()
+        if more is not None and body is not None:
+            body = changed(body, TagAddition(names, more, token.text == "\\appendToTag"))
+        return ChosenNode(self._end(token.start), body)
 
     def _context(self) -> Node | None:
         command = self._take()
@@ -2573,42 +2615,52 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         self._repeating += 1
         body = self._body()
         self._repeating -= 1
-        alternatives: list[Node] = []
+        alternatives: tuple[Node, ...] = ()
+        passes: tuple[frozenset[int], ...] = ()
         if self._at_command("alternative"):
             self._take()
-            alternatives = self._endings()
+            alternatives, passes = self._endings()
         written = kind.text.strip('"') if kind else "volta"
-        if written == "volta" and self._unfolding:
-            written = "unfold"
         if written == "percent":
             self._report(Severity.INFO, N_("This repeat is shown written out"), self._end(start))
         times = max(int(count.text), 1) if count else 2
-        return RepeatNode(self._end(start), written, times, body, tuple(alternatives))
+        return RepeatNode(self._end(start), written, times, body, alternatives, passes)
 
-    def _endings(self) -> list[Node]:
-        r"""The endings in the braces after ``\alternative``."""
+    def _endings(self) -> tuple[tuple[Node, ...], tuple[frozenset[int], ...]]:
+        r"""The endings in the braces after ``\alternative``, and the passes said to take each."""
         if not self._accept(TokenKind.OPEN_BRACE):
-            return []
+            return (), ()
         self._depth += 1
-        endings = self._items_until(TokenKind.CLOSE_BRACE)
+        read = self._items_until(TokenKind.CLOSE_BRACE)
         self._depth -= 1
         self._accept(TokenKind.CLOSE_BRACE)
-        return endings
+        said = [item for item in read if isinstance(item, PassNode) and item.passes]
+        passes = tuple(item.passes or frozenset() for item in said) if said == read else ()
+        endings = [item.body if isinstance(item, PassNode) else item for item in read]
+        return tuple(ending for ending in endings if ending is not None), passes
 
     def _alternative(self) -> Node | None:
         start = self._take().start
         if self._repeating:  # inside the braces of its repeat, as LilyPond 2.24 allows
-            endings = self._endings()
-            return AlternativeNode(self._end(start), tuple(endings))
+            endings, passes = self._endings()
+            return AlternativeNode(self._end(start), endings, passes)
         self._skip_block()
         self._report(Severity.ERROR, N_("\\alternative must follow a \\repeat"), self._end(start))
         return None
 
-    def _volta(self) -> Node | None:
-        r"""``\volta 1,2 music``: the passes an ending is for; the repeat counts them itself."""
-        self._take()
-        self._skip_numbers()
-        return self._body()
+    def _volta(self) -> PassNode:
+        r"""``\volta 1,2 music``, or ``\unfolded music``: the passes it is for."""
+        token = self._take()
+        if token.text == "\\unfolded":
+            body = self._body()
+            return PassNode(self._end(token.start), body, None)
+        first = self._index
+        if not self._accept(TokenKind.SCHEME):
+            self._skip_numbers()
+        written = " ".join(each.text for each in self._tokens[first : self._index])
+        passes = frozenset(int(number) for number in re.findall(r"\d+", written))
+        body = self._body()
+        return PassNode(self._end(token.start), body, passes)
 
     def _tuplet(self) -> Node | None:
         start = self._take().start
@@ -2867,12 +2919,20 @@ _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
     "context": _Parser._context,
     "repeat": _Parser._repeat,
     "unfoldRepeats": _Parser._unfold_repeats,
+    "unfoldrepeats": _Parser._unfold_repeats,  # its name before LilyPond 2.4
     "compressMMRests": _Parser._compress_rests,
     "partcombine": _Parser._partcombine,
     "parallelMusic": _Parser._parallel_music_here,
     "simultaneous": _Parser._simultaneous_command,
     "alternative": _Parser._alternative,
     "volta": _Parser._volta,
+    "unfolded": _Parser._volta,
+    "tag": _Parser._tag,
+    "tagGroup": lambda parser: parser._tag_group(),
+    "keepWithTag": _Parser._with_tags,
+    "removeWithTag": _Parser._with_tags,
+    "pushToTag": _Parser._add_to_tag,
+    "appendToTag": _Parser._add_to_tag,
     "tuplet": _Parser._tuplet,
     "tupletSpan": _Parser._tuplet_span,
     "times": _Parser._times,

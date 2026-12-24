@@ -40,6 +40,7 @@ from euterpes.core.lilypond.syntax import (
     ChangeNode,
     ChordModeNode,
     ChordNameNode,
+    ChosenNode,
     ClefNode,
     CompressedNode,
     ContextNode,
@@ -55,6 +56,7 @@ from euterpes.core.lilypond.syntax import (
     HiddenNotesNode,
     HiddenRestsNode,
     KeyNode,
+    LeftOutNode,
     LongRestsNode,
     LyricsNode,
     LyricToken,
@@ -72,6 +74,7 @@ from euterpes.core.lilypond.syntax import (
     OttavaNode,
     OttavaWordsNode,
     PartialNode,
+    PassNode,
     PitchMode,
     PitchSyntax,
     PitchUse,
@@ -88,6 +91,7 @@ from euterpes.core.lilypond.syntax import (
     StaffLinesNode,
     StemNode,
     SystemPlaceNode,
+    TagNode,
     TempoNode,
     TextFontNode,
     TimeNode,
@@ -97,6 +101,7 @@ from euterpes.core.lilypond.syntax import (
     TupletNode,
     TupletSpanNode,
     TupletStyleNode,
+    UnfoldNode,
     VoiceNumberNode,
 )
 from euterpes.core.lilypond.token_reader import ParsedFile
@@ -724,6 +729,8 @@ class _Frame:
     start: Fraction | None = None
     """Where the endings begin."""
     endings: list[tuple[Fraction, Fraction]] = field(default_factory=list)
+    passes: tuple[frozenset[int], ...] = ()
+    """The passes the endings are for, where that is said."""
     ends: dict[int, _Memory] = field(default_factory=dict)
     """What each ending written out left for the next one to be measured from."""
 
@@ -813,6 +820,8 @@ class _Where:
     r"""Inside ``\compressMMRests``: each rest of whole bars prints as one."""
     settled: bool = False
     """Whether the music has gone into a voice, so that a new one beside it is only a visit."""
+    unfolded: frozenset[str] = frozenset()
+    r"""The kinds of repeat an ``\unfoldRepeats`` around it writes out."""
 
 
 class _Interpreter:
@@ -1574,7 +1583,40 @@ class _Interpreter:
             self._walk(node.body, inner, position)
         return position
 
+    def _unfold_repeats(self, node: UnfoldNode, where: _Where, position: Fraction) -> Fraction:
+        inner = replace(where, unfolded=where.unfolded | node.kinds)
+        return self._walk(node.body, inner, position) if node.body else position
+
+    def _pass(self, node: PassNode, where: _Where, position: Fraction) -> Fraction:
+        r"""``\volta 2 music`` and ``\unfolded music``: in the passes that are written out."""
+        number = self._frames[-1].number if self._frames else None
+        if node.passes is None:
+            heard = number is not None
+        else:
+            heard = number is None or number + 1 in node.passes
+        if node.body is None:
+            return position
+        if heard:
+            return self._walk(node.body, where, position)
+        return self._unheard(node.body, where, position)
+
+    def _tagged(self, node: TagNode | ChosenNode, where: _Where, position: Fraction) -> Fraction:
+        return self._walk(node.body, where, position) if node.body else position
+
+    def _left_out(self, node: LeftOutNode, where: _Where, position: Fraction) -> Fraction:
+        return self._unheard(node.unheard.music, where, position)
+
+    def _unheard(self, music: Node, where: _Where, position: Fraction) -> Fraction:
+        """Pass over music that is not in the score: the next note is measured from its last."""
+        aside = _Interpreter([])
+        aside._memory = self._memory
+        aside._walk(music, _Where(mode=where.mode, fixed_octave=where.fixed_octave), position)
+        self._memory = aside._memory
+        return position
+
     def _repeat(self, node: RepeatNode, where: _Where, position: Fraction) -> Fraction:
+        if node.kind in where.unfolded:
+            return self._unfold(replace(node, kind="unfold"), where, position)
         if node.kind in ("unfold", "percent", "tremolo"):
             return self._unfold(node, where, position)
         frame = _Frame(node.count)
@@ -1587,9 +1629,11 @@ class _Interpreter:
             end = self._walk(alternative, where, cursor)
             endings.append((cursor, end))
             cursor = end
+        passes = node.passes
         if frame.start is not None and not endings:  # the endings stood inside the braces
-            body_end, endings = frame.start, frame.endings
-        self._repeats.append(Repeat(position, body_end, tuple(endings), node.count))
+            body_end, endings, passes = frame.start, frame.endings, frame.passes
+        taken = _taken(passes, node.count)
+        self._repeats.append(Repeat(position, body_end, tuple(endings), node.count, taken))
         return cursor
 
     def _alternative(self, node: AlternativeNode, where: _Where, position: Fraction) -> Fraction:
@@ -1597,7 +1641,7 @@ class _Interpreter:
         frame = self._frames[-1] if self._frames else None
         if frame is None or frame.number is None:
             if frame is not None:
-                frame.start = position
+                frame.start, frame.passes = position, node.passes
             for ending in node.endings:
                 end = self._walk(ending, where, position)
                 if frame is not None:
@@ -1607,7 +1651,8 @@ class _Interpreter:
         if not node.endings:
             return position
         spare = tuple((position, position) for _ in node.endings)
-        taken = Repeat(position, position, spare, frame.count).ending_of(frame.number)
+        said = _taken(node.passes, frame.count)
+        taken = Repeat(position, position, spare, frame.count, said).ending_of(frame.number)
         self._memory = frame.ends.get(taken - 1, self._memory)
         position = self._walk(node.endings[taken], where, position)
         frame.ends.setdefault(taken, self._memory)
@@ -1620,9 +1665,9 @@ class _Interpreter:
             return self._walk(node.body, replace(where, pair=node.count), position)  # type: ignore[arg-type]
         if node.kind == "tremolo" and _one_note(node) and not where.grace:
             return self._walk(node.body, replace(where, struck=node.count), position)  # type: ignore[arg-type]
-        layout = Repeat(
-            position, position, tuple((position, position) for _ in node.alternatives), node.count
-        )
+        spare = tuple((position, position) for _ in node.alternatives)
+        taken = _taken(node.passes, node.count)
+        layout = Repeat(position, position, spare, node.count, taken)
         # LilyPond reads the music once: every pass sounds what the first one did, and each
         # ending is measured from the one written before it.
         before = self._memory
@@ -2347,6 +2392,12 @@ def _cadenza_spans(
     return spans
 
 
+def _taken(passes: tuple[frozenset[int], ...], count: int) -> tuple[int, ...]:
+    r"""The ending each pass takes, as ``\volta 1,3`` says; empty unless each pass has one."""
+    found = [[at for at, of in enumerate(passes) if n in of] for n in range(1, count + 1)]
+    return tuple(ending[0] for ending in found) if all(found) else ()
+
+
 def _two_notes(node: RepeatNode) -> tuple[NoteNode, NoteNode] | None:
     """The two notes a tremolo repeat is made of, if they can be drawn as a tremolo of two.
 
@@ -2559,6 +2610,11 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     StaffLinesNode: _Interpreter._staff_lines,
     LongRestsNode: _Interpreter._switch_long_rests,
     CompressedNode: _Interpreter._compressed,
+    UnfoldNode: _Interpreter._unfold_repeats,
+    PassNode: _Interpreter._pass,
+    TagNode: _Interpreter._tagged,
+    ChosenNode: _Interpreter._tagged,
+    LeftOutNode: _Interpreter._left_out,
     OttavaNode: _Interpreter._ottava,
     OttavaWordsNode: _Interpreter._ottava_words,
     ChangeNode: _Interpreter._change,

@@ -464,12 +464,14 @@ class RepeatNode(Node):
         count: How many times the body is played.
         body: The repeated music.
         alternatives: The alternative endings, in order.
+        passes: The passes each ending is for, as ``\volta 1,3`` says; empty to count them.
     """
 
     kind: str
     count: int
     body: Node | None
     alternatives: tuple[Node, ...] = ()
+    passes: tuple[frozenset[int], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -478,9 +480,11 @@ class AlternativeNode(Node):
 
     Attributes:
         endings: The alternative endings, in order.
+        passes: See :attr:`RepeatNode.passes`.
     """
 
     endings: tuple[Node, ...]
+    passes: tuple[frozenset[int], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -669,6 +673,54 @@ class LongRestsNode(Node):
     r"""``\compressEmptyMeasures``, or ``skipBars``: rests of several bars print as one, or not."""
 
     on: bool
+
+
+@dataclass(frozen=True, slots=True)
+class UnfoldNode(Node):
+    r"""``\unfoldRepeats music``: the repeats of these kinds in it are written out."""
+
+    body: Node | None
+    kinds: frozenset[str]
+
+
+@dataclass(frozen=True, slots=True)
+class PassNode(Node):
+    r"""``\volta 2 music``: music for some of the passes of the repeat around it.
+
+    ``passes`` is None for ``\unfolded``: it is there only where the repeat is written out.
+    """
+
+    body: Node | None
+    passes: frozenset[int] | None
+
+
+@dataclass(frozen=True, slots=True)
+class TagNode(Node):
+    r"""``\tag #'print music``: a piece of music a score may keep or leave out."""
+
+    body: Node | None
+    names: frozenset[str]
+
+
+@dataclass(frozen=True, slots=True)
+class ChosenNode(Node):
+    r"""``\keepWithTag #'print music`` and its like, what they leave out already gone."""
+
+    body: Node | None
+
+
+@dataclass(frozen=True, slots=True)
+class Unheard:
+    """Music that is no part of the score, held where no search for music finds it."""
+
+    music: Node
+
+
+@dataclass(frozen=True, slots=True)
+class LeftOutNode(Node):
+    r"""A piece left out of a ``\relative``: the note after it is still measured from it."""
+
+    unheard: Unheard
 
 
 @dataclass(frozen=True, slots=True)
