@@ -136,6 +136,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Scans are read with homr 1.0**, on the desktop and on Android, in place of 0.7.1. Where a bar
+  it read adds up on every staff, that bar is kept as it was read; the rest is mended from the
+  page as before, and the clefs, keys and metres are always the page's. On eight old prints that
+  nobody had tuned anything to (3,606 notes), 99.7 % of the notes have the right pitch, 99.5 %
+  the right length too and 99.3 % the right place, where version 1.3.0 had 93.3, 80.1 and 78.3 %.
+  On twenty clean scans (12,495 notes) it is 97.8, 96.9 and 96.1 %, where 1.3.0 had 89.8, 87.7 and
+  85.7 %. The About window says that the program uses homr, as its licence asks. A new homr is
+  taken in by hand, after measuring, so Dependabot leaves it alone.
 - The rules of **where a beam lies, how long a stem is and which notes the metre joins** are written
   anew, from what LilyPond 2.26 does with thousands of small test scores and not from its source,
   which the two files before them followed. Beams of like and mixed values, of chords, of grace
@@ -151,19 +159,17 @@ All notable changes to Euterpes are documented here. The format follows
 - **No file of yours is opened by Pillow any more.** A picture's resolution is read from its
   header by Euterpes itself (PNG, JPEG, BMP and TIFF), and the pages of a TIFF file are taken
   apart by OpenCV, in the reader's own process and a page at a time, where the program opened
-  the file with Pillow. Pillow comes with homr in a version whose known faults are mended only in
-  one that homr 0.7.1 does not accept. The security check passes them over on the ground that
-  Pillow opens none of your files: that had stopped being true on 2026-12-15, is true again, and
-  is now kept by a test. The check also passes over a fault found since, in a part of Pillow that
-  nothing here calls. A TIFF file that is cut off is read up to its last whole page; one packed
+  the file with Pillow. A test keeps it so. Pillow itself is 13.0.0, which mends the faults known
+  in 12.3.0; the security check passes over a single one, in a part of Pillow that nothing here
+  calls and that no version mends yet.
+  A TIFF file that is cut off is read up to its last whole page; one packed
   with LZMA or WebP, which OpenCV does not unpack, is no longer read. On Android a picture is
   still opened by Pillow 11.0.0, the newest that Chaquopy has.
 - Dependencies: **Rational Web 0.7.0a1** builds the website, which is rebuilt with it (six pages
   were behind their documentation); RapidOCR 3.10.1, whose three models are the very files of
   3.10.0; hypothesis 6.177.1, ruff 0.17.8, mypy 2.5.0, markdown-it-py 4.4.0 and piper-tts 1.9.2; the
-  Play workflow's cache action is the CI's. **homr stays at 0.7.1**: the scan reader is fitted to
-  it and reads worse on 1.0 until it is adapted, so Dependabot is told to leave homr alone. Five
-  files are formatted and four typed as the new ruff and mypy ask.
+  Play workflow's cache action is the CI's. Five files are formatted and four typed as the new
+  ruff and mypy ask.
 - A scanned page, too, says where it prints its dots, accents, fermatas, ornaments and fingerings
   where LilyPond would set them elsewhere, and they are drawn there.
 - A page read from a PDF says where it prints its accents, trills, other marks, fingerings and
