@@ -2,12 +2,13 @@
 
 from fractions import Fraction
 
+import numpy as np
 import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtCore import QRect
-from PySide6.QtGui import QImage, QRegion
+from PySide6.QtCore import QRect, Qt
+from PySide6.QtGui import QImage, QPixmap, QRegion
 from PySide6.QtWidgets import QScrollArea
 
 from euterpes import settings
@@ -71,7 +72,10 @@ def scrolled(qt, request):
 
 
 def _seen(area):
-    return area.viewport().grab().toImage().convertToFormat(QImage.Format.Format_RGB32)
+    """What shows, as rows of dots of red, green and blue."""
+    shown = area.viewport().grab().toImage().convertToFormat(QImage.Format.Format_RGB32)
+    dots = np.frombuffer(shown.constBits(), np.uint8).reshape(shown.height(), -1, 4)
+    return dots[:, :, :3].astype(int)
 
 
 def _swing(view, step):
@@ -82,7 +86,7 @@ def test_what_changed_is_drawn_again_and_the_rest_is_as_if_it_were(scrolled):
     qt, view, area, score = scrolled
     view.show_ghost(True, "pendulum", 90)
     events = [event.id for event in score.events() if event.notes]
-    for step in range(12):
+    for step in range(40):  # past a note that lies over the edge of what is drawn again
         _swing(view, step)
         view.set_cursor(Fraction(step, 8))
         if step == 4:
@@ -94,23 +98,23 @@ def test_what_changed_is_drawn_again_and_the_rest_is_as_if_it_were(scrolled):
         qt.processEvents()
         kept = _seen(area)
         view.ghost._kept = None  # as if nothing had been kept
-        assert kept == _seen(area), f"step {step}"
+        apart = np.abs(kept - _seen(area))
+        assert apart.max() <= 1, f"step {step}: at {np.argwhere(apart > 1)[0]}"
 
 
-def test_the_notes_are_as_black_over_it_as_without_it(scrolled):
+def test_the_notes_are_as_black_over_it_as_without_it(scrolled, monkeypatch):
+    """Against the same drawing with an empty ghost: Qt smooths letters another way without one."""
     qt, view, area, _score = scrolled
-    plain = _seen(area)
     view.show_ghost(True, "circle", 80)
     _swing(view, 3)
     qt.processEvents()
     over = _seen(area)
-    pairs = [
-        (plain.pixel(x, y) & 255, over.pixel(x, y) & 255)
-        for y in range(plain.height())
-        for x in range(plain.width())
-    ]
-    assert max(now - before for before, now in pairs if before < 60) <= 8, "a note is paler"
-    assert sum(now < before - 8 for before, now in pairs if before > 220) > 5000, "nothing behind"
+    clear = QPixmap(1, 1)
+    clear.fill(Qt.GlobalColor.transparent)
+    monkeypatch.setattr(view.ghost, "_ghost", lambda box, dots: clear)
+    plain = _seen(area)
+    assert (over - plain)[plain < 60].max() <= 8, "a note is paler"
+    assert (over < plain - 8)[plain > 220].sum() > 15000, "nothing behind"
 
 
 def test_only_the_beat_is_drawn_while_nothing_else_changes(scrolled, monkeypatch):

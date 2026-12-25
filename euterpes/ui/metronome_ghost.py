@@ -29,6 +29,11 @@ FAINT = 0.24
 ASPECTS = {"pendulum": 0.8, "bar": 2.4, "ball": 4.0, "circle": 1.0, "polygon": 1.0}
 """How wide each way to show the beat is for its height."""
 
+_ROOM = 100
+"""Pixels to spare left of and over a picture while it is drawn, more than any one sign is wide. Qt
+sets a sign on a whole dot, and rounds a place before the picture's edge the other way: a note over
+the edge would be a dot beside its other half."""
+
 Music = Callable[[QPainter, QRectF], None]
 """Draws the music in a part of the view, without its paper."""
 
@@ -171,9 +176,18 @@ def _blank(rect: QRect, dots: float) -> QPixmap:
 
 def _picture(rect: QRect, dots: float, draw: Music) -> QPixmap:
     """What ``draw`` draws in a part of the view, on clear paper."""
-    picture = _blank(rect, dots)
-    painter = QPainter(picture)
-    painter.translate(-QPoint(rect.topLeft()))
+    roomy = _on_dots(rect.adjusted(-_ROOM, -_ROOM, 0, 0), dots)
+    drawn = _blank(roomy, dots)
+    painter = QPainter(drawn)
+    painter.translate(-QPoint(roomy.topLeft()))
     draw(painter, QRectF(rect))
     painter.end()
+    left, top = rect.left() - roomy.left(), rect.top() - roomy.top()
+    picture = drawn.copy(
+        round(left * dots),
+        round(top * dots),
+        round(rect.width() * dots),
+        round(rect.height() * dots),
+    )
+    picture.setDevicePixelRatio(dots)
     return picture

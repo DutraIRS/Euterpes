@@ -56,8 +56,9 @@ _MUSIC_PREFIXES = (
     "timesig.",
     "pedal.",
     "fattened.",
-    "brace",
 )
+_BRACE = re.compile(r"brace\d")
+"""A brace of LilyPond's font of them, by its number: a text font has a ``braceleft``."""
 _DIGITS_AND_LETTERS = frozenset(
     {
         "zero",
@@ -95,7 +96,7 @@ bar numbers) has the glyph names of LilyPond's font of digits; its name tells th
 
 
 def _is_music(names: set[str], font_name: str, boxes: _Boxes) -> bool:
-    if any(name.startswith(_MUSIC_PREFIXES) for name in names):
+    if any(name.startswith(_MUSIC_PREFIXES) or _BRACE.match(name) for name in names):
         return True
     only_digits = bool(names) and names <= _DIGITS_AND_LETTERS
     if not only_digits or any(part in font_name.lower() for part in _TEXT_FACES):

@@ -227,6 +227,13 @@ def _coded(code, width_pt):
     return letter
 
 
+def test_the_braces_of_a_text_font_do_not_make_it_a_music_font():
+    from euterpes.adapters.pdf_glyphs import _is_music
+
+    assert not _is_music({"a", "b", "braceleft", "braceright"}, "Helvetica", {})
+    assert _is_music({"brace0", "brace575"}, "Emmentaler-Brace", {})
+
+
 def test_a_character_is_the_glyph_the_fonts_own_encoding_names_for_its_code():
     from euterpes.adapters.pdf_glyphs import Encoding, _glyph
 
