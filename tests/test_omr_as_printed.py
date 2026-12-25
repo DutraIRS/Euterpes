@@ -481,3 +481,29 @@ def test_a_digit_or_two_over_a_breath_mark_are_no_words_that_it_is_a_comma_of(tm
         return len(omr_worker._breaths(str(tmp_path / "comma.png"), [STAFF], [word], float(SPACE)))
 
     assert [breaths(text) for text in ("9 3", "il, le")] == [1, 0]
+
+
+def test_what_homr_read_stands_at_the_heads_that_the_mending_found(tmp_path):
+    """The words sung, the curves and the fingerings of a bar that stays go by its places."""
+    found = omr_worker.PageFound(lines=[[STAFF]], space=float(SPACE))
+    voice = _voice()
+    voice[3].image_coordinates = (_across(0, 2) + 26.0, HEAD - 4.0)  # nearer to the next head
+    omr_worker._mending({"page": 0}, {0: found}, [_page(tmp_path)], io.StringIO())([voice])
+    (as_read,) = found.as_read
+    seen = [each.image_coordinates[0] for each in as_read if each.rhythm.startswith("note")]
+    heads = [_across(bar, note) for bar in range(BARS) for note in range(NOTES)]
+    assert seen == [pytest.approx(x, abs=2) for x in heads]
+
+
+def test_a_line_has_the_clef_that_is_printed_in_both_readings(tmp_path):
+    picture = _page(tmp_path)
+    page = cv2.imread(picture)
+    page[180:260, 35:77] = 0  # as tall as a C clef, its middle on the fourth line
+    cv2.imwrite(picture, page)
+    voice = _voice()
+    voice.insert(0, vocabulary.EncodedSymbol("clef_C3", position="upper"))
+    voice[0].image_coordinates = (60.0, 240.0)
+    found = omr_worker.PageFound(lines=[[STAFF]], space=float(SPACE))
+    mend = omr_worker._mending({"page": 0}, {0: found}, [picture], io.StringIO())
+    for (read,) in (mend([voice]), found.as_read):
+        assert [each.rhythm for each in read if each.rhythm.startswith("clef")] == ["clef_C4"]

@@ -80,6 +80,7 @@ from euterpes.omr_beams import Head as NoteHead
 from euterpes.omr_beams import beamed_together, heads_told_apart, write_beams
 from euterpes.omr_beside import in_reading_order, regions_of
 from euterpes.omr_breaths import find_breaths, write_breaths
+from euterpes.omr_clef_shapes import clefs_by_shape, with_clefs_as_printed
 from euterpes.omr_clefs import clefs_printed, eights_below, lower_an_octave
 from euterpes.omr_dynamics import (
     dynamics_among,
@@ -209,6 +210,7 @@ from euterpes.omr_rests import (
     write_heights,
 )
 from euterpes.omr_ringing import open_stretches, say_open, write_ringing
+from euterpes.omr_seams import parted_systems
 from euterpes.omr_sides import say_sides, say_where
 from euterpes.omr_slurs import (
     find_curves,
@@ -268,6 +270,7 @@ from euterpes.omr_tuplets import (
     tuplet_figures,
     with_tuplets_as_printed,
 )
+from euterpes.omr_twins import set_at_their_twins, tell_apart
 from euterpes.omr_values import with_heads_as_printed, with_lengths_as_beamed
 from euterpes.omr_wedges import (
     Wedge,
@@ -2154,6 +2157,7 @@ def printed_on(picture: Path, number: int = 0) -> PrintedPage:
             (homr, "detect_title", lambda *_args: untitled),
             *_opening_patches(),
             *_segmenting_patches(homr),
+            *_grouping_patches(homr),
             *_detecting_patches(staff_detection),
         ),
         contextlib.suppress(_AllSeenError),
@@ -2269,6 +2273,7 @@ def read_pages(
         (staff_parsing_tromr, "Staff2Score", shared(staff_parsing_tromr.Staff2Score)),
         (staff_dewarping.DelaunayTriangulation, "find_simplex", triangles_of),
         *_segmenting_patches(homr),
+        *_grouping_patches(homr),
         *_opening_patches(),
         *_detecting_patches(staff_detection),
         *_writing_patches(homr, _mending(state, found, pictures, progress), state, found),
@@ -2327,6 +2332,20 @@ def _detecting_patches(detection: Any) -> list[tuple[Any, str, Any]]:
     return [(detection, "filter_unusual_anchors", with_small_staves(usual))] if usual else []
 
 
+def _grouping_patches(homr: Any) -> list[tuple[Any, str, Any]]:
+    """Have homr mend the systems of a page once those that no line holds together are parted."""
+    usual = getattr(homr, "repair_systems", None)
+    if usual is None:
+        return []
+
+    def repair_systems(debug: Any, systems: list[Any]) -> Any:
+        with contextlib.suppress(Exception):  # whatever goes wrong, they are as homr has them
+            systems = parted_systems(systems, ink_of(grey_picture(debug.original_image)) > 0)
+        return usual(debug, systems)
+
+    return [(homr, "repair_systems", repair_systems)]
+
+
 def _cropping_patches(parsing: Any, staffs: list[Any]) -> list[tuple[Any, str, Any]]:
     """Have homr read each staff from the whole of its picture, whatever stands beside it."""
     region = getattr(parsing, "_calculate_region", None)
@@ -2362,6 +2381,7 @@ def _mending(
             digits = page.fingerings[0] if page.fingerings else []
             page.trembled, page.timed, figured = [], [], list[Figured]()
             figures = page.figures and outside_marks(page.figures, page.dynamics)
+            tell_apart(staffs)
             mended = _as_printed(
                 staffs,
                 picture,
@@ -2377,6 +2397,7 @@ def _mending(
                 [[bar.x for bar in line] for line in _bars_of_lines(page)],
                 page,
             )
+            set_at_their_twins(page.as_read or [], mended)
             page.metre = metre_left(mended[0], goes_on) if mended else goes_on
             page.figured = None if figures is None else figured
             return mended
@@ -2554,6 +2575,9 @@ def _as_printed(
     black, hollow = ({centre(head): head for head in each} for each in (heads, white))
     all_heads = black | hollow
     mended, printed = [], (heads, white)
+    clefs = clefs_by_shape(ink, staves, [len(line) for line in lines])
+    middles = [centre(head) for head in (*heads, *white)]
+    staffs = [with_clefs_as_printed(voice, clefs(voice), middles) for voice in staffs]
     page.as_read = _as_read(staffs, [*heads, *white], of_marks, grey, lines, space)
     for voice in staffs:
         voice = from_the_clef(without_shifts_read(voice))  # the page says how far a sign reaches

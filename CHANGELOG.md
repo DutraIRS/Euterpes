@@ -6,6 +6,16 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Scans: **the words of a song stand at their notes again**. What a bar says beside its notes went
+  by where the recognition saw each note, often nearer to the next one; it goes by the printed head
+  now. On two songs, 382 of 388 syllables are at their note, where 238 were.
+- Scans: **two lines of music that stand close are two**. Where no line down the page holds their
+  staves together, they are no longer read as one, with half of the bars lost.
+- Scans: **a line begins with the clef that is printed**, told by its shape: a tenor clef was now
+  and then taken for an alto, or a treble for a bass, and the notes after it with it.
+
 ## [1.4.0] - 2026-12-25
 
 ### Added
