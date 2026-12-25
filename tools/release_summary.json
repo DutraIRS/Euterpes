@@ -1,16 +1,16 @@
 {
-  "version": "1.4.0",
+  "version": "1.4.1",
   "summary": {
-    "ar": "تُقرأ ملفات PDF التي صنعتها برامج التدوين مباشرةً وفي ثوانٍ، وتُقرأ الصفحات الممسوحة بصورة أوفى: الأقواس وكلمات الغناء والدواسة والسكتات، ويدقّ المسرع خلف المدوّنة، وتُرسم العوارض كما يرسمها LilyPond.",
-    "de": "PDFs aus Notensatzprogrammen werden direkt und in Sekunden gelesen, Scans viel vollständiger: Bögen, Liedtext, Pedal und Pausen. Das Metronom tickt hinter den Noten, und Balken stehen wie in LilyPond.",
-    "en": "PDFs made by notation programs are read directly, in seconds, and scans far more fully: slurs, lyrics, pedal and rests. The metronome can tick behind the score, and beams stand as LilyPond sets them.",
-    "es": "Los PDF de programas de notación se leen directamente, en segundos, y los escaneos mucho más completos: ligaduras, letra, pedal y silencios. El metrónomo puede verse detrás de la partitura.",
-    "fr": "Les PDF de logiciels de notation sont lus directement, en quelques secondes, et les numérisations bien plus complètement : liaisons, paroles, pédale, silences. Le métronome peut s'afficher derrière la partition.",
-    "it": "I PDF dei programmi di notazione vengono letti direttamente, in pochi secondi, e le scansioni in modo molto più completo: legature, testo cantato, pedale e pause. Il metronomo può comparire dietro la partitura.",
-    "ja": "楽譜作成ソフトで作られた PDF を直接、数秒で読み取り、スキャンもスラー、歌詞、ペダル、休符まで、はるかに詳しく読み取ります。メトロノームを楽譜の背景に表示でき、連桁は LilyPond と同じ位置に描かれます。",
-    "ko": "악보 프로그램으로 만든 PDF를 몇 초 만에 직접 읽고, 스캔도 이음줄, 가사, 페달, 쉼표까지 훨씬 충실하게 읽습니다. 메트로놈을 악보 뒤에 띄울 수 있고, 빔은 LilyPond와 같은 자리에 놓입니다.",
-    "pt_BR": "PDFs de programas de notação são lidos diretamente, em segundos, e as digitalizações de forma muito mais completa: ligaduras, letra, pedal e pausas. O metrônomo pode aparecer atrás da partitura.",
-    "ru": "PDF из нотных программ читаются напрямую, за секунды, а сканы — гораздо полнее: лиги, слова песен, педаль и паузы. Метроном может идти позади партитуры, а рёбра стоят так, как их ставит LilyPond.",
-    "zh_CN": "由制谱软件生成的 PDF 可直接读取，只需几秒；扫描页也读得更完整，包括连线、歌词、踏板和休止符。节拍器可以显示在乐谱背后，符杠的位置与 LilyPond 一致。"
+    "ar": "في الصفحات الممسوحة: تقف كلمات الأغنية عند نغماتها، وتُقرأ التقسيمات غير المنتظمة والأقواس بدقة أكبر، ويُعطى كل مدرج محذوف وقت السكوت لصوته الصحيح.",
+    "de": "Scans: Der Liedtext steht bei seinen Noten; Triolen und andere Teilungen, Bögen und Haltebögen werden sicherer gelesen. In Pausen weggelassene Notenzeilen kommen zur richtigen Stimme.",
+    "en": "Scans: the words of a song stand at their notes, and tuplets, slurs and ties are read more surely. Staves left out while they rest are given to their own parts.",
+    "es": "Escaneos: la letra de una canción queda en sus notas, y los grupos irregulares y las ligaduras se leen con más seguridad. Los pentagramas omitidos en silencio van a su propia parte.",
+    "fr": "Numérisations : les paroles sont placées à leurs notes ; n-olets et liaisons sont lus plus sûrement. Les portées omises pendant leurs silences reviennent à la bonne partie.",
+    "it": "Scansioni: il testo cantato sta alle sue note, e gruppi irregolari e legature vengono letti con più sicurezza. I pentagrammi omessi quando tacciono vanno alla parte giusta.",
+    "ja": "スキャン：歌詞が正しい音符に付き、連符、スラー、タイの読み取りがより確実になりました。休みの間に省略された五線も、正しいパートに割り当てられます。",
+    "ko": "스캔: 가사가 제 음표에 놓이고, 잇단음표와 이음줄, 붙임줄을 더 정확하게 읽습니다. 쉬는 동안 생략된 보표도 올바른 성부에 배정됩니다.",
+    "pt_BR": "Digitalizações: a letra da canção fica nas suas notas, e quiálteras e ligaduras são lidas com mais segurança. Pautas omitidas durante as pausas vão para a parte certa.",
+    "ru": "Сканы: слова песни стоят у своих нот, а триоли и другие группы и лиги читаются надёжнее. Нотоносцы, пропущенные на время пауз, попадают в свои партии.",
+    "zh_CN": "扫描页：歌词对准各自的音符，连音、连线和延音线读得更准确；休止时省略的谱表也会归入正确的声部。"
   }
 }

@@ -6,6 +6,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-25
+
 ### Fixed
 
 - Scans: **the words of a song stand at their notes again**. What a bar says beside its notes went

@@ -64,6 +64,11 @@
     <keyword>lilypond</keyword>
   </keywords>
   <releases>
+    <release version="1.4.1" date="2026-12-25" type="stable">
+      <description>
+        <p>Scans: the words of a song stand at their notes, and tuplets, slurs and ties are read more surely. Staves left out while they rest are given to their own parts.</p>
+      </description>
+    </release>
     <release version="1.4.0" date="2026-12-25" type="stable">
       <description>
         <p>PDFs made by notation programs are read directly, in seconds, and scans far more fully: slurs, lyrics, pedal and rests. The metronome can tick behind the score, and beams stand as LilyPond sets them.</p>
