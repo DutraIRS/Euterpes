@@ -122,7 +122,7 @@ fun CurrentPage(state: AppState) {
     }
 }
 
-/** Open an address a score links to (words with an address, as on the desktop) in the browser. */
+/** Open a web address, as of words a score links, in the browser; nothing where there is none. */
 fun openLink(context: android.content.Context, url: String) {
     if (!url.startsWith("https://") && !url.startsWith("http://")) return
     try {
@@ -132,12 +132,7 @@ fun openLink(context: android.content.Context, url: String) {
 }
 
 /** Open the page where the project can be supported. */
-fun donate(context: android.content.Context, state: AppState) {
-    if (state.sponsorUrl.isEmpty()) return
-    context.startActivity(
-        Intent(Intent.ACTION_VIEW, Uri.parse(state.sponsorUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-    )
-}
+fun donate(context: android.content.Context, state: AppState) = openLink(context, state.sponsorUrl)
 
 /** A tablet's window, as the desktop's: the rail, the page, and the bar of controls under it. */
 @Composable

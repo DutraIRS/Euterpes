@@ -4,17 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import io
-import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
+from euterpes.adapters.pdf_open import each_page, opened
 from euterpes.core.importers.scanned import PageLine
 
 if TYPE_CHECKING:  # imported where used, so that starting the program does not wait for it
     import pypdfium2 as pdfium
-
-_ONE_AT_A_TIME = threading.RLock()
-"""PDFium cannot be used from two threads at once: an export's worker waits for a preview."""
 
 WORD_PAGES = 20
 """The most pages whose words are read from a scanned PDF."""
@@ -39,27 +36,15 @@ class PdfiumPages:
 
     def render(self, path: Path, width: int, limit: int) -> list[tuple[int, int, bytes]]:
         """The first ``limit`` pages, each ``width`` pixels wide, as RGB rows."""
-        with _ONE_AT_A_TIME:
-            return self._render(path, width, limit)
 
-    def _render(self, path: Path, width: int, limit: int) -> list[tuple[int, int, bytes]]:
-        import pypdfium2 as pdfium
+        def draw(document: pdfium.PdfDocument, number: int) -> tuple[int, int, bytes]:
+            page = document[number]
+            pixels = page.render(scale=width / page.get_width(), rev_byteorder=True).to_numpy()
+            drawn = pixels.shape[1], pixels.shape[0], pixels.tobytes()
+            page.close()
+            return drawn
 
-        try:
-            document = pdfium.PdfDocument(path)
-        except pdfium.PdfiumError as error:
-            raise OSError(f"{path.name}: {error}") from error
-        try:
-            pages = []
-            for index in range(min(limit, len(document))):
-                page = document[index]
-                bitmap = page.render(scale=width / page.get_width(), rev_byteorder=True)
-                pixels = bitmap.to_numpy()
-                pages.append((pixels.shape[1], pixels.shape[0], pixels.tobytes()))
-                page.close()
-            return pages
-        finally:
-            document.close()
+        return list(each_page(path, draw, limit))
 
 
 ATTACHMENT = "score.ly"
@@ -78,30 +63,18 @@ class PdfiumAttachments:
 
     def attach(self, path: Path, source: str) -> None:
         """Attach ``source`` as ``score.ly``, in place of any score attached before."""
-        with _ONE_AT_A_TIME:
-            self._attach(path, source)
-
-    def _attach(self, path: Path, source: str) -> None:
-        document = _open(path)
-        try:
+        with opened(path) as document:
             _drop_attachment(document)
             attachment = document.new_attachment(ATTACHMENT)
             attachment.set_data(source.encode("utf-8"))
             attachment.set_str_value(_STAMP_KEY, _STAMP + _fingerprint(document))
             target = io.BytesIO()
             document.save(target)
-        finally:
-            document.close()
         path.write_bytes(target.getvalue())
 
     def attached(self, path: Path) -> str | None:
         """The score attached to the PDF, or None."""
-        with _ONE_AT_A_TIME:
-            return self._attached(path)
-
-    def _attached(self, path: Path) -> str | None:
-        document = _open(path)
-        try:
+        with opened(path) as document:
             for index in range(document.count_attachments()):
                 attachment = document.get_attachment(index)
                 if attachment.get_name() != ATTACHMENT:
@@ -111,23 +84,11 @@ class PdfiumAttachments:
                     return None
                 return bytes(attachment.get_data()).decode("utf-8", errors="replace")
             return None
-        finally:
-            document.close()
 
     def lines(self, path: Path) -> list[PageLine]:
         """The lines of words on the pages; see :class:`euterpes.core.ports.PdfAttachments`."""
-        with _ONE_AT_A_TIME:
-            return self._lines(path)
-
-    def _lines(self, path: Path) -> list[PageLine]:
-        document = _open(path)
-        try:
-            found: list[PageLine] = []
-            for index in range(min(len(document), WORD_PAGES)):
-                found += _page_lines(document[index], below=float(index))
-            return found
-        finally:
-            document.close()
+        pages = each_page(path, lambda document, n: _page_lines(document[n], float(n)), WORD_PAGES)
+        return [line for page in pages for line in page]
 
 
 def _page_lines(page: pdfium.PdfPage, below: float) -> list[PageLine]:
@@ -188,15 +149,6 @@ def _pieces(row: list[_Char]) -> list[list[_Char]]:
             pieces[-1] += [*spaces, char]
         spaces = []
     return pieces
-
-
-def _open(path: Path) -> pdfium.PdfDocument:
-    import pypdfium2 as pdfium
-
-    try:
-        return pdfium.PdfDocument(path.read_bytes())
-    except pdfium.PdfiumError as error:
-        raise OSError(f"{path.name}: {error}") from error
 
 
 def _value(attachment: pdfium.PdfAttachment, key: str) -> str:

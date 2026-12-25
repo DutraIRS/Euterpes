@@ -8,9 +8,11 @@ pytest.importorskip("PySide6.QtWidgets")
 
 from PySide6.QtWidgets import QApplication
 
+from euterpes.core.annotations import Annotation
 from euterpes.core.lilypond import parse
 from euterpes.core.page_scale import Margins
 from euterpes.core.timing import Timeline
+from euterpes.ui import exporting
 from euterpes.ui.exporting import Look, export_pdf, export_png, export_svg
 from euterpes.ui.papers import chosen_paper, custom_paper
 from euterpes.ui.score_view import load_music_font
@@ -145,3 +147,84 @@ def test_the_file_s_margins_are_kept_unless_others_are_chosen(tmp_path, font):
     export_pdf(tmp_path / "chosen.pdf", score, font, "A4", 20.0)
     # page 1 is a right-hand page: its inner margin on the left, 10 mm and the 5 mm binding
     assert ink_left(tmp_path / "own.pdf") < 0.08 < ink_left(tmp_path / "chosen.pdf")
+
+
+def test_a_magnified_score_keeps_the_page_s_millimetres_and_the_size_of_its_words(
+    tmp_path, font, monkeypatch
+):
+    text = r"""\version "2.24.0"
+\markup "Words"
+\score { \new Staff \with { \magnifyStaff #1/2 } { c''1 } }
+"""
+    used = []
+    real = exporting._layout
+
+    def watched(score, width, look, space_mm=None):
+        layout = real(score, width, look, space_mm)
+        used.append((score.paragraphs[0].size, space_mm, layout))
+        return layout
+
+    monkeypatch.setattr(exporting, "_layout", watched)
+    export_pdf(tmp_path / "out.pdf", parse(text).score, font)
+
+    (_, page_space, _), (words, score_space, _) = used[0], used[-1]
+    assert score_space == pytest.approx(page_space / 2)  # its millimetres are its own
+    assert words == pytest.approx(6.0)  # six steps up: twice as large on a staff half the size
+
+
+def test_a_justified_line_keeps_its_width_beside_a_magnified_score(tmp_path, font, monkeypatch):
+    r"""A ``\bold`` word makes the line boxes; its ``line-width`` is still the page's."""
+    text = r"""\version "2.24.0"
+\score { \new Staff \with { \magnifyStaff #1/2 } { c''1 } }
+\markup \line { \override #'(line-width . 40) \justify-line { "a" \bold "b" } }
+"""
+    used = []
+    real = exporting._layout
+
+    def watched(score, width, look, space_mm=None):
+        used.append(score.paragraphs)
+        return real(score, width, look, space_mm)
+
+    monkeypatch.setattr(exporting, "_layout", watched)
+    export_pdf(tmp_path / "out.pdf", parse(text).score, font)
+
+    (paragraph,) = used[-1]
+    box = paragraph.box
+    while box.kind != "spread":
+        (box,) = box.children
+    assert box.across == pytest.approx(80.0)  # half as large a staff space: twice 40
+
+
+def _texts(path) -> list[str]:
+    """The words on each page of a PDF, its music left out."""
+    pages = pytest.importorskip("pypdfium2").PdfDocument(path)
+    texts = [page.get_textpage().get_text_range() for page in pages]
+    pages.close()
+    return [" ".join(re.findall(r"[a-z]{2,}|[0-9]", text)) for text in texts]
+
+
+@pytest.mark.parametrize(
+    ("source", "pages"),
+    [
+        (r'\markup "alone"', ["alone"]),
+        (r'\bookpart { \markup "alone" }', ["alone"]),
+        (r'\markup "one" \pageBreak \markup "two" { c4 }', ["one", "two 2"]),
+        (
+            r'\bookpart { \markup "one" } \bookpart { \markup "two" } \markup "three" { c4 }',
+            ["one", "two", "three 3"],
+        ),
+    ],
+)
+def test_pages_of_words_stand_before_the_music_of_the_one_score(tmp_path, font, source, pages):
+    """A part of words alone carries no number, as LilyPond prints it; the count goes on."""
+    path = tmp_path / "words.pdf"
+    assert export_pdf(path, parse(source).score, font) == len(pages)
+    assert _texts(path) == pages
+
+
+def test_a_mark_drawn_on_the_music_is_not_on_the_page_of_words(tmp_path, font, monkeypatch):
+    score = parse(r'\markup "one" \pageBreak \markup "two" { c4 }').score
+    mark = Annotation(0, "text", ((10.0, 10.0),), "mine")
+    export_pdf(tmp_path / "marked.pdf", score, font, annotations=(mark,))
+    words, music = _texts(tmp_path / "marked.pdf")
+    assert "mine" in music and "mine" not in words

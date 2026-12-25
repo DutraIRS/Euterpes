@@ -86,7 +86,9 @@
   "A tuplet needs a fraction such as 3/2": "连音需要诸如 3/2 的分数",
   "A voice is added to a bar that holds notes or rests": "声部只能添加到有音符或休止符的小节",
   "A word, such as Allegro, or none": "输入一个速度术语（如 Allegro），或留空",
+  "baritone clef": "男中音谱号",
   "Check what was read, and correct it:": "请核对并修改识别结果：",
+  "mezzo-soprano clef": "女中音谱号",
   "No words could be read there": "那里没有识别出任何文字",
   "Reading the handwriting…": "正在识别手写内容…",
   "Repeat full instrument names when there is no short name": "没有简称时重复乐器全名",
@@ -858,6 +860,7 @@
   ],
   "Playing sound: click to mute": "正在播放声音：单击以静音",
   "Polonaise in F major": "F 大调波洛奈兹",
+  "Polygon": "多边形",
   "Portato": "次连断音",
   "Practice": "练习",
   "Practice is in the bar along the bottom. Play on the keys on screen, a MIDI keyboard or into the microphone.": "练习在底栏中。用屏幕上的琴键、MIDI 键盘或对着麦克风演奏。",
@@ -1024,6 +1027,7 @@
   "Some lie out of place. “Lift one,” says Euterpe, “and set it where it sings.”": "有些音符偏离了原位。“拿起一个，”欧忒耳珀说，“放到它应当歌唱的位置。”",
   "Something opened in this LaTeX block is not closed: {opened}": "此 LaTeX 块中打开的内容没有关闭：{opened}",
   "Something went wrong": "出现了问题",
+  "soprano clef": "女高音谱号",
   "Sound": "声音",
   "Sound is analysed on this computer while the tuner listens, and never stored.": "调音器聆听时，声音会在此计算机上分析，且不会存储。",
   "Sound muted: click to hear it again": "声音已静音：单击重新开启",
@@ -1203,7 +1207,6 @@
   "The page be&fore": "上一页(&F)",
   "The page before (Ctrl+Left)": "上一页（Ctrl+Left）",
   "The paper the score's pages and a PDF export are laid out on. A file that sets its own paper or margins keeps them.": "总谱页面和 PDF 导出所使用的纸张。文件自行指定纸张或页边距时，以文件为准。",
-  "the PDF could not be drawn: {error}": "无法绘制 PDF：{error}",
   "the pedal marks": "踏板记号",
   "The phone cannot draw \\{command} in a LaTeX block.": "手机无法绘制 LaTeX 块中的 \\{command}。",
   "The phone cannot draw the {name} environment in a LaTeX block.": "手机无法绘制 LaTeX 块中的 {name} 环境。",
@@ -1330,7 +1333,7 @@
   "Titles": "标题信息",
   "to": "至",
   "To a key": "移至某调",
-  "To text": "转为文字",
+  "Ink to text": "手写转文本",
   "Too far from the staff to read; move it in two steps": "离谱表太远，难以识读；请分两步移动",
   "Too few taps were counted.": "统计到的轻触次数太少。",
   "Took the staff out.": "已移除该谱表。",
@@ -1357,7 +1360,8 @@
   "Tuning evolution": "音准变化",
   "Tuning for": "调音对象",
   "Turn": "回音",
-  "Turn handwriting into text: click a word drawn with the pen": "把手写内容转为文字：点击用画笔写的词",
+  "Turn everything written with the pen since it was armed into text": "把选择画笔后写下的所有内容转换为文本",
+  "Write something with the pen first": "请先用画笔写点什么",
   "Turn into text": "转为文字",
   "Turn on Edit, then tap a note in the score to choose it.": "打开编辑，然后点按乐谱中的一个音符来选中它。",
   "Turn on the metronome.": "打开节拍器。",
@@ -1523,6 +1527,7 @@
   "{name} was deleted.": "已删除 {name}。",
   "{name} {version} is available": "{name} {version} 已可用",
   "{name} needs one number for each bar line, growing from left to right": "{name} 需要为每条小节线给出一个数字，从左到右递增",
+  "{name} needs numbers growing from left to right, with | between bars": "{name} 需要从左到右递增的数字，小节之间用 | 分隔",
   "{name} {version} is ready to download.": "{name} {version} 已可下载。",
   "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}：给出的小节线数：{given}；该行的小节数：{bars}",
   "{name}: {reason}": "{name}：{reason}",
@@ -1555,5 +1560,16 @@
   "“One true note,” says Euterpe. “Hear it, then match it.”": "“一个准确的音，”欧忒耳珀说道，“先听清，再与它匹配。”",
   "“Only a listener can wake them,” Euterpe whispers.": "“只有聆听者才能唤醒它们，”欧忒耳珀低声说。",
   "“Point at a note with your eye,” Euterpe murmurs, “and the page will answer.”": "“用目光指向一个音符，”欧忒耳珀轻声说，“乐页便会回应。”",
-  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "“歌唱吧，她便会跟随，”欧忒耳珀说道，“但在你们都进入光明之前，切勿回头。”"
+  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "“歌唱吧，她便会跟随，”欧忒耳珀说道，“但在你们都进入光明之前，切勿回头。”",
+  "Imported {name}. Compare bar {bars} with the page: something in it may be misread.": [
+    "已导入 {name}。请将第 {bars} 小节与原页对照：其中可能有误读。"
+  ],
+  "No music was read from page {pages} of {name}.": [
+    "{name} 的第 {pages} 页没有读出音乐。"
+  ],
+  "Show it behind the score": "显示在乐谱后面",
+  "Show the metronome behind the score while it ticks": "节拍器打拍时显示在乐谱后面",
+  "Size of the metronome behind the score": "乐谱后面节拍器的大小",
+  "100 % fills the window from top to bottom.": "100 % 时从上到下占满窗口。",
+  "Size": "大小"
 }

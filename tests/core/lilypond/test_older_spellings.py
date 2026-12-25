@@ -1,5 +1,7 @@
 """Spellings real LilyPond files use that the reader once rejected."""
 
+from fractions import Fraction
+
 from euterpes.core.lilypond import Severity, parse
 
 
@@ -44,3 +46,97 @@ def test_a_music_glyph_named_in_the_scheme_form_is_read_as_the_quoted_form_is():
         first = next(e for v in result.score.staves[0].voices for e in v.events if e.notes)
         assert first.articulations == ("fermata",), glyph
         assert not result.diagnostics, glyph
+
+
+def _tuplets_of(text: str):
+    seen = {}
+    for event in parse(text).score.events():
+        for tuplet in event.tuplets:
+            seen[tuplet.id] = tuplet
+    return list(seen.values())
+
+
+def test_a_tuplet_with_all_its_notes_in_voices_of_their_own_prints_no_figure():
+    text = r"{ \times 2/3 { << { s8 s s } \\ { c'8 d' e' } >> } c'2. }"
+    assert {(t.number, t.bracket) for t in _tuplets_of(text)} == {(False, False)}
+    text = r"{ \times 2/3 { f'8 << { g'8 } \\ { c' } >> a'8 } c'2. }"
+    assert {t.number for t in _tuplets_of(text)} == {True}
+
+
+def test_a_tuplet_of_nothing_but_skips_prints_no_figure():
+    """As a dynamic is set at a triplet's second note: ``\\times 2/3 { s8 s8\\pp s8 }``."""
+    skips = (r"s8 s8\pp s8", r"\skip 8 { s8 } s8", r"\times 2/3 { s8 s8 s8 } s8")
+    for music in skips:
+        shown = {
+            (t.number, t.bracket) for t in _tuplets_of(rf"{{ \times 2/3 {{ {music} }} c'2. }}")
+        }
+        assert shown == {(False, False)}, music
+    for music in ("s8 r8 s8", "s8 s8 c'8", r"\times 2/3 { s8 c'8 s8 } s8"):
+        assert {t.number for t in _tuplets_of(rf"{{ \times 2/3 {{ {music} }} c'2. }}")} == {True}, (
+            music
+        )
+
+
+def test_the_old_transparent_tuplet_number_hides_the_figure_only():
+    text = r"""{ \override TupletNumber #'transparent = ##t \times 2/3 { c8 d e } f4 g2 }"""
+    (tuplet,) = _tuplets_of(text)
+    assert not tuplet.number and tuplet.bracket
+
+
+def test_the_old_visibility_properties_hide_the_figure_or_the_bracket():
+    text = r"""{ \override TupletBracket #'number-visibility = ##f
+      \override TupletBracket #'bracket-visibility = ##f \times 2/3 { c8 d e } f4 g2 }"""
+    (tuplet,) = _tuplets_of(text)
+    assert not tuplet.number and not tuplet.bracket
+
+
+def test_transparent_set_back_to_false_shows_the_figure_again():
+    text = r"""{ \override TupletNumber #'transparent = ##t
+      \override TupletNumber #'transparent = ##f \times 2/3 { c8 d e } f4 g2 }"""
+    (tuplet,) = _tuplets_of(text)
+    assert tuplet.number
+
+
+def test_a_tuplet_span_gives_each_group_a_figure_of_its_own():
+    r"""``\tupletSpan 4``, its older spelling and the length written in the ``\tuplet`` itself."""
+    notes = "{ c8 d e f g a } g2"
+    for text in (
+        r"{ \tupletSpan 4 \tuplet 3/2 " + notes + " }",
+        r"{ \set tupletSpannerDuration = #(ly:make-moment 1 4) \times 2/3 " + notes + " }",
+        r"{ \tuplet 3/2 4 " + notes + " }",
+    ):
+        result = parse(text)
+        groups = [event.tuplets[0].id for event in result.score.events() if event.tuplets]
+        assert [groups.count(group) for group in dict.fromkeys(groups)] == [3, 3], text
+        assert sum(event.length for event in result.score.events()) == 1
+    (whole,) = _tuplets_of(r"{ \tupletSpan 4 \tupletSpan \default \tuplet 3/2 " + notes + " }")
+    assert whole.number
+
+
+def test_a_figure_hidden_inside_the_braces_is_hidden_from_the_next_group_on():
+    text = r"""{ \tupletSpan 4 \tuplet 3/2 {
+      c8 d e \override TupletNumber #'transparent = ##t f g a } g2 }"""
+    assert [tuplet.number for tuplet in _tuplets_of(text)] == [True, False]
+
+
+def test_the_octave_sign_before_ottava_is_read():
+    text = "{ c''4 #(set-octavation 1) c'''4 #(set-octavation 0) c''2 }"
+    document = parse(text)
+    assert [event.ottava for event in document.score.events()] == [0, 1, 0]
+    assert document.text == text
+
+
+def test_the_octave_sign_before_ottava_is_read_from_a_variable():
+    text = "up = #(set-octavation 1)\nloco = #(set-octavation 0)\n{ c''4 \\up c'''4 \\loco c''2 }"
+    document = parse(text)
+    assert [event.ottava for event in document.score.events()] == [0, 1, 0]
+    assert document.text == text
+    assert not document.diagnostics
+
+
+def test_a_time_signature_may_show_other_numbers_than_the_bars_have():
+    text = "{ \\time 5/4 c'1 e'4 \\set Score.timeSignatureFraction = #'(4 . 4) c'1 e'4 g'1 g'4 }"
+    score = parse(text).score
+    shown = [(at.time.numerator, at.time.denominator, at.position) for at in score.times]
+    assert shown == [(5, 4, 0), (4, 4, Fraction(5, 4))]
+    assert [bar.length for bar in score.bars] == [Fraction(5, 4)] * 3

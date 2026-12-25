@@ -114,6 +114,14 @@ def test_a_count_in_plays_a_bar_of_clicks_before_the_music(player, clock, synth)
     assert synth.of("on")[0][4] == 52.0
 
 
+@pytest.mark.parametrize(("asked", "bars"), [(100_000, 4), (-1, 0)])
+def test_a_count_in_from_a_damaged_preference_is_kept_within_reason(player, synth, asked, bars):
+    player.set_count_in(asked)
+    player.play()
+    player.tick()
+    assert player.position() == pytest.approx(-2.0 * bars, abs=0.1)
+
+
 def test_with_no_count_in_play_starts_straight_with_the_music(player, clock, synth):
     player.play()
     run(player, clock, 0.1)

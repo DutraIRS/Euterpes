@@ -21,7 +21,7 @@ from euterpes.core.lilypond import parse
 from euterpes.core.text import N_
 from euterpes.dsp.offline import render_score, write_wav
 from euterpes.paths import resource_path
-from euterpes.services.library import Library
+from euterpes.services.library import METADATA_FILE, Library, file_in
 
 SEED_DIR = "library_seed"
 
@@ -109,16 +109,18 @@ def tidy_seed(library: Library) -> int:
     """
     moved = 0
     eras = set()
+    # Looked for right where an older version put them: a search of a large library is slow,
+    # and this is done at every start.
+    folders = [each.name for each in library.root.iterdir()] if library.root.is_dir() else []
     for entry in _manifest_entries():
-        folder = library.find(str(entry["slug"]))
-        place = seed_place(entry)
-        if folder is None or len(place) < 2:
-            continue
-        parts = folder.relative_to(library.root).parts
-        if len(parts) == 2 and parts[0].lower() == place[0]:
-            library.move(parts, (parts[0], *place[1:]))
-            eras.add(parts[0])
-            moved += 1
+        slug, place = str(entry["slug"]), seed_place(entry)
+        for era in folders:
+            if len(place) < 2 or era.lower() != place[0]:
+                continue
+            if (library.root / era / slug / METADATA_FILE).is_file():
+                library.move((era, slug), (era, *place[1:]))
+                eras.add(era)
+                moved += 1
     for era in eras:
         if era != slugify(era):
             library.rename_folder((era,), era)
@@ -170,14 +172,20 @@ misread several of the seed scores; a library made with it has its audio rendere
 
 
 def render_audio(library: Library) -> int:
-    """Render the audio of every piece from its LilyPond text again. Returns how many."""
+    """Render the audio of every piece from its LilyPond text again. Returns how many.
+
+    A piece that cannot be read or written keeps the audio it has.
+    """
     count = 0
-    for _parts, piece in library.entries():
-        source = library.path_of(piece.slug, "ly")
-        folder = library.find(piece.slug)
-        if source is None or folder is None:
+    for parts, piece in library.entries():
+        folder = library.root.joinpath(*parts, piece.slug)
+        source = file_in(folder, "ly")
+        if source is None:
             continue
-        document = parse(source.read_text(encoding="utf-8"))
-        write_wav(folder / f"{piece.slug}.wav", render_score(document.score))
+        try:
+            document = parse(source.read_text(encoding="utf-8-sig"))
+            write_wav(folder / f"{piece.slug}.wav", render_score(document.score))
+        except (OSError, UnicodeDecodeError):
+            continue
         count += 1
     return count

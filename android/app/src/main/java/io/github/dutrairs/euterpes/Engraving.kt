@@ -1,5 +1,8 @@
 package io.github.dutrairs.euterpes
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import org.json.JSONArray
 import org.json.JSONObject
@@ -190,7 +193,7 @@ class Sheets(
     /** In scroll, how wide each line of music is, in staff spaces. */
     val line: Float = 0f,
     val signs: List<HeldSigns> = emptyList(),
-    val annotations: List<AnnotationMark> = emptyList(),
+    annotations: List<AnnotationMark> = emptyList(),
     /** Millimetres per staff space, retained for physical PDF dimensions. */
     val spaceMm: Float = 1.75f,
     /** The blank rims of each sheet, in millimetres. */
@@ -198,6 +201,9 @@ class Sheets(
     val title: String = "",
     val composer: String = "",
 ) {
+    /** The marks on the sheets. No part of the engraving, they change with the sheets in place. */
+    var annotations by mutableStateOf(annotations)
+
     private val horizontal by lazy { pages.map { PrimitiveIndex(it, byX = true) } }
     private val vertical by lazy { pages.map { PrimitiveIndex(it, byX = false) } }
 

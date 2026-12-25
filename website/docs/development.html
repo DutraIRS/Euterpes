@@ -4,7 +4,7 @@
 .venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
 <p>(On Linux and macOS: <code>.venv/bin/python</code>.) Python 3.12 or later. Everything installs inside <code>.venv</code>; nothing goes into the system Python.</p>
-<p>To import scans from the source tree, run <code>.venv\Scripts\python tools\fetch_engines.py</code> once: it fetches the three models homr reads music with and the three RapidOCR reads words with into <code>engines/homr</code>, each refused unless its SHA-256 matches. The packaging scripts run it before they build.</p>
+<p>To import scans from the source tree, run <code>.venv\Scripts\python tools\fetch_engines.py</code> once: it fetches the six models homr reads music with and the three RapidOCR reads words with into <code>engines/homr</code>, each refused unless its SHA-256 matches. The packaging scripts run it before they build.</p>
 <p>On Linux, two system packages come first: the ALSA headers, because <code>python-rtmidi</code> has no Linux
 wheel and is compiled during the install, and PortAudio for sound (Debian and Ubuntu:
 <code>sudo apt install libasound2-dev libportaudio2</code>). <code>bash packaging/build-linux.sh</code> builds the app
@@ -100,6 +100,18 @@ not at all.</p>
 <tr>
 <td><code>tools/fetch_engines.py</code></td>
 <td>The models of homr and of its text reader, pinned by SHA-256, into <code>engines/</code>.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/make_synthetic.py --seed N --count 20 --out FOLDER [--split NAME]</code></td>
+<td>New test pieces for the accuracy table: music composed at random from a seed and engraved by LilyPond, so that the reader is tried on pieces it was never mended on.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/benchmark_table.py --now [--baseline SHA] [--json OUT]</code></td>
+<td>The accuracy table: Mutopia train4 down to train, synthetic3 down to synthetic and Kallimacheia by notes and every kind of mark, each cell <code>before -&gt; now</code>, and the count of cells at 100 %. The baseline is built from <code>git archive SHA</code> in a temporary folder; the Kallimacheia row is read from <code>--kallimacheia FILE</code> (schema in the tool's docstring); the held-out splits only with <code>--held-out</code>.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/accuracy_table.py</code></td>
+<td>Prints the latest numbers of every set, kept in <code>ACCURACY-TABLE.csv</code>: a run of <code>benchmark_table.py --now</code> puts each set it measures there.</td>
 </tr>
 <tr>
 <td><code>tools/i18n.py extract</code>, <code>check</code></td>

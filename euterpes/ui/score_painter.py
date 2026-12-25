@@ -42,12 +42,26 @@ from euterpes.core.engraving import (
     metrics,
 )
 from euterpes.core.engraving.pages import page_breaks as page_breaks  # the views import it here
-from euterpes.core.engraving.primitives import RAISED_LIFT, UNDERLINE, raised, underlined_runs
+from euterpes.core.engraving.primitives import (
+    CURVE_ENDS,
+    RAISED_LIFT,
+    UNDERLINE,
+    MixedText,
+    TextStyle,
+    raised,
+    underlined_runs,
+)
 from euterpes.paths import resource_path
 
 image_folders: list[Path] = []
 """Where pictures named in a score are looked for first: the open score's folder. The bundled
 scores' folder is looked in after these."""
+
+PICTURES_KEPT = 8
+"""How many pictures named in scores are kept in memory, the latest drawn."""
+
+PICTURE_DPI = 300
+"""How finely a picture named in a score is drawn on a page at the most."""
 
 FONT_PIXELS = 100
 """The size the music font is drawn at before scaling."""
@@ -191,7 +205,7 @@ class _Across:
 
     def __init__(self, items: Sequence[Primitive]) -> None:
         self._items = items
-        self._extents = [_extent(item) for item in items]
+        self._extents = _extents(items)
         self._always: list[int] = []
         """What is long, or of a width not known: looked at whatever part is asked for."""
         self._slices: dict[int, list[int]] = {}
@@ -250,7 +264,7 @@ class ScorePainter:
                 self.primitive(painter, item, zoom, colours)
         for system in layout.systems if systems is None else systems:
             items = system.items if across is None else self._between(layout, system, across)
-            for item in items:
+            for item in _whole_beams(items, colours):
                 self.primitive(painter, item, zoom, colours)
 
     def _between(
@@ -304,7 +318,7 @@ class ScorePainter:
 
     def _spread(self, painter: QPainter, text: Text, zoom: float) -> None:
         """Set a justified line: its words spread so that it fills its width exactly."""
-        metrics = painter.fontMetrics()
+        metrics = _measure(painter)
         words = text.text.split()
         widths = [metrics.horizontalAdvance(underlined_runs(word)[0]) for word in words]
         room = text.justify * zoom - sum(widths)
@@ -331,8 +345,10 @@ class ScorePainter:
         area = QRectF(left, picture.y * zoom, width, height)
         # Scaled once to the pixels it covers: line art drawn far smaller in one step aliases.
         scale = painter.transform().m22() * painter.device().devicePixelRatioF()
-        pixels = max(1, round(height * abs(scale)))
-        if self._scaled_at != (zoom, scale):  # or every zoom passed through would be kept
+        finer = max(1.0, painter.device().logicalDpiY() / PICTURE_DPI)  # than a picture need be
+        pixels = max(1, round(height * abs(scale) / finer))
+        # Or every zoom passed through would be kept, and the pictures of every score opened.
+        if self._scaled_at != (zoom, scale) or len(self._scaled) >= PICTURES_KEPT:
             self._scaled.clear()
             self._scaled_at = (zoom, scale)
         key = (image.cacheKey(), pixels)  # not the name: two folders may each have one so named
@@ -363,27 +379,48 @@ class ScorePainter:
         def point(xy: tuple[float, float], lift: float = 0.0) -> QPointF:
             return QPointF(xy[0] * zoom, (xy[1] + lift) * zoom)
 
-        bend = 1.0 if curve.control1[1] > curve.start[1] else -1.0
-        inner = -bend * curve.thickness
+        swell = curve.swell
         path = QPainterPath(point(curve.start))
-        path.cubicTo(point(curve.control1), point(curve.control2), point(curve.end))
-        path.cubicTo(point(curve.control2, inner), point(curve.control1, inner), point(curve.start))
-        painter.setPen(Qt.PenStyle.NoPen)
+        path.cubicTo(point(curve.control1, swell), point(curve.control2, swell), point(curve.end))
+        path.cubicTo(
+            point(curve.control2, -swell), point(curve.control1, -swell), point(curve.start)
+        )
+        path.closeSubpath()
+        pen = QPen(colour, CURVE_ENDS * zoom)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen)
         painter.setBrush(QBrush(colour))
         painter.drawPath(path)
 
+    def _pieces(self, painter: QPainter, text: MixedText, zoom: float) -> None:
+        """Set words whose parts have each their own size and style, one after another."""
+        parts: list[tuple[QFont, str, float]] = []
+        x = 0.0
+        for piece in text.pieces:
+            font = _text_font(painter, piece.size * zoom, piece.style)
+            measure = QFontMetricsF(font, painter.device())
+            x += piece.gap * zoom
+            for number, word in enumerate(piece.text.split() if piece.apart else [piece.text]):
+                x += piece.apart * zoom if number else 0.0
+                parts.append((font, word, x))
+                x += measure.horizontalAdvance(word)
+        before = {Anchor.LEFT: 0.0, Anchor.CENTRE: 0.5, Anchor.RIGHT: 1.0}[text.anchor]
+        for font, word, at in parts:
+            painter.setFont(font)
+            self._word(painter, QPointF(text.x * zoom + at - before * x, text.y * zoom), word)
+
     def _text(self, painter: QPainter, text: Text, zoom: float, colour: QColor) -> None:
-        font = QFont(TEXT_FAMILY)
-        font.setPixelSize(max(int(text.size * zoom), 6))
-        font.setBold(text.style.bold)
-        font.setItalic(text.style.italic)
+        font = _text_font(painter, text.size * zoom, text.style)
         font.setUnderline(bool(text.url))  # a link reads as one
         painter.setFont(font)
         painter.setPen(colour)
+        if isinstance(text, MixedText):
+            self._pieces(painter, text, zoom)
+            return
         if text.justify > 0 and " " in text.text.strip():
             self._spread(painter, text, zoom)
             return
-        width = painter.fontMetrics().horizontalAdvance(underlined_runs(text.text)[0])
+        width = _measure(painter).horizontalAdvance(underlined_runs(text.text)[0])
         x = text.x * zoom
         if text.anchor is Anchor.CENTRE:
             x -= width / 2
@@ -393,7 +430,7 @@ class ScorePainter:
             _draw_link(painter, text, QPointF(x, text.y * zoom))
             return
         if text.angle:  # turned about the middle of its letters; the page's y goes down
-            middle = QPointF(x + width / 2, text.y * zoom - painter.fontMetrics().capHeight() / 2)
+            middle = QPointF(x + width / 2, text.y * zoom - _measure(painter).capHeight() / 2)
             painter.save()
             painter.translate(middle)
             painter.rotate(-text.angle)
@@ -412,7 +449,7 @@ class ScorePainter:
         """
         if UNDERLINE in word:
             plain, runs = underlined_runs(word)
-            metrics = painter.fontMetrics()
+            metrics = _measure(painter)
             y = at.y() + metrics.underlinePos()
             for start, end in runs:
                 left = at.x() + metrics.horizontalAdvance(plain[:start])
@@ -429,6 +466,81 @@ class ScorePainter:
             return
         painter.setBrush(painter.pen().color())
         painter.drawPath(_text_outline(painter.font(), word, at))
+
+
+def _whole_beams(items: Iterable[Primitive], colours: Colours) -> Iterator[Primitive]:
+    """The things to paint, the stretches of a beam that take one colour as one shape.
+
+    A beam comes in a stretch for each of its notes, which can so be coloured with it. Painted
+    each for itself they show their seams.
+    """
+    beam: Polygon | None = None
+    for item in items:
+        if beam is not None:
+            if isinstance(item, Polygon) and _goes_on(beam, item, colours):
+                (a, _b, _c, d), (_a, b, c, _d) = beam.points, item.points
+                beam = replace(beam, points=(a, b, c, d))
+                continue
+            yield beam
+            beam = None
+        if isinstance(item, Polygon) and len(item.points) == 4:
+            beam = item
+        else:
+            yield item
+    if beam is not None:
+        yield beam
+
+
+def _goes_on(beam: Polygon, item: Polygon, colours: Colours) -> bool:
+    """Whether a stretch of a beam goes on with the one before it, in the same colour."""
+    return (
+        _meets(beam, item)
+        and _ink(beam, colours) == _ink(item, colours)
+        and _shake_of(beam, colours) is None is _shake_of(item, colours)
+    )
+
+
+def _meets(before: Primitive, item: Primitive) -> bool:
+    """Whether a stretch of a beam begins where the one before it ends."""
+    return (
+        isinstance(before, Polygon)
+        and isinstance(item, Polygon)
+        and len(before.points) == len(item.points) == 4
+        and before.points[1:3] == (item.points[0], item.points[3])
+    )
+
+
+def _extents(items: Sequence[Primitive]) -> list[tuple[float, float] | None]:
+    """From where to where each thing goes; for a stretch of a beam, the whole beam it is of."""
+    found = [_extent(item) for item in items]
+    start = 0
+    for index in range(1, len(items) + 1):
+        if index < len(items) and _meets(items[index - 1], items[index]):
+            continue
+        if index - start > 1:
+            ends = [extent for extent in found[start:index] if extent is not None]
+            whole = min(end[0] for end in ends), max(end[1] for end in ends)
+            found[start:index] = [whole] * (index - start)
+        start = index
+    return found
+
+
+def _text_font(painter: QPainter, pixels: float, style: TextStyle) -> QFont:
+    """The font for words so high on what is painted, never too small to read.
+
+    Its size is set in points, since one in pixels is a whole number of them: on a PDF's page that
+    would draw a line of small print some millimetres too narrow.
+    """
+    font = QFont(TEXT_FAMILY)
+    font.setPointSizeF(max(pixels, 6) * 72 / painter.device().logicalDpiY())
+    font.setBold(style.bold)
+    font.setItalic(style.italic)
+    return font
+
+
+def _measure(painter: QPainter) -> QFontMetricsF:
+    """How wide and high the painter's letters are on what it paints, to the part of a pixel."""
+    return QFontMetricsF(painter.font(), painter.device())
 
 
 def _text_outline(font: QFont, word: str, at: QPointF | None = None) -> QPainterPath:
@@ -480,9 +592,6 @@ def picture_ratio(written: str) -> float:
     return image.width() / image.height() if image is not None and image.height() else 0.75
 
 
-_images: dict[Path, QImage | None] = {}
-
-
 def _image(written: str) -> QImage | None:
     """The image a score names, found as written, beside the score or among bundled scores."""
     candidates = [Path(written)] if Path(written).is_absolute() else []
@@ -491,7 +600,15 @@ def _image(written: str) -> QImage | None:
     found = next((path for path in candidates if path.is_file()), None)
     if found is None:
         return None
-    if found not in _images:
-        image = QImage(str(found))
-        _images[found] = None if image.isNull() else image
-    return _images[found]
+    try:
+        state = found.stat()
+    except OSError:  # gone since
+        return None
+    return _read_image(found, state.st_mtime_ns, state.st_size)
+
+
+@lru_cache(maxsize=PICTURES_KEPT)
+def _read_image(path: Path, _changed: int, _size: int) -> QImage | None:
+    """The image in a file, read again when its time or size is another; None if it has none."""
+    image = QImage(str(path))
+    return None if image.isNull() else image

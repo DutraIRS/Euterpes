@@ -45,7 +45,7 @@ Los temas están en la página Apariencia, y los colores de las notas, para leer
 - **Oír también mi parte interpretada**, **hacer sonar las notas que toco**, **aceptar una nota correcta en cualquier octava**, **grabar cada sesión de práctica, para volver a verla**.
 - Lo que muestra la partitura mientras tocas: las notas que tocaste como **sombras**, la nota del cursor **palpitando**, **cuánto se mantuvo cada nota**.
 - **El bucle empieza más despacio y luego acelera**: dónde empieza un bucle lento y cuánto más rápida es cada pasada. Los compases del bucle pertenecen a la pieza y se eligen en el panel de práctica.
-- **Sincronía**: el **retardo de entrada** y el **péndulo** que oscila con los clics.
+- **Sincronía**: el **retardo de entrada** y el **péndulo** que oscila con los clics, y el **metrónomo detrás de la partitura** con su tamaño.
 - **La nota acertada**: su cabeza **palpita**; o **toda la nota crece y se agita** y luego vuelve a la normalidad.
 - **Ráfagas desde cada nota acertada**: un anillo que se expande, un aura brillante, chispas volando, estrellas titilantes, corazones flotantes. **Los fuegos artificiales** tienen su propio grupo.
 - **Colores de los efectos**: el anillo y el resplandor siempre toman el color de cómo fue la nota; las chispas, las estrellas, los corazones y los fuegos artificiales toman la **paleta** que elijas: arcoíris (todos los colores, cambiando de nota en nota), cálidos, fríos, pastel, dorado o **mis tres colores**, que eliges con muestras.

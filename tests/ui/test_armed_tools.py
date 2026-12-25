@@ -252,8 +252,8 @@ def test_a_value_an_accidental_and_a_mark_each_replace_the_one_before(window, qt
     assert window._palette.value is None
 
 
-def test_a_tool_pressed_while_practising_leaves_the_armed_one_pressed(window, qt):
-    """Refused while practising, the click's button comes back out; the armed tool stays."""
+def test_a_tool_pressed_while_practicing_leaves_the_armed_one_pressed(window, qt):
+    """Refused while practicing, the click's button comes back out; the armed tool stays."""
     editor = window._staff_editor
     _press(window, qt, "edit")
     _press(window, qt, "value 2")

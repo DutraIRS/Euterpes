@@ -3,6 +3,7 @@
 import pytest
 
 from euterpes.core.engraving import Curve, LayoutOptions, layout_score
+from euterpes.core.engraving.analysis import analyse
 from euterpes.core.engraving.arcs import along, outside
 from euterpes.core.lilypond import parse
 
@@ -53,3 +54,43 @@ def test_an_arc_on_the_other_side_is_left_where_it_is():
     above = Curve((0.0, 0.0), (1.0, -1.0), (2.0, -1.0), (3.0, 0.0), 0.2, None)
     below = Curve((0.0, 0.0), (1.0, 1.0), (2.0, 1.0), (3.0, 0.0), 0.2, None)
     assert outside(above, [below]) == above
+
+
+@pytest.mark.parametrize(
+    ("music", "above"),
+    [
+        ("a'4( b') r2", True),  # one of its stems points down
+        ("a'4( g' b' a')", True),  # as does that of a note it passes over
+        ("a'4( g' e' a')", False),  # all point up
+        ("b'4( c'' d'' b')", True),
+        ("\\voiceTwo a'4( b') r2", False),  # a voice's slurs lie on its own side
+        ("\\voiceOne \\stemDown d''4( e'') r2", True),
+        ("\\voiceOne \\slurNeutral d''4( e'') r2", False),
+        ("\\acciaccatura e''8 d''4 r2.", False),  # below, though the stem goes down
+        ("\\voiceOne \\acciaccatura e''8 d''4 r2.", True),
+    ],
+)
+def test_a_slur_lies_on_the_side_that_lilypond_gives_it(music, above):
+    score = parse(f'\\version "2.24.0"\n{{ {music} }}\n').score
+    (slur,) = (
+        item
+        for system in layout_score(score, LayoutOptions(width=90)).systems
+        for item in system.items
+        if isinstance(item, Curve)
+    )
+    assert (slur.control1[1] < slur.start[1]) == above
+
+
+@pytest.mark.parametrize(
+    ("music", "ups"),
+    [
+        ("\\voiceOne d''4 \\stemNeutral d'' d''8 d'' r4", [True, False, False]),
+        ("\\voiceTwo g'4 \\stemNeutral g' g'8 g' r4", [False, True, True]),
+        ("\\stemDown g'4 \\voiceOne g' \\oneVoice g'8 g' r4", [False, True, True]),
+    ],
+)
+def test_a_freed_stem_goes_by_its_pitch(music, ups):
+    r"""``\\stemNeutral`` in a voice: its side no longer has a say."""
+    analysis = analyse(parse(f'\\version "2.24.0"\n{{ {music} }}\n').score)
+    notes = [item.event for item in analysis.placed if item.event.notes]
+    assert [analysis.up[event.id] for event in notes[:3]] == ups

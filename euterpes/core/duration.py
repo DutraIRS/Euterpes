@@ -12,6 +12,18 @@ from fractions import Fraction
 _LONGEST_LOG2 = -2  # a longa
 _SHORTEST_LOG2 = 7  # a 128th note
 _MAX_DOTS = 3
+_SIGNS = {
+    -1: "\U0001d15c",
+    0: "\U0001d15d",
+    1: "\U0001d157\U0001d165",
+    2: "\u2669",
+    3: "\u266a",
+    4: "\U0001d161",
+    5: "\U0001d162",
+    6: "\U0001d163",
+    7: "\U0001d164",
+}
+"""The drawn notes a text font has, by note value."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +60,11 @@ class Duration:
         """The full length, with dots and multiplier."""
         dotted = self.base * (2 - Fraction(1, 2**self.dots))
         return dotted * self.multiplier
+
+    @property
+    def sign(self) -> str:
+        """The note as a sign among words, as in ``\u2669. = 60``: a longa is a breve."""
+        return _SIGNS[min(max(self.log2, -1), _SHORTEST_LOG2)] + "." * self.dots
 
     def tremolo_strokes(self, value: int) -> int:
         """How many strokes cross the stem of a note of this duration trembled in ``value``.

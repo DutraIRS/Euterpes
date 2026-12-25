@@ -7,32 +7,33 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 
-from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import (
     BARLINE_WIDTHS,
     Analysis,
     Column,
-    clef_before,
-    key_before,
 )
-from euterpes.core.engraving.notation import CLEF_GLYPHS, key_positions
 from euterpes.core.engraving.options import LayoutOptions, Spacing
-from euterpes.core.model import Bar, Barline, Staff, TimeSignature
-
-PREFIX_START = 0.8
-"""Where the clef begins, from the left edge of the line."""
-
-PREFIX_GAP = 0.8
-"""The room after the clef, the key signature and the time signature."""
-
-KEY_STEP = 1.0
-"""The room each accidental of a key signature takes."""
+from euterpes.core.engraving.prefatory import (
+    BAR_AFTER_PADDING,
+    LINE_START_PADDING,
+    Signs,
+    changed,
+    opening,
+)
+from euterpes.core.model import Bar, Barline, Score
 
 BAR_PADDING = 1.0
 """The room between a bar line and the first note head after it."""
 
 BARLINE_GAP = 0.9
 """The least room between the last note of a bar and its bar line."""
+
+CLOSING_CLEF = 0.45, 0.7
+"""The room before a clef that ends a bar, after the bar's last note, and between it and the bar
+line: as LilyPond leaves them."""
+
+CLOSING_ROOM = 0.8
+"""The room beside such a clef at constant speed, with the gap two columns keep there."""
 
 STRETCH_LIMIT = 0.6
 """The last line is stretched to the full width only if it is fuller than this."""
@@ -44,7 +45,16 @@ the median of 33 such bars in Hanon's edition, from the bar line to the next."""
 COLUMN_GAP = 0.4
 """At constant speed, the least free room between two neighbouring columns."""
 
-_AT_LINE_END = {Barline.REPEAT_START: Barline.NORMAL, Barline.REPEAT_END_START: Barline.REPEAT_END}
+_TIE_CLEAR = 0.16
+"""Between a tie that a line break cuts and what opens the line, or the bar line that ends it."""
+_PAST_THE_END = 0.6
+"""How far a tie or a slur that goes on reaches past the end of its line, in the house's manner."""
+
+_AT_LINE_END = {
+    Barline.REPEAT_START: Barline.NORMAL,
+    Barline.REPEAT_END_START: Barline.REPEAT_END,
+    Barline.REPEAT_END_START_THICK: Barline.REPEAT_END,
+}
 """What a repeat sign that opens a repeat is at the end of a line: its opening half goes to
 the start of the next, after the clef and key, as LilyPond splits ``.|:`` and ``:|.|:``."""
 
@@ -54,9 +64,11 @@ def at_line_end(barline: Barline) -> Barline:
     return _AT_LINE_END.get(barline, barline)
 
 
-def opens_repeat(bars: Sequence[Bar], index: int) -> bool:
+def opens_repeat(score: Score, index: int) -> bool:
     """Whether a line beginning with bar ``index`` begins with the opening half of a repeat."""
-    return index > 0 and bars[index - 1].barline in _AT_LINE_END
+    if index == 0:
+        return score.opens_with_repeat
+    return score.bars[index - 1].barline in _AT_LINE_END
 
 
 @dataclass
@@ -70,7 +82,9 @@ class Plan:
         centres: The x of each column's note-head centre line, by onset.
         bar_starts: Where each bar begins, after the bar line before it, by bar index.
         barlines: Where each bar line begins, by the index of the bar it ends.
-        right: Where the line ends.
+        right: Where the music of the line ends, with its last bar line.
+        warning: The room after it for the key and the time the next line changes to.
+        signs: Where the signs that open it stand.
         final_x: Where the cursor is at the end of the line.
     """
 
@@ -79,24 +93,33 @@ class Plan:
     time_at_start: bool
     centres: dict[Fraction, float] = field(default_factory=dict)
     bar_starts: dict[int, float] = field(default_factory=dict)
+    openings: dict[int, float] = field(default_factory=dict)
+    """Where the signs end that each bar opens with, by bar index: a rest of the whole bar stands
+    midway from there to its bar line."""
     barlines: dict[int, float] = field(default_factory=dict)
     right: float = 0.0
+    warning: float = 0.0
+    signs: Signs = field(default_factory=Signs)
     final_x: float = 0.0
 
+    @property
+    def end(self) -> float:
+        """Where the staves end."""
+        return self.right + self.warning
 
-def change_widths(staves: Sequence[Staff], position: Fraction) -> tuple[float, float]:
-    """The room the new clefs and the new key signatures take where a bar starts."""
-    clef = key = 0.0
-    for staff in staves:
-        now = staff.clef_at(position)
-        if now != clef_before(staff, position):
-            clef = max(clef, metrics.advance(CLEF_GLYPHS[now][1]))
-        old_key = key_before(staff, position)
-        if staff.key_at(position) != old_key:
-            old = len(key_positions(old_key, now))
-            new = len(key_positions(staff.key_at(position), now))
-            key = max(key, (old + new) * KEY_STEP)
-    return clef, key
+    @property
+    def ties(self) -> tuple[float, float]:
+        """Where a tie from the line before begins, and where one to the next line ends."""
+        if self.signs.near:
+            return self.signs.last + _TIE_CLEAR, self.final_x - _TIE_CLEAR
+        return self.prefix, self.final_x + _PAST_THE_END
+
+    @property
+    def slurs(self) -> tuple[float, float]:
+        """Where a slur from the line before begins, and where one to the next line ends."""
+        if self.signs.near:
+            return self.signs.carried, self.final_x
+        return self.prefix, self.final_x + _PAST_THE_END
 
 
 SQUEEZE_LIMIT = 0.5
@@ -123,8 +146,11 @@ class Planner:
     ) -> None:
         self._analysis = analysis
         self._score = analysis.score
-        self._changes_cache: dict[int, float] = {}
+        self._changes_cache: dict[tuple[int, bool], Signs] = {}
         self._options = options
+        self._near = analysis.manner.near and not options.single_line
+        """Whether the signs stand as LilyPond sets them. Not on the editing staff, whose signs
+        stay in view as the music goes by."""
         self._indents = indent if isinstance(indent, tuple) else (indent, indent)
         """How much narrower the first line is, and the others: room for the names at their
         left, or what the file's ``indent`` and ``short-indent`` ask."""
@@ -139,7 +165,12 @@ class Planner:
         lines = self._break_by_time() if by_time else self._break_lines()
         plans = []
         for number, bars in enumerate(lines):
-            plan = Plan(bars, self._prefix(bars[0]), self._time_starts(bars[0]))
+            plan = Plan(
+                bars,
+                self._prefix(bars[0]),
+                self._time_starts(bars[0]),
+                signs=self._opening(bars[0]),
+            )
             edges = None if by_time else self._edges(bars)
             if by_time:
                 self._place_by_time(plan, self._room(number))
@@ -185,7 +216,8 @@ class Planner:
         Where the score breaks its lines by hand, the bars up to the next ``\break`` are one
         line as the author laid it out, packed closer if they fit so: wrapped, the last of them
         would stand alone, stretched across the page. A bar a ``\noBreak`` stands before
-        never begins a line.
+        never begins a line. With ``\autoBreaksOff`` no other begins one either, unless bars
+        were written into the line until its notes would all but touch.
         """
         if self._options.single_line:
             return [[bar.index for bar in self._score.bars]]
@@ -204,23 +236,32 @@ class Planner:
         for bar in (self._score.bars[index] for index in left):
             first = not current
             width = self._bar_width(bar, first=first)
-            start = self._prefix(bar.index) + BAR_PADDING if first else 0.0
-            room = self._room(len(lines))
-            full = used + width > room and not self._joins_pickup(current, bar, room)
-            if full and current and self._laid_out(current, bar.index, forced, room):
-                full = False
+            start = self._prefix(bar.index) + LINE_START_PADDING if first else 0.0
+            room = self._room(len(lines)) - self._warning(bar.index)
+            full = used + width > room and self._goes_down(current, bar, forced, room)
             if bar.index in held:  # \noBreak: it stays on the line, the line squeezed
                 full = False
             if current and (full or bar.index in forced):
                 lines.append(current)
                 current, used = [], 0.0
                 width = self._bar_width(bar, first=True)
-                start = self._prefix(bar.index) + BAR_PADDING
+                start = self._prefix(bar.index) + LINE_START_PADDING
             current.append(bar.index)
             used += start + width
         if current:
             lines.append(current)
         return lines
+
+    def _goes_down(self, current: list[int], bar: Bar, forced: set[int], room: float) -> bool:
+        """Whether a bar too much for a line begins the next one, and not packed into this."""
+        if self._joins_pickup(current, bar, room):
+            return False
+        if current and self._laid_out(current, bar.index, forced, room):
+            return False
+        # The syllables of a line the file fixes may touch, as they may in print: its notes count.
+        return not self._is_fixed(bar) or not self._fits(
+            [*current, bar.index], room, -SQUEEZE_LIMIT
+        )
 
     def _forced_starts(self) -> set[int]:
         r"""The bars a ``\break`` or ``\pageBreak`` begins a line with.
@@ -243,8 +284,16 @@ class Planner:
         line = [*current, *range(bar, end)]
         if self._edges(line) is not None:
             return True  # its bar lines are given: laid out whatever its natural width
-        plan = Plan(line, self._prefix(line[0]), self._time_starts(line[0]))
-        return self._engraved_width(plan, HAND_BREAK_SQUEEZE) <= room
+        return self._fits(line, room, HAND_BREAK_SQUEEZE)
+
+    def _is_fixed(self, bar: Bar) -> bool:
+        r"""Whether the file alone says if a bar begins a line, by ``\autoBreaksOff``."""
+        return any(start <= bar.start < end for start, end in self._score.fixed_lines)
+
+    def _fits(self, bars: list[int], room: float, squeeze: float) -> bool:
+        """Whether bars fit on one line, their notes that much closer than they stand alone."""
+        plan = Plan(bars, self._prefix(bars[0]), self._time_starts(bars[0]))
+        return self._engraved_width(plan, squeeze) <= room
 
     def _is_pickup_line(self, bars: list[int]) -> bool:
         """Whether a line holds the pickup bar alone."""
@@ -260,57 +309,66 @@ class Planner:
     def _bar_width(self, bar: Bar, first: bool) -> float:
         """The natural width of a bar: what it needs at its natural spacing."""
         columns = self._analysis.columns[bar.index]
-        changes = 0.0 if first else self._changes_width(bar)
-        lead = changes + (0.0 if first else BAR_PADDING) + columns[0].lead
+        prefix = self._prefix(bar.index) + LINE_START_PADDING if first else 0.0
+        padding = LINE_START_PADDING if first else BAR_AFTER_PADDING
+        lead = self._first(bar, padding, first=first) - prefix
         return lead + _gaps(columns, 1.0) + BARLINE_WIDTHS[bar.barline]
 
     # Widths of the signs at the start of a line or a bar ------------------------------------
 
+    def _opening(self, bar_index: int) -> Signs:
+        """Where the clefs, key signatures, time signature and repeat sign that start a line are."""
+        start, with_time = self._score.bars[bar_index].start, self._time_starts(bar_index)
+        repeat = opens_repeat(self._score, bar_index)
+        return opening(self._score, start, with_time=with_time, repeat=repeat, near=self._near)
+
     def _prefix(self, bar_index: int) -> float:
-        """The width of the clefs, key signatures and time signature that start a line."""
-        bar = self._score.bars[bar_index]
-        clef = max(
-            (
-                metrics.advance(CLEF_GLYPHS[staff.clef_at(bar.start)][0])
-                for staff in self._score.staves
-            ),
-            default=0.0,
-        )
-        keys = max(
-            (
-                len(key_positions(staff.key_at(bar.start), staff.clef_at(bar.start)))
-                for staff in self._score.staves
-            ),
-            default=0,
-        )
-        width = PREFIX_START + clef + PREFIX_GAP + (keys * KEY_STEP + PREFIX_GAP if keys else 0.0)
-        if self._time_starts(bar_index):
-            time = self._score.time_at(bar.start)
-            width += time_width(time, self._score.numeric_time) + PREFIX_GAP
-        if opens_repeat(self._score.bars, bar_index):
-            width += BARLINE_WIDTHS[Barline.REPEAT_START]
-        return width
+        """The width of what starts a line: those signs, and a repeat sign after them."""
+        return self._opening(bar_index).music
+
+    def _first(self, bar: Bar, padding: float, *, first: bool) -> float:
+        """How far its first column stands from where a bar starts, or from where its line does.
+
+        ``padding`` is the room between a bar line, or the signs after it, and that column.
+        """
+        column = self._analysis.columns[bar.index][0]
+        signs = self._opening(bar.index) if first else self._changes(bar)
+        return signs.first(column, padding)
+
+    def _opens(self, bar: Bar, *, first: bool) -> float:
+        """How far the signs a bar opens with reach, from where it starts."""
+        if not first:
+            signs = self._changes(bar)
+            return signs.last or signs.music
+        signs = self._opening(bar.index)
+        return signs.last - signs.music if signs.last else 0.0
 
     def _time_starts(self, bar_index: int) -> bool:
         if not self._score.time_signatures:
             return False
         return bar_index == 0 or self._score.bars[bar_index].start in self._time_changes
 
-    def _changes_width(self, bar: Bar) -> float:
-        """The width of the signs a bar starts with when it does not start a line."""
-        known = self._changes_cache.get(bar.index)
+    def _changes(self, bar: Bar, ended: bool = False) -> Signs:
+        """Where the signs stand that a bar starts with when it does not start a line."""
+        known = self._changes_cache.get((bar.index, ended))
         if known is None:
-            known = self._changes_cache[bar.index] = self._find_changes_width(bar)
+            timed = self._score.time_signatures and bar.index > 0
+            with_time = timed and bar.start in self._time_changes
+            known = changed(
+                self._score, bar.start, with_time=with_time, ended=ended, near=self._near
+            )
+            self._changes_cache[bar.index, ended] = known
         return known
 
-    def _find_changes_width(self, bar: Bar) -> float:
-        width = 0.0
-        if bar.start in self._time_changes and bar.index > 0 and self._score.time_signatures:
-            time = self._score.time_at(bar.start)
-            width += time_width(time, self._score.numeric_time) + PREFIX_GAP
-        clef, key = change_widths(self._score.staves, bar.start)
-        width += sum(part + PREFIX_GAP for part in (clef, key) if part)
-        return width
+    def _changes_width(self, bar: Bar) -> float:
+        """The width of those signs."""
+        return self._changes(bar).music
+
+    def _warning(self, index: int) -> float:
+        """The room of the new key and time after the last bar line of a line that a bar ends."""
+        if index + 1 >= len(self._score.bars):
+            return 0.0
+        return self._changes(self._score.bars[index + 1], ended=True).end
 
     # Placing columns ----------------------------------------------------------------------
 
@@ -366,16 +424,17 @@ class Planner:
         return low
 
     def _engraved_width(self, plan: Plan, factor: float) -> float:
-        width = plan.prefix + BAR_PADDING
+        width = 0.0
         for number, index in enumerate(plan.bars):
             bar = self._score.bars[index]
             columns = self._analysis.columns[index]
-            if number:
-                width += self._changes_width(bar) + BAR_PADDING
+            lead = columns[0].lead
+            padding = BAR_AFTER_PADDING if number else LINE_START_PADDING
+            width += self._first(bar, padding, first=not number) - lead
             barline = at_line_end(bar.barline) if index == plan.bars[-1] else bar.barline
-            content = columns[0].lead + _gaps(columns, factor)
+            content = lead + _gaps(columns, factor)
             width += content + self._closing_room(index, content, factor) + BARLINE_WIDTHS[barline]
-        return width
+        return width + self._warning(plan.bars[-1])
 
     def _closing_room(self, index: int, content: float, factor: float) -> float:
         """The room a closing bar takes beyond its notes' ``content``; 0 for any other bar.
@@ -386,7 +445,7 @@ class Planner:
         """
         if not self._is_closing(index):
             return 0.0
-        room = max(CLOSING_BAR - BAR_PADDING - content, 0.0)
+        room = max(CLOSING_BAR - BAR_AFTER_PADDING - content, 0.0)
         return room * min(max(factor, 0.0), 1.0)
 
     def _is_closing(self, index: int) -> bool:
@@ -394,7 +453,7 @@ class Planner:
         bars = self._score.bars
         if index != len(bars) - 1 or index == 0 or len(self._analysis.columns[index]) != 1:
             return False
-        return bars[index - 1].barline in (Barline.REPEAT_END, Barline.REPEAT_END_START)
+        return at_line_end(bars[index - 1].barline) is Barline.REPEAT_END
 
     def _place_engraved(self, plan: Plan, factor: float) -> None:
         x = plan.prefix
@@ -402,7 +461,9 @@ class Planner:
             bar = self._score.bars[index]
             columns = self._analysis.columns[index]
             plan.bar_starts[index] = x
-            x += (self._changes_width(bar) if number else 0.0) + BAR_PADDING + columns[0].lead
+            plan.openings[index] = x + self._opens(bar, first=not number)
+            padding = BAR_AFTER_PADDING if number else LINE_START_PADDING
+            x = (x if number else 0.0) + self._first(bar, padding, first=not number)
             for column, following in zip(columns, [*columns[1:], None], strict=True):
                 plan.centres[column.onset] = x
                 x += _gap(column, following, factor)
@@ -416,6 +477,7 @@ class Planner:
             plan.barlines[index] = x
             x += BARLINE_WIDTHS[at_line_end(bar.barline) if index == plan.bars[-1] else bar.barline]
         plan.right = x
+        plan.warning = self._warning(plan.bars[-1])
         plan.final_x = plan.barlines[plan.bars[-1]]
 
     def _place_at_edges(self, plan: Plan, edges: tuple[float, ...], room: float) -> None:
@@ -425,29 +487,51 @@ class Planner:
         indent, as the file gives them; a line that would run past its room is scaled into it.
         Inside a bar the columns keep their natural proportions, stretched or packed to the
         bar's width, and no tighter than a lone bar too wide for a line is packed. A closing
-        chord stands in the middle of its bar, as in the editions.
+        chord stands in the middle of its bar, as in the editions. Where ``\euterpes-places``
+        says where the notes of a bar stand, they stand there. The key and the time that the next
+        line changes to are said after the last bar line where the file leaves them room.
         """
         last = plan.bars[-1]
         end = BARLINE_WIDTHS[at_line_end(self._score.bars[last].barline)]
-        scale = min(1.0, (room - end) / edges[-1]) if edges[-1] > 0 and room > end else 1.0
+        plan.warning = self._warning(last)
+        if room - end - edges[-1] < plan.warning / 2:  # the page has none there
+            plan.warning = 0.0
+        most = room - end - plan.warning
+        scale = min(1.0, most / edges[-1]) if edges[-1] > 0 and most > 0 else 1.0
         x = plan.prefix
         for number, (index, given) in enumerate(zip(plan.bars, edges, strict=True)):
             edge = given * scale
             bar = self._score.bars[index]
             columns = self._analysis.columns[index]
             plan.bar_starts[index] = x
-            x += (self._changes_width(bar) if number else 0.0) + BAR_PADDING + columns[0].lead
+            plan.openings[index] = x + self._opens(bar, first=not number)
+            x = (x if number else 0.0) + self._first(bar, BAR_PADDING, first=not number)
             factor = _factor_for(columns, edge - x)
             for column, following in zip(columns, [*columns[1:], None], strict=True):
                 plan.centres[column.onset] = x
                 x += _gap(column, following, factor)
-            if self._is_closing(index):  # the chord in the middle of its bar
+            told = self._told_places(plan.bars, number)
+            if told:
+                for column, place in zip(columns, told, strict=True):
+                    plan.centres[column.onset] = place * scale
+            elif self._is_closing(index):  # the chord in the middle of its bar
                 first = columns[0].onset
                 plan.centres[first] = max((plan.bar_starts[index] + edge) / 2, plan.centres[first])
             plan.barlines[index] = edge
             x = edge + BARLINE_WIDTHS[at_line_end(bar.barline) if index == last else bar.barline]
         plan.right = plan.barlines[last] + end
         plan.final_x = plan.barlines[last]
+
+    def _told_places(self, bars: list[int], number: int) -> tuple[float, ...]:
+        r"""Where ``\euterpes-places`` puts the columns of a line's bar; none where it does not."""
+        place = self._score.system_place(self._score.bars[bars[0]].start)
+        if place is None or len(place.columns) != len(bars):
+            return ()
+        told = place.columns[number]
+        left, right = place.bar_edges[number - 1] if number else 0.0, place.bar_edges[number]
+        if len(told) != len(self._analysis.columns[bars[number]]):
+            return ()
+        return told if left < told[0] and told[-1] < right else ()
 
     # Constant speed ------------------------------------------------------------------------
 
@@ -498,6 +582,7 @@ class Planner:
                 if following is None:
                     after = self._after(index)
                     room = column.tail + (COLUMN_GAP + after if after else BARLINE_GAP)
+                    room += column.closing + CLOSING_ROOM if column.closing else 0.0
                     end = bar.end
                 else:
                     room, end = column.tail + following.lead + COLUMN_GAP, following.onset
@@ -533,7 +618,8 @@ class Planner:
         """How wide a line from one bar to another is at a speed."""
         start, end = self._score.bars[first], self._score.bars[last]
         seconds = self._seconds(end.end) - self._seconds(start.start)
-        return self._origin(first) + speed * seconds + BARLINE_WIDTHS[end.barline]
+        width = self._origin(first) + speed * seconds + BARLINE_WIDTHS[end.barline]
+        return width + self._warning(last)
 
     def _place_by_time(self, plan: Plan, target: float) -> None:
         """Place columns so that x grows with seconds at the piece's one speed.
@@ -546,7 +632,9 @@ class Planner:
         last = self._score.bars[plan.bars[-1]]
         origin = self._origin(first.index)
         seconds = self._seconds(last.end) - self._seconds(first.start)
-        room = max(target - origin - BARLINE_WIDTHS[at_line_end(last.barline)], 0.0)
+        plan.warning = self._warning(last.index)
+        room = target - origin - BARLINE_WIDTHS[at_line_end(last.barline)] - plan.warning
+        room = max(room, 0.0)
         speed = self._constant_speed()
         if seconds > 0 and speed * seconds > room and not self._options.single_line:
             speed = max(room / seconds, self.MIN_SPEED)
@@ -563,40 +651,32 @@ class Planner:
             else:
                 padding = COLUMN_GAP + self._changes_width(bar)
                 plan.bar_starts[index] = x_of(bar.start) - padding - lead
+            opens = plan.bar_starts[index]
+            opens += 0.0 if index == first.index else self._changes_width(bar)
+            plan.openings[index] = opens
             for column in self._analysis.columns[index]:
                 plan.centres[column.onset] = x_of(column.onset)
             after = BARLINE_GAP if index == last.index else self._after(index)
             plan.barlines[index] = x_of(bar.end) - after
         plan.final_x = x_of(last.end)
         end = BARLINE_WIDTHS[at_line_end(last.barline)]
-        plan.right = max(plan.final_x, plan.barlines[last.index] + end)
+        plan.right = plan.barlines[last.index] + end
+        if not plan.warning:
+            plan.right = max(plan.final_x, plan.right)
 
     def _seconds(self, position: Fraction) -> float:
         assert self._seconds_at is not None
         return self._seconds_at(position)
 
 
-def time_sign(time: TimeSignature, numeric: bool) -> str:
-    """The glyph a time signature prints as, C or ¢; empty when it prints as numbers."""
-    if numeric or not time.sign:
-        return ""
-    return {"common": "timeSigCommon", "cut": "timeSigCutCommon"}[time.sign]
-
-
-def time_width(time: TimeSignature, numeric: bool) -> float:
-    """The width of a time signature: its sign, or its wider number."""
-    if sign := time_sign(time, numeric):
-        return metrics.advance(sign)
-    return max(_digits_width(time.numerator), _digits_width(time.denominator))
-
-
-def _digits_width(number: int) -> float:
-    return sum(metrics.advance(f"timeSig{digit}") for digit in str(number))
-
-
 def _gap(column: Column, following: Column | None, factor: float) -> float:
     """The distance from a column's centre line to the next one, or to the bar line."""
-    least = column.tail + (following.lead if following else BARLINE_GAP)
+    if following is not None:
+        least = column.tail + following.lead
+    elif column.closing:
+        least = column.tail + sum(CLOSING_CLEF) + column.closing
+    else:
+        least = column.tail + BARLINE_GAP
     if factor < 0:  # a bar packed tighter than the columns ask: -factor of their least room
         return max(least * -factor, min(least, SQUEEZED_COLUMN))
     return max(column.room * factor, least)

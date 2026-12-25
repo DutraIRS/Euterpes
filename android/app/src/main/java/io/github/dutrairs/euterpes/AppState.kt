@@ -378,6 +378,24 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         save { putString("beat view", view.key) }
     }
 
+    /** Whether the metronome shows behind the score's notes while it ticks. */
+    var behindScore by mutableStateOf(preferences.getBoolean("behind score", false))
+        private set
+
+    /** How big it is there, in hundredths of what fits in the view. */
+    var behindScoreSize by mutableIntStateOf(preferences.getInt("behind score size", 60))
+        private set
+
+    fun showBehindScore(shown: Boolean) {
+        behindScore = shown
+        save { putBoolean("behind score", shown) }
+    }
+
+    fun changeBehindScoreSize(percent: Int) {
+        behindScoreSize = percent.coerceIn(GHOST_SMALLEST, GHOST_LARGEST)
+        save { putInt("behind score size", behindScoreSize) }
+    }
+
     /**
      * How long the picture (the cursor, the pendulums, the beat views) waits for the sound, in
      * milliseconds: Android plays sound a little after it says it has, by a delay each phone has
@@ -551,13 +569,17 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         save { putString("theme", name) }
     }
 
+    /** Say what a file [read] tells the player to look at, long enough to write it down. */
+    private fun flashNote(read: JSONObject) =
+        read.optString("note").takeIf { it.isNotEmpty() }?.let { flash(it, millis = 30_000) }
+
     /** Show a short message in the bar for a few seconds; one [about] a page goes as it is left. */
-    fun flash(text: String, about: Page? = null) {
+    fun flash(text: String, about: Page? = null, millis: Long = 6000) {
         message = text
         messagePage = about
         messageJob?.cancel()
         messageJob = scope.launch {
-            delay(6000)
+            delay(millis)
             message = ""
         }
     }
@@ -657,6 +679,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 }
                 whichPiece(read, displayName(uri)) { piece ->
                     libraryAsk = LibraryAsk.Add(piece.text, piece.title, piece.composer)
+                    flashNote(read)
                 }
             }
         }
@@ -737,6 +760,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             val opened = guarded { JSONObject(Core.call("open_text", piece.text)) } ?: return@whichPiece
             begin(opened, showWrite = true, kept = false)
             shown = true
+            flashNote(read)
         }
         return shown
     }
@@ -1255,6 +1279,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         problemShown = null
         textMark = null
         foundProblems(opened)
+        if (left != null && left.countedIn.isNotEmpty()) {
+            anchored = left.countedIn // the marks still count in the text from before the typing
+            anchoredProblems = 0
+            followNotes()
+        }
         if (showWrite) page = shown
         keepDraftSoon() // before the engraving: the app may be in the background, and closed there
         prepareScore()
@@ -1273,6 +1302,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     private fun draft(): Draft? = if (!dirty) null else Draft(
         title, scoreText, savedText, annotationData, savedAnnotations, owner, fileInPlace?.toString().orEmpty(),
         includedFolder,
+        if (annotationData.isEmpty() || anchored == scoreText) "" else anchored,
     )
 
     private fun writeDraft(draft: Draft?, ticket: Long) {
@@ -1363,8 +1393,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
         val text = scoreText
         val annotations = annotationData
+        val counted = anchored
         scope.launch {
-            guarded { Core.call("save_score", text, annotationJson(annotations)) } ?: return@launch
+            guarded { Core.call("save_score", text, annotationJson(annotations), counted) } ?: return@launch
             savedText = text
             savedAnnotations = annotations
             saves++
@@ -1379,11 +1410,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun saveAs(name: String, folder: String = "") {
         val text = scoreText
         val annotations = annotationData
+        val counted = anchored
         val then = afterSave
         afterSave = null
         scope.launch {
             val saved = guarded {
-                JSONObject(Core.call("save_new", text, name, folder, annotationJson(annotations)))
+                JSONObject(Core.call("save_new", text, name, folder, annotationJson(annotations), counted))
             } ?: return@launch
             savedText = text
             savedAnnotations = annotations
@@ -2125,7 +2157,27 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 item.toString()
             }
         }
-        scope.launch { engrave(keepView = true) }
+        val shown = sheets
+        scope.launch {
+            showMarks(shown) { marks ->
+                marks.map { if (it.number == entry.number) it.copy(text = text, image = image) else it }
+            }
+        }
+    }
+
+    /**
+     * Show the annotations as they are now: [change] is what was done to those of the sheets
+     * [shown]. The sheets stay the same, for the score engraved again would take their place and
+     * break off the stroke of the pen begun meanwhile. They are engraved again only when the
+     * score itself has changed since, or is changing.
+     */
+    private suspend fun showMarks(shown: Sheets?, change: (List<AnnotationMark>) -> List<AnnotationMark>) {
+        if (shown == null || shown !== sheets || engraving) {
+            engrave(keepView = true)
+            return
+        }
+        shown.annotations = change(shown.annotations)
+        shownEngraving = shownEngraving?.copy(annotations = annotationJson(annotationData))
     }
 
     fun createAnnotation(kind: String, page: Int, points: List<Offset>, text: String = "", image: String = "") {
@@ -2151,7 +2203,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 if (generation != annotationGeneration) return@withLock
                 rememberAnnotations()
                 annotationData = annotationData + made
-                engrave(keepView = true)
+                val mark = AnnotationMark.read(JSONObject(made)).copy(page = page, points = points)
+                showMarks(shown) { it + mark }
             }
         }
     }
@@ -2172,7 +2225,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 if (generation != annotationGeneration || moved == raw) return@withLock
                 rememberAnnotations()
                 annotationData = annotationData.map { if (it == raw) moved else it }
-                engrave(keepView = true)
+                showMarks(shown) { marks -> marks.map { if (it.number == number) it.moved(toPage, delta) else it } }
             }
         }
     }
@@ -2183,7 +2236,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         rememberAnnotations()
         annotationData = annotationData.filterNot { JSONObject(it).getInt("number") == number }
         selectedAnnotation = null
-        scope.launch { engrave(keepView = true) }
+        val shown = sheets
+        scope.launch { showMarks(shown) { marks -> marks.filterNot { it.number == number } } }
     }
 
     fun toggleEditing() {
@@ -2457,6 +2511,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                     item.put("anchor", found.getInt(index)).toString()
                 }
             }
+            // Saved before they followed: the core counted them anew in the text it saved, so
+            // only following is no change to save.
+            if (savedText == scoreText && savedAnnotations == before) savedAnnotations = annotationData
         }
         countedIn()
     }
@@ -2648,7 +2705,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             val rows = made.getJSONArray("clicks")
             scoreClicks = (0 until rows.length()).map {
                 val row = rows.getJSONArray(it)
-                ScoreClick(row.getDouble(0), row.getBoolean(1), row.getInt(2))
+                ScoreClick(row.getDouble(0), row.getBoolean(1), row.getInt(2), row.getInt(3))
             }
         }
         stretch = 100f / percent

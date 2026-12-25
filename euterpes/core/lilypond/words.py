@@ -29,6 +29,9 @@ CLEF_WORDS = {
     Clef.ALTO: "alto",
     Clef.TENOR: "tenor",
     Clef.TREBLE_8VB: '"treble_8"',
+    Clef.SOPRANO: "soprano",
+    Clef.MEZZOSOPRANO: "mezzosoprano",
+    Clef.BARITONE: "baritone",
 }
 
 

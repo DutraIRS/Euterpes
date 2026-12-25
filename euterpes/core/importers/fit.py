@@ -3,21 +3,23 @@
 A recognition engine often reads one value wrong, leaves a bar out of one part, or misses the
 time signature. Taken as written, every later bar of that part would then stand off its place,
 and the staves would drift apart. Instead every part is laid on one grid of bars, found by the
-bars' numbers: each is as long as the meter says, what runs over is cut short or left out, and
-what is missing is a rest.
+bars' numbers: each is as long as the meter says, a note that runs over is cut short, and what is
+missing is a rest. Only a bar with notes that begin past its end is longer than the meter says:
+they are on the page, and a bar plainly too long is seen and mended where a missing note is not.
 """
 
 from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
+from itertools import pairwise
 from xml.etree import ElementTree
 
 from euterpes.core.duration import Duration
 from euterpes.core.importers.notate import note_values
-from euterpes.core.model import DEFAULT_TIME, Event, TimeSignature
+from euterpes.core.model import DEFAULT_TIME, Event, EventKind, TimeSignature, Tuplet
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,11 +31,26 @@ class Grid:
         meters: Where each time signature begins.
         unbarred: Whether the page prints no bar lines: each line of music is one measure,
             of its own length, and the meters only measure them out.
+        unmetered: Whether the page prints no time signature: the meters are the reader's guess.
+        partials: The bars not as long as the meter says, how long each is by where it begins: a
+            pickup, at the start or after a repeat, or a bar that holds too much.
+        quintuplets: Where the bars begin whose notes are five in the time of four, though the
+            page says so of none or only some.
     """
 
     spans: dict[str, tuple[Fraction, Fraction]]
     meters: dict[Fraction, TimeSignature]
     unbarred: bool = False
+    unmetered: bool = False
+    partials: dict[Fraction, Fraction] = field(default_factory=dict)
+    quintuplets: frozenset[Fraction] = frozenset()
+
+    def overfull(self, start: Fraction) -> bool:
+        """Whether the bar that begins here is longer than its meter says, for what it holds."""
+        if self.unbarred or start not in self.partials:
+            return False
+        meter = self.meters[max(at for at in self.meters if at <= start)]
+        return self.partials[start] > meter.bar_length
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,12 +65,41 @@ class _Measure:
     """Whether it ends with a double, final or repeat bar line: a section may end there."""
     opens_line: bool = False
     """Whether it begins a new line of music."""
+    repeats_back: bool = False
+    """Whether a repeated stretch ends at its right."""
+    repeats_forward: bool = False
+    """Whether one begins at one of its bar lines."""
+    written: tuple[Fraction, ...] = ()
+    """How much each voice writes: its notes and rests as plain values, tuplets ignored."""
+    tupled: bool = False
+    """Whether any of its notes is in a tuplet."""
+    last_note: Fraction = Fraction(0)
+    """How far into it its last note begins."""
+    prints_time: bool = False
+    """Whether a time signature is printed at its start, the one in force or another."""
+    only_wholes: bool = False
+    """Whether all it holds is whole notes and rests."""
 
 
 _CLOSING_STYLES = frozenset({"light-light", "light-heavy", "heavy-light", "heavy-heavy"})
 
+LONGEST_BAR = Fraction(3)
+"""The longest a bar is that a meter measures, in whole notes."""
+
 _HELD_SHARE = Fraction(3, 5)
 """How many of a section's bars must add up to one other length for it to be the meter."""
+
+_FIVE_FOR_FOUR = Fraction(5, 4)
+
+_NOTE_VALUES = {
+    "whole": Fraction(1),
+    "half": Fraction(1, 2),
+    "quarter": Fraction(1, 4),
+    "eighth": Fraction(1, 8),
+    "16th": Fraction(1, 16),
+    "32nd": Fraction(1, 32),
+    "64th": Fraction(1, 64),
+}
 
 
 def grid(parts: Sequence[ElementTree.Element]) -> Grid:
@@ -61,7 +107,8 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
 
     A bar's meter is the one most parts declare for it, unless what the bars hold says
     otherwise (:func:`_held_meters`). A file that declares none is given the meter most of its
-    bars add up to. A first bar marked as a pickup keeps its own length.
+    bars add up to. A pickup keeps its own length, and an empty measure at a repeat sign,
+    which some engines read between its two halves, takes no time.
     """
     read = [_measures(part) for part in parts]
     longest = max(read, key=len, default=[])
@@ -80,22 +127,180 @@ def grid(parts: Sequence[ElementTree.Element]) -> Grid:
         if times[number]:
             meter = times[number].most_common(1)[0][0]
         declared.append(meter)
-    if _unbarred(order, held, declared):
-        return _by_lines(order, held)
-    chosen = _held_meters(order, held, declared)
+    unmetered = _prints_no_meter([m for each in read for m in each])
+    if (unbarred := _unbarred(order, held, declared)) or (unmetered and _is_free(order, held)):
+        return replace(_by_their_notes(order, held), unbarred=unbarred, unmetered=True)
+    fives = _quintuplet_bars(order, held, declared)
+    chosen = declared if fives else _held_meters(order, held, declared)
     spans: dict[str, tuple[Fraction, Fraction]] = {}
     meters: dict[Fraction, TimeSignature] = {}
+    partials: dict[Fraction, Fraction] = {}
     start = Fraction(0)
+    known = _cut_bars(order, held, chosen)
+    known |= {number: chosen[order.index(number)].bar_length for number in fives}
     for index, number in enumerate(order):
         meter = chosen[index]
-        if not meters or meter != list(meters.values())[-1]:
+        again = any(each.prints_time and each.time == meter for each in held[number])
+        if not meters or again or meter != list(meters.values())[-1]:
             meters[start] = meter
-        length = meter.bar_length
-        if index == 0 and any(m.implicit for m in held[number]):
-            length = min(max(m.length for m in held[number]), length) or length
+        length, partial = (
+            (known[number], False)
+            if number in known
+            else _bar_length(order, held, index, meter.bar_length)
+        )
+        if partial:
+            partials[start] = length
         spans[number] = (start, start + length)
         start += length
-    return Grid(spans, meters)
+    starts = frozenset(spans[number][0] for number in fives)
+    return Grid(spans, meters, unmetered=unmetered, partials=partials, quintuplets=starts)
+
+
+def _quintuplet_bars(
+    order: Sequence[str], held: dict[str, list[_Measure]], declared: Sequence[TimeSignature]
+) -> list[str]:
+    """The bars of quintuplets in a piece that runs in them, or none.
+
+    A piece in quintuplets prints the figure over its first groups, or over none, and an engine
+    reads plain notes, a quarter more than each bar holds, with a triplet here and there to make
+    up the figures it saw. So: most full bars do not add up as read, have a voice that writes just
+    five quarters of the bar, and some of their notes were taken for tuplets. A bar of triplets
+    and quavers writes as much but adds up, and a piece in 5/4 has no figures.
+    """
+    full = five = 0
+    found, figures = [], False
+    for number, meter in zip(order, declared, strict=True):
+        measures = held[number]
+        written = [value for measure in measures for value in measure.written]
+        if max(written, default=Fraction(0)) < meter.bar_length:
+            continue
+        full += 1
+        if meter.bar_length * _FIVE_FOR_FOUR in written:
+            found.append(number)
+            if max(measure.length for measure in measures) != meter.bar_length:
+                five += 1  # only a bar that does not add up shows the piece runs in them
+                figures = figures or any(measure.tupled for measure in measures)
+    return found if figures and five >= UNBARRED_LINES and five >= _HELD_SHARE * full else []
+
+
+def quintupled(
+    events: Sequence[Event], start: Fraction, end: Fraction, first_id: int
+) -> list[Event] | None:
+    """A voice's events of one bar of quintuplets, five in the time of four, or None.
+
+    A group is as long as four of the voice's shortest value, five of them as printed, and the
+    groups are numbered from ``first_id``. None is given for a voice that is no quintuplets: one
+    that, as plain values, fits its bar or is more than five quarters of it. A voice with gaps
+    fits it too, but where its last notes begin past the bar's end it is quintuplets all the same.
+    """
+    ordered = sorted(events, key=lambda each: (each.onset, not each.grace))
+    values = [_printed(each).length for each in ordered if not each.grace]
+    if not end - start < sum(values, Fraction(0)) <= (end - start) * _FIVE_FOR_FOUR:
+        return _quintupled_in_place(ordered, start, end, first_id)
+    group = min(values) * 4
+    out: list[Event] = []
+    cursor = start
+    for event in ordered:
+        if event.grace:
+            out.append(replace(event, onset=cursor, tuplets=()))
+            continue
+        printed = _printed(event)
+        length = printed.length / _FIVE_FOR_FOUR
+        tuplets = (Tuplet(first_id + int((cursor - start) / group), 5, 4),)
+        out.append(replace(event, onset=cursor, length=length, duration=printed, tuplets=tuplets))
+        cursor += length
+    return out
+
+
+def _quintupled_in_place(
+    events: Sequence[Event], start: Fraction, end: Fraction, first_id: int
+) -> list[Event] | None:
+    """The same for a voice that is silent for part of the bar: each note where it was read.
+
+    None is given unless a note begins past the bar's end, all are plain and none is held from
+    one group into the next. A grace note at the bar's end leads into the next, and is no such note.
+    """
+    reach = (end - start) * _FIVE_FOR_FOUR
+    notes = [event for event in events if not event.grace]
+    if not any(event.onset >= end for event in notes) or any(event.tuplets for event in notes):
+        return None
+    group = min(event.length for event in notes) * 5
+    out = []
+    for event in events:
+        at = event.onset - start
+        number = at // group
+        if at + event.length > min((number + 1) * group, reach):
+            return None
+        tuplets = () if event.grace else (Tuplet(first_id + int(number), 5, 4),)
+        onset, length = start + at / _FIVE_FOR_FOUR, event.length / _FIVE_FOR_FOUR
+        out.append(replace(event, onset=onset, length=length, tuplets=tuplets))
+    return out
+
+
+def _bar_length(
+    order: Sequence[str], held: dict[str, list[_Measure]], index: int, full: Fraction
+) -> tuple[Fraction, bool]:
+    """How long a measure lasts, and whether it is only part of a bar.
+
+    A full bar lasts what the meter says. An empty measure at a repeat sign is no bar. A first
+    measure marked as a pickup keeps its own length, as does a first measure, or one after a
+    repeat sign, in which every part holds the same, less than a bar, before a full one. One
+    with notes past its end is as long as it holds, unless as plain values they fill it.
+    """
+    lengths = {m.length for m in held[order[index]]}
+    longest = max(lengths, default=Fraction(0))
+    if (
+        not longest
+        and 0 < index < len(order) - 1
+        and (
+            any(m.repeats_back for m in held[order[index - 1]])
+            or any(m.repeats_forward for m in held[order[index + 1]])
+        )
+    ):
+        return Fraction(0), False
+    if any(m.last_note >= full and full not in m.written for m in held[order[index]]):
+        return longest, True
+    if not 0 < longest < full:
+        return full, False
+    if index == 0 and any(m.implicit for m in held[order[index]]):
+        return longest, True
+    before = [number for number in order[:index] if any(m.length for m in held[number])]
+    opens = not before or any(m.repeats_back for m in held[before[-1]])
+    after = order[index + 1] if index + 1 < len(order) else None
+    if opens and len(lengths) == 1 and after and max(m.length for m in held[after]) == full:
+        return longest, True
+    return full, False
+
+
+def _cut_bars(
+    order: Sequence[str], held: dict[str, list[_Measure]], meters: Sequence[TimeSignature]
+) -> dict[str, Fraction]:
+    """The measures that are each only a part of a bar, and how long each is.
+
+    A repeat or a double bar line inside a bar, as at the end of a section whose next begins
+    with a pickup, is read as two measures: each as long as it holds, the two make one bar. The
+    piece's last measure stops short too, where it closes and a pickup makes up its bar.
+    """
+    sounding = []
+    for index, number in enumerate(order):
+        lengths = {m.length for m in held[number]}
+        if max(lengths, default=Fraction(0)):
+            sounding.append((index, number, max(lengths)))
+    found: dict[str, Fraction] = {}
+    pickups = {sounding[0][2]} if sounding else set()
+    for (index, first, length), (_, second, rest) in pairwise(sounding):
+        divided = any(m.closes or m.repeats_back for m in held[first]) or any(
+            m.repeats_forward for m in held[second]
+        )
+        if divided and first not in found and length + rest == meters[index].bar_length:
+            found[first], found[second] = length, rest
+            pickups.add(rest)
+    if len(sounding) > 1:
+        index, last, length = sounding[-1]
+        closes = any(m.closes or m.repeats_back for m in held[last])
+        if closes and meters[index].bar_length - length in pickups:
+            found.setdefault(last, length)
+    return found
 
 
 UNBARRED_LINES = 3
@@ -122,21 +327,44 @@ def _unbarred(
     return off * 2 >= len(order) and len(set(lengths)) > 1
 
 
-def _by_lines(order: Sequence[str], held: dict[str, list[_Measure]]) -> Grid:
+def _prints_no_meter(measures: Sequence[_Measure]) -> bool:
+    """Whether the only time signatures are an engine's guesses, marked as not printed."""
+    guesses = [measure for measure in measures if measure.time is not None]
+    return bool(guesses) and not any(measure.prints_time for measure in guesses)
+
+
+def _is_free(order: Sequence[str], held: dict[str, list[_Measure]]) -> bool:
+    """Whether the bars of a page that prints no meter are each as long as its notes.
+
+    The first exercises of a method are so, whole notes in rows of four, six or eight, and plain
+    chant. The bars of music in a meter, printed on a page before, mostly add up to it.
+    """
+    lengths = Counter(length for number in order if (length := _longest(held[number])))
+    if not lengths:
+        return False
+    usual, count = lengths.most_common(1)[0]
+    return usual > LONGEST_BAR or count * 2 <= lengths.total()
+
+
+def _longest(measures: Sequence[_Measure]) -> Fraction:
+    return max((m.length for m in measures), default=Fraction(0))
+
+
+def _by_their_notes(order: Sequence[str], held: dict[str, list[_Measure]]) -> Grid:
     """Each measure as long as it holds, measured out by a meter of that length."""
     spans: dict[str, tuple[Fraction, Fraction]] = {}
     meters: dict[Fraction, TimeSignature] = {}
     start = Fraction(0)
     for number in order:
-        length = (
-            max((m.length for m in held[number]), default=Fraction(0)) or DEFAULT_TIME.bar_length
-        )
+        length = _longest(held[number]) or DEFAULT_TIME.bar_length
         meter = _meter_of(length)
+        if length.denominator == 1 and all(m.only_wholes for m in held[number]):
+            meter = TimeSignature(length.numerator, 1)
         if not meters or meter != list(meters.values())[-1]:
             meters[start] = meter
         spans[number] = (start, start + length)
         start += length
-    return Grid(spans, meters, unbarred=True)
+    return Grid(spans, meters)
 
 
 def _meter_of(length: Fraction) -> TimeSignature:
@@ -228,14 +456,14 @@ def complete_bars(parts: Sequence[ElementTree.Element]) -> tuple[int, int]:
     A reading whose bars add up more often is the better of two readings of one page: an
     engine that misreads a value, a dot or a beam leaves a bar too long or too short.
     """
-    spans = grid(parts).spans
+    bars = grid(parts)
     complete = total = 0
     for part in parts:
         for measure in _measures(part):
-            if measure.number in spans:
-                start, end = spans[measure.number]
+            if measure.number in bars.spans:
+                start, end = bars.spans[measure.number]
                 total += 1
-                complete += measure.length == end - start
+                complete += measure.length == end - start and not bars.overfull(start)
     return complete, total
 
 
@@ -257,6 +485,14 @@ def _measures(part: ElementTree.Element) -> list[_Measure]:
                     for p in measure.findall("print")
                 )
                 or measure.find("attributes/time") is not None,
+                _repeats(measure, "backward"),
+                _repeats(measure, "forward"),
+                _written(measure),
+                measure.find("note/time-modification") is not None,
+                _last_note(measure, divisions),
+                _time_of(measure) is not None
+                and measure.find("attributes/time[@print-object='no']") is None,
+                {note.findtext("type") for note in measure.findall("note")} == {"whole"},
             )
         )
     return found
@@ -269,6 +505,38 @@ def _closes(measure: ElementTree.Element) -> bool:
         if barline.find("repeat") is not None or barline.findtext("bar-style") in _CLOSING_STYLES:
             return True
     return False
+
+
+def _repeats(measure: ElementTree.Element, direction: str) -> bool:
+    return any(repeat.get("direction") == direction for repeat in measure.findall("barline/repeat"))
+
+
+def _written(measure: ElementTree.Element) -> tuple[Fraction, ...]:
+    voices: dict[tuple[str, str], Fraction] = {}
+    for note in measure.findall("note"):
+        value = _NOTE_VALUES.get(note.findtext("type", ""))
+        if value is None or note.find("chord") is not None or note.find("grace") is not None:
+            continue
+        key = (note.findtext("staff", ""), note.findtext("voice", ""))
+        dotted = value * (2 - Fraction(1, 2 ** len(note.findall("dot"))))
+        voices[key] = voices.get(key, Fraction(0)) + dotted
+    return tuple(voices.values())
+
+
+def _last_note(measure: ElementTree.Element, divisions: int) -> Fraction:
+    """How far into a measure the last of its notes begins, in whole notes."""
+    position = last = 0
+    for child in measure:
+        duration = int(child.findtext("duration") or 0)
+        if child.tag == "backup":
+            position = max(position - duration, 0)
+        elif child.tag == "forward":
+            position += duration
+        elif child.tag == "note" and child.find("chord") is None:
+            if child.find("pitch") is not None and child.find("grace") is None:
+                last = max(last, position)
+            position += duration
+    return Fraction(last, max(divisions, 1) * 4)
 
 
 def _content(measure: ElementTree.Element, divisions: int) -> Fraction:
@@ -374,7 +642,8 @@ def fitted(events: Sequence[Event], end: Fraction) -> list[Event]:
     """A voice's events of one bar, none overlapping the next or running past ``end``.
 
     A note that would is cut to the longest plain value that fits. One that starts too late,
-    and any tuplet that does not fit whole, is left out.
+    and any tuplet that does not fit whole, is left out. Grace notes at the bar's very end, as
+    the turn after a trill, take no time and stay.
     """
     ordered = sorted(events, key=lambda event: (event.onset, not event.grace))
     spoilt = {
@@ -385,7 +654,8 @@ def fitted(events: Sequence[Event], end: Fraction) -> list[Event]:
     kept = [
         event
         for event in ordered
-        if event.onset < end and not (event.tuplets and event.tuplets[0].id in spoilt)
+        if (event.onset < end or (event.grace and event.onset == end))
+        and not (event.tuplets and event.tuplets[0].id in spoilt)
     ]
     sounding = [index for index, event in enumerate(kept) if not event.grace]
     result: list[Event | None] = list(kept)
@@ -395,6 +665,19 @@ def fitted(events: Sequence[Event], end: Fraction) -> list[Event]:
         if event.onset + event.length > limit:
             result[here] = _shortened(event, limit)
     return [event for event in result if event is not None]
+
+
+def with_bars_rest(events: Sequence[Event], start: Fraction, end: Fraction) -> list[Event]:
+    """A voice's events of one whole bar, a rest that fills it alone made the rest of the bar.
+
+    A page prints one sign for it whatever the metre, a whole rest in the middle of the bar. An
+    engine names that sign by the time it lasts: a half rest in a bar of 2/4, a dotted one in 3/4.
+    """
+    if len(events) == 1 and events[0].kind is EventKind.REST:
+        (rest,) = events
+        if (rest.onset, rest.onset + rest.length) == (start, end):
+            return [replace(rest, kind=EventKind.MEASURE_REST)]
+    return list(events)
 
 
 def _shortened(event: Event, limit: Fraction) -> Event | None:

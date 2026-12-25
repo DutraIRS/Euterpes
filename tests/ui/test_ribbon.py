@@ -239,9 +239,8 @@ def test_annotation_tools_and_pen_settings_are_together_on_write(window, qt):
         buttons.append(button)
         assert group.isAncestorOf(button)
         assert button.height() == symbols[0].height()
-    to_text = next(b for b, _glyph in window.ribbon.buttons if b.text() == "To text")
-    assert to_text.y() == buttons[0].y() and to_text.x() > buttons[0].x()  # beside Freehand
-    assert to_text.width() == buttons[0].width()
+    to_text = next(b for b, _glyph in window.ribbon.buttons if b.text() == "Ink to text")
+    assert group.isAncestorOf(to_text) and to_text.isVisible()  # with the pen's settings
     text, emoji = symbols
     assert (text.symbol.command, text.text()) == ("text", "Text on note")
     assert (emoji.symbol.command, emoji.text()) == ("emoji", "Emoji on note")
@@ -255,10 +254,11 @@ def test_annotation_tools_and_pen_settings_are_together_on_write(window, qt):
     assert group.isAncestorOf(window.ribbon.pen_width)
     assert group.isAncestorOf(window.ribbon.pen_opacity)
     colour = next(b for b in group.findChildren(QToolButton) if b.text() == "Pen colour")
-    assert colour.x() == window.ribbon.pen_width.x() == window.ribbon.pen_opacity.x()
-    assert colour.y() < window.ribbon.pen_width.y() < window.ribbon.pen_opacity.y()
-    assert colour.width() == window.ribbon.pen_width.width() == window.ribbon.pen_opacity.width()
-    controls = (colour, window.ribbon.pen_width, window.ribbon.pen_opacity)
+    assert colour.x() == to_text.x()  # two by two, the button under the colour
+    assert window.ribbon.pen_width.x() == window.ribbon.pen_opacity.x() > colour.x()
+    assert colour.y() == window.ribbon.pen_width.y() < to_text.y() == window.ribbon.pen_opacity.y()
+    controls = (colour, window.ribbon.pen_width, window.ribbon.pen_opacity, to_text)
+    assert len({control.width() for control in controls}) == 1
     assert colour.width() >= max(control.sizeHint().width() for control in controls)
     bar = window._palette.tool_buttons["bar one"]
     assert all(button.height() == bar.height() for button in (*buttons, *controls))
@@ -670,8 +670,9 @@ def test_undo_and_redo_are_on_every_tab_and_page_with_the_ribbon(window, qt):
     assert all(button.isVisible() for button in buttons.values())
     window._editor.textCursor().insertText("% a note\n")
     qt.processEvents()
-    assert buttons["Undo"].isEnabled() and not buttons["Redo"].isEnabled()
+    assert not buttons["Undo"].isEnabled(), "the dictation shows, and its answer is not begun"
     window.show_page(WRITE)
+    assert buttons["Undo"].isEnabled() and not buttons["Redo"].isEnabled()
 
 
 def test_every_tab_shows_whole_after_the_practice_page(qt):

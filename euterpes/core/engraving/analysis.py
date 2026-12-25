@@ -15,11 +15,17 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import groupby
+from typing import NamedTuple
 
 from euterpes.core.engraving import metrics
+from euterpes.core.engraving.knees import beam_stems, beam_up
+from euterpes.core.engraving.long_rests import more_room
+from euterpes.core.engraving.manner import HOUSE, Manner, manner_of
 from euterpes.core.engraving.notation import (
+    CLEF_GLYPHS,
     Accidentals,
     Reminders,
+    beam_count,
     beam_groups,
     flag_glyph,
     has_stem,
@@ -30,14 +36,52 @@ from euterpes.core.engraving.notation import (
     stem_up,
     tied_over,
 )
-from euterpes.core.model import Bar, Barline, Clef, Event, EventKind, Score, Staff, Voice
+from euterpes.core.lyrics import Sung, sung
+from euterpes.core.model import (
+    Bar,
+    Barline,
+    Clef,
+    ClefChange,
+    Event,
+    EventKind,
+    OverBar,
+    Score,
+    Staff,
+    TextMark,
+    Voice,
+)
 from euterpes.core.pitch import Key
 
-SPACING_BASE = 1.6
-"""The room after a semiquaver, in staff spaces."""
+DEFAULT_SHORTEST = Fraction(1, 8)
+"""The common shortest note taken for a piece that has none to measure (an eighth)."""
 
-SPACING_STEP = 1.2
-"""The extra room for each doubling of the time to the next note."""
+SPRING_SPACE = 2.0
+"""The spring of a column whose time to the next is the piece's common shortest note, in
+increments (LilyPond's ``shortest-duration-space``)."""
+
+SPRING_INCREMENT = 1.2
+"""The room a doubling of the time to the next column adds, in staff spaces."""
+
+SPRING_OFFSET = 0.104
+"""What LilyPond's measured steps stand beyond its springs, in staff spaces."""
+
+NATURAL_FLOOR = (
+    (Fraction(1, 16), 1.804),
+    (Fraction(1, 12), 1.838),
+    (Fraction(1, 8), 2.104),
+    (Fraction(1, 6), 2.371),
+    (Fraction(3, 16), 2.604),
+    (Fraction(1, 4), 3.002),
+    (Fraction(3, 8), 3.704),
+    (Fraction(1, 2), 4.276),
+    (Fraction(3, 4), 4.977),
+    (Fraction(1), 6.06),
+)
+"""The least room after a note of each length (LilyPond's rod), in staff spaces, however short
+the piece's common shortest note; between the lengths it grows in a straight line.
+
+SPRING_*, NATURAL_FLOOR and the rule of :func:`space` are fitted to LilyPond 2.26 by
+``tools/fidelity/spacing_curve.py``; the numbers are in ``tests/fixtures/spacing/lilypond.json``."""
 
 SMALLEST_ROOM = 1.2
 GRACE_ROOM = 1.3
@@ -46,13 +90,11 @@ GRACE_ACCIDENTAL = 0.8
 """The room more for a grace note with an accidental."""
 GRACE_GAP = 0.6
 """The clear room between the last grace note (its flag and slash) and its main note."""
-LYRIC_SIZE = 1.7
-"""The size lyrics are set in, in staff spaces."""
 
 
-def lyric_width(text: str) -> float:
+def lyric_width(text: str, size: float) -> float:
     """About how wide a syllable is set, in staff spaces: an average letter is half its size."""
-    return len(text) * LYRIC_SIZE * 0.52
+    return len(text) * size * 0.52
 
 
 ACCIDENTAL_ROOM = 1.15
@@ -78,6 +120,14 @@ class Column:
     """The part of ``lead`` taken by a small clef when the clef changes here, leftmost."""
     sign: float = 0.0
     """The part of ``lead`` taken, after the clef, by a repeat sign inside the bar."""
+    closing: float = 0.0
+    """How wide the clef is that stands after the bar's last column, for the bar after it."""
+    head: float = 0.6
+    """The part of ``lead`` that is half the head of its note, or half its rest."""
+    own: float = 0.6
+    """The part of ``lead`` that its notes take with their accidentals, without their words."""
+    graces: float = 0.0
+    """The part of ``lead`` taken by the grace notes before it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,12 +139,19 @@ class Placed:
     voice: Voice
     index: int
 
+    @property
+    def number(self) -> int:
+        """The number of its voice there: 0 where the voice has the staff to itself."""
+        return self.voice.number_at(self.event)
+
 
 @dataclass
 class Analysis:
     """Everything about a score the layout needs before it places things."""
 
     score: Score
+    manner: Manner = HOUSE
+    """How the score's words are set."""
     shown: dict[tuple[int, int], int] = field(default_factory=dict)
     """The alteration to print before a note, by (event id, note index)."""
     courtesy: set[tuple[int, int]] = field(default_factory=set)
@@ -110,14 +167,32 @@ class Analysis:
     (``\change Staff``): their stems and beam join the staves rather than crowd them."""
     columns: list[list[Column]] = field(default_factory=list)
     """The columns of each bar, by bar index."""
+    shortest: Fraction = DEFAULT_SHORTEST
+    """The piece's common shortest note: what the spacing of every column is measured from."""
     placed: list[Placed] = field(default_factory=list)
     """Every event, with its staff and voice."""
     _by_bar: tuple[int, dict[int, list[Placed]]] | None = field(default=None, repr=False)
     _verses: tuple[int, dict[int, int]] | None = field(default=None, repr=False)
+    _sung: tuple[int, dict[int, list[Sung]]] | None = field(default=None, repr=False)
     _timed: tuple[int, dict[int, tuple[list[Placed], list[Fraction]]]] | None = field(
         default=None, repr=False
     )
     _grouped: tuple[int, dict[int, list[int]]] | None = field(default=None, repr=False)
+    _over: tuple[int, list[tuple[Event, TextMark, OverBar]]] | None = field(
+        default=None, repr=False
+    )
+
+    def over_bars(self) -> list[tuple[Event, TextMark, OverBar]]:
+        r"""The marks written with ``\mark`` and the event each came with. Found once."""
+        if self._over is None or self._over[0] != len(self.placed):
+            found = [
+                (item.event, mark, mark.over_bar)
+                for item in self.placed
+                for mark in item.event.texts
+                if mark.over_bar is not None
+            ]
+            self._over = (len(self.placed), sorted(found, key=lambda each: each[2].moment))
+        return self._over[1]
 
     def beams_of(self, ids: Iterable[int]) -> list[tuple[Staff, list[Event]]]:
         """The beam groups that hold any of these events, in the order of :attr:`beams`.
@@ -163,6 +238,25 @@ class Analysis:
             self._verses = (len(self.placed), found)
         return self._verses[1]
 
+    def sung(self, staff: Staff) -> list[Sung]:
+        """The syllables under a staff, with the notes each is held over, by onset. Found once."""
+        if self._sung is None or self._sung[0] != len(self.placed):
+            self._sung = (
+                len(self.placed),
+                {
+                    each.number: sorted(
+                        (syllable for voice in each.voices for syllable in sung(voice.events)),
+                        key=lambda syllable: syllable.event.onset,
+                    )
+                    for each in self.score.staves
+                },
+            )
+        return self._sung[1].get(staff.number, [])
+
+    def sung_on(self, staff: Staff) -> set[int]:
+        """The ids of the notes whose syllable is held over the next ones too."""
+        return {each.event.id for each in self.sung(staff) if each.held}
+
     def events_in(self, bar: Bar) -> Iterator[Placed]:
         """The events that start in a bar, staff by staff."""
         if self._by_bar is None or self._by_bar[0] != len(self.placed):
@@ -176,20 +270,36 @@ class Analysis:
         return iter(self._by_bar[1].get(bar.index, ()))
 
 
-def analyse(score: Score) -> Analysis:
-    """Work out accidentals, stems, beams and columns for a score."""
-    analysis = Analysis(score)
-    for staff in score.staves:
+def analyse(score: Score, manner: Manner | None = None) -> Analysis:
+    """Work out accidentals, stems, beams and columns for a score.
+
+    Its words are set in ``manner``, or in the one its file asks for (:func:`manner_of`).
+    """
+    analysis = Analysis(score, manner or manner_of(score))
+    _place_all(analysis)
+    _all_accidentals(analysis)
+    analysis.shortest = common_shortest(analysis)
+    analysis.columns = [_columns(analysis, bar) for bar in score.bars]
+    return analysis
+
+
+def turned(score: Score) -> Analysis:
+    """The notes of a score with the way their stems and beams go, and nothing else worked out."""
+    analysis = Analysis(score, HOUSE)
+    _place_all(analysis)
+    return analysis
+
+
+def _place_all(analysis: Analysis) -> None:
+    """Hold every event with its staff, and decide the stems and the beams."""
+    for staff in analysis.score.staves:
         for voice in staff.voices:
             analysis.placed.extend(
                 Placed(event, staff, voice, index) for index, event in enumerate(voice.events)
             )
     _cross_staff_beams(analysis)
-    for staff in score.staves:
+    for staff in analysis.score.staves:
         _stems(analysis, staff)
-    _all_accidentals(analysis)
-    analysis.columns = [_columns(analysis, bar) for bar in score.bars]
-    return analysis
 
 
 _found: ContextVar[dict[tuple[int, int], tuple[Event, Staff, tuple[int, ...]]] | None] = ContextVar(
@@ -211,8 +321,11 @@ def positions(event: Event, staff: Staff) -> list[int]:
     """The staff positions of the notes of an event, read in the clef in force where it starts.
 
     A note before a change of clef is read in the clef it was written under, however low or
-    high it goes; the change applies from its own position on.
+    high it goes; the change applies from its own position on. On a staff of one line every note
+    stands on the line.
     """
+    if staff.rhythm:
+        return [0] * len(event.notes)
     found = _found.get()
     # What is kept holds its event and staff, so no other object can take their ids meanwhile.
     kept = None if found is None else found.get((id(event), id(staff)))
@@ -225,22 +338,63 @@ def positions(event: Event, staff: Staff) -> list[int]:
     return places
 
 
-def space(time: Fraction) -> float:
-    """The room the time between two columns asks for, in staff spaces."""
+def _floor(time: Fraction) -> float:
+    """The least room after a note of this length: NATURAL_FLOOR, in a straight line between."""
+    table = NATURAL_FLOOR
+    if time <= table[0][0]:
+        return table[0][1]
+    above = bisect_right(table, time, key=lambda row: row[0])
+    above = min(above, len(table) - 1)  # longer than the longest: its slope goes on
+    (low, near), (high, far) = table[above - 1], table[above]
+    if high <= low:  # a table whose keys do not rise has no slope: take the longer's room
+        return far
+    return near + (far - near) * float((time - low) / (high - low))
+
+
+def space(time: Fraction, shortest: Fraction = DEFAULT_SHORTEST) -> float:
+    """The room the time between two columns asks for, in staff spaces.
+
+    As LilyPond sets it: a spring that grows by one increment for each doubling of the time
+    over the piece's common ``shortest`` note, kept to a floor that depends on the time alone.
+    """
     if time <= 0:
         return SMALLEST_ROOM
-    return max(SPACING_BASE + SPACING_STEP * math.log2(float(time) * 16), SMALLEST_ROOM)
+    ratio = float(time / shortest)
+    if ratio >= 1:
+        spring = (SPRING_SPACE + math.log2(ratio)) * SPRING_INCREMENT
+    else:  # a note shorter than the common shortest is squeezed, never below one increment
+        spring = (SPRING_SPACE - 1 + ratio) * SPRING_INCREMENT
+    return max(spring + SPRING_OFFSET, _floor(time), SMALLEST_ROOM)
+
+
+def common_shortest(analysis: Analysis) -> Fraction:
+    """The shortest note that most bars hold, as LilyPond finds it for its spacing.
+
+    Each bar has a shortest note; the one that is the shortest of the most bars is the
+    piece's, the shorter of two that tie. Grace notes do not count.
+    """
+    counts: dict[Fraction, int] = {}
+    for bar in analysis.score.bars:
+        lengths = [
+            item.event.length
+            for item in analysis.events_in(bar)
+            if not item.event.grace and item.event.length > 0
+        ]
+        if lengths:
+            counts[min(lengths)] = counts.get(min(lengths), 0) + 1
+    return min(counts, key=lambda length: (-counts[length], length)) if counts else DEFAULT_SHORTEST
 
 
 def _all_accidentals(analysis: Analysis) -> None:
     """Decide the printed accidentals: each staff's own, then the reminders of the style."""
     style = analysis.score.accidental_style
-    for staff in analysis.score.staves:
+    pitched = [staff for staff in analysis.score.staves if not staff.rhythm]
+    for staff in pitched:
         _accidentals(analysis, staff)
     if style.startswith("piano"):
-        _reminders(analysis, list(analysis.score.staves))
+        _reminders(analysis, pitched)
     elif style.startswith("modern"):
-        for staff in analysis.score.staves:
+        for staff in pitched:
             _reminders(analysis, [staff])
 
 
@@ -262,7 +416,8 @@ def _reminders(analysis: Analysis, staves: list[Staff]) -> None:
     ):
         while bar is not None and onset >= bar.end:
             bar = next(bars, None)
-            memory.new_bar()
+            if bar is None or not bar.goes_on:
+                memory.new_bar()
         moment = list(together)  # what sounds at once does not remind of itself
         for item in moment:
             for index, note in enumerate(item.event.notes):
@@ -285,7 +440,7 @@ def _accidentals(analysis: Analysis, staff: Staff) -> None:
             for item in analysis.placed
             if item.staff is staff and item.event.kind is EventKind.NOTE
         ),
-        key=lambda item: (item.event.onset, not item.event.grace, item.voice.number),
+        key=lambda item: (item.event.onset, not item.event.grace, item.number),
     )
     rule = Accidentals(staff.key_at(Fraction(0)))
     bars = iter(analysis.score.bars)
@@ -294,7 +449,8 @@ def _accidentals(analysis: Analysis, staff: Staff) -> None:
     for item in notes:
         while bar is not None and item.event.onset >= bar.end:
             bar = next(bars, None)
-            rule.new_bar()
+            if bar is None or not bar.goes_on:
+                rule.new_bar()
         if staff.key_at(item.event.onset) != key:
             key = staff.key_at(item.event.onset)
             rule.new_key(key)
@@ -314,7 +470,7 @@ def _cross_staff_beams(analysis: Analysis) -> None:
     lanes: dict[tuple[int, int], list[Placed]] = {}
     for item in analysis.placed:
         if item.event.slur_voice:
-            lanes.setdefault((item.event.slur_voice, item.voice.number), []).append(item)
+            lanes.setdefault((item.event.slur_voice, item.number), []).append(item)
     for items in lanes.values():
         if len({item.staff.number for item in items}) < 2:
             continue
@@ -346,25 +502,31 @@ def _stems(analysis: Analysis, staff: Staff) -> None:
             if not apart
         ]  # the notes a beam to another staff took are not beamed again
         for group in (group for run in runs for group in beam_groups(run, analysis.score)):
-            every = [position for event in group for position in positions(event, staff)]
-            asked = {event.stem for event in group if event.kind is EventKind.NOTE}
-            up = (
-                asked.pop() > 0
-                if len(asked) == 1 and 0 not in asked
-                else stem_up(every, voice.number)
-            )
+            places = [positions(event, staff) for event in group]
+            sides = [0 if event.stem_free else voice.number_at(event) for event in group]
+            asked = [
+                event.stem or (0 if not side else 1 if side % 2 else -1)
+                for event, side in zip(group, sides, strict=True)
+            ]
+            usual = stem_up([place for each in places for place in each], sides[0])
+            if analysis.manner.near and not any(asked):
+                usual = beam_up(places, usual)
+            beams = max(beam_count(event.duration) for event in group)
             analysis.beams.append((staff, group))
-            for event in group:
+            for event, up in zip(group, beam_stems(places, asked, usual, beams), strict=True):
                 analysis.up[event.id] = up
                 analysis.beamed.add(event.id)
         for event in voice.events:
-            if event.kind is EventKind.NOTE and event.grace and event.id not in analysis.up:
-                # Grace notes point up, wherever they sit, unless they are a lower voice's.
-                analysis.up[event.id] = voice.number == 0 or voice.number % 2 == 1
-            elif event.kind is EventKind.NOTE and event.id not in analysis.up:
-                analysis.up[event.id] = (
-                    event.stem > 0 if event.stem else stem_up(positions(event, staff), voice.number)
-                )
+            if event.kind is not EventKind.NOTE or event.id in analysis.up:
+                continue
+            number = voice.number_at(event)
+            if event.grace:  # up, wherever it sits, unless it is a lower voice's
+                analysis.up[event.id] = number == 0 or number % 2 == 1
+            elif event.stem:
+                analysis.up[event.id] = event.stem > 0
+            else:
+                side = 0 if event.stem_free else number
+                analysis.up[event.id] = stem_up(positions(event, staff), side)
 
 
 def grace_room(analysis: Analysis, event: Event) -> float:
@@ -373,10 +535,13 @@ def grace_room(analysis: Analysis, event: Event) -> float:
     return GRACE_ROOM + (GRACE_ACCIDENTAL if marked else 0.0)
 
 
+def _bars_of(event: Event) -> int:
+    return event.bars
+
+
 def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
     """The columns of one bar, with the room each needs."""
-    leads: dict[Fraction, float] = {}
-    tails: dict[Fraction, float] = {}
+    needs: dict[Fraction, _Needs] = {}
     graces: dict[tuple[Fraction, int], float] = {}
     for item in analysis.events_in(bar):
         onset = item.event.onset
@@ -384,42 +549,58 @@ def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
             key = (onset, id(item.voice))
             graces[key] = graces.get(key, 0.0) + grace_room(analysis, item.event)
             continue
-        lead, tail = _room(analysis, item)
-        leads[onset] = max(leads.get(onset, 0.0), lead)
-        tails[onset] = max(tails.get(onset, 0.0), tail)
+        mine = _needs(analysis, item)
+        needs[onset] = _Needs(*map(max, needs.get(onset, mine), mine))
+    leads = {onset: need.lead for onset, need in needs.items()}
+    before: dict[Fraction, float] = {}
     for (onset, _), room in graces.items():
         leads[onset] = max(leads.get(onset, 0.6), 0.6) + room + GRACE_GAP
-        tails.setdefault(onset, 0.6)
+        before[onset] = before.get(onset, 0.0) + room + GRACE_GAP
     clefs: dict[Fraction, float] = {}
     for onset in _clef_changes_inside(analysis.score, bar):
         if onset in leads:  # room for the small clef before the notes it applies to
-            leads[onset] += CLEF_CHANGE_ROOM
-            clefs[onset] = CLEF_CHANGE_ROOM
+            clefs[onset] = _clef_change_room(analysis, onset)
+            leads[onset] += clefs[onset]
     signs: dict[Fraction, float] = {}
     for onset, sign in analysis.score.inner_signs:
         if bar.start < onset < bar.end and onset in leads and analysis.score.bar_lines:
-            signs[onset] = BARLINE_WIDTHS[sign] + SIGN_GAP  # a repeat sign, then the notes
+            signs[onset] = BARLINE_WIDTHS[sign] + 2 * SIGN_GAP  # room before and after the sign
             leads[onset] += signs[onset]
     onsets = sorted(leads) or [bar.start]
     ends = [*onsets[1:], bar.end]
+    resting = max((item.event for item in analysis.events_in(bar)), key=_bars_of, default=None)
+    if resting is not None and resting.bars > 1:  # room as for one bar, and what the rest adds
+        # Nothing else is drawn there: what begins later in another voice is a spacer.
+        onsets, ends = [bar.start], [bar.start + bar.length / resting.bars]
+    more = more_room(resting) if resting is not None else 0.0
+    closing = closing_clef(analysis.score, bar)
     return [
         Column(
             onset,
             leads.get(onset, 0.6),
-            tails.get(onset, 0.6),
-            space(end - onset),
+            needs.get(onset, _BARE).tail,
+            space(end - onset, analysis.shortest) + more,
             clefs.get(onset, 0.0),
             signs.get(onset, 0.0),
+            closing if onset == onsets[-1] else 0.0,
+            needs.get(onset, _BARE).head,
+            needs.get(onset, _BARE).own,
+            before.get(onset, 0.0),
         )
         for onset, end in zip(onsets, ends, strict=True)
     ]
 
 
-ARPEGGIO_ROOM = 0.9
+_ARPEGGIO_ROOM = 0.9
 """The room the wavy line of an arpeggio takes before a chord."""
+_NEAR_ARPEGGIO_ROOM = {"": 1.9, "up": 1.9, "down": 1.9, "bracket": 1.6, "parenthesis": 1.6}
+"""The room of its sign, by its shape, where the lines stand as LilyPond sets them: half a space
+before it too."""
 
 CLEF_CHANGE_ROOM = 2.2
 """The room a small clef takes when the clef changes inside a bar, with its gap."""
+_CLEF_AIR = 2.0
+"""The room before and after such a clef where the lines stand as LilyPond sets them."""
 
 SIGN_GAP = 0.6
 """The room between a repeat sign inside a bar and the notes after it."""
@@ -436,9 +617,22 @@ BARLINE_WIDTHS = {
     Barline.REPEAT_START: _THICK + _SEPARATION + _THIN + _DOTS,
     Barline.REPEAT_END: _DOTS + _THIN + _SEPARATION + _THICK,
     Barline.REPEAT_END_START: _DOTS + _THIN + _SEPARATION + _THICK + _SEPARATION + _THIN + _DOTS,
+    Barline.REPEAT_END_START_THICK: _DOTS + _THICK + _SEPARATION + _THICK + _DOTS,
     Barline.INVISIBLE: 0.0,
 }
 """The width each kind of bar line takes."""
+
+
+def barline_strokes(kind: Barline) -> tuple[float, float]:
+    """How far from where a bar line begins its strokes start and end, without its dots."""
+    dots_before = _DOTS if kind.name.startswith("REPEAT_END") else 0.0
+    dots_after = _DOTS if kind.name.startswith("REPEAT") and kind is not Barline.REPEAT_END else 0.0
+    return dots_before, BARLINE_WIDTHS[kind] - dots_after
+
+
+def barline_middle(kind: Barline) -> float:
+    """How far the middle of a bar line's strokes, without its dots, is from where it begins."""
+    return sum(barline_strokes(kind)) / 2
 
 
 def clef_before(staff: Staff, position: Fraction) -> Clef:
@@ -447,10 +641,57 @@ def clef_before(staff: Staff, position: Fraction) -> Clef:
     return staff.clefs[earlier - 1].clef if earlier else staff.clef_at(position)
 
 
+def clef_change_at(staff: Staff, position: Fraction) -> ClefChange | None:
+    """The clef change written at exactly this position, if one is."""
+    found = bisect_left(staff.clefs, position, key=lambda change: change.position)
+    change = staff.clefs[found] if found < len(staff.clefs) else None
+    return change if change is not None and change.position == position else None
+
+
+def clef_printed(staff: Staff, position: Fraction) -> str:
+    r"""The glyph of the clef a staff changes to at a position; empty where none is printed.
+
+    One asked for by ``\set Staff.forceClef`` is as large as at the start of a line.
+    """
+    change = clef_change_at(staff, position)
+    if change is None or staff.rhythm:
+        return ""
+    full, small, _line = CLEF_GLYPHS[change.clef]
+    if change.forced:
+        return full
+    return small if change.clef != clef_before(staff, position) else ""
+
+
+def begins_again(staff: Staff, position: Fraction) -> bool:
+    r"""Whether a staff's lines begin again there (``\startStaff``): its clef comes after them."""
+    return any(end == position for _start, end in staff.unlined)
+
+
+def closing_clef(score: Score, bar: Bar) -> float:
+    """How wide the clef is that ends a bar: the change to it stands before the bar line."""
+    return max(
+        (
+            metrics.box(glyph).width
+            for staff in score.staves
+            if not begins_again(staff, bar.end) and (glyph := clef_printed(staff, bar.end))
+        ),
+        default=0.0,
+    )
+
+
 def key_before(staff: Staff, position: Fraction) -> Key:
     """The key in force just before a position."""
     earlier = bisect_left(staff.keys, position, key=lambda change: change.position)
     return staff.keys[earlier - 1].key if earlier else staff.key_at(position)
+
+
+def _clef_change_room(analysis: Analysis, position: Fraction) -> float:
+    """The room the clefs take that change at a position inside a bar."""
+    if not analysis.manner.near:
+        return CLEF_CHANGE_ROOM
+    glyphs = [clef_printed(staff, position) for staff in analysis.score.staves]
+    widest = max((metrics.box(glyph).width for glyph in glyphs if glyph), default=0.0)
+    return widest + _CLEF_AIR if widest else 0.0
 
 
 def _clef_changes_inside(score: Score, bar: Bar) -> set[Fraction]:
@@ -463,7 +704,20 @@ def _clef_changes_inside(score: Score, bar: Bar) -> set[Fraction]:
     }
 
 
-def _room(analysis: Analysis, item: Placed) -> tuple[float, float]:
+class _Needs(NamedTuple):
+    """The room an event needs left and right of its column's centre line: see :class:`Column`."""
+
+    head: float
+    own: float
+    lead: float
+    tail: float
+
+
+_BARE = _Needs(0.6, 0.6, 0.6, 0.6)
+"""The room of a column with nothing in it."""
+
+
+def _needs(analysis: Analysis, item: Placed) -> _Needs:
     """The room an event needs left and right of its column's centre line."""
     event = item.event
     dots = DOT_ROOM * event.duration.dots + (0.3 if event.duration.dots else 0.0)
@@ -473,19 +727,25 @@ def _room(analysis: Analysis, item: Placed) -> tuple[float, float]:
             if event.kind is EventKind.REST
             else 0.5
         )
-        return half, half + dots
+        return _Needs(half, half, half, half + dots)
     head = metrics.box(notehead(event.duration)).width
     up = analysis.up[event.id]
     far = any(second_sides(positions(event, item.staff), up))
     accidentals = sum(1 for index in range(len(event.notes)) if (event.id, index) in analysis.shown)
     lead = head / 2 + min(accidentals, 3) * ACCIDENTAL_ROOM + (head if far and not up else 0.0)
     if "arpeggio" in event.articulations:
-        lead += ARPEGGIO_ROOM
+        near = analysis.manner.near
+        lead += _NEAR_ARPEGGIO_ROOM[event.arpeggio_shape] if near else _ARPEGGIO_ROOM
+    own = lead
     tail = head / 2 + (head if far and up else 0.0) + dots
     flag = flag_glyph(event.duration, up) if has_stem(event.duration) else None
     if flag is not None and up and event.id not in analysis.beamed:
         tail += metrics.box(flag).width
     if event.lyrics:  # a syllable needs its own width under the note, half on either side
-        half = max(lyric_width(syllable.text) for syllable in event.lyrics) / 2 + 0.3
-        lead, tail = max(lead, half), max(tail, half)
-    return lead, tail
+        size = analysis.manner.lyrics
+        wide = max(lyric_width(syllable.text, size) for syllable in event.lyrics)
+        before = wide / 2 + 0.3
+        if analysis.manner.near and event.id in analysis.sung_on(item.staff):
+            before = head / 2  # it begins at the left of its note
+        lead, tail = max(lead, before), max(tail, wide + 0.6 - before)
+    return _Needs(head / 2, own, lead, tail)

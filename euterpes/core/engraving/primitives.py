@@ -10,6 +10,8 @@ import unicodedata
 from dataclasses import dataclass, replace
 from enum import Enum
 
+from euterpes.core.engraving import metrics
+
 
 class Anchor(Enum):
     """Which part of a text sits at its x."""
@@ -43,6 +45,10 @@ def text_style(bold: bool, italic: bool) -> TextStyle:
     if bold:
         return TextStyle.BOLD_ITALIC if italic else TextStyle.BOLD
     return TextStyle.ITALIC if italic else TextStyle.REGULAR
+
+
+BOLD_WIDTH = 1.15
+"""How much wider bold words are than the plain ones a measure of the font tells of."""
 
 
 def magnified(steps: float) -> float:
@@ -94,9 +100,16 @@ class Polygon:
         return replace(self, points=tuple((x + dx, y + dy) for x, y in self.points))
 
 
+CURVE_ENDS = metrics.default("tieEndpointThickness")
+"""How thick a tie or a slur is at its ends, which are round, in staff spaces."""
+
+
 @dataclass(frozen=True, slots=True)
 class Curve:
-    """A tie: a curve thicker in the middle, from ``start`` to ``end`` through two controls."""
+    """A tie or a slur, from ``start`` to ``end`` through two controls.
+
+    ``thickness`` is how thick it is in the middle; its ends are :data:`CURVE_ENDS` thick.
+    """
 
     start: tuple[float, float]
     control1: tuple[float, float]
@@ -104,6 +117,14 @@ class Curve:
     end: tuple[float, float]
     thickness: float
     event_id: int | None = None
+
+    @property
+    def swell(self) -> float:
+        """How far each edge stands off the curve at its controls, drawn with a pen of its ends.
+
+        A curve comes three quarters of the way to its controls.
+        """
+        return max(self.thickness - CURVE_ENDS, 0.0) / 0.75 / 2
 
     def moved(self, dx: float, dy: float) -> Curve:
         """The same curve, moved."""
@@ -118,6 +139,25 @@ class Curve:
             control2=shift(self.control2),
             end=shift(self.end),
         )
+
+
+@dataclass(frozen=True, slots=True)
+class Piece:
+    """A part of a line of words that is set in its own way; its measures are in staff spaces.
+
+    Attributes:
+        text: Its words.
+        size: How large they are.
+        style: How they are set.
+        gap: How far after the part before it stands.
+        apart: The room between its words; 0 for a space of the font.
+    """
+
+    text: str
+    size: float
+    style: TextStyle = TextStyle.REGULAR
+    gap: float = 0.0
+    apart: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,6 +185,14 @@ class Text:
     def moved(self, dx: float, dy: float) -> Text:
         """The same text, moved."""
         return replace(self, x=self.x + dx, y=self.y + dy)
+
+
+@dataclass(frozen=True, slots=True)
+class MixedText(Text):
+    """Words that are not all set alike."""
+
+    pieces: tuple[Piece, ...] = ()
+    """The parts of the words, one after another."""
 
 
 UNDERLINE = "̲"

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import itertools
+
 import pytest
 
-from euterpes.core.annotations import Annotation, written_lines, written_together
+from euterpes.core.annotations import Annotation, tightened, written_lines, written_together
 from euterpes.services.session import Session
 
 
@@ -121,3 +123,22 @@ def test_writing_is_read_line_by_line_and_a_dot_stays_with_its_line():
     ]
     lines = written_lines(strokes)
     assert [sorted(item.number for item in line) for line in lines] == [[1, 2, 3], [0]]
+
+
+def _letters(*left_edges, height=4.0, width=1.0):
+    return [Annotation(n, "ink", ((x, 0.0), (x + width, height))) for n, x in enumerate(left_edges)]
+
+
+def test_sparse_writing_has_its_letter_gaps_closed_and_its_spaces_kept():
+    strokes = _letters(0.0, 4.0, 8.0, 12.0, 24.0, 28.0)  # gaps of 3 spaces, one of 11
+    moved = tightened(strokes)
+    lefts = [min(x for x, _y in s.points) for s in moved]
+    gaps = [b - (a + 1.0) for a, b in itertools.pairwise(lefts)]
+    assert gaps[:3] == pytest.approx([0.6] * 3) and gaps[4] == pytest.approx(0.6)
+    assert gaps[3] == pytest.approx(1.6)  # a space between words
+
+
+def test_ordinary_writing_is_left_as_it_is():
+    strokes = _letters(0.0, 1.5, 3.0, 4.5)
+    assert tightened(strokes) == strokes
+    assert tightened([]) == []

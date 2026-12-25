@@ -4,6 +4,7 @@ from fractions import Fraction
 
 import pytest
 from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import QTextCursor
 from PySide6.QtTest import QTest
 
 from euterpes.core.engraving import Place
@@ -627,3 +628,88 @@ def test_the_second_voice_tool_gives_the_clicked_bar_two_voices(window):
     editor._pressed(next(iter(window._document.score.events())).id, 0)
     text = window._session.text
     assert "<<" in text and "\\\\" in text
+
+
+# The selection and the text --------------------------------------------------------------------
+
+
+def _change(window, offset, text):
+    """Change the text elsewhere than on the staff, as Undo does: it is not read at once."""
+    cursor = QTextCursor(window._editor.document())
+    cursor.setPosition(offset)
+    cursor.insertText(text)
+
+
+def test_an_edit_right_after_undo_works_on_the_text_as_it_is(window):
+    _select(window, 0)
+    window._staff_editor.command("value 4")  # a sixteenth, and a rest for what is left
+    window._staff_editor.command("disarm")
+    longer = window._editor.toPlainText()
+    _select(window, 2)  # the d
+    window.undo()
+    assert window._editor.toPlainText() == MELODY and window._document.text == longer  # unread
+    window._staff_editor.command("rest")
+    assert window._editor.toPlainText() == MELODY.replace("c4 d e", "c4 r e")
+
+
+def test_a_key_right_after_a_change_of_the_text_acts_on_the_note_chosen(window):
+    _select(window, 2)
+    _change(window, MELODY.index("c4 d"), "c16 c c c c4 ")
+    QTest.keyClick(window._view, Qt.Key.Key_Up)
+    assert window._editor.toPlainText() == MELODY.replace("c4 d e", "c16 c c c c4 c4 d f")
+
+
+def test_the_selection_stays_on_its_note_when_the_text_changes_before_it(window):
+    _select(window, 1)
+    _change(window, MELODY.index("d e"), "b8 b ")
+    window._reread_now()
+    chosen = window._staff_editor.selected
+    assert chosen == (3, 0) and _names(window)[3] == "D4"
+    assert window._view._selected == {3}
+
+
+def test_the_bars_chosen_stay_the_same_music_when_a_bar_comes_before_them(window):
+    window._staff_editor.tool("bar all")
+    _select(window, 4)
+    assert window._staff_editor.bars.chosen() == (1, 1)
+    _change(window, MELODY.index("c4 d"), "g1 | ")
+    window._reread_now()
+    assert window._staff_editor.bars.chosen() == (2, 2)
+    window._staff_editor.command("rest")  # Delete, with bars chosen, takes them out
+    assert _names(window) == ["G3", "C4", "D4", "E4", "r"]
+
+
+def test_a_note_chosen_in_one_score_is_not_chosen_in_the_next(window, tmp_path):
+    _select(window, 1)
+    window._staff_editor.tool("slur")
+    window._staff_editor._pressed(0, 0)  # the slur waits for its second note
+    path = tmp_path / "other.ly"
+    path.write_text("{ g'1 a' b' c'' }", encoding="utf-8")
+    window.files.open_path(path)
+    assert window._staff_editor.selected is None and window._staff_editor.anchor is None
+    window._staff_editor.command("disarm")
+    window._staff_editor.command("rest")
+    assert window._editor.toPlainText() == "{ g'1 a' b' c'' }"
+
+
+def test_a_command_never_changes_a_note_that_is_no_longer_highlighted(window):
+    _select(window, 0)
+    window._editor.setFocus()
+    cursor = window._editor.textCursor()
+    cursor.setPosition(MELODY.index("f2"))  # a click in the text, at another note
+    window._editor.setTextCursor(cursor)
+    assert window._view._selected == {4} and window._staff_editor.chosen == []
+    window._staff_editor.command("cut")
+    assert window._editor.toPlainText() == MELODY
+
+
+def test_the_dictations_answer_keeps_its_note_through_undo_and_not_to_a_new_melody(window):
+    page = window.dictation_page
+    page.begin()  # as when it is first shown
+    first = next(iter(page._answer_document().score.events()))
+    page.writer._pressed(first.id, 0)
+    page.writer.command("value 4")
+    page.undo()
+    assert page.writer.selected is not None
+    page.new_melody()
+    assert page.writer.selected is None

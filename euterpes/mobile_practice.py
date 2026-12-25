@@ -68,7 +68,7 @@ def write_midi_file(
 
     Returns JSON with the length of the performance at that tempo, in seconds; ``lead``, the
     seconds of count-in at the start of the file; and the ``clicks`` heard, each as
-    ``[seconds of the file, accented, beat of its bar]``.
+    ``[seconds of the file, accented, beat of its bar, beats in that bar]``.
     """
     return write_heard(path, hearing(percent, metronome, count_in, silent, solo))
 
@@ -83,7 +83,7 @@ def write_heard(path: str, heard: Hearing) -> str:
             write_midi(
                 heard.moved_notes(),
                 target,
-                clicks=[(at, accent) for at, accent, _beat in heard.knocks()],
+                clicks=heard.knocks(),
             )
     return json.dumps(heard.about())
 
@@ -112,19 +112,19 @@ class Hearing:
         """The notes in seconds of the file: after the count-in, at the tempo."""
         return [_moved(item, self.lead, self.stretch) for item in self.notes]
 
-    def knocks(self) -> list[tuple[float, bool, int]]:
-        """Each click as ``(seconds of the file, accented, beat of its bar)``."""
-        return [
-            ((click.time + self.lead) * self.stretch, click.accent, click.beat)
-            for click in self.clicks
-        ]
+    def knocks(self) -> list[tuple[float, bool]]:
+        """Each click as ``(seconds of the file, accented)``."""
+        return [((click.time + self.lead) * self.stretch, click.accent) for click in self.clicks]
 
     def about(self) -> dict[str, object]:
         """The length, the lead and the clicks, as the player is told them."""
         return {
             "seconds": round(self.duration * self.stretch, _DIGITS),
             "lead": round(self.lead * self.stretch, _DIGITS),
-            "clicks": [[_r(at), accent, beat] for at, accent, beat in self.knocks()],
+            "clicks": [
+                [_r(at), accent, click.beat, click.per_bar]
+                for (at, accent), click in zip(self.knocks(), self.clicks, strict=True)
+            ],
         }
 
 
@@ -162,8 +162,7 @@ def play_loop(chosen: str, first: int = -1, last: int = -1) -> str:
     ``chosen`` is a JSON list of note ids; with none chosen, the bars numbered ``first`` to
     ``last`` are taken, as the loop is found again after an edit. Returns JSON with the
     ``first`` and ``last`` bar numbers and the written seconds where the loop ``start``s and
-    ``end``s, the first time it is played; ``{}`` when no note is chosen, the bars are gone or
-    they are never played.
+    ``end``s; ``{}`` when no note is chosen, the bars are gone or they are never played.
     """
     opened = _current()
     wanted = set(json.loads(chosen))
@@ -326,12 +325,12 @@ def recordings() -> str:
     store = _session().takes
     found = [
         {
-            "folder": folder.relative_to(store.root).as_posix(),
-            "name": take.name or take.title,
+            "folder": take.folder.relative_to(store.root).as_posix(),
+            "name": take.name,
             "created": take.created,
             "duration": _r(take.duration),
         }
-        for folder, take in store.folders()
+        for take in store.kept()
     ]
     return json.dumps(found, ensure_ascii=False)
 

@@ -104,6 +104,15 @@ def test_a_number_that_was_stored_as_nonsense_reads_as_the_default():
     assert settings.get(settings.EDITOR_FONT_SIZE) == settings.DEFAULTS[settings.EDITOR_FONT_SIZE]
 
 
+def test_what_is_stored_and_cannot_be_the_preference_reads_as_the_default(tmp_path, monkeypatch):
+    file = tmp_path / "Euterpes.conf"  # as someone may write it on Linux
+    file.write_text("[library]\npath=/home/ana/music, scores\n[score]\nzoom=nan\n", "utf-8")
+    monkeypatch.setenv(settings.SETTINGS_FILE_VARIABLE, str(file))
+    assert settings.store().value(settings.LIBRARY_PATH) == ["/home/ana/music", "scores"]
+    assert settings.get(settings.LIBRARY_PATH) == ""
+    assert settings.get(settings.SCORE_ZOOM) == 10.0
+
+
 def test_a_list_preference_reads_back_as_a_list_of_strings():
     assert settings.get_list(settings.RECENT_FILES) == []
     settings.put(settings.RECENT_FILES, ["a.ly"])

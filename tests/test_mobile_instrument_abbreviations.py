@@ -29,3 +29,5 @@ def test_mobile_names_lines_and_takes_the_repeat_option(monkeypatch):
     assert words.count("Flute") == 1 and words.count("Oboe") > 1 and "Fl." in words
     scroll = json.loads(mobile.engrave(view="scroll"))["pages"][0]
     assert "Flute" in _words(scroll)
+    picture = json.loads(mobile.engrave_picture())["pages"][0]
+    assert _words(picture).count("Oboe") > 1  # a picture exported follows the option too

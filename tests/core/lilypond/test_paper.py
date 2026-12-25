@@ -41,6 +41,14 @@ def test_a_staff_size_is_read_and_a_wild_one_ignored():
     assert staff_size("#(set-global-staff-size 1000)") is None
 
 
+def test_a_score_s_own_staff_size_leaves_the_page_its_own():
+    own = r"\score { { c'1 } \layout { #(layout-set-staff-size 14) } }"
+    score = parse("#(set-global-staff-size 18)\n" + own).score
+    assert (score.staff_size, score.page_staff_size) == (14.0, 18.0)
+    score = parse(own).score
+    assert (score.staff_size, score.page_staff_size) == (14.0, 20.0)  # LilyPond's own size
+
+
 def test_a_file_s_paper_and_staff_reach_the_score():
     score = parse(
         "#(set-global-staff-size 16)\n"
@@ -73,6 +81,11 @@ def test_margins_are_read_one_or_two_sided():
     assert _margins(r"binding-offset = 3\mm") is None  # nothing without two sides
     joined = parse(r"\paper { top-margin = 12\mm two-sided = ##t inner-margin = 8\mm } { c'1 }")
     assert joined.score.margins_mm == (12.0, 10.0, 13.0, 15.0, True)
+
+
+def test_a_margin_below_zero_stops_at_the_sheets_edge():
+    """Wohlfahrt's studies set a bottom margin of -2 mm; the page must still be written."""
+    assert _margins(r"bottom-margin = -2\mm top-margin = 1\mm") == (1.0, 0.0, 15.0, 15.0, False)
 
 
 @pytest.mark.parametrize(
@@ -208,3 +221,39 @@ def test_an_instrument_name_in_a_larger_font_is_drawn_larger():
     usual = layout_score(plain, LayoutOptions(width=80.0), None)
     small = next(i for i in usual.systems[0].items if isinstance(i, Text) and i.text == "1.")
     assert name.size == pytest.approx(2 * small.size)
+
+
+@pytest.mark.parametrize(
+    "headers", ["", "oddHeaderMarkup = \\markup \\fromproperty #'page:page-number-string"]
+)
+def test_print_page_number_off_leaves_every_page_unnumbered(headers):
+    score = parse(f"\\paper {{ print-page-number = ##f {headers} }}\n{{ c'1 }}").score
+    assert score.page_number_place == "off"
+
+
+def test_a_negative_indent_and_short_indent_are_read():
+    from euterpes.core.lilypond.paper import indents
+
+    assert indents("indent = -10\\mm short-indent = -6\\mm") == (-10.0, -6.0)
+    assert indents("indent = #(* -1 cm)") == (-10.0, None)
+
+
+def test_the_line_width_of_the_paper_or_layout_is_read_in_millimetres():
+    from euterpes.core.lilypond.paper import line_width
+
+    assert line_width("line-width = 150\\mm") == 150.0
+    assert line_width("line-width = 15\\cm") == 150.0
+    assert line_width("left-margin = 10\\mm") is None
+
+
+def test_a_line_width_sets_the_right_margin_the_sheet_leaves():
+    score = parse("\\paper { left-margin = 10\\mm line-width = 150\\mm }\n{ c'1 }").score
+    assert score.line_width_mm == 150.0
+    assert score.margins_mm == (10.0, 10.0, 10.0, 50.0, False)
+
+
+def test_a_line_width_in_a_layout_block_sets_the_line_without_other_margins():
+    score = parse("\\layout { line-width = 180\\mm }\n{ c'1 }").score
+    assert score.line_width_mm == 180.0
+    assert score.margins_mm is not None
+    assert score.margins_mm[2] + 180.0 + score.margins_mm[3] == pytest.approx(210.0)

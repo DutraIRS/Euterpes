@@ -275,6 +275,15 @@ def test_mei_marks_slurs_tuplets_and_lyrics():
     assert "fermata" in upper[-1].articulations and upper[-1].lyrics[0].text == "la"
 
 
+def test_mei_dynamics_and_hairpins_keep_their_side_of_the_staff():
+    over = MEI.replace(b"<dynam ", b'<dynam place="above" ')
+    over = over.replace(b"<hairpin ", b'<hairpin place="above" ')
+    for text, above in ((MEI, False), (over, True)):
+        (score,) = read_mei(text)
+        upper = score.staves[0].voices[0].events
+        assert upper[0].dynamic_above is above and upper[4].hairpin_above is above
+
+
 def test_mei_repeats_and_endings_become_voltas():
     (score,) = read_mei(MEI)
     assert [volta.label for volta in score.voltas] == ["1.", "2."]

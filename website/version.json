@@ -1,17 +1,17 @@
 {
   "name": "Euterpes",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "summary": {
-    "ar": "تُقرأ الصفحات الممسوحة ضوئيًا الآن بصورة أوفى بكثير، بأصابعها وكلماتها وخطوط موازينها وتخطيطها، وتُصفّ صفحة المقطوعة كما يصفّها LilyPond: الهوامش وفواصل الأسطر والتذييلات والكلمات والعوارض.",
-    "de": "Gescannte Seiten werden weit vollständiger gelesen, mit Fingersätzen, Wörtern, Taktstrichen und Layout, und die eigene Seite einer Partitur wird gesetzt wie in LilyPond: Ränder, Zeilenumbrüche, Fußzeilen, Wörter und Balken.",
-    "en": "Scanned pages are read far more fully, with their fingerings, words, bar lines and layout, and a score's own page is set as LilyPond sets it: margins, line breaks, footers, words and beams.",
-    "es": "Las páginas escaneadas se leen mucho más completas, con sus digitaciones, palabras, líneas divisorias y diseño, y la página de una partitura se compone como lo hace LilyPond: márgenes, saltos de línea, pies de página, palabras y barras.",
-    "fr": "Les pages numérisées sont lues bien plus complètement, avec doigtés, mots, barres de mesure et mise en page, et la page d'une partition est composée comme dans LilyPond : marges, sauts de ligne, pieds de page et ligatures.",
-    "it": "Le pagine scansionate vengono lette in modo molto più completo, con diteggiature, parole, stanghette e impaginazione, e la pagina di una partitura è composta come la compone LilyPond: margini, a capo, piè di pagina, parole e travi.",
-    "ja": "スキャンしたページを、運指、言葉、小節線、レイアウトまで、はるかに詳しく読み取れるようになりました。楽譜のページも LilyPond と同じように、余白、改行、フッター、言葉、連桁が組まれます。",
-    "ko": "스캔한 페이지를 운지, 글, 마디선, 레이아웃까지 훨씬 충실하게 읽고, 악보의 페이지도 LilyPond처럼 여백, 줄 바꿈, 바닥글, 글, 빔을 갖추어 조판합니다.",
-    "pt_BR": "As páginas digitalizadas são lidas de forma muito mais completa, com dedilhados, palavras, barras de compasso e layout, e a página de uma partitura é composta como o LilyPond a compõe: margens, quebras de linha, rodapés, palavras e barras.",
-    "ru": "Отсканированные страницы читаются гораздо полнее: с аппликатурой, словами, тактовыми чертами и вёрсткой, а страница партитуры набирается так, как её набирает LilyPond: поля, переносы строк, колонтитулы, слова и ребра.",
-    "zh_CN": "扫描页面现在读得更完整，包括指法、文字、小节线和版面；乐谱自己的页面也按 LilyPond 的方式排版：页边距、换行、页脚、文字和符杠。"
+    "ar": "تُقرأ ملفات PDF التي صنعتها برامج التدوين مباشرةً وفي ثوانٍ، وتُقرأ الصفحات الممسوحة بصورة أوفى: الأقواس وكلمات الغناء والدواسة والسكتات، ويدقّ المسرع خلف المدوّنة، وتُرسم العوارض كما يرسمها LilyPond.",
+    "de": "PDFs aus Notensatzprogrammen werden direkt und in Sekunden gelesen, Scans viel vollständiger: Bögen, Liedtext, Pedal und Pausen. Das Metronom tickt hinter den Noten, und Balken stehen wie in LilyPond.",
+    "en": "PDFs made by notation programs are read directly, in seconds, and scans far more fully: slurs, lyrics, pedal and rests. The metronome can tick behind the score, and beams stand as LilyPond sets them.",
+    "es": "Los PDF de programas de notación se leen directamente, en segundos, y los escaneos mucho más completos: ligaduras, letra, pedal y silencios. El metrónomo puede verse detrás de la partitura.",
+    "fr": "Les PDF de logiciels de notation sont lus directement, en quelques secondes, et les numérisations bien plus complètement : liaisons, paroles, pédale, silences. Le métronome peut s'afficher derrière la partition.",
+    "it": "I PDF dei programmi di notazione vengono letti direttamente, in pochi secondi, e le scansioni in modo molto più completo: legature, testo cantato, pedale e pause. Il metronomo può comparire dietro la partitura.",
+    "ja": "楽譜作成ソフトで作られた PDF を直接、数秒で読み取り、スキャンもスラー、歌詞、ペダル、休符まで、はるかに詳しく読み取ります。メトロノームを楽譜の背景に表示でき、連桁は LilyPond と同じ位置に描かれます。",
+    "ko": "악보 프로그램으로 만든 PDF를 몇 초 만에 직접 읽고, 스캔도 이음줄, 가사, 페달, 쉼표까지 훨씬 충실하게 읽습니다. 메트로놈을 악보 뒤에 띄울 수 있고, 빔은 LilyPond와 같은 자리에 놓입니다.",
+    "pt_BR": "PDFs de programas de notação são lidos diretamente, em segundos, e as digitalizações de forma muito mais completa: ligaduras, letra, pedal e pausas. O metrônomo pode aparecer atrás da partitura.",
+    "ru": "PDF из нотных программ читаются напрямую, за секунды, а сканы — гораздо полнее: лиги, слова песен, педаль и паузы. Метроном может идти позади партитуры, а рёбра стоят так, как их ставит LilyPond.",
+    "zh_CN": "由制谱软件生成的 PDF 可直接读取，只需几秒；扫描页也读得更完整，包括连线、歌词、踏板和休止符。节拍器可以显示在乐谱背后，符杠的位置与 LilyPond 一致。"
   }
 }

@@ -7,6 +7,7 @@ import pytest
 from euterpes.core.exporters import write_musicxml
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.lilypond import parse
+from euterpes.core.model import Barline
 
 F = Fraction
 
@@ -136,3 +137,58 @@ def test_a_part_that_stops_short_in_a_measure_does_not_run_ahead_of_the_others()
     assert _bars(both) == [1, 1, 1]
     assert _starts(both, 1) == [0, 1, 2]
     assert _starts(_rewritten(both), 1) == [0, 1, 2]
+
+
+def test_a_bar_a_repeat_sign_divides_is_one_bar_and_the_short_last_bar_stays_short():
+    """A section ends mid-bar and the next begins with the pickup that completes it."""
+    back = '<barline location="right"><repeat direction="backward"/></barline>'
+    forward = '<barline location="left"><repeat direction="forward"/></barline>'
+    score = read_musicxml(
+        _file(
+            [
+                _note("C", 4),
+                _note("D", 3) + back,
+                forward + '<print new-system="yes"/>' + _note("E"),
+                _note("F", 4),
+                _note("G", 3) + back,
+            ]
+        ),
+        fit_bars=True,
+    )
+
+    assert score.bars[-1].length == F(3, 4)  # no silent beat after the last note
+    written = write_score(score)
+    assert "\\partial" not in written
+    again = _rewritten(score)
+    assert [(bar.number, bar.length) for bar in again.bars] == [
+        (1, F(1)),
+        (2, F(3, 4)),  # the two parts of the bar the line break cut
+        (2, F(1, 4)),
+        (3, F(1)),
+        (4, F(3, 4)),
+    ]
+    assert again.bars[1].barline is Barline.REPEAT_END_START
+    assert [(bar.number, bar.length) for bar in score.bars] == [
+        (1, F(1)),
+        (2, F(1)),  # one bar where no line is broken in it
+        (3, F(1)),
+        (4, F(3, 4)),
+    ]
+
+
+@pytest.mark.parametrize(("kind", "staff"), [("upright", 0), ("inverted", 1)])
+def test_a_fermata_over_a_bar_line_is_held_right_before_the_line(kind, staff):
+    """No note has it: it hangs on a rest that is not printed."""
+    piano = "<attributes><staves>2</staves></attributes>"
+    line = f'<barline location="right"><fermata type="{kind}"/></barline>'
+    begins = f'<barline location="left"><fermata type="{kind}"/></barline>'  # none a bar has
+    score = read_musicxml(_file([piano + _note("C", 4) + line, begins + _note("D", 4)]))
+    for each in (score, _rewritten(score)):
+        held = [
+            (number, event.onset, bool(event.notes))
+            for number, own in enumerate(each.staves)
+            for voice in own.voices
+            for event in voice.events
+            if "fermata" in event.articulations
+        ]
+        assert held == [(staff, F(31, 32), False)]

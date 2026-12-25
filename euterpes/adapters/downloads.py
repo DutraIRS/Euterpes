@@ -1,7 +1,7 @@
 """Downloading a file the user asked for, checked against the SHA-256 it must have.
 
-Used only for the free soundfonts Options offers (``SOUNDFONT_DOWNLOADS``), and only when the
-user presses Download: nothing about the user is sent, only a plain request for the file. The
+Used only for the free soundfonts Options offers and the LaTeX compiler of annotations, and
+only when the user asks: nothing about the user is sent, only a plain request for the file. The
 file is streamed to disk beside its target, hashed on the way and kept only when its hash is
 right, so a broken or altered download never replaces anything and never fills the memory.
 """
@@ -54,24 +54,24 @@ def download(
 
     Raises:
         DownloadCancelledError: If ``cancelled`` said so.
-        DownloadError: If the server failed or the file's hash is wrong. Nothing is left behind.
+        DownloadError: If the server failed, the file's hash is wrong or it cannot be put in
+            its place. Nothing is left behind.
     """
     import urllib.request
+    from http.client import HTTPException
 
     partial = target.with_name(target.name + ".part")
     request = urllib.request.Request(url, headers={"User-Agent": f"Euterpes/{__version__}"})
     try:
-        digest = _fetch(request, partial, progress, cancelled, timeout)
+        if _fetch(request, partial, progress, cancelled, timeout) != sha256.lower():
+            raise DownloadError("the file downloaded is not the one expected (its SHA-256 differs)")
+        partial.replace(target)
     except DownloadError:
-        partial.unlink(missing_ok=True)
         raise
-    except OSError as error:  # URLError, timeouts and disk errors are all OSErrors
-        partial.unlink(missing_ok=True)
+    except (OSError, HTTPException) as error:  # URLError, timeouts and disk errors are OSErrors
         raise DownloadError(f"the download failed: {getattr(error, 'reason', error)}") from error
-    if digest != sha256.lower():
+    finally:
         partial.unlink(missing_ok=True)
-        raise DownloadError("the file downloaded is not the one expected (its SHA-256 differs)")
-    partial.replace(target)
     return target
 
 

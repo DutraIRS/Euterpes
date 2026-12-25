@@ -9,8 +9,11 @@ from dataclasses import dataclass
 from itertools import pairwise
 from statistics import median
 
-from euterpes.core.model import Score
+from euterpes.core.model import Score, TimeSignature
 from euterpes.core.timing import Timeline, beat_unit, beats
+
+LONGEST_COUNT_IN = 4
+"""The most bars of clicks that come before the music."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,12 +26,14 @@ class Click:
         bar: The index of its bar in :attr:`Score.bars`. Count-in bars are -1, -2 and so on,
             counting back from the music. For a :class:`Pulse`, the bar counted from 0.
         beat: Its number within the bar, from 1.
+        per_bar: How many clicks a whole bar of its metre has.
     """
 
     time: float
     accent: bool
     bar: int
     beat: int
+    per_bar: int = 4
 
 
 def clicks(score: Score, timeline: Timeline, count_in_bars: int = 0) -> tuple[Click, ...]:
@@ -45,12 +50,17 @@ def clicks(score: Score, timeline: Timeline, count_in_bars: int = 0) -> tuple[Cl
     if count_in_bars < 0:
         raise ValueError(f"count_in_bars cannot be negative, got {count_in_bars}")
     found = [
-        Click(time, beat.accent, beat.bar, beat.beat)
+        Click(time, beat.accent, beat.bar, beat.beat, beats_in(score.time_at(beat.position)))
         for beat in beats(score)
         for time in timeline.occurrences(beat.position)
     ]
     found.extend(_count_in(score, timeline, count_in_bars))
     return tuple(sorted(found, key=lambda click: click.time))
+
+
+def beats_in(time: TimeSignature) -> int:
+    """How many times the metronome clicks in a bar of this metre: twice in 6/8, thrice in 3/4."""
+    return int(time.bar_length / beat_unit(time))
 
 
 def _count_in(score: Score, timeline: Timeline, bars: int) -> list[Click]:
@@ -60,14 +70,14 @@ def _count_in(score: Score, timeline: Timeline, bars: int) -> list[Click]:
         return []
     time = score.time_at(first.start)
     unit = beat_unit(time)
-    per_bar = int(time.bar_length / unit)
+    per_bar = beats_in(time)
     found = []
     for back in range(1, bars * per_bar + 1):
         position = first.start - back * unit
         if position < 0:
             beat = per_bar - (back - 1) % per_bar
             bar = -((back - 1) // per_bar) - 1
-            found.append(Click(timeline.written_seconds(position), beat == 1, bar, beat))
+            found.append(Click(timeline.written_seconds(position), beat == 1, bar, beat, per_bar))
     return found
 
 
@@ -81,11 +91,13 @@ class Swing:
             number and at the other end on the next.
         beat: The number within its bar of the last click, from 1.
         accent: Whether the last click began a bar.
+        per_bar: How many clicks a whole bar has where the metronome is now.
     """
 
     beats: float
     beat: int
     accent: bool
+    per_bar: int = 4
 
 
 class Pendulum:
@@ -107,7 +119,7 @@ class Pendulum:
         start, end = self._times[index], self._times[index + 1]
         fraction = (time - start) / (end - start) if end > start else 0.0
         click = self._clicks[max(last, 0)]
-        return Swing(index + fraction, click.beat, click.accent)
+        return Swing(index + fraction, click.beat, click.accent, click.per_bar)
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,12 +160,12 @@ class Pulse:
         """The pendulum at a time, counted from the first click."""
         beats = time / self.period
         index = math.floor(beats) % self.beats_per_bar
-        return Swing(beats, index + 1, index == 0)
+        return Swing(beats, index + 1, index == 0, self.beats_per_bar)
 
     def _click(self, number: int) -> Click:
         """The click with this number, counted from 0 at time 0."""
         bar, index = divmod(number, self.beats_per_bar)
-        return Click(number * self.period, index == 0, bar, index + 1)
+        return Click(number * self.period, index == 0, bar, index + 1, self.beats_per_bar)
 
 
 MARKINGS = (

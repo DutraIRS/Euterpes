@@ -39,6 +39,7 @@ RULES: dict[str, tuple[set[str], set[str]]] = {
             "lameenc",
             "miniaudio",
             "pypdfium2",
+            "fontTools",
             "soundfile",
         },
     ),
@@ -67,6 +68,8 @@ EXCEPTIONS: set[tuple[str, str]] = {
     # The scan adapter reads its worker's exit code and sweeps the folders a killed worker left;
     # both live with the worker, which the phone runs without the adapters.
     ("adapters", "euterpes.omr_worker"),
+    # It also tells its workers how many threads to use, by the name the worker reads.
+    ("adapters", "euterpes.omr_staves"),
 }
 
 
@@ -222,3 +225,87 @@ def test_the_check_catches_each_kind_of_forbidden_import(tmp_path):
         "euterpes/mobile_score.py: imports PySide6",
         "euterpes/core/mobile_helper.py: imports euterpes.mobile_runtime",
     }
+
+
+def names_of(path: Path) -> set[str]:
+    """Every name a module has once it is imported."""
+    found: set[str] = set()
+    waiting: list[ast.AST] = [ast.parse(path.read_text(encoding="utf-8"))]
+    while waiting:
+        node = waiting.pop()
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            found.add(node.name)
+            continue  # what is inside is its own
+        if isinstance(node, ast.Import | ast.ImportFrom):
+            found |= {alias.asname or alias.name.split(".")[0] for alias in node.names}
+        elif isinstance(node, ast.TypeAlias):
+            found.add(node.name.id)
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            found.add(node.id)
+        waiting += ast.iter_child_nodes(node)
+    return found
+
+
+def missing_names(package: Path) -> list[str]:
+    """What the package's files import from one another that is not there."""
+    names: dict[Path, set[str]] = {}
+    missing = []
+    for path in sorted(package.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.ImportFrom) or node.level or not node.module:
+                continue
+            first, *rest = node.module.split(".")
+            if first != package.name:
+                continue
+            folder = package.joinpath(*rest)
+            source = folder / "__init__.py" if folder.is_dir() else folder.with_suffix(".py")
+            if not source.is_file():
+                missing.append(f"{path.name}: {node.module}")
+                continue
+            has = names.setdefault(source, names_of(source))
+            for alias in node.names:
+                inside = folder / alias.name
+                if alias.name not in has and not (
+                    inside.is_dir() or inside.with_suffix(".py").is_file()
+                ):
+                    missing.append(f"{path.name}: {alias.name} from {node.module}")
+    return missing
+
+
+def test_every_name_imported_from_the_package_is_there():
+    """Only the core is type-checked; elsewhere a name moved to another module breaks at a click."""
+    assert missing_names(PACKAGE) == []
+
+
+def test_a_name_that_moved_away_is_caught(tmp_path):
+    package = tmp_path / "euterpes"
+    package.mkdir()
+    (package / "__init__.py").touch()
+    (package / "here.py").write_text("KEPT = 1\nif KEPT:\n    also: int = 2\n", encoding="utf-8")
+    (package / "asks.py").write_text(
+        "from euterpes import here\n"
+        "from euterpes.here import KEPT, also\n"
+        "def late():\n"
+        "    from euterpes.here import MOVED\n"
+        "from euterpes.gone import anything\n",
+        encoding="utf-8",
+    )
+    assert missing_names(package) == ["asks.py: euterpes.gone", "asks.py: MOVED from euterpes.here"]
+
+
+def test_the_program_gives_no_file_to_pillow():
+    """In the program's own code Pillow only draws our digits with our font, and opens no file.
+
+    It comes with homr, and faults in how it opens files are found in it again and again: the
+    audit of ``.github/workflows/ci.yml`` may pass one over that no version mends yet, since no
+    file of the user's reaches Pillow. A picture's resolution is read by
+    ``core/picture_dpi.py`` and a TIFF file's pages are parted by OpenCV, in the worker. (The
+    word reader opens with it the lines of handwriting that the program has drawn itself.)
+    """
+    users = {
+        path.relative_to(PACKAGE).as_posix()
+        for path in PACKAGE.rglob("*.py")
+        if any(name.split(".")[0] == "PIL" for name in imported_modules(path, PACKAGE))
+    }
+    assert users == {"omr_metre.py"}
+    assert "Image.open" not in (PACKAGE / "omr_metre.py").read_text(encoding="utf-8")

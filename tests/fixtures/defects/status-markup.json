@@ -1,0 +1,366 @@
+[
+  {
+    "id": "F003",
+    "status": "open",
+    "how": "F003.ly: laid out; texts compared with a plain markup; LilyPond 2.26 compiled for the truth",
+    "expected": "\\translate #'(10 . 0) moves the words 10 spaces right, \\fill-line with line-width spreads its items across the width, \\lower sets a word below the one before",
+    "seen": "check says nothing; the translate is ignored (x unchanged), 'left right' is one centred string 11 spaces wide, 'up down' is one string with no lowering"
+  },
+  {
+    "id": "F005",
+    "status": "open",
+    "how": "F005.ly: laid out and looked at in the exported PDF",
+    "expected": "\\flat and \\sharp stand in the words, in the order written, on the words' baseline; \\note {4} #1 is read",
+    "seen": "the flat and the sharp are now drawn but stacked over the start of the text, flat and sharp at the same x; \\note {4} #1 still gives 'Unexpected }' (see F180)"
+  },
+  {
+    "id": "F011",
+    "status": "open",
+    "how": "F011.ly: layout; LilyPond reading of the same markups",
+    "expected": "\\justify-line fills the line-width, \\fill-line spreads its items over it",
+    "seen": "\\justify-line is justified now (justify = line width); \\fill-line is still one centred string"
+  },
+  {
+    "id": "F014",
+    "status": "open",
+    "how": "F014.ly: layout and check; LilyPond 2.26 compiled",
+    "expected": "\\hspace leaves room, \\overlay and \\combine set their items one over the other",
+    "seen": "\\hspace works; \\overlay sets its items one after the other with no message; \\combine gives 'Unexpected \"bb\"' in check"
+  },
+  {
+    "id": "F016",
+    "status": "fixed",
+    "how": "F016.ly (with its silent-command block): book layout and page places, with and without the command",
+    "expected": "\\euterpes-space between two scores moves the second score (and its staff) down by n staff spaces",
+    "seen": "the second score's staff stands 9.5 spaces lower on the page with n = 10 (within 1 space of n)"
+  },
+  {
+    "id": "F022",
+    "status": "open",
+    "how": "F022.ly: layout; LilyPond 2.26 compiled",
+    "expected": "a translate inside with-dimensions moves a top-level markup; a fill-line inside a column puts its second item at the right end",
+    "seen": "both ignored: 'moved' stays at the left margin; L and R sit side by side; (negative \\vspace not judged)"
+  },
+  {
+    "id": "F032",
+    "status": "open",
+    "how": "F032.ly: y distances between markups, with and without \\vspace #3; LilyPond 2.26 compiled with \\vspace #3 and #6",
+    "expected": "one \\vspace unit is about 3 staff spaces (LilyPond: 14.9 pt per unit at staff size 20)",
+    "seen": "one \\vspace unit is 2.0 staff spaces; \\euterpes-space n is n staff spaces by design, so the two differ"
+  },
+  {
+    "id": "F035",
+    "status": "fixed",
+    "how": "F035.ly: layout; LilyPond 2.26 compiled",
+    "expected": "a translate inside a fill-line leaves a lone item centred (LilyPond does the same); a negative \\hspace pulls the next word back",
+    "seen": "the item stays centred as in LilyPond; a negative \\hspace of 3 moves the next word back by exactly 3 spaces"
+  },
+  {
+    "id": "F044",
+    "status": "fixed",
+    "how": "F044.ly: staff top of a system with a Y-offset, label translated by 0 and by 6",
+    "expected": "a zero-size translated markup on a note does not move a staff placed by Y-offset",
+    "seen": "the staff top is the same for translate 0, 6 and -6; only the system's box grows. The 8va bracket part could not be reproduced"
+  },
+  {
+    "id": "F054",
+    "status": "open",
+    "how": "F054.ly: layout",
+    "expected": "\\raise on the Unicode flat inside \\concat lifts the flat above the letters",
+    "seen": "the flat stays in one string with the letters on one baseline"
+  },
+  {
+    "id": "F077",
+    "status": "fixed",
+    "how": "F077.ly: layout",
+    "expected": "\\hspace inside \\concat leaves room; \\justify-line inside \\fill-line is justified",
+    "seen": "both hold: 4 spaces between A and B; the justified line has justify 60"
+  },
+  {
+    "id": "F112",
+    "status": "fixed",
+    "how": "F112.ly: layout",
+    "expected": "two \\hspace in one \\line both count",
+    "seen": "the second word stands 6.2 spaces after the first (5 + a word space)"
+  },
+  {
+    "id": "F113",
+    "status": "fixed",
+    "how": "F113.ly: layout, and the exported PDF measured with pypdfium2",
+    "expected": "a \\justify-line is as wide as its line-width",
+    "seen": "the text carries justify = 80 and in the PDF spans 396.2 pt = 80 staff spaces of 4.95 pt"
+  },
+  {
+    "id": "F135",
+    "status": "open",
+    "how": "F135.ly: layout; LilyPond 2.26 compiled",
+    "expected": "\\override word-space widens the gaps of a \\line; \\justify-line with \\concat words is justified",
+    "seen": "word-space is ignored (line 5.7 spaces wide, LilyPond 9.3); the justify-line with \\concat is justified"
+  },
+  {
+    "id": "F142",
+    "status": "fixed",
+    "how": "F142.ly: layout",
+    "expected": "\\justify-line under \\fontsize is justified",
+    "seen": "justify = 80, size larger than the default"
+  },
+  {
+    "id": "F143",
+    "status": "open",
+    "how": "F143.ly: layout; LilyPond 2.26 compiled",
+    "expected": "\\fill-line of five words spreads them across the line width",
+    "seen": "one centred string 26 spaces wide (LilyPond 90); the words now have spaces between them"
+  },
+  {
+    "id": "F144",
+    "status": "fixed",
+    "how": "F144.ly: layout",
+    "expected": "a negative \\hspace in a \\line pulls the next word back",
+    "seen": "the word moves back by exactly the amount"
+  },
+  {
+    "id": "F148",
+    "status": "open",
+    "how": "F148.ly: layout",
+    "expected": "a line of words keeps its \\hspace and \\translate",
+    "seen": "the whole line is one string 'a b c' with no gap and no translation (a line with only \\hspace does work, see F014)"
+  },
+  {
+    "id": "F170",
+    "status": "open",
+    "how": "F170.ly: layout",
+    "expected": "only the word set \\italic is italic; 'No.' stays as typed",
+    "seen": "the whole justified line is italic; 'No.' is no longer turned into an ordinal sign"
+  },
+  {
+    "id": "F172",
+    "status": "not-engraver",
+    "how": "read the record",
+    "expected": "(workflow remark: tuning markup positions by hand)",
+    "seen": "not a distinct behavior; the faults behind it are F003, F022, F272"
+  },
+  {
+    "id": "F179",
+    "status": "not-engraver",
+    "how": "read the record",
+    "expected": "(workflow remark: no automatic way to calibrate label positions)",
+    "seen": "not a distinct behavior; the faults behind it are F003, F022, F272"
+  },
+  {
+    "id": "F180",
+    "status": "reported",
+    "how": "F180.ly (version 2.26.0): check and parse; LilyPond 2.26 syntax",
+    "expected": "\\note {4} #UP is read as a quarter note",
+    "seen": "check reports error 'Unexpected }' (no garbage pages any more); the old \\note #\"4\" #UP is no longer the issue"
+  },
+  {
+    "id": "F187",
+    "status": "open",
+    "how": "F187.ly: looked at in the exported PDF",
+    "expected": "a flat sign in a markup string stands full size at the x-height",
+    "seen": "the sign is drawn small and sunk next to the letters (it stays a character of the string)"
+  },
+  {
+    "id": "F195",
+    "status": "open",
+    "how": "F195.ly and inline variants: layout of instrument names; LilyPond 2.26 compiled",
+    "expected": "\\column stacks, \\center-column centres its lines, \\raise lifts the name",
+    "seen": "\\column is honoured now; \\center-column right-aligns its lines; \\raise is ignored"
+  },
+  {
+    "id": "F202",
+    "status": "open",
+    "how": "F202.ly: layout",
+    "expected": "the StaffGroup's instrumentName '104' is drawn beside the group",
+    "seen": "no text '104' is drawn"
+  },
+  {
+    "id": "F208",
+    "status": "open",
+    "how": "F208.ly: layout and the exported PDF looked at",
+    "expected": "a flat in the words is full size, and \\flat with \\fontsize stands between the words",
+    "seen": "the flat character is small and low; the \\flat glyph is drawn over the start of 'MI' and its text is one string 'MI MAJ.'"
+  },
+  {
+    "id": "F213",
+    "status": "fixed",
+    "how": "F213.ly: layout",
+    "expected": "a bold word advances its full width; the next word is plain and apart",
+    "seen": "'pression' is bold italic, 'selon' is plain and starts 2.3 spaces after it"
+  },
+  {
+    "id": "F214",
+    "status": "open",
+    "how": "F214.ly: layout",
+    "expected": "only the word set \\italic is italic",
+    "seen": "the whole line 'a parler b' is italic"
+  },
+  {
+    "id": "F215",
+    "status": "fixed",
+    "how": "F215.ly: layout",
+    "expected": "\\underline is drawn",
+    "seen": "the text carries the underline mark that the painters draw as a rule"
+  },
+  {
+    "id": "F217",
+    "status": "open",
+    "how": "F217.ly: layout",
+    "expected": "\\sharp is drawn in a \\justify-line; \\sans sets sans-serif words",
+    "seen": "no sharp is drawn ('word x'); \\sans cannot be seen in the primitives"
+  },
+  {
+    "id": "F218",
+    "status": "open",
+    "how": "F218.ly: layout and check",
+    "expected": "a \\score inside a \\markup is drawn as a small score, or reported",
+    "seen": "the words \"a Staff c'1 b\" are printed and check says 'no problems'"
+  },
+  {
+    "id": "F221",
+    "status": "open",
+    "how": "F221.ly: layout",
+    "expected": "the PianoStaff's instrumentName 'II' is drawn with its staves' names",
+    "seen": "'1' and '2' are drawn, 'II' is not"
+  },
+  {
+    "id": "F222",
+    "status": "open",
+    "how": "F222.ly: layout",
+    "expected": "\\bold \\fontsize #3 in an instrument name is bold and larger",
+    "seen": "the size is honoured now (2.4); the bold is lost"
+  },
+  {
+    "id": "F227",
+    "status": "open",
+    "how": "F227.ly: layout",
+    "expected": "only 'bien' is italic in the text script",
+    "seen": "the whole script 'Allegretto _ bien' is one italic string"
+  },
+  {
+    "id": "F236",
+    "status": "fixed",
+    "how": "F236.ly: layout",
+    "expected": "\\underline survives an \\hspace in the same line",
+    "seen": "the underline mark is on the word"
+  },
+  {
+    "id": "F237",
+    "status": "fixed",
+    "how": "F237.ly: layout",
+    "expected": "a large \\hspace moves the second word far to the right",
+    "seen": "'12' stands 79.9 spaces right of 'No.'"
+  },
+  {
+    "id": "F247",
+    "status": "open",
+    "how": "F247.ly: parsed score; LilyPond 2.26 compiled",
+    "expected": "a bold footer item is bold; the header's page number is bold and at the right",
+    "seen": "the footer line is bold now; the header number is placed top-center, not top-right, and the score has no record of its being bold (the test names a field page_number_style that does not exist yet)"
+  },
+  {
+    "id": "F248",
+    "status": "open",
+    "how": "F248.ly: parsed score; LilyPond 2.26 compiled",
+    "expected": "\\fill-line { \\null \\bold number } puts the number at the right end",
+    "seen": "page_number_place is 'top-center'"
+  },
+  {
+    "id": "F257",
+    "status": "open",
+    "how": "F257.ly: layout",
+    "expected": "a zero-size \\translate item in a \\line takes no room",
+    "seen": "the whole line is one string 'a note b': the item takes its full width and is not moved"
+  },
+  {
+    "id": "F268",
+    "status": "open",
+    "how": "F268.ly: parsed score; LilyPond 2.26 compiled",
+    "expected": "a \\raise on the only footer item does not move it (LilyPond's footer is placed by its extent)",
+    "seen": "the footer line has raised = 4.0 and would be moved"
+  },
+  {
+    "id": "F272",
+    "status": "open",
+    "how": "F272.ly: layout; LilyPond 2.26 compiled",
+    "expected": "a translate inside zero-size with-dimensions lifts the word 5 above where the next markup stands, taking no room",
+    "seen": "the translate is ignored and the word takes a line of its own (2.8 spaces above the next)"
+  },
+  {
+    "id": "F274",
+    "status": "cannot-tell",
+    "how": "F274.ly written",
+    "expected": "a footer taking room moves no line of music to page 2",
+    "seen": "depends on the paper height and the page fill; no small file shows it without a full page of music, and the page breaks are made in the exporter"
+  },
+  {
+    "id": "F275",
+    "status": "open",
+    "how": "F275.ly: layout; LilyPond 2.26 compiled",
+    "expected": "\\fill-line { \" \" X } puts X at the right end of the line",
+    "seen": "X is centred at the middle of the page and ignores the line-width"
+  },
+  {
+    "id": "F294",
+    "status": "open",
+    "how": "F294.ly: layout and the exported PDF looked at",
+    "expected": "\\musicglyph in a markup is drawn, smaller under \\fontsize and \\magnify",
+    "seen": "nothing is drawn at all and check says 'no problems'"
+  },
+  {
+    "id": "F312",
+    "status": "fixed",
+    "how": "F312.ly: layout",
+    "expected": "a column after bold text is apart from it and not bold",
+    "seen": "the column starts 5 spaces after the bold text and is plain"
+  },
+  {
+    "id": "F318",
+    "status": "not-engraver",
+    "how": "read the record",
+    "expected": "(the title of page 10 was read as one string: a reader error)",
+    "seen": "about the picture reader, not the engraver"
+  },
+  {
+    "id": "F320",
+    "status": "fixed",
+    "how": "F320.ly: parsed footer; LilyPond 2.26 compiled",
+    "expected": "\\if \\on-first-page prints the footer on the first page only",
+    "seen": "the footer line has first_only false: it prints on every page"
+  },
+  {
+    "id": "F323",
+    "status": "open",
+    "how": "F323.ly: PageDress footer lines for pages 0 and 1; LilyPond 2.26 compiled",
+    "expected": "the odd footer prints on page 1 and the even footer on page 2",
+    "seen": "'odd' prints on both pages; the even footer is dropped"
+  },
+  {
+    "id": "F328",
+    "status": "cannot-tell",
+    "how": "F328.ly written",
+    "expected": "(plate number bold, not smaller and not lower on the first page)",
+    "seen": "the bold is kept now (style bold); whether it is smaller and lower was not reduced to a snippet by its makers and cannot be told without comparing page margins"
+  },
+  {
+    "id": "F332",
+    "status": "open",
+    "how": "F332.ly: layout and the exported PDF looked at",
+    "expected": "\\draw-line in a note's markup draws a rule under the note",
+    "seen": "no rule is drawn"
+  },
+  {
+    "id": "F334",
+    "status": "open",
+    "how": "F334.ly: parsed footer; LilyPond 2.26 compiled",
+    "expected": "a \\vspace after the line in a footer column lifts the line (LilyPond: about 8 spaces for #3)",
+    "seen": "the footer line is unraised (raised = 0)"
+  },
+  {
+    "id": "F342",
+    "status": "open",
+    "how": "F342.ly: parsed footer; LilyPond 2.26 compiled",
+    "expected": "a \\translate (5 . 0) inside with-dimensions in a footer moves the word 5 right; a \\raise on a lone footer item does nothing (F268)",
+    "seen": "the footer item 'moved' has no indent; the raise on a lone item is honoured, which LilyPond does not"
+  }
+]

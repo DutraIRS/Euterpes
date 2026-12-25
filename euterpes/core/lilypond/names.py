@@ -40,8 +40,26 @@ _SOLFEGE_SUFFIXES = {
     "catalan": {"": 0, "d": 1, "dd": 2, "s": 1, "ss": 2, "b": -1, "bb": -2},
     "vlaams": {"": 0, "k": 1, "kk": 2, "b": -1, "bb": -2},
 }
+_LETTER_QUARTERS = {"ih": 0, "eh": 0, "isih": 1, "eseh": -1}
+_SHORT_QUARTERS = {"eseh": (2, -1), "aseh": (5, -1)}
+_ENGLISH_QUARTERS = {"qs": 0, "qf": 0, "tqs": 1, "tqf": -1}
+_SOLFEGE_QUARTERS = {
+    "italiano": {"sd": 0, "sb": 0, "dsd": 1, "bsb": -1},
+    "francais": {"sd": 0, "sb": 0, "dsd": 1, "bsb": -1},
+    "espanol": {"cs": 0, "cb": 0, "tcs": 1, "tcb": -1},
+    "portugues": {"sqt": 0, "bqt": 0, "stqt": 1, "btqt": -1},
+    "catalan": {"qs": 0, "qd": 0, "qb": 0, "tqs": 1, "tqd": 1, "tqb": -1},
+    "vlaams": {"hk": 0, "hb": 0, "khk": 1, "bhb": -1},
+}
 _LETTER_LANGUAGES = {DUTCH, ENGLISH, GERMAN, "norsk", "svenska", "suomi"}
-_ALIASES = {"español": "espanol", "français": "francais", "català": "catalan"}
+_ALIASES = {
+    "español": "espanol",
+    "français": "francais",
+    "português": "portugues",
+    "català": "catalan",
+}
+_NAMED_AS = {"arabic": "italiano", "hel-arabic": "italiano"}
+r"""The files of LilyPond's whose notes have the names of a language: ``\include "arabic.ly"``."""
 
 LANGUAGES = frozenset(_LETTER_LANGUAGES | set(_SOLFEGE_SUFFIXES))
 """The note-name languages the reader understands."""
@@ -58,7 +76,10 @@ def language_named(name: str) -> str | None:
 def language_of_include(path: str) -> str | None:
     r"""The language an ``\include`` of a file like ``"english.ly"`` switches to, if it does."""
     name = path.replace("\\", "/").rsplit("/", 1)[-1]
-    return language_named(name.removesuffix(".ly")) if name.endswith(".ly") else None
+    if not name.endswith(".ly"):
+        return None
+    base = name.removesuffix(".ly")
+    return _NAMED_AS.get(base) or language_named(base)
 
 
 def note_name(word: str, language: str) -> tuple[int, int] | None:
@@ -78,6 +99,24 @@ def note_name(word: str, language: str) -> tuple[int, int] | None:
     if language in ("norsk", "svenska"):
         return _letters(word, _GERMAN_LETTERS, _NORDIC_SHORT, _NORDIC_SUFFIXES)
     return _letters(word, _LETTERS, _DUTCH_SHORT, _DUTCH_SUFFIXES)
+
+
+def quarter_tone(word: str, language: str) -> tuple[int, int] | None:
+    """The step and alteration nearest a quarter tone, or None if a word names none.
+
+    There is no sign for one here yet: a half sharp is shown as the natural, three quarters of
+    a tone up as the sharp, so the note keeps its line.
+    """
+    if not word:
+        return None
+    if language in _SOLFEGE_QUARTERS:
+        return _solfege(word, _SOLFEGE_QUARTERS[language])
+    if language == ENGLISH:
+        alter = _ENGLISH_QUARTERS.get(word[1:])
+        return None if alter is None or word[0] not in _LETTERS else (_LETTERS[word[0]], alter)
+    letters = _LETTERS if language == DUTCH else _GERMAN_LETTERS
+    short = _SHORT_QUARTERS if language == DUTCH else {**_SHORT_QUARTERS, "beh": (6, -1)}
+    return _letters(word, letters, short, _LETTER_QUARTERS)
 
 
 def _letters(

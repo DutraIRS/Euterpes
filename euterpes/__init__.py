@@ -6,12 +6,10 @@ This module is the single place for the program's names and addresses. Everythin
 including the packaging scripts and the website, reads them from here.
 """
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 
 APP_NAME = "Euterpes"
 ORG_NAME = "Euterpes"
-APP_USER_MODEL_ID = "Euterpes.Desktop"
-"""Groups windows and pinned shortcuts on the Windows taskbar."""
 APP_ID = "io.github.dutrairs.euterpes"
 """The Linux application ID: the desktop entry, AppStream and Flatpak names, and the window's."""
 

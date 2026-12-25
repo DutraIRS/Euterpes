@@ -11,7 +11,7 @@ from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QInputDialog, QWidget
 
-from euterpes.core.annotations import Annotation, written_lines
+from euterpes.core.annotations import Annotation, tightened, written_lines
 from euterpes.i18n import _, explained
 from euterpes.ui.background import run_in_background
 
@@ -30,6 +30,7 @@ _LONGEST = 2400
 
 def picture(strokes: Sequence[Annotation]) -> QImage:
     """One line of writing, black on white, as the reader reads print."""
+    strokes = tightened(strokes)
     points = [point for stroke in strokes for point in stroke.points]
     left, top = min(x for x, _y in points), min(y for _x, y in points)
     width = max(x for x, _y in points) - left
@@ -80,6 +81,9 @@ class Handwriting:
 
     def to_text(self, strokes: list[Annotation]) -> None:
         """Read the writing in ``strokes`` and offer its words to put in their place."""
+        if not strokes:
+            self._say(_("Write something with the pen first"))
+            return
         reader = self._reader
         if reader is None or not reader.available():
             self._say(_("The handwriting reader is not installed"))

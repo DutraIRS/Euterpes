@@ -6,6 +6,1236 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-25
+
+### Added
+
+- A fifth **view of the beat**, the **polygon**: a figure with a side for each beat of the bar. A
+  ball rolls along one side a beat and runs into the next on the click, which lights up; when the
+  bar ends it is back in the corner it began in. Two beats go between two walls, one beat goes
+  round a circle. On the Metronome page and behind the score, on the desktop and on Android.
+- The **metronome behind the score**: large and pale behind the notes, ticking in the look chosen on
+  the Metronome page. Its size is set in the arrow of the bottom bar's button, seen as it is chosen.
+- Scans: **tuplets are read off the page**: a figure over a beam or in a bracket says which they
+  are, and each bar is timed by them as a PDF's is. The recognition made them up where a bar
+  seemed to want one, most often of three; a five read as a triplet and a bit is now a five.
+  A bracket is followed from its figure to the hooks at its ends, and the notes in it are its own.
+- Scans: **the pedal is read**: the release star is told by its petals and *Ped.* is looked for by
+  its size, where the reader of words passed most of both by. Each goes to the note it stands
+  under, however low, whether the page begins *Ped.* at its note or has it in the middle under it.
+- Scans: **a small accidental over a note**, as an editor of old music sets it, is read: it is for
+  that note alone, unless it is an ornament's.
+- Scans: **rests are told by their shapes**: each is as long as its sign says, with its dots, and
+  begins where it stands; those that were passed over are put in, and those that were made up are
+  left out. A whole rest is as long as its bar.
+- Scans: **notes that were passed over are put in**: a black head with a stem that no note was read
+  at is one, as long as its beams, flags and dots say, or one more of the chord whose stem it is
+  on. A black note that was read where the page has no head is left out.
+- Scans: **accents, tenutos, wedges and hats are told by their shapes**, each at the note it stands
+  by, and trills and fermatas are found where the recognition passed them over. What it made up of
+  them goes: a dot nobody printed, a fermata where a turn stands.
+- Scans: **slurs are followed on the page**, from the chord under the one end to that under the
+  other, over the end of a line or a page too. The recognition says of each note whether a slur
+  begins or ends there and passes many by, long ones above all. A slur over two notes of one pitch
+  is told from a tie, and a tie to the next page is kept.
+- Scans: **fingerings are told from what looks like them**: a tuplet's figure, a staccatissimo's
+  wedge under its note, a turn and a rest are no fingers. A digit close over a slur or at the tip
+  of a stem is read, and one over the staff goes to its note however far under it that hangs.
+- Scans: **ties hardly wider than a dot**, between notes that all but touch, are found.
+- Scans: **a tie over the end of a line** is found by its two pieces, and a ledger line is no longer
+  taken for a tie.
+- Scans: **old music whose bar lines stand between the staves only**: a note that rings on over
+  one is a single note, as printed, from one page to the next too, instead of being cut there with
+  all after it too early. Where a note of every staff rings on and no line is drawn, the bars are
+  told apart all the same.
+- Scans: **a tuplet has the figure the page prints**, and none where it prints none. Six notes under
+  a 6 were written as two of three, and triplets left to be understood each got a 3.
+- Scans: **turns, mordents and pralls are told apart** by their shapes on the page. A turn was
+  written as the inverted one, a mordent was lost, and a prall became a trill.
+- Scans: **a bar of rest is one**: the whole rest a page prints in an empty bar of any metre was
+  written as a half rest in 2/4 and as a dotted one in 3/4 and 6/8.
+- Scans: the **endings of a repeat** are read: the brackets over the music and their numbers, also
+  where one goes on over the next line of music. Those the recognition made up elsewhere are gone.
+- Scans: **what is printed on a page can be asked for without its notes being read**
+  (`omr_worker.printed_on`): each word with its place, size and whether it is bold, and the five
+  lines of each staff, in millimetres, as a PDF's own page has them.
+- Scans: **a tremolo between two half notes is read** by the beams that join them, and lasts as long
+  as one of them: read as two half notes, its bar came out twice as long as it is.
+- Scans: **the words that are sung are read**: each syllable goes to its own note, in as many verses
+  as are printed, with its hyphens, the lines it is held by, and two words on one note joined.
+- A page quality tool (`tools/fidelity/page_quality.py`) counts, for the default layout of a
+  score, the things whose ink collides, the ink off the paper and the lines of music.
+- An index of the 342 engraver faults the library's makers recorded (`tests/fixtures/defects/`),
+  grouped, with duplicates marked, as the list to turn into small test files.
+- A census tool (`tools/census/constructs.py`) counts every command, override and setting
+  in the corpora's LilyPond files and what the parser says of each, to guide engraver work.
+- The accuracy tools can score the **share of clean notes** (`tools/accuracy/clean_notes.py`):
+  the notes read with pitch, rhythm, slurs, ties, articulations, fingering and dynamic all
+  right, the number the music library quotes.
+- An **accuracy table** (`tools/accuracy/benchmark_table.py`) prints four corpora (Mutopia train
+  and train2, synthetic, Kallimacheia) by notes and every kind of mark, each cell the share
+  before and now, with the count of cells at 100 %.
+- A **scoreboard** (`tools/accuracy/scoreboard.py`) reads every benchmark corpus, clean
+  and damaged, and prints one table with one row each, to be saved with each change to the
+  reader.
+- The accuracy tools can **turn the benchmark's clean PDFs into scans of known damage**
+  (`tools/accuracy/scan_damage.py`: tilt, blur, noise, speckles, at a chosen resolution and
+  seed), so the reader is measured on tilted and blurred pages whose right answer is known.
+- A PDF imported from its own signs **keeps its page**: the sheet and staff size, the
+  margins, where each line and page begins, how far each line is indented and from the top, and
+  where each bar line stood.
+- A PDF's **title, composer, tempo with its metronome mark, words at notes and lyrics** are
+  read from its text: lyrics keep their hyphens and extenders, and bar numbers, page numbers
+  and footers are left out.
+- A PDF's **articulations, dynamics, hairpins, fingerings, pedal signs and octave signs**
+  are read from its signs: each is given to the note it stands at, and notes under an 8va or
+  15ma sound where they should.
+- A PDF's **ties, slurs, tuplets and grace notes** are read from its signs too: curves
+  are joined to the notes they join, a tuplet's number (or a beamed three, five or seven that
+  alone fills the bar) shortens its notes, and small notes become grace notes. Note heads far
+  from the staff without a ledger line (the note of a tempo mark) are no longer taken for
+  notes, and an octave clef's small 8 is found when it is set in a text font.
+- A **PDF made by a notation program is imported from its own signs**, in about a second a page
+  where reading it as a picture took minutes: bars, voices, pitches, clefs, keys, times and
+  repeats come straight from the file, and no recognition engine is needed. Scans, and files
+  whose signs cannot be read as music, go to the engine as before. On the 20 benchmark pieces
+  the notes read right come to 92% by pitch (LilyPond 2.8 to 2.26 files alike).
+- A PDF's **own symbols are read**: the music characters of its embedded fonts (named by fitting
+  each character's box to its font's glyphs), its words with their faces, and its lines, boxes
+  and curves, into a page of symbols. First step of reading born-digital PDFs without a picture.
+- A **preface** set as a `\bookpart` of words alone takes pages of its own, a `\pageBreak`
+  between its markups starting the next one, and the scores after it form the next part.
+  A boxed column (`\box \column`) is framed, its `\justify-line` lines are spread over the
+  `line-width` set for them, horizontal `\draw-line` rules are drawn, and
+  `\unless \on-first-page-of-part` keeps footer text off a part's first page.
+- A **picture** in a markup under or between the music (`\image #Y #16 "file.png"`) is drawn.
+- `\omit TupletNumber` and `TupletBracket` hide them; `\tupletUp`, `\tupletDown` and their
+  `direction` overrides put them above or below.
+- `\once \stemUp` and `\once \stemDown` set the stem of the next note alone.
+- A single note draws every fingering written after it (`c4-1-3`), not only the first.
+- `\dynamicUp`, `\dynamicDown`, `^\<` and `_\<` put hairpins (and marks under `\dynamicUp`) where asked.
+- `^(` and `_(` put their slur over or under the notes.
+- An articulation written with `^` or `_` stands over or under its note whichever way the stem goes.
+- `\tweak duration-log` before a note of a chord gives it an open head, as on the held notes of a tremolo.
+- A start repeat sign written at the very beginning of a score (`\bar ".|:"`) is drawn; it was dropped when no repeat started later in the music. A score's own `\layout { indent = … short-indent = … }` sets that score's indents, and the old bar names `"|:"`, `":|"` and `":|:"` read as repeat signs.
+- A file's own **footer** sets the items of one `\fill-line` level with one another, in bold or
+  italic where it asks, keeps a block to every page but the first (`\unless \on-first-page`),
+  and is raised as a whole by `\raise`.
+- A file that **places its own lines of music** (`line-break-system-details` with a `Y-offset`)
+  is set as LilyPond sets it: the header hangs from the top margin, lowered as `\lower` asks,
+  the footer stands on the bottom margin, and words at notes take LilyPond's text size.
+- `\tweak extra-offset` moves a **dynamic** from where it would stand.
+- A line of words opening with `\hspace` is **indented** that much.
+- **Words side by side** are set as they are written: a `\fill-line` or `\line` of columns,
+  rules (`\draw-line`), `\hspace`, `\raise`, bow signs (`\musicglyph`) and words, such as a
+  heading in two languages with a legend of signs under each. `\fill-line { \null "…" }` sets
+  its words flush right. A lone `\vspace` moves what follows, up or down.
+- The silent command `\euterpes-space "n"`, written between scores and markups, adds `n` staff
+  spaces there, or takes them if negative, on Euterpes' page only; LilyPond's page does not move.
+- `\laissezVibrer` and `\repeatTie` are drawn, as short ties after and before their notes.
+- A score of one staff written `\with { \magnifyStaff #5/7 }` is set that much smaller than the
+  other scores of its file, as a book's bowing exercises over an étude are.
+
+### Changed
+
+- **Scans are read with homr 1.0**, on the desktop and on Android, in place of 0.7.1. Where a bar
+  it read adds up on every staff, that bar is kept as it was read; the rest is mended from the
+  page as before, and the clefs, keys and metres are always the page's. On eight old prints that
+  nobody had tuned anything to (3,606 notes), 99.7 % of the notes have the right pitch, 99.5 %
+  the right length too and 99.3 % the right place, where version 1.3.0 had 93.3, 80.1 and 78.3 %.
+  On twenty clean scans (12,495 notes) it is 97.8, 96.9 and 96.1 %, where 1.3.0 had 89.8, 87.7 and
+  85.7 %; on 24 pieces kept aside and read once (19,598 notes), 92.1, 91.5 and 90.4 %, where 1.3.0
+  had 83.2, 76.6 and 75.0 %. The About window says that the program uses homr, as its licence asks. A new homr is
+  taken in by hand, after measuring, so Dependabot leaves it alone.
+- **A scanned page is read in about two thirds of the time**, and on Android in half: a page of
+  thirteen lines took 205 s on the emulator and takes 94 s. A staff's lines are measured once and
+  not for each reader anew, a page's ink is looked at once for all its fingerings, and the
+  triangles a bent staff is straightened by are asked all at once. Not a letter of what is read
+  changes. The ring that turns while a page is read on Android turns by steps: drawn anew for each
+  frame, it took from the reading the processors it needed.
+- Android: **a scanned score is readable on a phone**. Its lines, measured for a sheet of paper,
+  were squeezed into the phone's narrow strip until notes stood on their clef; there they are
+  now broken and spaced for the strip. On a tablet, and on paper, they stand as the page has them.
+- The rules of **where a beam lies, how long a stem is and which notes the metre joins** are written
+  anew, from what LilyPond 2.26 does with thousands of small test scores and not from its source,
+  which the two files before them followed. Beams of like and mixed values, of chords, of grace
+  notes and over two staves lie where LilyPond lays them; a beam also keeps off the notes of
+  another voice whose stems go through it. In the reference pieces three beams move, by half a
+  staff space at the most.
+- The reference drawings of the five test pieces, and the minuet's constant-speed reference, are
+  today's: tenuto lines, dots and accents on LilyPond's side of the note, ties and slurs as they
+  are now shaped, a clef change before its bar line, the larger tempo mark, and no bar number
+  where a line begins inside a cadenza. Set side by side with those of 23 December and approved by
+  the owner: the notes are the same, and no place along the line moved in the constant-speed
+  layout.
+- **No file of yours is opened by Pillow any more.** A picture's resolution is read from its
+  header by Euterpes itself (PNG, JPEG, BMP and TIFF), and the pages of a TIFF file are taken
+  apart by OpenCV, in the reader's own process and a page at a time, where the program opened
+  the file with Pillow. A test keeps it so. Pillow itself is 13.0.0, which mends the faults known
+  in 12.3.0; the security check passes over a single one, in a part of Pillow that nothing here
+  calls and that no version mends yet.
+  A TIFF file that is cut off is read up to its last whole page; one packed
+  with LZMA or WebP, which OpenCV does not unpack, is no longer read. On Android a picture is
+  still opened by Pillow 11.0.0, the newest that Chaquopy has.
+- Dependencies: **Rational Web 0.7.0a1** builds the website, which is rebuilt with it (six pages
+  were behind their documentation); RapidOCR 3.10.1, whose three models are the very files of
+  3.10.0; hypothesis 6.177.1, ruff 0.17.8, mypy 2.5.0, markdown-it-py 4.4.0 and piper-tts 1.9.2; the
+  Play workflow's cache action is the CI's. Five files are formatted and four typed as the new
+  ruff and mypy ask.
+- A scanned page, too, says where it prints its dots, accents, fermatas, ornaments and fingerings
+  where LilyPond would set them elsewhere, and they are drawn there.
+- A page read from a PDF says where it prints its accents, trills, other marks, fingerings and
+  dynamics, where LilyPond would set them elsewhere (`\tweak extra-offset`), and they are drawn
+  there. Such a setting on a mark or a fingering, by hand, is followed too.
+- Where a file places its own lines, beams give way to the accidentals, the grace notes and the
+  notes and stems of another voice between their own, grace notes have LilyPond's stems, beams and
+  slurs, and a staccato, a wedge or a line touched by a tie goes past it, all as LilyPond does it.
+- Arpeggios may have an arrow, a bracket or a parenthesis (`\arpeggioArrowUp`,
+  `\arpeggioBracket` and their like) or run through both staves (`connectArpeggios`). Where a file
+  places its own lines they are drawn as LilyPond draws them, they are heard so, and they come
+  through MusicXML and from a page.
+- When a page is read, its words are taken to be as wide as their letters: thin ones are no longer
+  thought to meet what stands beside them, which moved a whole line of music by a millimetre.
+- A text that ends in the middle of a slur's name (`c'\=`) is read like any other unfinished one.
+- Scans of old, hand-engraved prints read much better. A worn accidental is told by the page's
+  others, and one that fills in or breaks is no longer a rest. Stems that lean are followed to
+  their beams, and one that stops at an inner beam to the outer one.
+- Scans: a time signature is told by all staves of its line together, and stands where it is
+  printed: half of a C is no rest, and each line of music has its own. Two threes under one beam
+  need no figure where the metre says so. Nothing within a clef is a rest or a grace note.
+- Scans: a tempo in the middle of a piece no longer begins a new one, which hid all the music after
+  it. Letters of words, breath marks and slurs' ends are no longer taken for signs of the music.
+- The dynamics ***fz*, *rfz*, *sfp*, *sp* and *spp* are drawn**: a file could have them and
+  nothing was shown.
+- In a file that places its lines of music, **the marks under a slur stand where LilyPond has
+  them**: a trill, a segno or the ring of an open note past the slur, an accent, a mordent, a bow
+  or a fingering past it only where it would run through them. A fermata stands clear of all that
+  is on its staff there, slurs, ties and the other voice's notes.
+- Sung words between two staves stand where LilyPond sets them, in files that place their own
+  lines: as near their notes as the ink allows, and never pushed past the staff below them.
+- PDFs and scans: words are read with the room their page leaves them, to their own notes and to
+  the next staff, from every line of the song and not only its quietest.
+- **Slurs and ties curve to the side the page prints them.** PDFs and scans are read with the side
+  of each, also from `placement` in MusicXML files, and the file says it (`^(`, `_~`) only where
+  the program or LilyPond would have chosen the other.
+- In a file that places its own lines, ties have the shape and the place LilyPond gives them. They
+  go over their heads or lie beside them as the lines of the staff leave room, start past stems,
+  flags and dots, the outer two of a chord are alike, and all are as thick as LilyPond's.
+- Scans: a tempo mark stands where the page has it, as large as it prints it, and the last words of
+  a page no longer stand 2 to 4 mm too high.
+- **Scans: rests stand as high as they are printed**, as those of two voices on a staff do.
+- **The key and time signatures stand as far from the clef as the page prints them**, where that is
+  not the usual room, with `Score.Clef.space-alist.key-signature` in the file, which the program
+  now reads and draws as LilyPond does.
+- Scans: the note of a metronome mark close over the staff ("♩ = 60") is no longer read as a note
+  of the music under it.
+- A second piece on a page whose lines may not break by themselves (`\autoPageBreaksOff`) no longer
+  runs off the paper.
+- **Chords written by name on a staff** (`\new Staff \chordmode { c1 g:7 d:m7/c }`) sound and
+  show the notes LilyPond gives them, checked with 200 sorts of chord. They were left out, and
+  the music after them began too early.
+- **Music functions a file writes for itself** in LilyPond code
+  (`trip = #(define-music-function (music) (ly:music?) #{ \tuplet 3/2 $music #})`) are followed:
+  a call is read as what it stands for, with what it is given in its place. So are commands given
+  in part (`trip = \tuplet 3/2 \etc`).
+- `\partCombine`, `\partCombineUp` and `\partCombineDown`, `\parallelMusic one,two`, names with
+  hyphens there, and `\repeat unfold #3` are read; the first ones lost their music.
+- **Lyrics with more in them than words** are sung as LilyPond sings them: `\repeat unfold` and
+  `\repeat volta` with their endings, a second line beside a part of the first
+  (`<< { ... } \new Lyrics { ... } >>`), `\markup` as a syllable, `\set ignoreMelismata`, tuplets
+  and `\time`. Their commands were sung as if they were words, and moved all that came after them.
+- The end of a slur or a beam among grace notes ends what a syllable is held over, as it does in
+  LilyPond.
+- **The bars after a second ending are where LilyPond has them.** When the repeated part ends within
+  a bar, each ending goes on from the same place in it, and a first ending that leaves its bar
+  short ends it there; every bar line after such a repeat stood wrong before.
+- Music that follows a staff in the same braces is written on that staff, not on a new one, and a
+  `\change Staff` to a staff there is none of changes nothing, where it made one.
+- PDFs, and MusicXML files that tell the places of their marks: a tempo mark ("Allegro vivace.",
+  "♩ = 63") stands where the page has it and is as large, with `Score.MetronomeMark.font-size` and
+  `extra-offset` in the file, which the program now reads and draws as LilyPond does.
+- **Tempo marks clear the notes letter by letter.** A high note between two words no longer lifts
+  the whole mark, and brackets hang under their line as far as LilyPond's.
+- **More ways of writing read right**, each of which lost a note or moved the music after it:
+  `# 1` with a space, `\ottava -1` without `#`, `\=1(`, `c4 .`, `c4 : 16`, brackets and quotes in
+  Scheme code, and tremolos with a command between their notes (`\stemUp`, `\ottava`).
+- **Quarter tones** (`cih`, `eeseh`, `cqs`, `dosd` and those of the other languages) are shown and
+  played as the note of their line that is nearest, where they were left out; files that include
+  `arabic.ly` are read, too.
+- Notes written in a line of dynamics to say when a mark comes are no longer drawn on the staff,
+  and `\section` ends its bar with a double line.
+- **Short beams point the way LilyPond points them.** In "dotted eighth, sixteenth, eighth" the
+  sixteenth's own beam points back at the dotted note instead of on at the eighth, and likewise in
+  tuplets, in every metre and among grace notes, whose shorter values had no beams of their own.
+- Beams are painted in one piece: they showed small steps where the parts of their notes meet.
+- PDFs and scans: a footer's line that hangs over the edges of the music, or stands a little off its
+  middle, keeps its place.
+- PDFs and scans: **the words of a song stand where the page has them**. The words under a staff keep
+  clear of slurs and low notes as one line, together with their hyphens, as LilyPond sets them, and
+  the room a page leaves there is read, written as LilyPond's own setting
+  (`nonstaff-relatedstaff-spacing.padding`) and kept.
+- PDFs and scans: header and footer lines whose parts differ in size, style or spacing keep them.
+- Exported PDFs draw words at their exact size: small print came out 1 to 3 % too wide or narrow.
+- In files with lines of their own, a clef that changes inside a bar stands a space before its notes.
+- **`\unfoldRepeats` writes out the repeats kept in a name**, too, or those of the kinds it names,
+  so a score made to be heard has all its bars. `\volta 2 { ... }` and `\unfolded { ... }` stand
+  in the passes they are for, and endings that name their passes (`\volta 1,3`) are played, and
+  labelled over the staff, for those.
+- **`\tag`, `\keepWithTag` and `\removeWithTag` choose the music**: what a score leaves out by its
+  tags is not shown, where every version of a passage stood one after another before.
+- **Everything a name can be given** in the text is read as LilyPond reads it: a setting, a mark
+  with a look of its own, a number, a word, a whole `\score`, `\layout`, `\header` or `\with`.
+  A file that began by naming a setting, such as the words of a *rit.*, came out empty; that
+  score is now the one it writes. Names in quotes or with a dot in them are read too.
+- **LilyPond's functions take what they take and no more**: after `\footnote`, `\parenthesize`,
+  `\pitchedTrill`, `\bendAfter` and some eighty others, the notes stay where they are written.
+  The signs these ask for are not drawn yet; `\finger "5-4"` is.
+- In a file that places its own lines, slurs have the shape and the place LilyPond gives them. They
+  start by the heads or the stems, bow as far as the notes under them ask, go round dots, dashes,
+  accidentals, ties, tuplets' figures and shorter slurs, keep off the lines of the staff, and are as
+  thick as LilyPond's. The dynamics under them stand as near as it sets them.
+- There, the stems under a beam whose highest note is as far from the middle line as its lowest
+  point the way LilyPond turns them.
+- Imported scans, PDFs and MusicXML files keep **the side a tuplet's figure is on**, over its notes
+  or under them. Where nothing says it, the figure goes where LilyPond puts it: to the side of most
+  of its stems, or to the side of its voice where a staff has two.
+- Scans: **the hyphens between syllables are read** wherever they stand: alone in a wide room, at
+  the end of a line of music, or where a bar line crosses them. So is **the line after a syllable
+  held over several notes**. Words that came out in pieces are whole words again.
+- PDFs and scans: **footers with several texts in a row** ("Mutopia | Typeset using … / Project |
+  Placed in the public domain …") keep each text where it stands, instead of one after another.
+  A PDF's words in white, which nobody sees, are left out.
+- PDF export and the page view set **sung text as LilyPond does** in files with a page of their
+  own: a syllable held over several notes begins at the first of them, hyphens repeat over a wide
+  gap, and the line of a held syllable ends where its last note does.
+- They set **triplets and other tuplets as LilyPond does** there too: the figure and the bracket
+  slope with the notes, keep clear of them and of the staff, and stand on the side most stems are.
+- **A beam between notes far apart**, or whose stems were turned by hand both ways, is drawn
+  between them. The directions given to such notes were ignored.
+- PDFs: **the words at the notes keep their size, their look and their place**, and a title or a
+  composer of several lines keeps how each line is set, in scans too.
+- PDFs made with **LilyPond's Cairo output**, or printed to a new PDF from a viewer on Linux, are
+  read as the first ones are; before, they were not taken for music at all.
+- PDFs with **two pages on each sheet** are read page by page, and come out as pages of that size.
+- PDFs: short exercises set two in a row no longer take words of the title, or signs of the one
+  beside them, for their own.
+- PDFs: signatures that LilyPond sets after another staff's grace notes are read, and with them the
+  right pitches; a new key before grace notes keeps its last sharp or flat.
+- PDFs: a trill or another sign over the number of a finger belongs to the left hand's note under
+  both, and no longer to the right hand's.
+- PDFs: the one dot after two notes of the same pitch side by side may be one note's alone, a
+  second dot far over the staff is no longer lost, and eleven notes may stand for twelve.
+- PDFs: a voice that sings a single word keeps it, and three remarks under a line of quick notes no
+  longer become lyrics.
+- PDFs: a short note with a flag keeps the strokes of its tremolo, and the thick last bar line of
+  small staves is read where it is drawn as a box.
+- PDFs and MusicXML: a tremolo between two notes whose second one is missing no longer stops the
+  whole import, and `\appoggiatura` of several notes with a slur among them stays one command.
+- Imported scans keep **where dynamics, hairpins and the words at the notes stand and how the words
+  look**: their size, bold or italic, as far from the staff as on the page. MusicXML files that
+  say it are read so too.
+- Scans: **the title, the composer and the other lines over the music are told by where they
+  stand** and by their size, not by their words alone, line by line where a field has several, and
+  the running head at the top of the page goes to the page's header.
+- Scans: long slurs that nobody printed, drawn from one voice into another that rests there, are
+  gone, and a page whose staves are cut off at an edge no longer loses its layout.
+- PDF export and the page view set **words over and under the staff as near to the notes as
+  LilyPond does**, by the shapes of their letters, in files with a page of their own. A line that
+  ends at the edge of the page has no warning of the next clef or key past it.
+- A tempo such as *Sehr langsam. ♩ = 63.*, with a stop after the number, is read as one.
+- Scans: **an accidental that a slur, a rest or another sign runs into** is read. The end of a
+  slur, a stem, a flag, a letter of a dynamic or a bar line close before a note is no accidental
+  any more, and no accidental is lost behind the heads of another voice.
+- Scans: **a note has as many dots as stand beside it**, and never those of a voice further off. A
+  black head is no whole note, the sign of a rest is no note, and what flags, slurs, sharps and
+  bar lines close off between them is no half note.
+- Scans: **notes go to the hand and the voice on whose staff and stem they stand**, and those that
+  were made up beside the head of another note, or at a beam, are left out. An accidental holds for
+  the same note right beside it in another voice too. Two notes a step apart on one stem begin
+  together, and a whole note that touches the half note under it is read.
+- Imported scans: **a change of key in the middle of a line stays there**; it is no longer moved to
+  the first bar.
+- PDF export and the page view set **a changed clef, key or time and what a line begins with as
+  LilyPond does** in files with a page of their own: a clef stands before the bar line it takes
+  effect at, repeat signs at the beginning of a line keep their room, and ties and slurs that go
+  on from the line before begin beside the last sign there.
+- Imported scans and PDFs keep **the side of the staff that accents, staccato dots, fermatas and
+  ornaments are printed on**. MusicXML files that are exported say it too.
+- PDFs of **orchestral parts**: rests of more than ten bars are read, with the changes of key, clef
+  and time that stand before them, and so is a drum's staff of one line inside a score.
+- PDFs of **worksheets and articles**: empty bars to write in, blanks, one-line rhythms and lines
+  of text between the examples are kept.
+- PDFs: a book of pieces that print no time signature begins a new piece at each heading, and in
+  music without one a bar lasts as long as its notes, with no triplet that is not marked.
+- PDFs: accents midway between the staves of a piano go to the right hand's note, and a flat or
+  sharp written over a note by the editor no longer changes the key.
+- PDFs: the notes in the tempo of a swing piece are no part of the music, an ending keeps its
+  number under a chord name, and words in a font with wide letters are no longer broken in two.
+- PDFs: **cues** printed in small notes are played in time, not squeezed in as grace notes; words
+  and pauses over a long rest stay on it; a tie that goes on into a second ending is kept.
+- PDFs of pages set **across the sheet** (LilyPond's landscape) are read; before, they were not
+  taken for music at all.
+- PDFs: framed names over a bar (*Trio*, *Verse 2*) are rehearsal marks with their frame, a new
+  study with its heading and metre begins a new piece, and `*Ped.` is one change of the pedal.
+- PDFs: a tremolo of two notes stays one when its stems are turned, whole notes of which only
+  one is dotted are two voices, and drums on one line are read with bar lines of any height.
+- PDFs whose staff lines are drawn bar by bar are read, and the name of a drum at the left of its
+  staff is no word of the music.
+- MusicXML: a cadenza of one long note stays one bar, and a note held over a bar line keeps that
+  line, when a score is saved and opened again.
+- Imported scans: **bar lines stand where the page has them**, and the notes that ring under a
+  chord take their own widths; a bar's ends are measured on the page and no longer guessed from
+  its notes. A repeat's beginning, too, is placed by its dots.
+- Imported scans keep **the names before the staves**, the whole one before the first line and the
+  short one before the others; the instrument that plays them is chosen by the name. A name that
+  stands before one line only, such as that of a ground bass, is not repeated at every line.
+- Imported scans keep the size, slant and weight of **lyrics and verse numbers**, and more of the
+  headers and footers, web addresses included.
+- **Dots of dotted notes stand where LilyPond sets them** in files with a page of their own: in
+  one column at the right of a chord, each in the space beside its head.
+- A note that a long rest shares a moment with no longer stops a page from being drawn.
+- PDFs of **orchestra, choir and chamber scores**: the instruments have their names, short names
+  and groups, and those that transpose their own keys. A staff that is left out of a line while it
+  rests goes on in its own place when it comes back, and a solo part on a smaller staff is read.
+- PDFs of **songs and exercises, several on a page**: each piece has its own heading, and the
+  remarks and the further verses around it are kept as text.
+- PDFs of **guitar music**: tablature and the frames of chords are left out, the number of a string
+  is no finger, and the names of chords stand over their notes.
+- PDFs: **slurs and ties in dashes or dots** are one curve each. Lines of dashes after a word such
+  as *rit.*, trill lines, ties that only begin or only end, breath marks, *segno*, *coda* and
+  rehearsal letters are read.
+- PDFs: **tuplets inside tuplets**, figures such as `7:4`, long runs, tremolos of every length,
+  breves and longas, four voices on a staff, notes on long ledger lines, and a voice that begins in
+  the middle of a bar are read as they are printed.
+- PDFs: in a bar longer than a whole note, **a whole rest beside other notes** lasts a whole note
+  and not the bar.
+- PDFs: **fingers stacked between two staves** go to one chord, and fingers in crowded chords each
+  to their own note.
+- PDFs: **an octave sign that goes on over the end of a line** keeps its notes in their octave on
+  the next one, whichever side of the staff it stands on.
+- PDFs: music printed **without a time signature or without bar lines** is written so too, and
+  each line of it keeps its voices apart.
+- PDFs of **beginners' books**: the heads with the name of their note in them are notes.
+- PDFs: a remark that goes on in italics or with a raised "3rd" is one text, and the name of a
+  variation over the clef is a mark and no title.
+- PDFs: **turned pages** and miniature scores are read.
+- Scans: **more fingerings are found**: on a bracket or a slur, whose thin line is taken out of the
+  digit first; small ones whose strokes nearly close; one beside its note's stem, beside a flat or
+  a mordent, and one printed against the figure of a tuplet. The numbers of pages and bars, a
+  metre's digits, the figures of tuplets, an eighth rest and the stem of a grace note are no
+  fingers: they are lighter or larger than the page's fingerings, or stand where none does.
+- Such files show **dynamics, hairpins and the marks at notes where LilyPond sets them**: a
+  hairpin and the dynamics at its ends on one line, as near the staff as its ink lets them, and
+  dots, dashes, accents, fermatas and fingerings stacked in LilyPond's order. A page that sets
+  its dynamics elsewhere, such as midway between the two staves of a piano, keeps them there
+  (`DynamicLineSpanner.Y-offset`).
+- Imported pages: a hairpin that ends while its voice holds a note **ends there**; it used to go
+  on to the end of the music. An accidental printed as a reminder is kept inside a chord too.
+- Two notes of one name with different accidentals in a chord stand side by side.
+- Imported pages: **bar lines, double bars and repeat signs stand where the page has them**; a
+  repeat sign in the middle of a line stood up to two millimetres to the right of its place.
+- Scans: **a beat or a bar said once more by a sign is written out**: slashes after a beat, a slash
+  between two dots in an empty bar, and the two slashes over a bar line that stand for two bars
+  each become the notes they stand for. They were read as rests, bar lines or changes of metre, and
+  every note after them stood in the wrong place.
+- Scans: **bar lines that lean are found**: on a coarse picture of a page a little askew a bar line
+  steps aside on its way down, and it was taken for no line at all. The two thick strokes that end
+  a piece in French prints are a final bar line, not a double one.
+- Scans: **notes and rests begin where they stand**: what stands over each other begins together,
+  whichever voice it was read in, and what stands apart does not. A bar in which the recognition
+  joined the wrong notes had all that followed too early or too late.
+- Scans: **heads that touch are told apart**: a half note beside a black one, the notes of two
+  voices a third apart, and a chord whose stem is thin or runs into a rest or a short line. A gap
+  that beams and staff lines close off is no half note.
+- Scans: **notes far over or under their staff** are read at their heads, up to fourteen spaces
+  away, and a half note or a bar line that was passed over is put in. A piece of a clef, or the
+  letter o of a text, is no longer taken for a note.
+- Scans: a dot between the notes of two voices is the lower one's; triplets that go on without
+  their figure are told by the notes of the other voice; and of two metres that look alike, a 3/4
+  and a 9/4, the printed one is that which the bars fill.
+- Imported PDFs and MusicXML files that place their notes: **headers, footers, names and bar
+  numbers come out as the page has them**. Lines of a header or a footer keep their distances,
+  their side and their size, a footer only the last page has is written so, a name on several
+  lines stays on several lines, and a bar whose printed number is not the next in the count is
+  given it (`\set Score.currentBarNumber`). A line breaks where the page breaks it even where a
+  note of the top staff rings on into the next line.
+- Such files show a **tempo mark as LilyPond sets it**: words in bold, the number plain and in
+  brackets after them, and the beat as a small note.
+- A bar that a cadenza of its own fills is not counted, as in LilyPond: the bar after it has the
+  number it would have had without the cadenza.
+- Scans: **music that prints no metre** has bars as long as the notes in them. They were cut or
+  filled up to four quarters.
+- Scans: **the pedal is read where its signs touch**: a release star printed against the next
+  *Ped.* is told from it, and each sign goes to the note whose head it stands under the edge of.
+- Scans: **the words of a page are read whole**: a line of words is read again by itself, without
+  the bar line, the slur or the line of a held syllable that runs into its box, and no letter is
+  cut in two where two boxes meet. Each letter keeps its own place, so that a syllable goes to its
+  note where many stand close, and a small tie between two words on one note is written.
+- Scans: **verses over the first staff** are read too, as where two voices on it sing apart. What
+  is short for the player, a dynamic and a sign that looks like a letter are no syllables.
+- Scans: **the lines over the music go where they belong**: a page's running head and number are no
+  title, and a poet's name keeps the years under it. What the music is for (*Voice and Piano*,
+  level with the names), the syllables of a hymn's lines (*8.7. 8.7. 8 8.7.*), a second line under
+  the title and what the piece is called at the margin (*Aria*, *1. Prélude*) have fields of their
+  own. A wide subtitle is no longer an instruction, and a tempo far over the staff is read.
+- Imported PDFs and MusicXML files that place their notes: **stems, voices and rests come out as
+  the page has them**. A stem that points the other way than LilyPond would turn it is written
+  `\stemUp` or `\stemDown`, voices change sides (`\voiceOne`, `\voiceTwo`) where their stems do,
+  and a rest set at another height is written there (`f'4\rest`). A voice that visits the other
+  staff no longer turns the voices it finds there.
+- Scans: **two dynamics printed close together are read as two**, as a *sfz* with a *pp* after it.
+- Scans: **ties and slurs are told apart more often**: a slur is no longer made up of a tie whose
+  end was not seen, a tie over a bar line is found when another voice moves in between, and a
+  curve that the end of a line or of a page cuts in two is read as one. The bar of a letter, a
+  ledger line through two heads and the steps of a staff line that leans are no curves.
+- Scans: **hairpins are found where they are long and hardly open**, and one that goes on over the
+  end of a line or of a page is one hairpin, with its second half as open as the first ended.
+- Imported PDFs: **every note stands where the page has it**, along its line as well as on its
+  staff, as those of a scan do: note heads within a millimetre of the print went from 53 in 100
+  to 91.
+- Imports: **lyrics come out as the page has them**: their size and weight, how far under the
+  staff they stand and how far apart the verses are, in LilyPond's own words (`LyricText`,
+  `nonstaff-relatedstaff-spacing` in `\context { \Lyrics … }`), which are read and drawn. A
+  MusicXML file's own lyric font and heights are kept too.
+- Imports: **bar numbers come out as the page has them**: a page that prints none gets none, and
+  where they are printed, their size, weight, slant and place at the beginning of the line are
+  kept, from PDFs and scans. The file says it in LilyPond's own words (`\override BarNumber`,
+  `\omit BarNumber`), which are read and drawn, and a file that places its lines has its numbers
+  where LilyPond sets them.
+- Scans: every line over the music is measured, whatever it is, and its letters more exactly.
+- Scans: **the title, the composer and the other lines over the music come out as printed**: how
+  large they are, whether bold or slanted, and how high on the page is measured from their ink.
+  The poet's name is kept, a line between the names of who made the music says what it is for,
+  and the lines of a later page stand where that page has them, whatever its margin.
+- Imports from PDFs: **the title, the composer and the other lines over the music come out as
+  printed**, in their own size, weight, italics and height on the page, as plain LilyPond markup
+  that LilyPond itself draws the same way. What is printed as LilyPond prints it is written plain.
+  MusicXML files that say how their titles are set (MuseScore's do) are read so too.
+- Engraving: in a file that places its own lines, **the titles stand as LilyPond sets them**: the
+  sizes and weights of the title, the subtitles and the names, their rows, and the piece's name
+  and opus over the music. What a field's own markup asks is drawn and kept: `\fontsize`, `\bold`,
+  `\normal-weight`, `\italic`, `\raise`; and `top-markup-spacing`. A line of a page's header or
+  footer written without braces keeps its size, its weight and the pages it is for.
+- Engraving: **the brackets of first and second endings are drawn as LilyPond draws them**: their
+  numbers in the music's own figures, clear of the notes, slurs and words under them, one height
+  for endings that follow each other, open where the piece goes on. A tempo mark is as large as
+  LilyPond's, stands nearer the staff, and keeps clear of slurs and brackets; rehearsal marks and
+  text marks keep clear of all of them.
+- Imports: **a rest of several bars stays one bar with its number**, from a PDF or a MusicXML file,
+  as on the page: the file says `R1*12` once, under `\compressEmptyMeasures`. It was written as
+  twelve bars. A thick bar and the old signs of a few bars are told apart. The bars stay apart
+  where another part plays in them, or where the key, clef, metre or line changes. MusicXML files
+  written by Euterpes say it too.
+- **Marks over the bar lines are drawn as LilyPond draws them**: `\mark \default` and `\mark #5`
+  with their letters or numbers, boxed or circled as the file asks, `\mark "Trio"`, a segno or a
+  coda, `\textMark`, `\textEndMark`, `\sectionLabel`. They were left out, or set small over the
+  next note. A segno and a coda written so are followed when the music is played, and the
+  rehearsal marks, segnos and codas of a MusicXML file are read, and written.
+- A Scheme vector such as `##(#t #t #f)` no longer makes the reader report errors after it.
+- **Rests of several bars print as one, with their number**, where the file asks for it
+  (`\compressMMRests`, `\compressEmptyMeasures`, `skipBars`): the thick bar, or the old signs of
+  eight, four, two and one bars up to ten, as `MultiMeasureRest.expand-limit` says. At constant
+  speed every bar is still drawn, so that the cursor keeps its pace.
+- Scans of real paper, coarse and a little askew, are read far better (five pages of a printed
+  flute method: notes with the right pitch from 90.8 to 98.3 %, notes invented from 65 to 8):
+  - **bar lines are found where the staves slope across the page**, each measured against the
+    staff where it stands; one at the very edge of the picture no longer costs the page all of its
+    own, and the stem of a white note in the top space is none. A thick stroke is told by its own
+    width, dirt between two strokes does not hide them, and a repeat of two thick strokes is one.
+    A repeat that begins and ends in one bar has both its signs;
+  - **a fermata over a bar line**, where a piece of a study ends, stays there: it went to a note
+    of the next line, or was lost. A MusicXML file's own are kept too;
+  - **breath marks** are told by the way a comma turns to the left, and nearly all are found;
+  - notes seen far from their heads all along a line take them by their order and heights, a
+    stretch of the line at a time, and two voices a step apart have each their own head;
+  - a ring whose ink ran is no black head, a piece of one no rest, a digit on a head no fingering,
+    what stands far from every staff no note, and a thick staff line no beam;
+  - a line that begins with a clef nobody printed, where the scan is cut off, goes on in the one
+    before it.
+- Scans: **a head with a stem up and one down is a note of both voices**, and a dot goes to the
+  head nearest to it.
+- Accuracy: 20 more Mutopia pieces drawn at random (`train5`) and 20 composed (`synthetic4`), for the
+  next first run.
+- **Rests, beams and voices stand as LilyPond sets them.** A rest of an upper or a lower voice has
+  LilyPond's height and moves only as far as the notes that begin with it need. A rest written at a
+  pitch (`g'4\rest`) and one placed by `Rest.staff-position` stand there, and so do the ends of a
+  beam that `Beam.positions` sets.
+- `\voiceOne` to `\voiceFour` and `\oneVoice` undo the `\stemUp` or `\slurDown` before them, and
+  `\stemNeutral` in a voice lets the pitch decide. Each `<< … \\ … >>` begins with voices of its
+  own: what was set in the one before no longer runs on into it.
+- A slur lies above as soon as one stem under it goes down, and the slur of a grace note below it.
+- **PDFs that Euterpes made are read from their own signs**, nearly note for note: beams drawn in
+  pieces, the notes of a third or a sixth (a PDF's text leaves out the second of two like heads
+  close together), fingerings, the figures of tuplets and the clef with an 8 under it.
+- PDFs: the number of bar 8 over a clef is no octave sign, and two heads a second apart that touch
+  begin together, though the bar be short.
+- **PDFs made with Sibelius are read from their own signs**, in seconds and without the scan reader:
+  notes, slurs, dynamics, titles and the places of the lines. The fonts of Finale's older files have
+  the same layout, and the signs of the newer standard (SMuFL) are known by their codes.
+- PDFs: **a rest of several bars** drawn as one, with its number over it, is that many bars. **Parts
+  printed one after another**, each under the title, are pieces to choose from by their names. A slur
+  that comes over from the line before is told from the rest of a tie, bar numbers in italics over
+  the clef are no words, and a tempo without a metronome mark is a tempo.
+- **Each `\bookpart` has its own titles**, over the first of its scores, as LilyPond prints them:
+  the file's header with the part's own fields in their place. The last part's title stood over the
+  first part, and over the others none.
+- Words in a file that places its own lines of music, as every scan does, are set as LilyPond sets
+  them: lyrics, tempo marks, bar numbers, instrument names and words at notes have its sizes and
+  its distances from the staff, and lyrics come nearer where the next staff is near. A line the
+  file fixes is no longer broken in two for the width of its syllables.
+- **Among several voices each voice's marks stand on its own side**, past its stems, as LilyPond
+  sets them: the upper voice's dots, accents, fermatas and trills above, the lower voice's below,
+  the fermata upside down. They used to run into each other between the voices, and two trills at
+  once were printed one over the other. `_\fermata` and the like go below the note.
+- **Ties stand where LilyPond puts them.** The ties of a chord bow outwards, a whole note's tie
+  takes its side from the stem at its other end, and a tie starts over its head instead of far
+  beside it. Ties and slurs are as thick as the music font asks, with round ends.
+- **A voice that has the staff to itself in some bars** is one voice. Written with `\voiceOne` and
+  `\oneVoice` by turns, as many files are, it was read as two, and a tie from one to the other was
+  neither drawn nor held. Each note now keeps the number the voice has there.
+- Scans, PDFs and MusicXML: a staff with a second voice in some bars is written with `\oneVoice` in
+  the others, so there the stems follow the pitch, the rests stand in the middle and the slurs and
+  marks go to their usual side. On twenty scans 96 % of the stems point as printed, where 80 % did.
+- Scans: **the words sung find their notes more often**: a word that was read as one while its
+  parts stand under several notes is parted among them, vowels sung on one note stay together,
+  and a verse as evenly spaced as a sentence is told by how many notes it stands under.
+- The list of recordings comes at once after a name is changed or a recording deleted: with sixty
+  recordings of three minutes it took over a second each time.
+- Scans: **the page's staves are measured where their lines are printed**, each followed along its
+  five lines to its two ends, and every note is placed where its head is on the page. On twenty
+  scans the share of signs within 1 mm of the page went from 30 to 63 %, of note heads to 78 %.
+- **`\euterpes-places`**, a silent command beside `\euterpes-bars`: where the notes of a line stand
+  inside its bars. A MusicXML file that says where its notes are (`default-x`) and a scan are
+  written with it, and Euterpes prints the notes there; constant-speed spacing does not follow it.
+- Euterpes starts a little faster (about a tenth of the work of starting): the exercises make their
+  first music when they are first shown, and the reader of PDFs is loaded when a PDF is imported.
+- Scans: the small tie under two words sung on one note, as in *la‿è*, is seen by its ink, not
+  guessed from how close the words stand: the words come apart where it stands, and what it hid
+  from the reader of words, a comma or a space, is read.
+- **`\autoBreaksOff`** (also `\autoLineBreaksOff` and `\autoPageBreaksOff`) is read: from there
+  lines and pages break only where the file breaks them, and a line kept on its page may reach
+  into the bottom margin, as in LilyPond. Bars written into such a line later still begin another
+  before its notes would touch. A scan or a PDF whose lines are all placed is written with it.
+- Scans: the short lines that lead to a note far under or over its staff are no flags of it, and
+  a note between two staves is on the staff they lead from, though the other one be nearer.
+- Scans of old music with bar lines between the staves only: a note that **rings on through a whole
+  bar** keeps both its bar lines. One was left out, and the staff and its words went on a bar early
+  to the end of the piece.
+- In a score set smaller than its page (`\magnifyStaff`, `layout-set-staff-size`), the places of lines
+  and the room between lines and between staves count in the page's staff spaces, as in LilyPond.
+- Scans: **triplets of chords** are recognised where only the beams show them, with no 3 printed, and
+  so is a single bar of them that is then as long as the bars around it. The hook at the end of a
+  tuplet's bracket is no longer taken for a 7.
+- The words of a page, its head and its foot keep the page's size where a score sets its own staff
+  size (`layout-set-staff-size`), as in LilyPond: they shrank with the staff.
+- PDFs: a time signature printed twice in one place is read once (3/2, not 33/22).
+- A dynamic or a hairpin printed over a staff stays over it when a PDF or an MEI file is imported,
+  as it did from scans and MusicXML: it was written under the staff.
+- Android: a scanned page is read in about half the time, with the very same reading (one page on
+  the emulator: 78 seconds before, about 40 now). Small sums about shapes are done where they are
+  asked for, and a step of the note reader is one call to the model library instead of dozens.
+- The reference drawings of the Nocturne op. 9 no. 2, the Polonaise in F and the Prelude op. 3 no. 2
+  follow the changes below: finger numbers of one size, stacked; a line that may end at a repeat
+  sign inside a bar; *cresc.* and *dim.* as words.
+- A photo or picture of a page that does not say its size is taken as a sheet of A4, so its
+  lines of music stand on one page as in the picture, not spilt over a second one.
+- A scanned line of music with a tempo mark over it stands where the page has it, not a few
+  millimetres lower: its place is fitted once the words over it are settled.
+- At constant speed, a score that places its lines by hand is set close together: its lines are
+  broken anew there, and no longer sent to the places of the lines of the page.
+- PDFs of a file with one score, or with none, keep its pages of words: those before a `\pageBreak`
+  or in a `\bookpart` of their own were left out, and so were the words of a file with no music.
+- A `\with-url` beside other words in a markup is a link on its own words; its address was printed.
+- Scans: a metronome mark close over the staff is read: two staff lines were taken for its `=`.
+- The accuracy tool counts metronome marks, and grace notes among the marks, with those a reading
+  makes up.
+- A markup with LilyPond's `\note {4.} #UP` is read whole: it ended at the note, and the music
+  after it was lost. The note shows its own value, as does the beat of a tempo: a whole note or a
+  sixteenth was drawn as a quarter.
+- `up = #(set-octavation 1)`, an octave sign of old files kept in a variable, is read where the
+  music calls it.
+- Scans: the bar lines of a song's piano are read where the voice over it has its own.
+- Each staff of a line stands at the distance the file sets for it (`alignment-distances`): the
+  first distance was used for all, which pushed a song's piano staves apart, on scans above all.
+- A hairpin printed above its staff is above it in what is read from a scan or a MusicXML file.
+- Scans: a page with an empty bar and a tuplet's figure keeps all that is put right on it; a bar
+  line that the scan broke is one; "dim. p" keeps its stop; a repeat after a double bar goes back
+  to the beginning where nothing was repeated before; a tempo is taken for no poet's name, and
+  music that nobody sings has none.
+- A time signature that a MusicXML file hides and that changes nothing is not printed, and scores
+  with the same `\time` in every bar open as fast as others.
+- Scans are read faster: a digit that was read is not read again as a letter, and a search down the
+  page for stems goes through it by columns.
+- Scans: a dynamic with a finger's number beside it ("pp 3") is a dynamic, and no words too.
+- Scans: **the figure of a tuplet that a slur or a finger's number runs through is read**: it is
+  looked for at the middle of the beam, where it must stand, when its bar does not add up.
+- Scans: **grace notes that were passed over are put in**, told by their small heads and stems.
+- Scans: **each dynamic is read by itself**, by its letters on the page, and goes to the note it is
+  printed at the middle of. One that was seen as a word or as another dynamic is now what it says.
+- Scans: what stands between two lines of music belongs to **the line it is printed close to**, not
+  to the nearer staff: words, dynamics and hairpins under low notes went to the line under them.
+- Scans: words in a column are one text only where they share an edge or a middle, a word after a
+  bar line goes to that bar, and *Primo* and *Secondo* go to the first note of their page.
+- Scans: a short syllable, as *lu* or *o*, is sung, and what is short for the player, as *rit.*, is
+  not. A staff that is sung on one page is sung on the next, with as many verses.
+- Scans: a hairpin with little room before the next dynamic is read, and so is an octave sign whose
+  hook was read as one of its letters.
+- Scans: a repeat that begins a line of music is read, also where one ends the line before, and a
+  note's stem beside a bar line does not make it another sign.
+- Scans: a tuplet's figure goes to **the notes it is nearest to**, also from beyond their
+  fingerings or under the line of music before. A 3 on a line of the staff was taken for a
+  finger's.
+- Scans: **two voices on one pitch, their heads side by side, are two notes**: they were read as
+  three, one of them too long or too short, and their bar came out wrong.
+- Scans: **each note of a chord is as short as the stem it is on says**: notes of two stems that
+  were read as one voice, a quarter under a finger's number and a stem that starts at the other
+  voice's head no longer have a wrong length, and the notes on one stem are one chord.
+- Scans: **the poet's name**, at the left and level with the composer's, is in the header. It was
+  written over the first note, and the tempo printed under it was lost in the same line.
+- **A time signature written again is drawn again**, as LilyPond prints it at every `\time`, and
+  one that a PDF or a scan prints again is written again.
+- Scans: a double bar inside a bar is kept, and a repeat that no sign begins goes back to the
+  double bar where its section begins. A plain bar line on the page stays plain where the
+  recognition thought a repeat.
+- PDF import: *Primo* and *Secondo* over a page after the first go to its first note.
+- A tuplet of nothing but skips, as one that sets a dynamic at a triplet's second note, prints no
+  figure and no bracket, as in LilyPond.
+- Scans: a note or chord that was read twice, once beside its own head, is there once.
+- Scans: where the figure of a tuplet was not read, its bar is no longer made to come out whole
+  with tuplets nobody prints, as ten in the time of seven; it is timed by the other staff.
+- Scans: a staff of which only a part was seen, as where a run of short notes covers its lines, is
+  now followed to where its lines end on the page and read whole. Its other bars were lost before.
+- Scans: a grace note no longer takes the place of a full-size note beside it that was missed, so
+  that note is put in.
+- Scans: a note may be ten spaces over or under its staff, no longer seven, and the notes under one
+  beam are of one voice.
+- Scans: **a bar that does not come out whole is timed by the voices that do**. One note missed or
+  one length misread used to move everything after it; now the staves and voices that fill the bar
+  say when each of its columns begins, what stands in a column begins with it, and the rest go on
+  from the note before them. On generated pages, notes in their right place go from 83 to 90 %.
+- Scans: a page that prints no time signature goes on in that of the page before it.
+- Scans: **bars are written as the page times them**: what stands in one column begins together,
+  and where a bar then comes out full, each note begins when it should and is in a voice of its
+  own, a third one of a staff too. One length misread used to move all that came after it.
+- Scans: a **time signature that changes in the middle of a line** is seen, and the bars after it
+  are as long as it says, however many of them were read shorter.
+- Scans: **a note that two voices share** has the length of its own stem in each, a quarter in one
+  and a sixteenth in the other; beams close to the heads or beside an accidental all count.
+- Scans: a note is the one its printed head stands for. The five lines of each staff are measured
+  in the ink, so the line or space of a head is known to a hair, far over and under the staff as
+  well, where the recogniser miscounts the ledger lines; each note of a chord has a head of its
+  own, a second is two heads, and a note the recogniser saw astray takes the head left over at its
+  place.
+- Scans: a note is as short as the beams at its stem's end are many, counted on the page, and a
+  black head with a bare stem is a quarter. The beams over chords are followed from the chord's own
+  stem.
+- Scans: sharps, flats, naturals, double sharps and double flats are read from the page by their
+  shape and given to the head they stand at; with none printed, a note is altered as the key, the
+  bar so far or a tie says. Double flats were hardly ever read before.
+- The metronome's **bar and circle views follow the score's own bars** while it plays: over a waltz
+  they showed the four beats set on the Metronome page.
+- Android: the **metronome behind the score** too, set on the Metronome page with its size.
+- A dense bar is timed about a quarter sooner, with the same answer.
+- Scans are read **with about a third less work for the processor**, and a dense page sooner: the
+  staves of a page, its words and its digits are read side by side, and a model that waits for its
+  next step leaves the processors to the others. What is read stays the same to the letter.
+- The accuracy table says why a piece could not be read, not only that it was not.
+- Scans are read **from any folder on Windows**: with an accent or another script in the user's
+  name (`José`, `Иван`), the recognition could not open its own pictures and every scan failed.
+- Scans: a photo is turned the way the camera held it, clear paper is white instead of black, a
+  camera's made-up 72 dots an inch no longer give a page metres wide, and every page of a TIFF is
+  read, not only the first.
+- **Scanned pages are read faster**: following stems and beams takes a small part of the time it did, and
+  finding which of a page's marks touch each other a fraction on a full page. What is read is the
+  same.
+- Scans: **no page is lost without a word.** When a reader of a scan's pages breaks down, for want
+  of memory as a rule, the page it was at is read once more by a reader alone; the pages no music
+  was read from are named after the import (`unread_pages` with `convert --json`), and what was
+  left unread on a page is in the log, whatever it is.
+- When the reading of a PDF's own signs fails, the page is read as a picture instead.
+- **A PDF is read about eight times faster**: a page of symbols answers once what every reader
+  asks of it (its uprights, heads, flags, lines of text), things are looked up by where they
+  stand, and the search for a bar's times stops at what another reading has already bettered. 123
+  benchmark pieces read the same as before in 163 s, where they took 1,355.
+- **Faults of the PDF reader found by a review** are fixed: signs inside a PDF's nested drawings
+  and on cropped pages; two PDFs opened at one time; slurs after a repeated beat, octave signs
+  after a repeated bar and repeats in two voices; a second metronome mark on a line and one for a
+  breve; `3+2/8` and two metres side by side; an `8va` over a high note between two lines of
+  music.
+- LilyPond files: `\time` with a list of parts (`#'((3 2) . 8)`), `\compoundMeter` and `\tempo`
+  with a `\breve` or a `\longa` are read.
+- **The text of a PDF comes in like its page.** The poet, the instrument, the arranger, the
+  metre and the catalogue number are told apart by the row and the side they stand in; a text
+  over the music becomes one, its lines and italics kept; the running head, the footer and the
+  page number are written as LilyPond's own `\paper` settings; accents and joined letters of
+  fonts with tables of their own are right; a range of tempo (`44-52`) and accidentals that only
+  remind are kept, and numbers of bars in italics are no longer words at notes.
+- The page draws the poet, instrument, metre, arranger and third title line a file has, in the
+  rows LilyPond sets them in, and the words of `oddHeaderMarkup`. A full-bar rest has no dot.
+- **Signs that repeat the music before them** are read in PDFs: slashes for a beat, and the signs
+  for one bar and for two become the notes that are played, with their slurs.
+- **Lyrics of every voice** on a staff are kept when a PDF or a MusicXML file is imported, not only
+  the upper voice's: each line of words is written for the voice that sings it, and one that passes
+  from voice to voice stays one line. A slur of one voice holds no syllable of the other's.
+  In a choir, words that stand over a staff are sung by it when its notes are the ones they are at.
+- PDFs: a chord whose stem crosses the staves has its notes on each staff; ties that stand aside
+  for another voice's notes; endings pushed high over the staff; headings that begin left of a
+  line, and tempos at the top of a later page; bar numbers at the start of every line; a tuplet's
+  figure over a fingering; the short line of a syllable held over one more note.
+  A half note and the first note of a beam on one spot each keep their own head; a voice that falls
+  silent with no rest printed is no longer stretched into a duplet the piece never numbers; notes
+  printed partly over one another begin together; an instrument's name in several rows beside the
+  first line is not taken for words of the next.
+- LilyPond: a mark that a file makes for itself with `make-span-event` is read, and the marks
+  written after it on the same note are no longer lost.
+- PDFs made by **LilyPond before 2.4** (set by TeX) are read from their own signs and no longer as
+  a scan: the old names of the signs are known, staff lines drawn as thin boxes are lines, and the
+  numbers of their time signatures are read.
+- PDFs: a held note past another voice's beam, a flagged grace note that crosses a beam and two
+  voices with their stems on one line are each counted once and with their own beams, and a rest
+  midway between two lines of music goes to the one it is set by.
+- PDFs: a beam that passes **between the heads of a wide chord** is the other voice's, a tie to a
+  note two voices share leads to its own voice, and a slur over the end of a page is no longer taken
+  for a tie. A grace note under a metronome mark is kept, a tuplet's figure beside a word in another
+  font is read, and a remark such as `dol. express.` in the piano of a song is not sung.
+- PDFs of old music whose bar lines stand only between the staves: **a note that rings on over the
+  bar line** is one long note, as printed, and where every staff rings over, the metre tells the bar
+  line the page leaves out. There an accidental holds for its note and its repeats only, and a small
+  accidental over a note (an editor's) is for that note alone.
+- PDFs: an accidental that stands over another before a note is **no part of a key signature**, and
+  a tie begins at the voice that plays nothing between its two notes.
+- LilyPond: in `<< ... >>` outside a staff, **each part makes a staff of its own**, as LilyPond does,
+  also when it is a `\new Voice`.
+- PDFs: the **endings of a repeat** (the brackets with `1.` and `2.`) are read, so the music repeats
+  as it is printed; they were left out before, and their numbers could be taken for fingerings.
+- PDFs: **tuplets with rests**, tuplets whose figure stands between two systems, and dotted notes
+  with a tremolo's strokes that stand for triplets are timed right, and a bar that adds up as it is
+  printed is never taken for tuplets with no figure. Dots shared by two voices go to the chord they
+  are enough for, a tie keeps its note's pitch, and grace notes beside a second stay grace notes.
+- PDFs of songs: a dynamic or hairpin **under the words** is the next staff's and not the singer's,
+  and a slur over notes sung each on its own syllable is kept as a phrasing slur, so no syllable is
+  lost. A time signature set smaller than its staff is read.
+- PDFs: a dynamic, hairpin, word, pedal or fingering **between two lines of music** goes to the notes
+  whose ink it is nearest to, not to the line whose staff is. Hairpins as short as half a staff space
+  and slurs that only begin or end at a line's edge are read, and a tuplet's bracket takes the notes
+  from its one end to the other, rests and lone flags among them. Pedal signs go to the music over
+  them, tempos to the music under them, and a text printed under the last line is left out.
+- PDFs: an octave sign between two staves is for **the notes its hook turns to**. A slur cut by a
+  line's end goes on in the very next line only, or over it whole, and a note that an octave chord
+  shares with a second voice is kept in both.
+- Files with `\set Score.repeatCommands` get their **repeat signs and endings**, a whole-bar rest
+  counts the bars of its own metre (`R4*5` in 5/4 is one bar), and `((` opens one slur.
+- PDFs of old music: **bar lines printed only between the staves** are read, and the short staves
+  with the old clefs before the first system (incipits) and the range of each voice before its clef
+  are no longer read as music.
+- PDFs: the bracket of a tuplet between two staves **belongs to the notes its hooks turn to**, a
+  natural right before a sharp is half of one sign, and an octave sign ends where its line does.
+- PDFs: **two words sung on one note** (`se‿un`) and words with an apostrophe from another font are
+  one syllable, and their line is read as lyrics. A silence for which the page prints no rest is
+  written as one that shows nothing.
+- LilyPond: `\hide Rest`, `\omit MultiMeasureRest` and their long forms hide rests,
+  `\RemoveEmptyStaffContext` hides empty staves as in old files, and `\lyricmode { \lyricsto "tune"
+  ... }` sings to that voice instead of showing its name as a syllable.
+- The accuracy table has a column for rests and two new rows, `train3` (20 Mutopia pieces drawn at
+  random) and `synthetic2`: music composed at random by `tools/accuracy/make_synthetic.py`, which
+  makes new pieces from each new seed.
+- PDFs made by a music program: **notes are timed by the columns they stand in, across all the
+  staves**, so voices with unprinted rests, late entries and three voices on a staff keep their place.
+  A piece printed with no bar lines and no time signature is read in the metre its lines tell; a
+  second on a ledger line is no longer lost, a dot goes to the note it stands by, and a slur between
+  two voices begins where it is printed.
+- LilyPond: `\tuplet 3/2 4 {...}` and `\tupletSpan` print a figure over each group, and a tuplet made
+  only of voices parted by `\\` prints none, as in LilyPond.
+- Scans: an octave sign's **row of dots or dashes is followed along its slope**, and past the stems,
+  beams and digits that cover some of it, so the sign reaches its last note.
+- Scans: **staccato dots are looked for on the page itself**, over and under each head, at stem ends
+  and beside digits, so the many that were missed are written; dots of letters, fermatas and
+  repeats, and specks on staff lines, are not taken for them. **Fingerings go to the notes they
+  stand at** in stacks over chords and in columns beside them, a word between two staves goes to the
+  one where a note begins, and each note is matched to its printed head by the height its pitch is
+  written at, which also joins more beams as printed.
+- Scans: a run that one hand begins and the other ends under one slur is **written as one line that
+  crosses the staves**, as the page has it. A slur that ends in another voice is drawn in one of the
+  two and no longer hides those after it, and two repeats that meet get no `\bar` of their own.
+- After a scan is read, Euterpes **names the bars to compare with the page**: those where a staff has
+  a moment with neither note nor rest, or more than the time signature says. The window and Android
+  show them; `euterpes-cli convert` prints them, and gives them as `doubtful_bars` with `--json`.
+- Scans: the **time signature is read off its own printed figures** where the bars alone cannot tell,
+  so a page of semiquavers no longer turns into triplets, and time signatures seen where a note stands
+  are left out. **Hairpins are followed along their ink**, so long, faint and slightly slanting ones
+  are found.
+- Android: a scanned page keeps its fingerings, bar lines, tremolos, ornaments and octave lines, which
+  were read on the desktop only.
+- PDFs made by a music program: **clefs, keys, time signatures, bar lines, ties and slurs are read as
+  printed**. Every C clef, clef changes inside a bar and an empty staff's clef are read; a bar cut in
+  two by a repeat sign, a double bar or a line's end stays one bar; ties and slurs are told apart by
+  the heads they join, and slurs stay in their voice.
+- LilyPond: `\key` is transposed with its music, `\context Staff` with no name adds no empty staff,
+  a clef after `\change Staff` goes to the staff the voice is on, and a second slur begun before the
+  first ends is ignored, as LilyPond does. `doubleSlurs`, `timeSignatureFraction` and
+  `#(set-octavation N)` are understood, and `:|:` is drawn with two thick lines.
+- Soprano, mezzo-soprano and baritone clefs have names in every language.
+- The accuracy table counts a bar cut by a sign as one bar, signs inside bars, and only the ties of a
+  chord that are drawn.
+- **Notes are beamed as LilyPond beams them**: over rests, by the beats a score sets
+  (`beatStructure`, `beamExceptions`), and never past `\noBeam`.
+- PDFs made by a music program keep their **beams as printed**, also across two staves, over a bar
+  line and over the end of a line; and two voices on one staff are read far better: shared heads,
+  notes side by side, and small notes played in time. Staves of one line are read.
+- The accuracy table beams the true scores by the rules of the LilyPond version that made each page.
+- Scans: **accents that old prints draw long are accents, not hairpins**; a mark or slur written on
+  any note of a chord is kept; and an *8* with a row of dots is an octave line even where its figure
+  was not read as text. On the library's Hanon pages, pitch goes from 92 % to 97 %.
+- PDFs made by a music program: **words, lyrics, fingerings, articulations, hairpins, dynamics and
+  pedals go to the notes they were printed at**. In the 148 benchmark pieces all of them are now
+  found with none invented, but for 3 syllables of 1,649. Glissandos, the sostenuto pedal,
+  organists' foot signs and chord names are read, and titles, running heads and catalogue numbers
+  are no longer taken for words at notes.
+- **Chord names** (`\chordmode`, `\chords`, `ChordNames`) are shown as words at the staff.
+- A crescendo set as words is drawn with the file's own words, without dashes where the file asks
+  for none, and lower where that keeps it clear of the notes.
+- Fingerings written as markups, stacked, or changing on one key (`3-5`) are read, shown and
+  exported; lyrics with lengths of their own, and `\melisma`, are followed.
+- **Scanned pages are read much better where notes come in groups**: notes in plain groups are no
+  longer taken for triplets, and real triplets are found by their beams. On 71 pages of the
+  library's old prints, notes with pitch and length right go from 73 % to 91 %, invented triplet
+  notes from 3,459 to 636, and fingerings found from 4,111 to 4,864 of 6,279.
+- A scanned bar that holds **more than its time signature says keeps its notes**; what stood past
+  the bar's end was cut off without a word.
+- Beams on a scan are found by each note's own head: 1,056 of 1,345 in the train pieces read as
+  pictures, from 882, with fewer invented. A digit over a note is no longer read as a trill, and a
+  3 over the first or last note of a triplet is a fingering.
+- An imported file that marks **only one of a tremolo's two notes**, or has a bar line between
+  them, no longer gives a score that cannot be read: each is a note with a tremolo of its own.
+- A PDF read from its own signs reads a tuplet whose figure the page does not print: when a bar's notes overfill it and fit it exactly as tuplets of the runs of equal beamed notes (three sixteenths before an eighth under one beam; ten equal eighths in a bar of 4/4 as fives), they are tuplets, written with no figure and no bracket (`\once \omit TupletNumber`), also in bars of several voices on one staff. A figure printed in the bar is shown by the first group of its size. Chopin op. 28 no. 8, the Spanish romance and Scriabin op. 11 no. 1 gain their lengths and places.
+- A PDF read from its own signs reads two notes joined by tremolo beams (two half notes, or two quarters with beams between the stems that touch neither) as the two notes of a tremolo, each sounding half of what it shows, and writes `\repeat tremolo`; the importer reads MusicXML `tremolo` of type start and stop the same way. A grace note slurred to the next note (read from the page, or from MusicXML) is written as `\appoggiatura` or `\acciaccatura`, not as `\grace` with the slur lost. The older LilyPond `#'transparent` and `-visibility` tuplet overrides are understood.
+- A PDF read from its own signs gives each staff its own key signature (a trumpet part in F over a piano part in E flat is read in both keys, not in the top staff's alone), and a line with a time signature and no bar lines is cut into bars by the metre when its notes fill a whole number of them, else it is left flagged. A slur that crosses to the other staff ends at the note played there, and a key signature is the row of accidentals on the notes of the order of sharps or flats, at one step, so a note's own accidental beside it no longer makes a key.
+- The accuracy tool measures more truly: `\sustainDown` and `\sustainUp` (LilyPond before 2.12)
+  are pedal marks, the slur an `\acciaccatura` or `\appoggiatura` draws is counted as a slur
+  written, tuplets are counted by the figure the page prints (none for a hidden one or a
+  `\scaleDurations` passage), a piece printed without bar lines is counted bar by bar when the
+  reading has cut its bars by the metre, each piece's route (signs or picture) and its reason
+  are recorded, and the temporary folders of a run are removed when it ends. The accuracy
+  table lists, under it, the born-digital pieces read as pictures and the ceilings.
+- A scanned page whose advice to the player is set in two columns, one language each, over three rows or more, keeps every line of it as the instruction: the end of a column's last line, standing near the middle, was taken for the page's title and the other lines were dropped (Wohlfahrt's page 8 lost 47 of its 52 words since the version before).
+- A PDF made by an old LilyPond (2.6 to 2.10) is read from its own signs, not as a picture: a music character is named by its font's own encoding (a code the encoding leaves out is a glyph it leaves out, which is how 2.10 names its note heads), the box confirming it, and a page printed across the sheet (`/Rotate`, text turned a quarter) is matched upright and read as shown.
+- A PDF whose systems print different staves is read from its own signs, not as a picture: a lone or braced group of staves is placed by its braces, its instrument name and the clef each staff ended its last line with, two equal fits are read and flagged, and a score printed after another (a vocal part after the score, a piano practice staff after a choir) is read as the next piece of the file (four practice PDFs: pitch right 98.5 % to 99.8 % in seconds instead of minutes).
+- Reading a PDF's notes: tuplets under another staff's number, a beamed pair beside a rest, shared dots of two beamed voices, grace notes, key signatures that end on the first note's line, and systems that hide empty staves are read (53 practice PDFs: right length 89.6 % to 91.1 %, right place 85.0 % to 85.2 %, extra notes 3571 to 3006; the other corpora are unchanged).
+- A scanned PDF of several pages is read by several workers at once, as many as the computer's
+  processors and free memory allow, with the same result as by one.
+- The accuracy table (`tools/accuracy/benchmark_table.py`) prints a line for each piece it reads,
+  and shows the marks that were invented as well as those that were missed.
+- **Ink to text** (formerly *To text*) is a bordered button in the freehand pen's settings, under
+  the colour, and shows only while the pen is armed. One click reads everything written since the
+  pen was armed, with no stroke to pick.
+- **Ink to text** reads spread-out writing better: when the gaps between letters are wide, they
+  are closed before the line is read and the spaces between words are kept (on drawn test lines
+  with spread letters, 67 % of characters right became 77–82 %; ordinary writing is untouched).
+- Reading a PDF's lyrics and beams: notes inside a beam written by hand hold one syllable, as in
+  LilyPond; text set smaller than the lyrics under them is a footer, not a verse; `\autoBeamOff` is
+  honoured (parser, beam groups, engraver) and written when a page shows fewer of the metre's beams
+  than it hides; the reader now writes the beams it sees (lyrics found: train 274 to 290 of 330,
+  train2 264 to 410 of 1295, invented 503 to 102; beams found: train 998 to 1114 of 1345).
+- Reading a PDF's marks: a curve that starts at the middle of a head is a slur between like
+  notes, not a tie (97 invented ties, 93 slurs missed fewer); `cresc.` and `dim.` with dashes
+  after them are a hairpin set as words, no longer words (27 hairpins missed, 40 words invented
+  fewer); the page footer (typesetter and licence lines), the title block's opus and instrument
+  lines and a later page's running head are no words at notes; `sf` over another staff's letters
+  is one dynamic; a sign a little off a shoved head still reaches it; arpeggios, the
+  `prallmordent`/`prallprall`/`downprall`/`prallup`/`upprall`/`downmordent` ornaments, long and
+  short fermatas, stopped notes, segno, coda and espressivo are read.
+- Reading a scan: a leaning 3 over the middle of three equal short notes in a short measure
+  (a pickup) makes them a triplet; two repeated notes that each bear a staccato dot or accent
+  are under a slur, not tied (Wohlfahrt study 40: 45 of 125 slurs read, now 123); a page number
+  or tempo mark on the row of a title or composer is no longer joined to it, so the head of a
+  Hanon page reads its title, subtitle and composer; a title the PDF's text layer cut short is
+  completed by the engine's reading.
+- Reading a PDF's notes: a head takes one dot of a column, not two (a dotted chord was read
+  double dotted); a bar whose voices stop short or number three or four is dealt into voices by
+  where the page aligns its chords, with the unprinted rests put back; a pickup of two voices is
+  as long as each voice; a repeated beamed figure is a tuplet when its twin is numbered; two
+  voices on a unison (shared or doubled head) are two notes; the accidental of a note tied out of
+  a bar reaches the note it ties to; an 8va sign over a line's first notes is no clef octave; the
+  alternate 4 of the fingering font and dynamics next to each other (ff then sfz) are read.
+- The practice duration bars are outlined rounded rectangles one note head thick, from the head's
+  left edge to a clear end, with a small gap before the next note's bar.
+- Notes stand as far apart as LilyPond 2.26 sets them: the room after a note is a spring from the
+  piece's common shortest note, with a floor for each length, fitted to measured distances
+  (`tools/fidelity/spacing_curve.py`), and a bar line takes LilyPond's room; so lines hold the
+  bars LilyPond's hold. Constant-speed spacing is unchanged.
+- The parser reads 28 more of the library's real Mutopia pieces without error: lyrics in
+  `\context Lyrics` forms with no braces (bare declarations, `\lyricsto mel \new Lyrics \words`,
+  a variable of several verses); a bare word after `^`, `_` or `-` as text (`d4^dolce`) or as
+  the markup it names; `\tempo Adagio`; a space or comment between a note and its octave marks
+  or `?`; `\accidentalStyle "modern-cautionary"`; names with `_` (`guitar_staff`); header
+  values joined with `+`; a variable that holds words as a whole markup.
+- `\unfoldRepeats`, `\simultaneous { }`, `\parallelMusic` inside braces and `\partcombine`
+  (its two parts as two voices, said not to be merged) are read instead of dropped as unknown;
+  `\textSpannerUp`, `\setTextCresc` and their like are kept and reported like the other style
+  commands; clefs `G2`, `F4`, `C3`, `C4` and `tenorG` are known.
+- `\set Timing.measurePosition` is a pickup (negative) or a start part-way into the bar
+- Scans: **a bar not read in one part no longer sets that part a bar early on all the pages after
+  it**: every page begins at the same bar in all parts, a repeat's endings are placed by the parts
+  read whole, and the bar left empty is listed as one to check.
+- **Any mix of repeat signs and endings is written as a file that opens again**: an ending with
+  nothing before it to repeat, or a repeat begun inside another's ending, as a part misread on a
+  scan can have, made an `\alternative` without its `\repeat`.
+- Scans: **the notes of one chord have one length** where they are printed alike: of some the
+  recognition took one note for a triplet's and the other not.
+- Scans: a page that begins without a time signature goes on in the metre of the page before, and no
+  longer in one worked out from its bars: 6/8 came out as 3/4 from the second page on.
+- Scans: a time signature that is plain to read on the page is the metre, though its bars were read
+  too long or too short.
+- Scans: the **time signature of a study that begins in the middle of a page** is found where the
+  recognition passed over it, before the first note of its line.
+- Scans: a repeat's sign read as two bar lines in one part no longer puts an empty bar in that part
+  alone, after which everything in it came a bar after the other parts.
+- Scans: a time signature printed as a **C**, or a C with a stroke, stays one: it was written with the
+  figures 4/4 or 2/2.
+- A page read: a slurred run is taken for one voice handed from one hand to the other only where the
+  first hand has fallen silent. A note still held there put every later note of the voice late.
+- A page read: a beam whose first or last note was filed in another voice, or lost, is no longer left
+  open in the LilyPond text, where it took in the notes after it.
+- Scans of **old music**: the short staff in front that shows the source's clef is left out, and so
+  are the notes of a voice's range before its clef; bar lines drawn only between the staves count.
+- Scans: the **small 8 under a clef** is seen where the clef's tail touches it, so that a tenor's
+  line sounds an octave lower as it should.
+- Scans: a **half or whole note is set at its own white head**, and no head of another staff is
+  given to a note, so that long notes, as songs and old music have many, keep their pitch.
+- A scan of **several pages keeps its lengths, keys, metres and clefs** from page to page: a page
+  that went back to what the first page had, after one that had another, lost it, and all its notes
+  could come out twice as long or half as long.
+- A scan's **ties** are read from the page: each note of a tied chord has its own, a tie under a
+  longer slur no longer ends the slur, and a note tied over a bar line keeps its sharp or flat.
+  Two notes that each have a dot, or a line, are struck, so what was read as a tie between them is
+  the slur of a repeated note; two that each have an accent may well be tied.
+  A line of a hairpin or the middle of a slur under two equal notes is no tie: it goes on past
+  them.
+- A scan's **octave signs** give no staccatos: a dot of their dotted line that stood right over or
+  under a note was taken for one. The dots of a line stand closer together than two notes ever do.
+  (positive), so `andre-sonatine` and `arioso` have no bar-check failures; an empty chord
+  `<>\f` takes no time and gives its marks to the next note.
+- Guitar fingering is read: string numbers (`c-3\5(`), `\rightHandFinger` and its aliases, and
+  functions the file defines for fingering (`-\strXY #'(0 . 1) \4`). None is drawn yet; the
+  first of each kind in a file is reported as kept.
+- `\bar ":..:"` is drawn as LilyPond draws it: dots, two thick lines, dots.
+- A `\bar` in the middle of a measure, or inside a `\cadenzaOn` stretch, is drawn at its
+  position instead of being dropped.
+- A `\time` that repeats the signature already in force is not printed again.
+- Eighths and sixteenths are beamed as LilyPond beams them in 3/8, 5/8 (3 + 2), 2/8 and 4/8.
+- Tremolo strokes are drawn as thick as a beam; under a beam they run parallel to it.
+- `_~` and `^~` after a note of a chord make that note's tie go under or over, as written.
+- A slur that would run through an accidental by its start now dives under it.
+- A negative `indent` or `short-indent` is read, so a line may start left of the margin as
+  LilyPond sets it; `line-width` of `\paper` or `\layout` is read and sets the line's width.
+- `extra-offset` moves what it is set on: a tempo mark (`\override MetronomeMark`), a
+  fingering, the words of a dynamic spanner and words in a markup (`\tweak`); `X-offset` and
+  `Y-offset` of a `\tweak` move a dynamic.
+- A dynamic written apart from its note (after a `\once \override`) goes to the note before
+  it, and is no longer reported as an unknown command.
+- A PDF's dot goes to the head right beside it, not to one hidden behind another chord's head, and a voice may carry on past the end of the other voice's last chord. Two voices that share a column of dots keep one dot each.
+- Reading a PDF's signs: a voice that stops short of its bar, because its rests are not printed,
+  is read with those rests put back (hidden) where the other voice shows they fall; dots are given
+  to the heads they follow, tightest fit first. Training pieces: notes right with their length
+  91.7% to 93.1%, in place 61.4% to 70.1%.
+- Reading a PDF's signs: strokes slanted across a stem are read as a note trembled on its own
+  (not as beams), so repeated-chord tremolos keep their pitches and lengths. Training pieces, notes
+  right with their length: 88.8% to 91.7% (Schubert 64.5% to 96.9%).
+- Reading a PDF's signs: a beam drawn in pieces counts once, a ledger line drawn as a filled
+  shape is not taken for a beam, and a wide dotted chord gets one dot per head. Notes right with
+  their length on the training pieces: 84.0% to 88.8% (waltz 46% to 93%, KV331 71% to 99.6%).
+- `check --left-out` now lists the commands the parser drops without a word, such as
+  `\slurDashed`, `\tieUp` and `\small`, so its list of what is kept but not shown is whole.
+- The reader's **accuracy tool** lists what was missed and invented bar by bar (`--misses`), keeps
+  reads and their seconds in a folder (`--reads`), writes every number as JSON (`--json`), counts
+  bars wholly right, precision and edits per hundred bars, counts slurs, ties, tuplets, clefs, keys,
+  times, lyrics, octave signs and beams, and counts notes right in place in their bar.
+- A beam written by hand runs on over a rest or a grace note, as in LilyPond; the Chopin nocturne's display-list hashes change for two such beams.
+- A scan's empty staff and the gaps between its notes are left blank: no rest is printed where the
+  page shows none.
+- A scan's double beam or the next note head is no longer read as a tremolo slash.
+- A scan's fingering 2 is no longer taken for a double sharp.
+- A scan's **fingerings** come out better: more of them are read, the digits of notes played
+  together go to them by pitch, and the two hands' rows no longer disturb each other. A stem, a
+  dash of a broken line, half a hollow note head, a rest, a natural and the digits of a metronome
+  mark are no longer read as fingerings, and a figure is not counted twice.
+- A scan's **metronome mark** (♩ = 120) is read, with the note drawn in it (half, quarter, eighth
+  or sixteenth, dotted or not), so the piece plays at that speed. It was left out.
+- A scan's bar that a repeat sign divides, where a section ends and the next begins with a pickup,
+  is one bar again, and the piece's short last bar stays short: no silent beat is added, and bar
+  numbers agree with the page.
+- A line can be broken at a repeat sign or `\bar` inside a bar (`\break`), as in LilyPond; it was
+  broken at the next bar line instead.
+- A scan's **double sharps** are read: they were taken for a single sharp or a natural, so the
+  notes sounded too low.
+- A slanted scanned page takes its staff space from the staff lines the recogniser traced, so
+  its signs are not looked for at the wrong size.
+- A coarse scan's staff lines are no longer read as tremolo slashes: a slash is at least 0.36 of a staff space thick.
+- A scan's **bare 8 over a dashed line** is read as 8va, so the notes under it sound an octave up. Many old editions write it so.
+- A scan's **chords over a held bass** are no longer lost: the recogniser could file them with the bass note, start them after it and push them past the end of the bar. Only a bar that ran longer than the part's other bars is timed anew, so bars already right keep their lengths.
+- A scan's **slashed stems** (a note or chord repeated, written as one) are now read: they were held for their whole length instead of struck again.
+- A scan's **octave signs** (`8va`, `15ma` and their dashed lines) are now read: the notes under them came out an octave off.
+- The OMR accuracy tool scores a file with several printed scores against all of them, not the first alone.
+- A scan's **treble clef with a small 8 under it** (tenor and guitar parts) is now read as such: its notes came out an octave too high.
+- A `\new Dynamics` line, between or beside the staves, is now read: its dynamics, hairpins, words and pedal marks are shown and played at the staff it stands under, where the whole line was left out before.
+- The OMR accuracy corpus is 20 training and 20 held-out Mutopia pieces (was 10 and 5), with each new piece's source folder listed in the split file.
+- A scan's italic **tuplet figures** (the 3 or 5 over a triplet or quintuplet) are no longer
+  read as fingerings, nor is an open note head read as a 0.
+- A scan's **pickup** is kept as one (`\partial`), at the start and after a repeat sign, where it was
+  filled out with rests; the empty measure read at a repeat sign is no bar of rest.
+- A scan of a piece that runs in **quintuplets** is read as five notes to four, with the figure printed
+  over some groups or none; a gap no plain note values make up is written whole, as `s1*1/5`.
+- An upbeat written as a **cadenza** shorter than its bar (`\cadenzaOn fis4 \cadenzaOff \bar "|"`) ends
+  at that bar line, and a whole bar follows, as in LilyPond; every bar line after it was drawn early.
+- Long scores in **follow mode** move smoothly (the cursor no longer lists every note each frame), its held
+  clefs follow a change of spacing, a piano score's lines are laid out once, not twice, and many hairpins
+  no longer slow layout.
+- A recorded **practice take** no longer holds your muted part or a metronome that is off, and keeps every
+  pass of a loop. Playing no longer hangs when sound cannot be rendered or a loop speeds up while it is
+  being rendered; a take with many mistakes opens at once.
+- A **tie** is held only where playing goes straight on: a note tied into a repeat or an ending is struck
+  again when a jump reaches it. Long scores with many hairpins or a `rit.` are prepared far faster.
+- Reading a scan no longer takes ordinary **triplets** for quintuplets, nor an upright 3 for a tuplet's figure.
+
+### Fixed
+
+- A PDF whose text font is there whole, with its `{` and `}`, **keeps its words**: the font was
+  taken for one of music, whose braces have like names, and every word in it was lost.
+- The metronome behind the score: as the cursor passed, half of a note at the edge of what was
+  drawn again could stand a dot beside its other half.
+- Command line on Windows: what it writes to a file or a pipe is UTF-8, where a title with letters
+  or signs beyond Western Europe's ended the command with an error; and `check *.ly` works from
+  Command Prompt and PowerShell too. A score that is not in UTF-8, a folder that is not there and a
+  `render` to a kind of file that is no sound are told in words.
+- Android: going on to Dictation while another game was still getting ready no longer says that
+  something went wrong.
+- Android: a tap on Donate on a device without a browser no longer closes the app.
+- Android: the screen stays lit through a practice run on a MIDI keyboard, and while the metronome,
+  the tuning tone or a recording sounds. It went dark after the phone's usual moment without a
+  touch, and that stopped the run or the metronome.
+- Android: writing on a score by hand keeps every stroke. Each stroke had the whole score sent and
+  drawn anew, and one begun or finished meanwhile, as in writing a word, was broken off or answered
+  with “The score changed while drawing”. A mark drawn, moved, changed or deleted now shows at
+  once.
+- A picture a score names is read again when its file changes: a cover cropped or replaced on the
+  disk was shown and printed as it had been until Euterpes was started again. And the pictures of
+  every score opened are no longer all kept in memory.
+- Windows: uninstalling with the box to delete the data ticked deletes the library's pieces, not
+  the whole folder they are in. Anything else kept in that folder, as when the library was put in
+  Documents, went with them.
+- Android: the tuner's tone and the on-screen keys let the phone's sound go a few seconds after the
+  last note. They kept it open, silent, until the app was closed, at the battery's cost.
+- Android: the sustain pedal of a MIDI keyboard counts in practice, as on the desktop. A note held
+  by the pedal was called too short. Leaving the page during a recorded run deletes what the
+  microphone had written.
+- A loop over the end of a repeat plays the bars chosen: with bars 1 and 2 repeated, looping bars 2
+  to 3 played bar 2 and then bar 1, and bar 3 was never heard.
+- Android: a LaTeX block with a blank line inside a list, a centred passage or a group is drawn. It
+  was refused as not closed. A comment after a line break is no longer printed.
+- Measuring the input delay: a click you let pass, or answer very late, no longer keeps every tap
+  after it from being counted, and the bar is full when the measure is done.
+- Practice: a note with a trill, a mordent, a turn or a tremolo is asked for once. Before, Wait for
+  me stopped at every quick note of a trill, 28 times in a half note. The quick notes you play are
+  neither right nor wrong, however fast you play them, and the notes of a rolled chord are waited
+  for together.
+- The metronome counts on in a bar that `\partial` begins late inside a piece, and in the rest of a
+  bar that a line break cuts in two: it began again from one, with its accent.
+- MIDI: a repeat that begins before a change of metre or of key goes back to the first of them the
+  second time, and a syllable under a trill, a tremolo or a spread chord is written once.
+- A *D.C.* or *D.S.* in the last bar of a repeat, as at the end of a trio, waits for the repeat to
+  be   played out: the music went back the first time that bar was reached.
+- After an edit of one staff, only its sound is made again: the staves written after it, whose
+  music   was the same, were made again too.
+- A preferences file that asks for thousands of bars of count-in no longer keeps the program from
+  starting: the count-in goes up to four bars, as everywhere it is chosen.
+- Linux: the package's description spells "practice" as the rest of the program does.
+- Android: a picture (PNG, JPEG or SVG) repeats the instruments' names on each line where Options
+  asks for it, as the pages do.
+- Android: a score saved just after typing, or with an error still in its text, keeps each scribble
+  and note of yours on its own note; it could come back on a neighbour's.
+- A preferences file with a folder's name that has a comma and no quotes, or a number that is none,
+  is read as if nothing was stored there.
+- MusicXML keeps the voices together where notes run past a bar line one after another: the first
+  made its measure longer, those that began in the added part made theirs longer still, and in
+  other programs everything after stood late in one voice.
+- Undo and Redo take scribbles and changes of the text in the order they were made. A scribble made
+  before a change of the text could not be undone, one undone before such a change could not be
+  brought back, and Ctrl+Z in the text passed over a scribble that came last.
+- A score written in several files keeps all its music in the library: what it reads with
+  `\include` goes along when it is imported, added, opened from there or, on Android, saved there.
+  The music in those files used to be gone, or the import said there was none.
+- A soundfont or LaTeX compiler whose download breaks off, or that the disk has no room for, leaves
+  nothing half made behind: such a compiler counted as installed and failed ever after.
+- The MIDI keyboard chosen for practice is chosen again when it comes back under another port
+  number, as after other devices were plugged in or Linux started anew; the on-screen keys took its
+  place.
+- Windows: when ffmpeg gives up on a video, what it says is shown, not "Invalid argument".
+- A recorded run exported over an older video or sound file leaves that file as it was when the
+  export is cancelled or fails; it was deleted, or left cut short.
+- The practice history is not begun anew over the old one when another program, such as a backup,
+  has hold of its file as Euterpes starts.
+- Windows: the recording of a run is kept whatever its piece is called. It was lost for a title cut
+  at a space (after 80 letters) and for one Windows keeps for a device, such as "Nul".
+- Renaming a library piece never writes over another file in its folder, which it did on Linux
+  without a word; and nothing is renamed by half.
+- A large library no longer holds the program still after it starts (over four seconds with 3,000
+  pieces), is shown again in less than half the time after a change, and when its audio is rendered
+  again a piece that cannot be read no longer stops the others.
+- An emoji or a musical sign in a comment no longer moves the underlines of the problems after it,
+  their tips and the way to the next one.
+- A file saved or exported under a name with a dot in it, such as "Nocturne Op. 9 No. 2", gets its
+  ending: ".2" was taken for one. A name typed without an ending gets that of the kind chosen in
+  the dialog, so a recorded run exported as MP3 ends in .mp3.
+- A scan that is read for the library in the background no longer takes along the pictures of a
+  score imported meanwhile.
+- A score opened from the file manager while a dialog is open waits for the dialog to close: Save
+  As wrote the score just opened under the name chosen for the other.
+- An edit on the staff within a moment of typing, Undo or Redo no longer lands on the wrong letters
+  of the text: the text is read first. The notes chosen stay the same notes when the text changes
+  elsewhere, and are let go when another score opens, where Delete changed a note never chosen; the
+  boxes for lyrics and chord names stay on their note too.
+- A MusicXML file that writes the notes of two voices by turns keeps its **tuplets** whole: a plain
+  note of one hand ended the tuplet of the other, and each of its notes became a tuplet of its own,
+  or one inside another. A scan is read from such a file.
+- A scan's hairlines stay whole: on many pages what is read without the staff lines stood a pixel
+  too low.
+- A scan's small italic **3** is no longer taken for a fingering when its strokes part.
+- A scan's **tenuto marks** stay: a run of them was taken for the dashes of a `cresc.` line,
+  wherever the page's text said `cresc.` or `dim.`, and dropped. Only the tenuto marks under a
+  dashed line the page shows are taken for its dashes now.
+- A scan's **beams** are kept where the page beams otherwise than the metre would: four eighths
+  under one beam stay four.
+- A scan's **breath marks** are read.
+- The dashed line after a scan's `cresc.` or `dim.` is read, and written as `\cresc` or `\dim`.
+- A scan's line over the title is kept as the dedication, and a first page that shows no page
+  number is written without one.
+- A block of words alone in a `\fill-line` stands in the middle of the page again, as in the
+  translated verse under the Epitaph of Seikilos: it had slid to the left margin.
+- Slurs are shaped as LilyPond shapes them: each end follows its own note, a slur on the stems'
+  side sits on the stem tips or the beam, and a grace note's slur runs head to head. Short slurs
+  are flat, not steep hoops. Fingerings, accents and trills stay inside a slur where they fit and
+  stand beyond it where they would touch. Display-list hashes of the Mozart minuet, the Bach
+  polonaise, the Chopin nocturne and the Rachmaninoff prelude change.
+- A hairpin that runs over a line break is drawn on both lines, and a slur's second half starts
+  where the line does, not just before its last note.
+- Markups that hold only rules are no longer dropped.
+- `print-page-number = ##f` leaves every page unnumbered.
+- A `\laissezVibrer` or `\repeatTie` moved with `\tweak extra-offset` stands where it is put.
+- Words around a score set smaller (`\magnifyStaff`) keep their place across the page, and a
+  justified line with a bold word keeps its full width there.
+- A slur starting or ending on a staccato or tenuto note passes outside the dot or dash, as in
+  LilyPond, instead of running into it. Display-list hashes of the Chopin nocturne and the
+  Rachmaninoff prelude change for such slurs.
+- A picture sized by its height (`\image #Y`) is as wide as its file is shaped.
+- A line whose words differ in weight or slant keeps each word's own, where the whole line
+  came out italic or bold.
+- An `\hspace` after a word of a `\line` keeps its room, and bold words no longer run into the
+  words beside them.
+- Lines of a column in a large font step far enough apart not to overlap. Pages laid out around
+  such a column may have moved.
+- A magnified score in a book of scores has its indent and line width scaled with it, and a
+  magnified score standing alone no longer shrinks the page's own words.
+
 ## [1.3.0] - 2026-12-15
 
 ### Added

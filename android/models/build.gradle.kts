@@ -1,6 +1,6 @@
 import java.nio.file.Files
 
-// homr's three models, which read a photographed page, and RapidOCR's three, which read its
+// homr's six models, which read a photographed page, and RapidOCR's three, which read its
 // words, as an install-time asset pack: Google Play installs it with the app (it allows 1 GB of
 // these) and the base APK stays small. The app reads them as its own assets, under homr/. An APK
 // has no asset packs, so a debug APK carries the models among its own assets instead; the app's
@@ -22,7 +22,8 @@ assetPack {
 // so they take no room twice, otherwise as copies.
 val engines = rootDir.resolve("../engines/homr")
 val packed = projectDir.resolve("src/main/assets/homr")
-val homrModels = listOf("segnet_", "encoder_", "decoder_")
+val homrModels =
+    listOf("segnet_", "encoder_", "decoder_", "staff_relations_", "staff_pieces_", "numbers_")
 val wordModels = Regex("""WORD_MODELS = \(([^)]*)\)""")
     .find(rootDir.resolve("../euterpes/omr_worker.py").readText())!!.groupValues[1]
     .let { names -> Regex(""""([^"]+)"""").findAll(names).map { it.groupValues[1] }.toList() }

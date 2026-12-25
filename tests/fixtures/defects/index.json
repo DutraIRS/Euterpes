@@ -1,0 +1,3253 @@
+[
+  {
+    "id": "F001",
+    "source": "hanon-part-2/NOTES-B.md#1",
+    "text": "Consecutive `\\score` blocks without `\\noPageBreak`/`\\pageBreak` after each are merged/overlapped by the engraver (seen with Ex. 36-38; LilyPond is fine).",
+    "constructs": [
+      "\\score",
+      "\\noPageBreak",
+      "\\pageBreak"
+    ],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F002",
+    "source": "hanon-part-2/NOTES-B.md#2",
+    "text": "Negative `indent`/`short-indent` ignored; right end of lines on even pages capped (~2933 px at 300 dpi) so scan lines running to ~3000 px come out 2.7-4 staff spaces short.",
+    "constructs": [
+      "short-indent"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F003",
+    "source": "hanon-part-2/NOTES-B.md#3",
+    "text": "Standalone `\\markup`: `\\translate`, `\\lower`, `\\hspace`, `fill-line`/`line-width`/`word-space` not honoured, centred/word-wrapped; `\\vspace` ~2x; workaround via zero-dimension translated markups on notes or a hidden dummy score; `\\translate` on hanging text clamped (~23 staff spaces).",
+    "constructs": [
+      "\\markup",
+      "\\translate",
+      "\\lower",
+      "\\hspace",
+      "fill-line",
+      "line-width",
+      "word-space",
+      "\\vspace",
+      "\\translate"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F004",
+    "source": "hanon-part-2/NOTES-B.md#4",
+    "text": "`\\ottava #1` prints \"8va\" unless `\\set Staff.ottavation = \"8\"`; only one ottava bracket per Staff (scan has a second, LH, bracket).",
+    "constructs": [
+      "\\ottava #1",
+      "\\set Staff.ottavation = \"8\""
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F005",
+    "source": "hanon-part-2/NOTES-B.md#5",
+    "text": "`\\flat`/`\\sharp` in markups are dropped; `\\note {4} #1` rejected by `check`.",
+    "constructs": [
+      "\\flat",
+      "\\sharp",
+      "\\note {4} #1"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F006",
+    "source": "hanon-part-2/NOTES-B.md#6",
+    "text": "Staff size only global (scan staves ~4-5% smaller than 23.05).",
+    "constructs": [],
+    "group": "staff-size",
+    "same_as": null
+  },
+  {
+    "id": "F007",
+    "source": "hanon-part-2/NOTES-B.md#7",
+    "text": "A clef change printed before a barline is placed after it (LilyPond too).",
+    "constructs": [],
+    "group": "notation-missing",
+    "same_as": null
+  },
+  {
+    "id": "F008",
+    "source": "hanon-part-2/NOTES-B.md#8",
+    "text": "`fingeringOrientations = #'(up)` on chords: Euterpes puts the top two digits above and the rest below; scan/LilyPond stack all above.",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F009",
+    "source": "hanon-part-2/NOTES-B.md#9",
+    "text": "Missing natural on E after Eb in p.62 minor-third bar 1, chord 2.",
+    "constructs": [],
+    "group": "other",
+    "same_as": null
+  },
+  {
+    "id": "F010",
+    "source": "hanon-part-2/NOTES-B.md#b1",
+    "text": "A TextSpanner started in a voice written on the other staff is drawn outside the staves, not at the notes. Minimal case: an LH voice switched to the upper staff with `\\once \\override TextSpanner.bound-details.left.text = \"8\" c\\startTextSpan d e f\\stopTextSpan`.",
+    "constructs": [
+      "\\once \\override TextSpanner.bound-details.left.text = \"8\" c\\startTextSpan d e f\\stopTextSpan"
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F011",
+    "source": "hanon-part-2/NOTES.md#1",
+    "text": "In-score `\\justify-line`/`\\fill-line` not justified; worked around with word-by-word `\\translate` markups (p.24 footnote).",
+    "constructs": [
+      "\\justify-line",
+      "\\fill-line",
+      "\\translate"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F012",
+    "source": "hanon-part-2/NOTES.md#2",
+    "text": "Footers: only `\\if/\\unless \\on-first-page` understood; no per-page footers.",
+    "constructs": [
+      "\\if/\\unless \\on-first-page"
+    ],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F013",
+    "source": "hanon-part-2/NOTES.md#3",
+    "text": "`MetronomeMark.extra-offset` ignored (replaced by zero-dimension translated markups).",
+    "constructs": [
+      "MetronomeMark.extra-offset"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F014",
+    "source": "hanon-part-2/NOTES.md#4",
+    "text": "`\\hspace`, `\\overlay`, `\\combine` not honoured in score markups.",
+    "constructs": [
+      "\\hspace",
+      "\\overlay",
+      "\\combine"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F015",
+    "source": "hanon-part-2/NOTES.md#5",
+    "text": "First-page footer notes and plate number are vertically coupled.",
+    "constructs": [],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F016",
+    "source": "hanon-part-2/NOTES.md#6",
+    "text": "`\\euterpes-space` moves text only, not systems.",
+    "constructs": [
+      "\\euterpes-space"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F017",
+    "source": "hanon-part-2/NOTES.md#7",
+    "text": "Two-staff-voice 8va brackets drawn stacked.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F018",
+    "source": "hanon-part-2/NOTES.md#8",
+    "text": "`\\tempo` text sits about 1 staff-space higher than in LilyPond.",
+    "constructs": [
+      "\\tempo"
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F019",
+    "source": "hanon-part-2/NOTES.md#9",
+    "text": "`Rest.staff-position` override and pitched rests (`b4\\rest`) ignored; two rests in one staff are merged.",
+    "constructs": [
+      "Rest.staff-position"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F020",
+    "source": "hanon-part-2/NOTES.md#10",
+    "text": "Cross-staff beams: slope is computed from the end notes (scan prints them level).",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F021",
+    "source": "hanon-part-3/NOTES-B1.md#1",
+    "text": "`\\tempo` / `MetronomeMark.extra-offset` ignored; tempo is drawn at the first note. Workaround: zero-dimension translated markup on the first note.",
+    "constructs": [
+      "\\tempo",
+      "MetronomeMark.extra-offset"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F022",
+    "source": "hanon-part-3/NOTES-B1.md#2",
+    "text": "Top-level markups ignore `with-dimensions`/`translate`; `\\fill-line` inside `\\column` falls back to left alignment; negative `\\vspace` is erratic (workaround `\\euterpes-space \"-x\"` between markups; a leading `\\vspace` > ~0.37 moves the first markup).",
+    "constructs": [
+      "with-dimensions",
+      "\\fill-line",
+      "\\column",
+      "\\vspace",
+      "\\euterpes-space \"-x\"",
+      "\\vspace"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F023",
+    "source": "hanon-part-3/NOTES-B1.md#3",
+    "text": "No per-page / per-system X offsets: scan pages drift 3-6 mm sideways, so line widths differ at the right edge.",
+    "constructs": [],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F024",
+    "source": "hanon-part-3/NOTES-B1.md#4",
+    "text": "A second voice in the same staff cannot get its own ottava line (scan p76 S7 / p77 S1 has two dotted 8va lines). Needs a silent command.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F025",
+    "source": "hanon-part-3/NOTES-B1.md#5",
+    "text": "Ottava bracket drawn dashed with a different hook; scan is dotted.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F026",
+    "source": "hanon-part-3/NOTES-B1.md#6",
+    "text": "Cross-staff beam (Nº 47 S6 bar 2, group 4 in the lower staff): Euterpes slopes the beam steeply to the pitches; the scan beam is flat. `\\once \\override Beam.positions = #'(0.5 . 0.5)` is in the .ly (right in LilyPond) but Euterpes ignores it.",
+    "constructs": [
+      "\\once \\override Beam.positions = #'(0.5 . 0.5)"
+    ],
+    "group": "beam-stem",
+    "same_as": "F020"
+  },
+  {
+    "id": "F027",
+    "source": "hanon-part-3/NOTES-B1.md#7",
+    "text": "Euterpes reprints a repeated `\\time 2/2` (LilyPond does not).",
+    "constructs": [
+      "\\time 2/2"
+    ],
+    "group": "notation-missing",
+    "same_as": null
+  },
+  {
+    "id": "F028",
+    "source": "hanon-part-3/NOTES-B10.md#1",
+    "text": "NEW: staff width/margins fixed by head.ly for every page but the scan's staff length and left offset vary per page (odd page: 1.1% narrower than the scan, even p. 94: 2.4% narrower); a per-page line-width/margin silent command is wanted (see NOTES-B9 fault 1).",
+    "constructs": [],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F029",
+    "source": "hanon-part-3/NOTES-B10.md#3",
+    "text": "Still open from B7-B9: beam slopes/stem lengths cannot follow the scan; courtesy clef before barline; dashed vs dotted ottava bracket; header page number style; no way to say \"inner beam broken, outer continuous\"; flat/sharp glyph in markup text drawn small; export warning \"pdf cannot hold the text as you wrote it\" when markup has flat/sharp signs (output correct).",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F030",
+    "source": "hanon-part-3/NOTES-B11.md#1",
+    "text": "NEW: `\\set fingeringOrientations = #'(up)` is honoured for the RH voice (stems up) but ignored for a stems-down chord voice in the bass staff: the lower note's digit went below the staff next to the beam. Workaround used: explicit direction on every fingering, `<c^5 e^3>`. Suggest: honour fingeringOrientations for stem-down chords too (and ^/_ inside a chord, which works).",
+    "constructs": [
+      "\\set fingeringOrientations = #'(up)"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F031",
+    "source": "hanon-part-3/NOTES-B11.md#2",
+    "text": "NEW: OMR `convert` on this page was unusable: read the page as 2/4 with nested tuplets for plain sixteenths, put the two-hand/two-voice structure into separate voices with rests instead of notes, no reading of the hand crossing, key and clef right, title and subtitle as header/markup but wrong layout. The hand-built head-centroid reader (thirds as one blob) read the pitches far better than the OMR; a \"third as one blob\" mode in the OMR would help.",
+    "constructs": [],
+    "group": "other",
+    "same_as": null
+  },
+  {
+    "id": "F032",
+    "source": "hanon-part-3/NOTES-B11.md#4",
+    "text": "NEW: `\\vspace` and `\\euterpes-space` give different distances per unit (one `\\vspace` unit moved the title about 46 px, i.e. two staff spaces; `\\euterpes-space` one staff space), which cost iterations; documenting this would help.",
+    "constructs": [
+      "\\vspace",
+      "\\euterpes-space",
+      "\\vspace",
+      "\\euterpes-space"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F033",
+    "source": "hanon-part-3/NOTES-B11.md#5",
+    "text": "Still open from B7-B10: beam slopes/stem lengths cannot follow the scan; no way to say \"inner beam broken, outer continuous\" other than stemRight/LeftBeamCount; header page number style; per-page margins/line width; export note \"pdf cannot hold the text as you wrote it\" for the note-symbol markup.",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F034",
+    "source": "hanon-part-3/NOTES-B12.md#1",
+    "text": "NEW: with \\euterpes-bars the last edge is clamped (and all edges scaled) to a room that ends ~62-70 px (about 5.3 mm) before the right margin LilyPond itself uses (LilyPond's line ends at 2950 px on this page; Euterpes at 2888 px, with an explicit indent 0 or 3.3 mm alike), so the scan's staff end at ~2960 cannot be reached. Suggest: room = line-width exactly as LilyPond computes it (paper-width minus inner and outer margin), not reduced by the brace's reach when an indent is written.",
+    "constructs": [],
+    "group": "spacing",
+    "same_as": null
+  },
+  {
+    "id": "F035",
+    "source": "hanon-part-3/NOTES-B12.md#2",
+    "text": "NEW: `\\translate` inside `\\fill-line` is ignored (a fill-line with one translated item stays centred); had to use `\\line { \\hspace #45 ... }`. And `\\hspace` with a negative value seems clamped at the left margin (-5 and -3.75 gave the same x).",
+    "constructs": [
+      "\\translate",
+      "\\fill-line",
+      "\\line { \\hspace #45 ... }",
+      "\\hspace"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F036",
+    "source": "hanon-part-3/NOTES-B12.md#3",
+    "text": "NEW: `line-break-system-details` Y-offset of a second \\score on the same page is absolute from the page top (not from the previous score's end), while the markup lines between the scores are placed by flow; needs separate calibration of the two (documented here, not a bug per se).",
+    "constructs": [
+      "line-break-system-details"
+    ],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F037",
+    "source": "hanon-part-3/NOTES-B12.md#4",
+    "text": "NEW: `\\euterpes-bars` edges \"in staff spaces\" are drawn at 22.02 px per unit while the staff space of the render is 23.0 px (unit mismatch cost iterations).",
+    "constructs": [
+      "\\euterpes-bars"
+    ],
+    "group": "spacing",
+    "same_as": null
+  },
+  {
+    "id": "F038",
+    "source": "hanon-part-3/NOTES-B12.md#5",
+    "text": "NEW: no fingering-placement control for one note of a voice (the first LH \"5\" of Nº 55 stands in the staff in the scan): would need `\\tweak Fingering.direction`/extra-offset on a single digit honoured in stem-down notes.",
+    "constructs": [
+      "\\tweak Fingering.direction"
+    ],
+    "group": "fingering",
+    "same_as": null
+  },
+  {
+    "id": "F039",
+    "source": "hanon-part-3/NOTES-B12.md#7",
+    "text": "Still open from earlier: beam slopes/stem lengths cannot follow the scan; round heads for the scan's fat thirds; header page number/footer shared with every page; export note \"pdf cannot hold the text as you wrote it\".",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F040",
+    "source": "hanon-part-3/NOTES-B13.md#1",
+    "text": "NEW: `\\euterpes-bars` with a last edge beyond the line room: all edges are scaled (the first edges moved right/left by 6-11 px and the calibration diverged until the last edge was set to the room, 118.8 units here). Suggest clamping only the last edge, or reporting it.",
+    "constructs": [
+      "\\euterpes-bars"
+    ],
+    "group": "spacing",
+    "same_as": "F034"
+  },
+  {
+    "id": "F041",
+    "source": "hanon-part-3/NOTES-B13.md#2",
+    "text": "NEW: negative `indent` is clamped to 0 (as `\\hspace` negative was clamped in B12); the scan's staff starts 6.5 px further left than the shared margins allow.",
+    "constructs": [
+      "\\hspace"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F042",
+    "source": "hanon-part-3/NOTES-B13.md#3",
+    "text": "NEW: `fingeringOrientations = #'(right)` is not honoured for a chord (digits placed above/below); LilyPond places them right of the chord.",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F043",
+    "source": "hanon-part-3/NOTES-B13.md#4",
+    "text": "Same as B12 fault 3: the Y-offset of each line is absolute from the page top; no problem but needs per-system calibration.",
+    "constructs": [],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F044",
+    "source": "hanon-part-3/NOTES-B14.md#1",
+    "text": "NEW (observation to confirm): a `\\markup \\with-dimensions #'(0 . 0) #'(0 . 0) \\translate ...` attached to a note seems to count as ink when `line-break-system-details` Y-offset places the system: changing the heading's translate by +2 staff spaces moved the whole Nº 56 staff by about 230 px until `Y` was recalibrated, and in the first render the 8va bracket was drawn about 270 px above the notes (it was normal after recalibration). I did not isolate the cause; the loop in cal98.py recovers by re-fitting Y after every text change.",
+    "constructs": [
+      "\\markup \\with-dimensions #'(0 . 0) #'(0 . 0) \\translate ...",
+      "line-break-system-details"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F045",
+    "source": "hanon-part-3/NOTES-B14.md#2",
+    "text": "NEW: `\\stemDown` written once before a system's first beam group was not honoured for the RH voice (stems stayed up) although LilyPond honours it; repeating `\\stemDown` before every beam group fixes it in both programs.",
+    "constructs": [
+      "\\stemDown",
+      "\\stemDown"
+    ],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F046",
+    "source": "hanon-part-3/NOTES-B14.md#3",
+    "text": "NEW: `\\layout { line-width = ... }` is ignored, the staves cannot end beyond 2888 px on an even page; positive `indent` works (left end 294.5 reached with 1.86 mm).",
+    "constructs": [
+      "\\layout { line-width = ... }"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F047",
+    "source": "hanon-part-3/NOTES-B14.md#5",
+    "text": "Courtesy clef before the barline drawn after it (NOTES-B7 fault 3).",
+    "constructs": [],
+    "group": "notation-missing",
+    "same_as": null
+  },
+  {
+    "id": "F048",
+    "source": "hanon-part-3/NOTES-B14.md#6",
+    "text": "Ottava bracket dashed/small \"8\" (NOTES-B9..B10).",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": "F025"
+  },
+  {
+    "id": "F049",
+    "source": "hanon-part-3/NOTES-B15.md#1",
+    "text": "Beam slope: beams of broken-octave groups come out horizontal where the 1900 engraving (and often the melodic direction) slopes them.",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F050",
+    "source": "hanon-part-3/NOTES-B15.md#2",
+    "text": "\"B\\flat major.\" written as \\concat { \"B\" \\fontsize #-3 \\raise #0.6 \\flat \" major.\" } lost the flat sign in the export. Worked around with the Unicode flat character in a plain string.",
+    "constructs": [],
+    "group": "markup",
+    "same_as": "F005"
+  },
+  {
+    "id": "F051",
+    "source": "hanon-part-3/NOTES-B15.md#3",
+    "text": "`export` prints \"note: pdf cannot hold the text as you wrote it, with its comments\" on the chained file (not investigated).",
+    "constructs": [],
+    "group": "other",
+    "same_as": null
+  },
+  {
+    "id": "F052",
+    "source": "hanon-part-3/NOTES-B15.md#4",
+    "text": "As before (B7-B14): small dashed 8va; negative indent ignored; courtesy clef placement.",
+    "constructs": [],
+    "group": "notation-missing",
+    "same_as": "F047"
+  },
+  {
+    "id": "F053",
+    "source": "hanon-part-3/NOTES-B16.md#1",
+    "text": "Beam slope: broken-octave groups come out horizontal where the engraving slopes them.",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": "F049"
+  },
+  {
+    "id": "F054",
+    "source": "hanon-part-3/NOTES-B16.md#2",
+    "text": "In markup, \\raise, \\translate and \\super are not applied to the Unicode flat character inside \\concat (tested in B16/w/ft.ly): it stays on a low baseline. (\\flat itself is dropped inside \\concat, see B15.) Suggested fix: honour vertical moves on music-symbol characters and align the flat as LilyPond does.",
+    "constructs": [],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F055",
+    "source": "hanon-part-3/NOTES-B16.md#3",
+    "text": "Clef change at the start of a bar is drawn after the bar line instead of before it.",
+    "constructs": [],
+    "group": "notation-missing",
+    "same_as": "F047"
+  },
+  {
+    "id": "F056",
+    "source": "hanon-part-3/NOTES-B16.md#4",
+    "text": "`\\layout { line-width }` ignored, so staves cannot reach the scan's right end on even pages (B13/B14).",
+    "constructs": [
+      "\\layout { line-width }"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F046"
+  },
+  {
+    "id": "F057",
+    "source": "hanon-part-3/NOTES-B16.md#5",
+    "text": "`export` prints \"note: pdf cannot hold the text as you wrote it, with its comments\".",
+    "constructs": [],
+    "group": "other",
+    "same_as": "F051"
+  },
+  {
+    "id": "F058",
+    "source": "hanon-part-3/NOTES-B17.md#1",
+    "text": "Beam slope: broken-octave groups come out horizontal where the engraving slopes them.",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": "F049"
+  },
+  {
+    "id": "F059",
+    "source": "hanon-part-3/NOTES-B17.md#2",
+    "text": "Clef change at the start of a bar is drawn after the bar line.",
+    "constructs": [],
+    "group": "notation-missing",
+    "same_as": "F047"
+  },
+  {
+    "id": "F060",
+    "source": "hanon-part-3/NOTES-B17.md#3",
+    "text": "`\\layout { line-width }` / page width handling: staves cannot be made to reach the scan's right end on even pages (as B13/B14/B16).",
+    "constructs": [
+      "\\layout { line-width }"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F046"
+  },
+  {
+    "id": "F061",
+    "source": "hanon-part-3/NOTES-B17.md#4",
+    "text": "8va line is dashed with a small \"8\"; the scan's is dotted with a larger italic 8.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": "F025"
+  },
+  {
+    "id": "F062",
+    "source": "hanon-part-3/NOTES-B17.md#5",
+    "text": "`export` prints \"note: pdf cannot hold the text as you wrote it, with its comments\".",
+    "constructs": [],
+    "group": "other",
+    "same_as": "F051"
+  },
+  {
+    "id": "F063",
+    "source": "hanon-part-3/NOTES-B18.md#1",
+    "text": "A \\bar in mid-measure (here \":|.|:\") is silently not drawn; LilyPond draws it. Worked around by splitting the measure with \\partial 2. Suggested fix: draw a \\bar at any moment.",
+    "constructs": [],
+    "group": "notation-missing",
+    "same_as": null
+  },
+  {
+    "id": "F064",
+    "source": "hanon-part-3/NOTES-B18.md#2",
+    "text": "Fingering on a beamed chord is placed outside the beam even with `\\override Fingering.add-stem-support = ##f` (also with a direction inside the chord). Suggested fix: honour the property.",
+    "constructs": [
+      "\\override Fingering.add-stem-support = ##f"
+    ],
+    "group": "fingering",
+    "same_as": null
+  },
+  {
+    "id": "F065",
+    "source": "hanon-part-3/NOTES-B18.md#3",
+    "text": "`\\tweak extra-offset` on a fingering inside or after a chord had no visible effect (tried on \"4\").",
+    "constructs": [
+      "\\tweak extra-offset"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F066",
+    "source": "hanon-part-3/NOTES-B18.md#4",
+    "text": "Zero-dimension markups still influence vertical placement: moving a heading moved system 3 by up to 24 px and Y-offset had to be re-fitted (as B14 fault 1).",
+    "constructs": [],
+    "group": "markup",
+    "same_as": "F044"
+  },
+  {
+    "id": "F067",
+    "source": "hanon-part-3/NOTES-B18.md#5",
+    "text": "Flat character in markup not raised (B16 fault 2).",
+    "constructs": [],
+    "group": "markup",
+    "same_as": "F054"
+  },
+  {
+    "id": "F068",
+    "source": "hanon-part-3/NOTES-B18.md#6",
+    "text": "Negative/small indent: brace and staff start right of where the margin puts them (as B16/B17).",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F041"
+  },
+  {
+    "id": "F069",
+    "source": "hanon-part-3/NOTES-B18.md#7",
+    "text": "`export` prints \"note: pdf cannot hold the text as you wrote it, with its comments\".",
+    "constructs": [],
+    "group": "other",
+    "same_as": "F051"
+  },
+  {
+    "id": "F070",
+    "source": "hanon-part-3/NOTES-B19.md#1",
+    "text": "A \\clef written at the end of a measure (before \"|\") is drawn after the bar line; scan and LilyPond have it before (E flat minor, left hand, treble clef).",
+    "constructs": [],
+    "group": "notation-missing",
+    "same_as": "F047"
+  },
+  {
+    "id": "F071",
+    "source": "hanon-part-3/NOTES-B19.md#2",
+    "text": "Room on even pages: staves cannot reach the scan's right end; a last \\euterpes-bars edge beyond the room rescales the others (B13 fault 1). Last edge set to 113.60.",
+    "constructs": [],
+    "group": "spacing",
+    "same_as": "F034"
+  },
+  {
+    "id": "F072",
+    "source": "hanon-part-3/NOTES-B19.md#3",
+    "text": "Markups with zero dimensions still affect vertical placement: raising a heading moved system 1 by 34 px (B14 fault 1).",
+    "constructs": [],
+    "group": "markup",
+    "same_as": "F044"
+  },
+  {
+    "id": "F073",
+    "source": "hanon-part-3/NOTES-B19.md#4",
+    "text": "Flat in markup not raised (B16 fault 2).",
+    "constructs": [],
+    "group": "markup",
+    "same_as": "F054"
+  },
+  {
+    "id": "F074",
+    "source": "hanon-part-3/NOTES-B19.md#5",
+    "text": "export prints \"note: pdf cannot hold the text as you wrote it, with its comments\".",
+    "constructs": [],
+    "group": "other",
+    "same_as": "F051"
+  },
+  {
+    "id": "F075",
+    "source": "hanon-part-3/NOTES-B2.md#1",
+    "text": "8va drawn as \"8va\" with dashed line and different hook; scan has \"8\" with dotted line.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": "F025"
+  },
+  {
+    "id": "F076",
+    "source": "hanon-part-3/NOTES-B2.md#2",
+    "text": "No per-system left indent / X offset (p80 S1 needed a separate \\score with indent); pages drift 3-6 mm sideways.",
+    "constructs": [],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F077",
+    "source": "hanon-part-3/NOTES-B2.md#3",
+    "text": "\\hspace inside \\concat and \\justify-line inside \\fill-line ignored/left-aligned (no letter-spaced headings).",
+    "constructs": [],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F078",
+    "source": "hanon-part-3/NOTES-B2.md#4",
+    "text": "Last system of a score is compressed horizontally unless \\euterpes-bars is given for every system.",
+    "constructs": [],
+    "group": "spacing",
+    "same_as": null
+  },
+  {
+    "id": "F079",
+    "source": "hanon-part-3/NOTES-B2.md#5",
+    "text": "Chord split across two staves (cross-staff, upper note in upper staff, lower in lower) cannot be expressed.",
+    "constructs": [],
+    "group": "notation-missing",
+    "same_as": null
+  },
+  {
+    "id": "F080",
+    "source": "hanon-part-3/NOTES-B2.md#6",
+    "text": "Cross-staff beam/stem/ledger layout plausible but differs from scan.",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F081",
+    "source": "hanon-part-3/NOTES-B2.md#7",
+    "text": "Tempo markup position/size differs (font larger, overlaps neighbouring text).",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F082",
+    "source": "hanon-part-3/NOTES-B2.md#8",
+    "text": "LilyPond compile: page 79 over-full by 3.7 staff-spaces because Y offsets are calibrated to Euterpes (warnings only).",
+    "constructs": [],
+    "group": "other",
+    "same_as": null
+  },
+  {
+    "id": "F083",
+    "source": "hanon-part-3/NOTES-B20.md#1",
+    "text": "\\clef at the end of a measure is drawn after the bar line (as B19 fault 1).",
+    "constructs": [],
+    "group": "notation-missing",
+    "same_as": "F047"
+  },
+  {
+    "id": "F084",
+    "source": "hanon-part-3/NOTES-B20.md#2",
+    "text": "8va bracket collision: when a zero-dimension markup overlaps the bracket's \"8\" horizontally, the whole bracket jumps above the markup (E minor). The scan sets text and \"8\" side by side on one line; LilyPond does not move for zero-dimension markup.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F085",
+    "source": "hanon-part-3/NOTES-B20.md#3",
+    "text": "export prints \"note: pdf cannot hold the text as you wrote it, with its comments\".",
+    "constructs": [],
+    "group": "other",
+    "same_as": "F051"
+  },
+  {
+    "id": "F086",
+    "source": "hanon-part-3/NOTES-B21.md#1",
+    "text": "Fingering is always placed outside the staff: `\\override Fingering.staff-padding = #'()` and `extra-offset` (override) are ignored; the scan has 3-2 / 4-2 inside the staff, next to the dyad. Suggested fix: honour staff-padding and extra-offset for fingerings.",
+    "constructs": [
+      "\\override Fingering.staff-padding = #'()",
+      "extra-offset"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F087",
+    "source": "hanon-part-3/NOTES-B21.md#2",
+    "text": "A \\clef at the end of the last measure of a line is not drawn at all (LilyPond prints it before the line end).",
+    "constructs": [],
+    "group": "notation-missing",
+    "same_as": null
+  },
+  {
+    "id": "F088",
+    "source": "hanon-part-3/NOTES-B21.md#3",
+    "text": "On even pages the staves cannot reach the scan's right end; a last \\euterpes-bars edge beyond the room rescales the others (as B13/B19).",
+    "constructs": [],
+    "group": "spacing",
+    "same_as": "F034"
+  },
+  {
+    "id": "F089",
+    "source": "hanon-part-3/NOTES-B21.md#4",
+    "text": "\\clef at the end of a measure is drawn after the bar line (as B19/B20).",
+    "constructs": [],
+    "group": "notation-missing",
+    "same_as": "F047"
+  },
+  {
+    "id": "F090",
+    "source": "hanon-part-3/NOTES-B21.md#5",
+    "text": "An 8va bracket that crosses a line break is closed with a hook at the end of the first line.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F091",
+    "source": "hanon-part-3/NOTES-B21.md#6",
+    "text": "`export` prints \"note: pdf cannot hold the text as you wrote it, with its comments\".",
+    "constructs": [],
+    "group": "other",
+    "same_as": "F051"
+  },
+  {
+    "id": "F092",
+    "source": "hanon-part-3/NOTES-B22.md#1",
+    "text": "Fingering is always outside the staff; `staff-padding = #'()` is ignored (as B21).",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F086"
+  },
+  {
+    "id": "F093",
+    "source": "hanon-part-3/NOTES-B22.md#2",
+    "text": "A line-crossing ottava bracket gets a hook at the end of the first line; `\\once \\override Staff.OttavaBracket.edge-height = #'(0 . 0)` is ignored.",
+    "constructs": [
+      "\\once \\override Staff.OttavaBracket.edge-height = #'(0 . 0)"
+    ],
+    "group": "mark-placement",
+    "same_as": "F090"
+  },
+  {
+    "id": "F094",
+    "source": "hanon-part-3/NOTES-B22.md#3",
+    "text": "An ottava bracket is closed at a `\\bar \":|.\"` and reopened after it (LilyPond draws one line).",
+    "constructs": [
+      "\\bar \":|.\""
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F095",
+    "source": "hanon-part-3/NOTES-B22.md#4",
+    "text": "A markup value of `Staff.ottavation` is ignored and \"8vb\" is printed; a plain string works.",
+    "constructs": [
+      "Staff.ottavation"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F096",
+    "source": "hanon-part-3/NOTES-B22.md#5",
+    "text": "A negative `indent` has no effect (-2.4 mm and -4.8 mm give the same left edge as 0). LilyPond honours it.",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F041"
+  },
+  {
+    "id": "F097",
+    "source": "hanon-part-3/NOTES-B22.md#6",
+    "text": "`export` prints \"note: pdf cannot hold the text as you wrote it, with its comments\".",
+    "constructs": [],
+    "group": "other",
+    "same_as": "F051"
+  },
+  {
+    "id": "F098",
+    "source": "hanon-part-3/NOTES-B23.md#1",
+    "text": "`\\bar \":..:\"` is drawn as thin-thick-thin instead of thick-thick (LilyPond is right).",
+    "constructs": [
+      "\\bar \":..:\""
+    ],
+    "group": "notation-missing",
+    "same_as": null
+  },
+  {
+    "id": "F099",
+    "source": "hanon-part-3/NOTES-B23.md#2",
+    "text": "A clef change before a `\\break` draws no cautionary clef at the end of the line (tried at the end of the old bar and the start of the new one).",
+    "constructs": [
+      "\\break"
+    ],
+    "group": "notation-missing",
+    "same_as": null
+  },
+  {
+    "id": "F100",
+    "source": "hanon-part-3/NOTES-B23.md#3",
+    "text": "`\\tweak extra-offset` on a chord fingering has no effect; a left fingering after a start-repeat collides with the dots.",
+    "constructs": [
+      "\\tweak extra-offset"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F065"
+  },
+  {
+    "id": "F101",
+    "source": "hanon-part-3/NOTES-B23.md#4",
+    "text": "On even pages the staves do not reach the right margin (as B21).",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F046"
+  },
+  {
+    "id": "F102",
+    "source": "hanon-part-3/NOTES-B23.md#5",
+    "text": "A `^` markup on a beamed note sits lower than in LilyPond (about 2 staff spaces here).",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F103",
+    "source": "hanon-part-3/NOTES-B23.md#6",
+    "text": "The `alignment-distances` of the first system came out about 1.1 staff spaces short (13.55 needed to get the scan's 12.5), while the other systems are exact.",
+    "constructs": [
+      "alignment-distances"
+    ],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F104",
+    "source": "hanon-part-3/NOTES-B23.md#7",
+    "text": "Line-end ottava hooks, as B22.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": "F090"
+  },
+  {
+    "id": "F105",
+    "source": "hanon-part-3/NOTES-B24.md#1",
+    "text": "`\\set fingeringOrientations = #'(right)` before a chord with `-2 -5` fingerings is not honoured (the `(left)` case in s5 bar 1 is).",
+    "constructs": [
+      "\\set fingeringOrientations = #'(right)"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F042"
+  },
+  {
+    "id": "F106",
+    "source": "hanon-part-3/NOTES-B24.md#2",
+    "text": "A negative indent cannot move the staves left (as B22): odd page starts 51 px right of the scan.",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F041"
+  },
+  {
+    "id": "F107",
+    "source": "hanon-part-3/NOTES-B24.md#3",
+    "text": "8va line style: dashed where the scan is dotted (as B22/B23).",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": "F025"
+  },
+  {
+    "id": "F108",
+    "source": "hanon-part-3/NOTES-B25.md#1",
+    "text": "Even pages: staves do not reach the right margin, and \\layout line-width has no effect.",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F046"
+  },
+  {
+    "id": "F109",
+    "source": "hanon-part-3/NOTES-B25.md#2",
+    "text": "`\\set fingeringOrientations = #'(up)` / `(down)` not honoured for chords (digits split above and below); written with per-note ^ / _ instead.",
+    "constructs": [
+      "\\set fingeringOrientations = #'(up)"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F008"
+  },
+  {
+    "id": "F110",
+    "source": "hanon-part-3/NOTES-B25.md#3",
+    "text": "A markup holding only `\\dynamic` ignores \\translate; `\\tweak extra-offset` on \\p etc. works.",
+    "constructs": [
+      "\\dynamic",
+      "\\tweak extra-offset"
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F111",
+    "source": "hanon-part-3/NOTES-B25.md#4",
+    "text": "`\\dynamic` inside `\\line { }` (the \"f\" of \"f cresc.\") was dropped; written as two marks.",
+    "constructs": [
+      "\\dynamic",
+      "\\line { }"
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F112",
+    "source": "hanon-part-3/NOTES-B25.md#5",
+    "text": "Two \\hspace in one \\line: the paragraph indent from the second was lost; merged into one.",
+    "constructs": [],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F113",
+    "source": "hanon-part-3/NOTES-B25.md#6",
+    "text": "justify-line width renders about 4 % narrower than LilyPond's for the same line-width.",
+    "constructs": [],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F114",
+    "source": "hanon-part-3/NOTES-B26.md#1",
+    "text": "`\\tweak extra-offset` on \\dim (dashed spanner) had no visible effect; the word stayed hidden in the left hand's beams.",
+    "constructs": [
+      "\\tweak extra-offset"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F115",
+    "source": "hanon-part-3/NOTES-B26.md#2",
+    "text": "Dashed \\dim line is drawn straight through cross-staff beams.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F116",
+    "source": "hanon-part-3/NOTES-B26.md#3",
+    "text": "`^\\p` on the left hand was placed above the UPPER staff instead of between the staves.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F117",
+    "source": "hanon-part-3/NOTES-B26.md#4",
+    "text": "`_\\p`/`_\\ff` on the right hand with stem-down beams are pushed below the whole left hand instead of between the staves.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F118",
+    "source": "hanon-part-3/NOTES-B26.md#5",
+    "text": "`\\tweak extra-offset` on a left-hand fingering had no visible effect; a translated markup was needed.",
+    "constructs": [
+      "\\tweak extra-offset"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F065"
+  },
+  {
+    "id": "F119",
+    "source": "hanon-part-3/NOTES-B26.md#6",
+    "text": "A markup `\\column` of fingering lines ignores `\\override #'(baseline-skip . n)` (lines far too widely spaced).",
+    "constructs": [
+      "\\column",
+      "\\override #'(baseline-skip . n)"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F120",
+    "source": "hanon-part-3/NOTES-B26.md#7",
+    "text": "As in NOTES-B25: line-width ignored; per-chord fingering orientation up/down not honoured.",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F121",
+    "source": "hanon-part-3/NOTES-B27.md#1",
+    "text": "Ties from a 32nd to the following quarter chord are tiny (barely visible hooks) where the scan has a full arc.",
+    "constructs": [],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F122",
+    "source": "hanon-part-3/NOTES-B27.md#2",
+    "text": "line-width ignored (as NOTES-B25/B26).",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F046"
+  },
+  {
+    "id": "F123",
+    "source": "hanon-part-3/NOTES-B27.md#3",
+    "text": "Dynamics between the staves of a piano system need large manual extra-offsets (as NOTES-B26 faults 3 and 4).",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": "F117"
+  },
+  {
+    "id": "F124",
+    "source": "hanon-part-3/NOTES-B28.md#1",
+    "text": "Odd page with inner-margin 8.3 mm: staff starts at 13.3 mm (brace pushed inside; negative indent not honoured).",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F041"
+  },
+  {
+    "id": "F125",
+    "source": "hanon-part-3/NOTES-B28.md#2",
+    "text": "OttavaBracket.style = dotted-line ignored.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": "F025"
+  },
+  {
+    "id": "F126",
+    "source": "hanon-part-3/NOTES-B28.md#3",
+    "text": "Ties from a 32nd to a quarter chord are tiny (as NOTES-B27).",
+    "constructs": [],
+    "group": "slur-tie",
+    "same_as": "F121"
+  },
+  {
+    "id": "F127",
+    "source": "hanon-part-3/NOTES-B28.md#4",
+    "text": "No fingering placement inside the staff by the alternating note (goes above the chord); no left orientation used.",
+    "constructs": [],
+    "group": "fingering",
+    "same_as": null
+  },
+  {
+    "id": "F128",
+    "source": "hanon-part-3/NOTES-B29.md#1",
+    "text": "Right margin: the staff cannot reach closer than 13.3 mm to the paper edge on this even page (paper inner-margin 8.3 mm, line-width not honoured beyond that); same minimum margin as the odd-page fault of B28.",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F046"
+  },
+  {
+    "id": "F129",
+    "source": "hanon-part-3/NOTES-B29.md#2",
+    "text": "DynamicTextSpanner.dash-period / dash-fraction ignored.",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F130",
+    "source": "hanon-part-3/NOTES-B29.md#3",
+    "text": "A dynamic on a right-hand note with no room is pushed under the whole system instead of staying between the staves; \\translate inside a zero-size \\markup ... \\dynamic was ignored there. Worked around by hanging p, pp, ff of bars 4 and 10 from the left-hand note with ^.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": "F117"
+  },
+  {
+    "id": "F131",
+    "source": "hanon-part-3/NOTES-B29.md#4",
+    "text": "No fingering column to the left of a chord and no placement inside the staff by the alternating note (all hand-placed markups; as B28 fault 4).",
+    "constructs": [],
+    "group": "fingering",
+    "same_as": "F127"
+  },
+  {
+    "id": "F132",
+    "source": "hanon-part-3/NOTES-B3.md#1",
+    "text": "Fingering digits (`^1` etc.) on stem-down RH notes are all put on one common row above the staff by Euterpes; the scan (and LilyPond) puts each digit just above its note.",
+    "constructs": [],
+    "group": "fingering",
+    "same_as": null
+  },
+  {
+    "id": "F133",
+    "source": "hanon-part-3/NOTES-B3.md#2",
+    "text": "Clef change set as the last event of a bar (`\\clef bass |` at the end of a system, scan has the courtesy clef before the final bar line) is not drawn at all by Euterpes at line end; a mid-system clef change at a bar end (part 2 S2) is drawn after the bar line, scan has it before the bar line. (LilyPond also puts it after the bar line.)",
+    "constructs": [
+      "\\clef bass |"
+    ],
+    "group": "notation-missing",
+    "same_as": "F087"
+  },
+  {
+    "id": "F134",
+    "source": "hanon-part-3/NOTES-B3.md#3",
+    "text": "Ottava: scan has a bracket that steps up once inside a system (p81 S2 of both parts) and a fresh \"8\" at the start of each following system; LilyPond/Euterpes give one level, dashed with a hook where the scan is dotted with none at the system end. A silent command for a stepped/hook-less ottava would be needed.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F135",
+    "source": "hanon-part-3/NOTES-B3.md#4",
+    "text": "`\\hspace` between words of a text `\\line` is honoured, but `\\override #'(word-space . x)` and `justify-line` with `\\concat` words (superscripts) are not; letter-spaced headings cannot be made (scan tracks letters).",
+    "constructs": [
+      "\\hspace",
+      "\\line",
+      "\\override #'(word-space . x)",
+      "justify-line",
+      "\\concat"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F136",
+    "source": "hanon-part-3/NOTES-B3.md#5",
+    "text": "`\\euterpes-space`/`\\vspace` before the first markup: leading `\\vspace` is about 48 px per unit and non-linear when large; calibrated empirically.",
+    "constructs": [
+      "\\euterpes-space",
+      "\\vspace",
+      "\\vspace"
+    ],
+    "group": "markup",
+    "same_as": "F032"
+  },
+  {
+    "id": "F137",
+    "source": "hanon-part-3/NOTES-B3.md#6",
+    "text": "Beams of a turning group (p81 part 1 S2 bar 2 groups 3-4) are drawn sloped by Euterpes; scan beams are flat.",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": "F049"
+  },
+  {
+    "id": "F138",
+    "source": "hanon-part-3/NOTES-B3.md#8",
+    "text": "A text script `^\\markup \"simile\"` on a lower-staff note is drawn above the upper staff by Euterpes; attached to the upper staff note with `_` it lands between the staves as in the scan.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F139",
+    "source": "hanon-part-3/NOTES-B30.md#1",
+    "text": "Margins: the staff cannot start left of 13.3 mm on this odd page (negative indent ignored) and line-width does not widen it on the right; indent moves both ends. Indent 0.95 mm chosen as a compromise.",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F140",
+    "source": "hanon-part-3/NOTES-B30.md#2",
+    "text": "A \\cresc / \\dim text span that crosses a line break is not drawn at all (engraving/spans.py looks for the end only among this line's notes); the same would apply to hairpins. Worked around with separate markups, so the .ly has no real crescendo from bar 4 to 6.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F141",
+    "source": "hanon-part-3/NOTES-B30.md#3",
+    "text": "Ottava across a line break: closing hook drawn at the line end; dotted style not honoured.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": "F090"
+  },
+  {
+    "id": "F142",
+    "source": "hanon-part-3/NOTES-B30.md#4",
+    "text": "\\justify-line is not justified when the markup is \\markup \\fontsize n \\column { \\line {...} } or \\markup \\fontsize n \\line {...}; it works as \\markup \\line { \\hspace #n \\fontsize #n ... \\justify-line }.",
+    "constructs": [],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F143",
+    "source": "hanon-part-3/NOTES-B30.md#5",
+    "text": "\\fill-line with many words sets them with no spaces between.",
+    "constructs": [],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F144",
+    "source": "hanon-part-3/NOTES-B30.md#6",
+    "text": "\\hspace with a negative amount is ignored.",
+    "constructs": [],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F145",
+    "source": "hanon-part-3/NOTES-B30.md#7",
+    "text": "No fingering column left of a chord or digit inside the staff by the alternating note (hand-placed markups, as before).",
+    "constructs": [],
+    "group": "fingering",
+    "same_as": "F127"
+  },
+  {
+    "id": "F146",
+    "source": "hanon-part-3/NOTES-B4.md#1",
+    "text": "`\\tweak duration-log #1 <note>` inside a chord (open head on a sixteenth chord, the scan's printed \"held note\") is not parsed by `euterpes check` (Unexpected \\tweak ... errors) and the engraver draws the head black. LilyPond renders it correctly. Needs: a notehead-style/duration-log tweak in the parser and engraver.",
+    "constructs": [
+      "\\tweak duration-log #1 <note>"
+    ],
+    "group": "notation-missing",
+    "same_as": null
+  },
+  {
+    "id": "F147",
+    "source": "hanon-part-3/NOTES-B4.md#2",
+    "text": "Staff left edge cannot go left of the margin plus brace width (about 157 px = 13.3 mm on this odd page); `indent` below 0 is clamped. The scan's staves start at x 100-112 px, so the first bar of every system is compressed and chords sit right of the scan; bar lines were fitted with \\euterpes-bars to the scan's absolute positions.",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F041"
+  },
+  {
+    "id": "F148",
+    "source": "hanon-part-3/NOTES-B4.md#3",
+    "text": "Text lines made only of words (plain `\\line` with `\\hspace`, `\\translate`, `\\justify-line`+hspace) are rendered as one plain string: hspace/translate are ignored; spacing works only if one element is a real markup (I used `\\raise #0.01` on the first word). Leading `\\hspace` in a `\\line` adds one extra word space (about 13 px) on top of its length. hspace unit inside `\\fontsize #-0.6` is about 22.5 px.",
+    "constructs": [
+      "\\line",
+      "\\hspace",
+      "\\translate",
+      "\\justify-line",
+      "\\raise #0.01",
+      "\\hspace",
+      "\\line",
+      "\\fontsize #-0.6"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F149",
+    "source": "hanon-part-3/NOTES-B4.md#4",
+    "text": "The default horizontal position of text and of the first score line is fixed at the left margin; cannot start left of it.",
+    "constructs": [],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F150",
+    "source": "hanon-part-3/NOTES-B4.md#5",
+    "text": "`\\euterpes-space`/`\\vspace` before the first markup of a score following markups: unit about 46 px (vspace) and 28 px (euterpes-space), as in B3.",
+    "constructs": [
+      "\\euterpes-space",
+      "\\vspace"
+    ],
+    "group": "markup",
+    "same_as": "F032"
+  },
+  {
+    "id": "F151",
+    "source": "hanon-part-3/NOTES-B4.md#6",
+    "text": "Beams of a descending third group are drawn sloped where the scan has them flat; cross-staff beams slope differently from the scan (as in B3).",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": "F049"
+  },
+  {
+    "id": "F152",
+    "source": "hanon-part-3/NOTES-B4.md#8",
+    "text": "A start-repeat sign at the very start of a score (p. 83 S3: thick bar, thin bar, dots right after clef and time signature) cannot be written: `\\bar \".|:\"` before the first note is accepted by the parser but ignored by the engraver; Euterpes draws start repeats only after a bar that ends in \".|:\" within the SAME score (planning.opens_repeat, bars index > 0), and each \\score here is a separate score. Kept in the .ly (valid LilyPond, LilyPond draws it right) as `\\bar \".|:\"` at the start of both hands of S3 and S2 ends \":|.\" as the scan has it. Suggested fix: treat `\\bar \".|:\"` as the first thing of a score as the opening sign of line 1, or let a score continue the bar index of the previous one.",
+    "constructs": [
+      "\\bar \".|:\"",
+      "\\bar \".|:\"",
+      "\\bar \".|:\""
+    ],
+    "group": "notation-missing",
+    "same_as": null
+  },
+  {
+    "id": "F153",
+    "source": "hanon-part-3/NOTES-B4.md#9",
+    "text": "`\\accidentalStyle voice` is accepted but ignored: Euterpes remembers accidentals per STAFF across voices, so where both hands share a staff (S3 bar 1 both hands in the bass staff, S4 both on the treble staff) it prints natural signs the scan does not have. Seen in the Euterpes PDF: S3 bar 1 LH chord 10 (c natural after RH c#), chord 12 (d natural after RH d#), S4 bar 2 RH chord 11 (d natural after LH des). LilyPond (voice style) does not print them. Suggested fix: honour `\\accidentalStyle voice` (per-voice memory).",
+    "constructs": [
+      "\\accidentalStyle voice",
+      "\\accidentalStyle voice"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F154",
+    "source": "hanon-part-3/NOTES-B4.md#10",
+    "text": "Open note heads again not drawn (fault 1); `\\tweak duration-log #1` on the LOWER note of a chord (S4 bar 2, S5) fails the same way.",
+    "constructs": [
+      "\\tweak duration-log #1"
+    ],
+    "group": "notation-missing",
+    "same_as": "F146"
+  },
+  {
+    "id": "F155",
+    "source": "hanon-part-3/NOTES-B4.md#12",
+    "text": "The Euterpes layout of the first bar of every line still sits a little right of the scan (fault 2).",
+    "constructs": [],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F156",
+    "source": "hanon-part-3/NOTES-B5.md#1",
+    "text": "`line-width` in \\layout is ignored; right end of the line is fixed (2888 px on the even page 84, margin 162 px instead of inner margin 98 px); scan staves reach 2955. Bar line x beyond it are clamped.",
+    "constructs": [
+      "line-width"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F046"
+  },
+  {
+    "id": "F157",
+    "source": "hanon-part-3/NOTES-B5.md#2",
+    "text": "Staff left edge cannot go left of margin + brace (157 px on odd pages; scan p.85 staves start at x about 5).",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F041"
+  },
+  {
+    "id": "F158",
+    "source": "hanon-part-3/NOTES-B5.md#3",
+    "text": "`\\ottava #1` open at the end of a \\score is closed with a hook and \"8\" bracket piece drawn as dashed with hook; the scan's bracket runs on to the edge of the line without hook and prints \"8\" again at the start of the continuation (p.84 S6 -> p.85 S1, p.85 S2 -> S3). LilyPond itself prints no \"8\" on the continuation piece. Suggested: option to keep the bracket open over a line/page break and repeat the \"8\" label.",
+    "constructs": [
+      "\\ottava #1"
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F159",
+    "source": "hanon-part-3/NOTES-B5.md#4",
+    "text": "The dotted bracket is drawn dashed, with a square hook (scan: dotted line, hook down) - as in B2 fault 1.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": "F025"
+  },
+  {
+    "id": "F160",
+    "source": "hanon-part-3/NOTES-B5.md#5",
+    "text": "`\\euterpes-bars` values that overshoot the line end change the spacing of the whole line (interior bars move); the final value has to be the real position and interior ones iterated. Suggested: clamp the last value without rescaling.",
+    "constructs": [
+      "\\euterpes-bars"
+    ],
+    "group": "spacing",
+    "same_as": "F034"
+  },
+  {
+    "id": "F161",
+    "source": "hanon-part-3/NOTES-B5.md#6",
+    "text": "A time signature is drawn at the start of each new \\score even after `\\time` unless `\\omit Staff.TimeSignature` is given (known, worked around).",
+    "constructs": [
+      "\\time",
+      "\\omit Staff.TimeSignature"
+    ],
+    "group": "other",
+    "same_as": null
+  },
+  {
+    "id": "F162",
+    "source": "hanon-part-3/NOTES-B6.md#1",
+    "text": "OMR `convert` is useless on these pages (tuplets, garbage); not used.",
+    "constructs": [],
+    "group": "other",
+    "same_as": null
+  },
+  {
+    "id": "F163",
+    "source": "hanon-part-3/NOTES-B6.md#2",
+    "text": "Even pages: line cannot end right of x=2888.5 px (scan staves reach ~2970-2980); last bars compressed (up to ~12 px on 3-bar+final systems, ~15 px p.87 S1).",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F046"
+  },
+  {
+    "id": "F164",
+    "source": "hanon-part-3/NOTES-B6.md#3",
+    "text": "Left staff edge fixed by margin+brace; `indent` only honoured when no instrumentName text (used indent 6.95mm + a zero-size translated \"52.\" markup on p.87).",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F165",
+    "source": "hanon-part-3/NOTES-B6.md#4",
+    "text": "`\\bar \".|:\"` at score start ignored; `:|.|:` is drawn thin-thick-thin (scan thick-thick).",
+    "constructs": [
+      "\\bar \".|:\""
+    ],
+    "group": "notation-missing",
+    "same_as": "F098"
+  },
+  {
+    "id": "F166",
+    "source": "hanon-part-3/NOTES-B6.md#5",
+    "text": "Courtesy clef before the bar line cannot be expressed (clef drawn after the bar line).",
+    "constructs": [],
+    "group": "notation-missing",
+    "same_as": "F047"
+  },
+  {
+    "id": "F167",
+    "source": "hanon-part-3/NOTES-B6.md#6",
+    "text": "Beams are sloped by Euterpes where scan beams are nearly flat; cross-staff beams (G/F major) very steep.",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": "F049"
+  },
+  {
+    "id": "F168",
+    "source": "hanon-part-3/NOTES-B6.md#7",
+    "text": "Ottava bracket: dashed with a square hook; open bracket at a system break gets a hook.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": "F025"
+  },
+  {
+    "id": "F169",
+    "source": "hanon-part-3/NOTES-B6.md#8",
+    "text": "Euterpes prints a cautionary natural across octaves (p.86 S5 b3), scan does not.",
+    "constructs": [],
+    "group": "other",
+    "same_as": null
+  },
+  {
+    "id": "F170",
+    "source": "hanon-part-3/NOTES-B6.md#9",
+    "text": "`\\italic` inside a justified markup: whole line italic or none (p.87 \"See\" is not italic); \"No\" rendered as the ordinal sign.",
+    "constructs": [
+      "\\italic"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F171",
+    "source": "hanon-part-3/NOTES-B6.md#10",
+    "text": "Fingering `^`/`_` on cross-staff chords are placed relative to the staff of the voice (above the upper staff) instead of next to the heads; RH \"below\" and LH \"above\" stacks collide at p.87 G major sysB bar 3 chords 2-3 where the scan spaces them.",
+    "constructs": [],
+    "group": "fingering",
+    "same_as": null
+  },
+  {
+    "id": "F172",
+    "source": "hanon-part-3/NOTES-B6.md#11",
+    "text": "Top-level markup positions need tuning per system; zero-size translated markups used for key labels and tempo.",
+    "constructs": [],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F173",
+    "source": "hanon-part-3/NOTES-B7.md#1",
+    "text": "`\\flat` (and `\\concat` with `\\flat`) inside a markup is not rendered at all (\"B major.\"); U+266D in the string works but its spacing is wide. Suggest: support \\flat/\\sharp/\\natural markup commands.",
+    "constructs": [
+      "\\flat",
+      "\\concat",
+      "\\flat"
+    ],
+    "group": "markup",
+    "same_as": "F005"
+  },
+  {
+    "id": "F174",
+    "source": "hanon-part-3/NOTES-B7.md#2",
+    "text": "Even pages: line end limited to x=2888.5 px (scan staves reach ~2985-3006); last bars compressed.",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F046"
+  },
+  {
+    "id": "F175",
+    "source": "hanon-part-3/NOTES-B7.md#3",
+    "text": "Courtesy clef before the bar line not expressible (drawn after the bar line); same for \"treble at line end, next line bass\".",
+    "constructs": [],
+    "group": "notation-missing",
+    "same_as": "F047"
+  },
+  {
+    "id": "F176",
+    "source": "hanon-part-3/NOTES-B7.md#4",
+    "text": "Beams sloped by Euterpes where scan beams are almost flat; secondary-beam breaks work with stemRight/LeftBeamCount.",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": "F049"
+  },
+  {
+    "id": "F177",
+    "source": "hanon-part-3/NOTES-B7.md#5",
+    "text": "Ottava bracket dashed with a square hook; scan is dotted with a short drop line.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": "F025"
+  },
+  {
+    "id": "F178",
+    "source": "hanon-part-3/NOTES-B7.md#6",
+    "text": "Fingering `^`/`_` stacks are placed relative to the staff of the voice (collisions with the other staff's digits are avoided only by hand-tuned alignment-distances).",
+    "constructs": [],
+    "group": "fingering",
+    "same_as": null
+  },
+  {
+    "id": "F179",
+    "source": "hanon-part-3/NOTES-B7.md#8",
+    "text": "No automatic way found to calibrate label markup x/y; tuned by hand (zero-size translated markups).",
+    "constructs": [],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F180",
+    "source": "hanon-part-3/NOTES-B8.md#1",
+    "text": "`\\note #\"4\" #UP` (old syntax) is accepted by Euterpes but LilyPond 2.26 rejects it; `\\note {4} #UP` (2.26 syntax) makes Euterpes produce 17 garbage pages. Used `\\note-by-number #2 #0 #UP`, which both accept. Suggest: parse `\\note {4} #UP`.",
+    "constructs": [
+      "\\note #\"4\" #UP",
+      "\\note {4} #UP",
+      "\\note-by-number #2 #0 #UP",
+      "\\note {4} #UP"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F181",
+    "source": "hanon-part-3/NOTES-B8.md#2",
+    "text": "`\\translate` inside `\\fill-line` is ignored; `\\euterpes-space` before a markup had no visible effect on markup-to-markup gaps (used `\\vspace` with negative values and `\\raise` instead).",
+    "constructs": [
+      "\\translate",
+      "\\fill-line",
+      "\\euterpes-space",
+      "\\vspace",
+      "\\raise"
+    ],
+    "group": "markup",
+    "same_as": "F035"
+  },
+  {
+    "id": "F182",
+    "source": "hanon-part-3/NOTES-B8.md#3",
+    "text": "`\\vspace` units do not match LilyPond (about 46 px per unit at this staff size).",
+    "constructs": [
+      "\\vspace"
+    ],
+    "group": "markup",
+    "same_as": "F032"
+  },
+  {
+    "id": "F183",
+    "source": "hanon-part-3/NOTES-B8.md#4",
+    "text": "Odd-page footer (\"15538\") starts ~62 px right of the inner margin; collides with a footnote placed in the scan's position.",
+    "constructs": [],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F184",
+    "source": "hanon-part-3/NOTES-B8.md#5",
+    "text": "Beam slopes/stem lengths cannot follow the scan's flat beams (no beam-position control).",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": "F049"
+  },
+  {
+    "id": "F185",
+    "source": "hanon-part-3/NOTES-B8.md#6",
+    "text": "Courtesy clef before the barline; dotted vs dashed ottava bracket (see NOTES-B7).",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F186",
+    "source": "hanon-part-3/NOTES-B9.md#1",
+    "text": "NEW: staff width and margins are fixed by head.ly for all pages; pages of the scan differ in staff length and left offset by 3 % / 25 px, so a per-page `line-width` or margin silent command is wanted (e.g. `\\euterpes-line \"left right\"`). Even-page margin mirroring itself works (left = outer margin).",
+    "constructs": [
+      "line-width",
+      "\\euterpes-line \"left right\""
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F187",
+    "source": "hanon-part-3/NOTES-B9.md#3",
+    "text": "NEW: the \"♭\" character in a `\\markup` string is drawn small and sunk (like a subscript) next to the letter; the scan's flat is full size at x-height. A `\\flat` markup command or a proper glyph in the text face is needed.",
+    "constructs": [
+      "\\markup",
+      "\\flat"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F188",
+    "source": "hanon-part-3/NOTES-B9.md#4",
+    "text": "NEW: no way to say \"inner beam broken, outer beam continuous\" (F minor RH bar 2); only secondary-beam break via stemLeft/RightBeamCount.",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F189",
+    "source": "hanon-part-3/NOTES-B9.md#5",
+    "text": "NEW: export prints the warning \"pdf cannot hold the text as you wrote it, with its comments\" when markup has \"♭\" (output is correct).",
+    "constructs": [],
+    "group": "other",
+    "same_as": "F051"
+  },
+  {
+    "id": "F190",
+    "source": "hanon-part-3/NOTES-B9.md#6",
+    "text": "Odd/even header: even header page number is italic and ~30 px low / 25 px left of the scan's upright bold number (see residuals).",
+    "constructs": [],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F191",
+    "source": "hanon-part-3/NOTES-B9.md#7",
+    "text": "Still open from B7/B8: beam slopes/stem lengths cannot follow the scan; courtesy clef before the barline; dashed vs dotted ottava bracket; `\\vspace` units; `\\translate` inside `\\fill-line`.",
+    "constructs": [
+      "\\vspace",
+      "\\translate",
+      "\\fill-line"
+    ],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F192",
+    "source": "hanon-part-3/NOTES.md#1",
+    "text": "`\\omit TupletNumber` / `\\override TupletNumber.stencil = ##f` in a \\layout \\context are ignored; only the override inside the music is read. (Worked around.)",
+    "constructs": [
+      "\\omit TupletNumber",
+      "\\override TupletNumber.stencil = ##f"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F193",
+    "source": "hanon-part-3/NOTES.md#2",
+    "text": "Articulations with a forced direction (`^>`, `_>`) on notes of a voice that crosses staves (`\\change Staff`) are drawn in the middle of the system, not above the top staff / below the bottom one as LilyPond and the scan do (p. 74-75, accents of Nº 45).",
+    "constructs": [
+      "\\change Staff"
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F194",
+    "source": "hanon-part-3/NOTES.md#3",
+    "text": "Text scripts (`^\\markup \\italic \"simile\"`) on a cross-staff note are set above the upper staff by Euterpes, above the staff the note is in by LilyPond and the scan (Nº 44 pp. 72-73).",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": "F138"
+  },
+  {
+    "id": "F195",
+    "source": "hanon-part-3/NOTES.md#4",
+    "text": "`\\column`, `\\center-column`, `\\raise` inside `instrumentName` are not honoured (everything is wrapped as one line).",
+    "constructs": [
+      "\\column",
+      "\\center-column",
+      "\\raise",
+      "instrumentName"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F196",
+    "source": "hanon-part-3/NOTES.md#5",
+    "text": "`\\tempo \\markup ...` is drawn at the first note, ~11 mm right of where the scan has it (at the clef).",
+    "constructs": [
+      "\\tempo \\markup ..."
+    ],
+    "group": "ignored-setting",
+    "same_as": "F021"
+  },
+  {
+    "id": "F197",
+    "source": "hanon-part-3/NOTES.md#6",
+    "text": "Fermata on a whole note below the staff (final bar of Nº 44) is put above the staff by both engines; the scan has it next to the note. Not fixed.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F198",
+    "source": "hanon-part-3/NOTES.md#7",
+    "text": "Euterpes and LilyPond differ by about 3 mm for the same Y-offset of the first line (different ink extents); the .ly is calibrated to Euterpes.",
+    "constructs": [],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F199",
+    "source": "hanon-part-3/NOTES.md#8",
+    "text": "No per-system left indent / X-offset in `line-break-system-details`; the scan's first-line indents were done with the per-score `indent` only.",
+    "constructs": [
+      "line-break-system-details"
+    ],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F200",
+    "source": "taffanel-gaubert/NOTES.md#28",
+    "text": "`\\pageBreak` between markups with no score before the next `\\pageBreak` is ignored; markup before a `\\bookpart` moves onto its page unless a `\\pageBreak` precedes it. `\\score { \\new Staff { c''1 } } \\pageBreak \\markup \"two\" \\pageBreak \\markup \"three\" \\score { \\new Staff { c''1 } }`",
+    "constructs": [
+      "\\pageBreak",
+      "\\pageBreak",
+      "\\bookpart",
+      "\\pageBreak",
+      "\\score { \\new Staff { c''1 } } \\pageBreak \\markup \"two\" \\pageBreak \\markup \"three\" \\score { \\new Staff { c''1 } }"
+    ],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F201",
+    "source": "taffanel-gaubert/NOTES.md#29",
+    "text": "`\\column` / `\\center-column` in `instrumentName` flattened. `\\new Staff \\with { instrumentName = \\markup \\center-column { \"DO\" \"MAJ\" } } { c''1 }`",
+    "constructs": [
+      "\\column",
+      "\\center-column",
+      "instrumentName",
+      "\\new Staff \\with { instrumentName = \\markup \\center-column { \"DO\" \"MAJ\" } } { c''1 }"
+    ],
+    "group": "markup",
+    "same_as": "F195"
+  },
+  {
+    "id": "F202",
+    "source": "taffanel-gaubert/NOTES.md#30",
+    "text": "`instrumentName` of a `StaffGroup` not drawn; `systemStartDelimiter = #'SystemStartBar` ignored. `\\new StaffGroup \\with { instrumentName = \"104\" systemStartDelimiter = #'SystemStartBar } << \\new Staff { c''1 } \\new Staff { c''1 } >>`",
+    "constructs": [
+      "instrumentName",
+      "StaffGroup",
+      "\\new StaffGroup \\with { instrumentName = \"104\" systemStartDelimiter = #'SystemStartBar } << \\new Staff { c''1 } \\new Staff { c''1 } >>"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F203",
+    "source": "taffanel-gaubert/NOTES.md#31",
+    "text": "`\\startGroup ... \\stopGroup` not drawn. `\\new Staff \\with { \\consists \"Horizontal_bracket_engraver\" } { e'''8\\startGroup f''' g''' a'''\\stopGroup }`",
+    "constructs": [
+      "\\startGroup ... \\stopGroup",
+      "\\new Staff \\with { \\consists \"Horizontal_bracket_engraver\" } { e'''8\\startGroup f''' g''' a'''\\stopGroup }"
+    ],
+    "group": "notation-missing",
+    "same_as": null
+  },
+  {
+    "id": "F204",
+    "source": "taffanel-gaubert/NOTES.md#32",
+    "text": "`TextSpanner.style = #'line` ignored (dashed). `{ \\once \\override TextSpanner.style = #'line e'''8\\startTextSpan f''' g''' a'''\\stopTextSpan }`",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F205",
+    "source": "taffanel-gaubert/NOTES.md#33",
+    "text": "`\\breathe` in a spacer voice not drawn: `<< { c''1 } { s2 s2 \\breathe } >>`.",
+    "constructs": [
+      "\\breathe"
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F206",
+    "source": "taffanel-gaubert/NOTES.md#34",
+    "text": "`\\breathe` before a bar line is drawn beside the note: `{ c''1 \\breathe | d''1 }`.",
+    "constructs": [
+      "\\breathe"
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F207",
+    "source": "taffanel-gaubert/NOTES.md#35",
+    "text": "Time signature style per staff ignored. `<< \\new Staff { \\time 4/4 \\numericTimeSignature c''1 } \\new Staff { \\time 4/4 \\override Staff.TimeSignature.style = #'C c''1 } >>`",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F208",
+    "source": "taffanel-gaubert/NOTES.md#36",
+    "text": "In markup text the flat sign is small and low; `\\flat` with `\\fontsize` in a `\\line` comes out huge and on its own line. `{ g'1^\\markup \"MI♭ MAJ.\" g'1^\\markup \\line { \"MI\" \\fontsize #-4 \\flat \"MAJ.\" } }`",
+    "constructs": [
+      "\\flat",
+      "\\fontsize",
+      "\\line"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F209",
+    "source": "taffanel-gaubert/NOTES.md#1",
+    "text": "`\\euterpes-bars` ignored (dense line wraps) in a score with no `\\break` inside it; a `\\break` at moment 0 does not count. `engraving/planning.py` `_break_lines` / `_laid_out`. Fix: follow the edges whether or not the score has forced breaks. `{ \\euterpes-bars \"40 76 113\" \\time 8/1 c''1 c'' c'' c'' c'' c'' c'' c'' c'' c'' c'' c'' c'' c'' c'' c'' c'' c'' c'' c'' c'' c'' c'' c'' }`",
+    "constructs": [
+      "\\euterpes-bars",
+      "\\break",
+      "\\break"
+    ],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F210",
+    "source": "taffanel-gaubert/NOTES.md#2",
+    "text": "`\\magnifyStaff` (and `layout-set-staff-size` in `\\layout`) also shrinks the `indent` and the markups around the score. `\\markup \\line { \\hspace #60 \"avant\" } \\score { \\new Staff \\with { \\magnifyStaff #1/2 } { c''1 } \\layout { indent = 100\\mm } }`",
+    "constructs": [
+      "\\magnifyStaff",
+      "layout-set-staff-size",
+      "\\layout",
+      "\\markup \\line { \\hspace #60 \"avant\" } \\score { \\new Staff \\with { \\magnifyStaff #1/2 } { c''1 } \\layout { indent = 100\\mm } }"
+    ],
+    "group": "staff-size",
+    "same_as": null
+  },
+  {
+    "id": "F211",
+    "source": "taffanel-gaubert/NOTES.md#3",
+    "text": "`fontSize` / `StaffSymbol.staff-space` overrides ignored. `\\new Staff \\with { fontSize = #-2 \\override StaffSymbol.staff-space = #(magstep -2) } { c''1 }`",
+    "constructs": [
+      "fontSize",
+      "StaffSymbol.staff-space",
+      "\\new Staff \\with { fontSize = #-2 \\override StaffSymbol.staff-space = #(magstep -2) } { c''1 }"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F212",
+    "source": "taffanel-gaubert/NOTES.md#4",
+    "text": "`\\magnifyStaff` ignored on one staff of several. `<< \\new Staff { c''1 } \\new Staff \\with { \\magnifyStaff #4/5 } { c'1 } >>`",
+    "constructs": [
+      "\\magnifyStaff"
+    ],
+    "group": "staff-size",
+    "same_as": null
+  },
+  {
+    "id": "F213",
+    "source": "taffanel-gaubert/NOTES.md#5",
+    "text": "A bold word in markup advances too little; the next word touches or overlaps it. `\\markup \\line { \\concat { \\bold \\italic \"pression\" \\hspace #1 \"selon\" } \\raise #0 \"\" }`",
+    "constructs": [
+      "\\markup \\line { \\concat { \\bold \\italic \"pression\" \\hspace #1 \"selon\" } \\raise #0 \"\" }"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F214",
+    "source": "taffanel-gaubert/NOTES.md#6",
+    "text": "One styled word styles the whole line in `\\justify-line`, and in `\\concat` unless something such as `\\raise #0 \"\"` follows. `\\markup \\override #'(line-width . 100) \\justify-line { \"a\" \\italic \"parler\" \"b\" }`",
+    "constructs": [
+      "\\justify-line",
+      "\\concat",
+      "\\raise #0 \"\"",
+      "\\markup \\override #'(line-width . 100) \\justify-line { \"a\" \\italic \"parler\" \"b\" }"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F215",
+    "source": "taffanel-gaubert/NOTES.md#7",
+    "text": "`\\underline` not drawn. `\\markup \\line { \\underline \"Ut\" \\raise #0 \"\" }`",
+    "constructs": [
+      "\\underline",
+      "\\markup \\line { \\underline \"Ut\" \\raise #0 \"\" }"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F216",
+    "source": "taffanel-gaubert/NOTES.md#8",
+    "text": "(Fixed in the Euterpes of the afternoon of 2026-12-16.) Horizontal `\\draw-line` was not drawn.",
+    "constructs": [
+      "\\draw-line"
+    ],
+    "group": "notation-missing",
+    "same_as": null
+  },
+  {
+    "id": "F217",
+    "source": "taffanel-gaubert/NOTES.md#9",
+    "text": "`\\sans` ignored; `\\sharp` in a `\\justify-line` not drawn.",
+    "constructs": [
+      "\\sans",
+      "\\sharp",
+      "\\justify-line"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F218",
+    "source": "taffanel-gaubert/NOTES.md#10",
+    "text": "`\\score` inside `\\markup` is printed as words, and `check` reports no problems. `\\markup \\line { \"a\" \\score { \\new Staff { c'1 } \\layout {} } \"b\" }`",
+    "constructs": [
+      "\\score",
+      "\\markup",
+      "\\markup \\line { \"a\" \\score { \\new Staff { c'1 } \\layout {} } \"b\" }"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F219",
+    "source": "taffanel-gaubert/NOTES.md#11",
+    "text": "Hairpin across a `\\break` not drawn at all. `{ c''4\\< d'' e'' f'' \\break g'' a''\\! b''2 }`",
+    "constructs": [
+      "\\break"
+    ],
+    "group": "mark-placement",
+    "same_as": "F140"
+  },
+  {
+    "id": "F220",
+    "source": "taffanel-gaubert/NOTES.md#12",
+    "text": "Slur across a `\\break`: only a short piece near the last notes is drawn, not from the start of the new line. `{ c''4( d'' e'' f'' \\break g'' a'' b''2) }`",
+    "constructs": [
+      "\\break"
+    ],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F221",
+    "source": "taffanel-gaubert/NOTES.md#13",
+    "text": "`instrumentName` of a `PianoStaff` not drawn when its staves have names. `\\new PianoStaff \\with { instrumentName = \"II\" } << \\new Staff \\with { instrumentName = \"1\" } { c''1 } \\new Staff \\with { instrumentName = \"2\" } { c'1 } >>`",
+    "constructs": [
+      "instrumentName",
+      "PianoStaff",
+      "\\new PianoStaff \\with { instrumentName = \"II\" } << \\new Staff \\with { instrumentName = \"1\" } { c''1 } \\new Staff \\with { instrumentName = \"2\" } { c'1 } >>"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F222",
+    "source": "taffanel-gaubert/NOTES.md#14",
+    "text": "`\\bold \\fontsize` in `instrumentName` ignored. `\\new Staff \\with { instrumentName = \\markup \\bold \\fontsize #3 \"1\" } { c''1 }`",
+    "constructs": [
+      "\\bold \\fontsize",
+      "instrumentName",
+      "\\new Staff \\with { instrumentName = \\markup \\bold \\fontsize #3 \"1\" } { c''1 }"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F223",
+    "source": "taffanel-gaubert/NOTES.md#15",
+    "text": "`\\mark` with a fermata before a bar line is drawn over the preceding note. `{ c''1 \\mark \\markup \\musicglyph \"scripts.ufermata\" \\bar \"||\" d''1 }`",
+    "constructs": [
+      "\\mark"
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F224",
+    "source": "taffanel-gaubert/NOTES.md#16",
+    "text": "`\\tweak extra-offset` on a text script ignored. `{ c''1-\\tweak extra-offset #'(-3 . 0) ^\\markup \"Lent\" }`",
+    "constructs": [
+      "\\tweak extra-offset"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F225",
+    "source": "taffanel-gaubert/NOTES.md#17",
+    "text": "With `\\cadenzaOn`, bar lines given by `\\bar` inside the line are not drawn. `{ \\cadenzaOn b'1 a' \\bar \":|.|:\" b'1 \\bar \"|.\" }`",
+    "constructs": [
+      "\\cadenzaOn",
+      "\\bar"
+    ],
+    "group": "notation-missing",
+    "same_as": null
+  },
+  {
+    "id": "F226",
+    "source": "taffanel-gaubert/NOTES.md#18",
+    "text": "`\\remove \"Bar_number_engraver\"` in `\\layout` not honoured (`\\omit BarNumber` works); `\\textEndMark` unknown.",
+    "constructs": [
+      "\\remove \"Bar_number_engraver\"",
+      "\\layout",
+      "\\omit BarNumber",
+      "\\textEndMark"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F227",
+    "source": "taffanel-gaubert/NOTES.md#19",
+    "text": "A text script on a note takes one style for its whole `\\line`: the italic word makes \"Allegretto _\" italic too. `\\score { { g''4^\\markup \\line { \"Allegretto _\" \\italic \"bien\" \\raise #0 \"\" } g'' g'' g'' } }`",
+    "constructs": [
+      "\\line",
+      "\\score { { g''4^\\markup \\line { \"Allegretto _\" \\italic \"bien\" \\raise #0 \"\" } g'' g'' g'' } }"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F228",
+    "source": "taffanel-gaubert/NOTES.md#20",
+    "text": "`\\!` in a simultaneous spacer is ignored when the hairpin starts on a note; it runs on to the next dynamic. `\\score { { << { g''4 g'' g''\\> g'' } { s2. s8\\! s8 } >> | g''1\\p } }`",
+    "constructs": [
+      "\\!",
+      "\\score { { << { g''4 g'' g''\\> g'' } { s2. s8\\! s8 } >> | g''1\\p } }"
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F229",
+    "source": "taffanel-gaubert/NOTES.md#21",
+    "text": "`\\set Staff.forceClef = ##t` ignored: no clef reprinted. `\\score { { c''1 \\cadenzaOn \\stopStaff s4 \\bar \"\" \\startStaff \\cadenzaOff \\set Staff.forceClef = ##t \\clef treble d''1 } }` Also `\\once \\omit Staff.Clef` is ignored: `\\score { { c''1 \\once \\omit Staff.Clef \\clef bass c1 } }`",
+    "constructs": [
+      "\\set Staff.forceClef = ##t",
+      "\\score { { c''1 \\cadenzaOn \\stopStaff s4 \\bar \"\" \\startStaff \\cadenzaOff \\set Staff.forceClef = ##t \\clef treble d''1 } }",
+      "\\once \\omit Staff.Clef",
+      "\\score { { c''1 \\once \\omit Staff.Clef \\clef bass c1 } }"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F230",
+    "source": "taffanel-gaubert/NOTES.md#22",
+    "text": "`\\set Timing.measureLength` ignored (a bar line is still drawn after three quarters). `\\score { { \\time 3/4 \\set Timing.measureLength = #(ly:make-moment 3/2) c''1. } }`",
+    "constructs": [
+      "\\set Timing.measureLength",
+      "\\score { { \\time 3/4 \\set Timing.measureLength = #(ly:make-moment 3/2) c''1. } }"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F231",
+    "source": "taffanel-gaubert/NOTES.md#23",
+    "text": "`\\after` unknown (`check` warns). `\\score { { g''1\\< | \\after 2. \\! g''1 } }`",
+    "constructs": [
+      "\\after",
+      "\\score { { g''1\\< | \\after 2. \\! g''1 } }"
+    ],
+    "group": "notation-missing",
+    "same_as": null
+  },
+  {
+    "id": "F232",
+    "source": "taffanel-gaubert/NOTES.md#24",
+    "text": "A slur does not clear higher notes under it and runs through their heads. `\\score { { \\time 3/4 g''8^( d''' a'' e''' b'' g'') } }`",
+    "constructs": [
+      "\\score { { \\time 3/4 g''8^( d''' a'' e''' b'' g'') } }"
+    ],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F233",
+    "source": "taffanel-gaubert/NOTES.md#25",
+    "text": "`\\tuplet 3/2 8 { ... }` over four groups gets one bracket and one \"3\" (written as four tuplets in p27). `{ \\time 6/8 \\tuplet 3/2 8 { a''16 e'' dis'' e'' c'' b' c'' a' gis' a' e' dis' } e'4 }`",
+    "constructs": [
+      "\\tuplet 3/2 8 { ... }"
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F234",
+    "source": "taffanel-gaubert/NOTES.md#26",
+    "text": "A `\\bar` inside a bar is dropped, and a `\\break` there moves to the next bar line. `{ \\time 3/4 \\partial 4 g'8 b' | g'4 r \\bar \":|.\" b'8 d'' | c''4 d'' e'' }` With `\\partial 2` / `\\partial 4` around it the sign is drawn; if the `euterpes-bars` edges around a short pickup are very close, the bar line after it is lost (p31, sixth system).",
+    "constructs": [
+      "\\bar",
+      "\\break",
+      "\\partial 2",
+      "\\partial 4",
+      "euterpes-bars"
+    ],
+    "group": "notation-missing",
+    "same_as": "F063"
+  },
+  {
+    "id": "F235",
+    "source": "taffanel-gaubert/NOTES.md#27",
+    "text": "In bars made narrow by `\\euterpes-bars`, whole noteheads overlap (seen on p24; no minimal snippet).",
+    "constructs": [
+      "\\euterpes-bars"
+    ],
+    "group": "spacing",
+    "same_as": null
+  },
+  {
+    "id": "F236",
+    "source": "taffanel-gaubert/NOTES.md#b1",
+    "text": "p4: the underline of \"Ut²\" is in the source; Euterpes drops \\underline on a line that has \\hspace (reported to the Euterpes session 2026-12-16).",
+    "constructs": [],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F237",
+    "source": "wohlfahrt-02-05/NOTES.md#1",
+    "text": "`\\hspace` with a large value after words in one `\\line` (No. 4 heading and page number, `\\hspace #73`) did not move the second word to the right margin; worked around with a `\\fill-line` and `\\euterpes-space`.",
+    "constructs": [
+      "\\hspace",
+      "\\line",
+      "\\hspace #73",
+      "\\fill-line",
+      "\\euterpes-space"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F238",
+    "source": "wohlfahrt-02-05/NOTES.md#2",
+    "text": "`\\override #'(baseline-skip . 2.3)` on `\\left-column` had no visible effect (No. 2, bowing note: second line sits about 4 pt low).",
+    "constructs": [
+      "\\override #'(baseline-skip . 2.3)",
+      "\\left-column"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F119"
+  },
+  {
+    "id": "F239",
+    "source": "wohlfahrt-02-05/NOTES.md#3",
+    "text": "`\\paper` line breaking: without `\\euterpes-bars`, six 4/4 bars of eighths that the scan sets on one line were broken after four (No. 2, lines 4-5). Fixed with `\\euterpes-bars`.",
+    "constructs": [
+      "\\paper",
+      "\\euterpes-bars",
+      "\\euterpes-bars"
+    ],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F240",
+    "source": "wohlfahrt-02-05/NOTES.md#4",
+    "text": "A `\\markup` after the last system that does not fit below it moves the whole last system to page 2 (LilyPond-side page is one page); needed a negative `\\euterpes-space` (No. 3, No. 5 plate number).",
+    "constructs": [
+      "\\markup",
+      "\\euterpes-space"
+    ],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F241",
+    "source": "wohlfahrt-02-05/NOTES.md#5",
+    "text": "Fingerings are always set above/below the staff, never inside it next to the head as the scan does (all four).",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F086"
+  },
+  {
+    "id": "F242",
+    "source": "wohlfahrt-02-05/NOTES.md#6",
+    "text": "Beam slants differ slightly from the scan in places.",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F243",
+    "source": "wohlfahrt-06-09/NOTES.md#1",
+    "text": "`^` on an articulation is ignored: `f'^>` (No. 8, last line, and `a2.~^>`) puts the accent below the note; the scan has every accent above the staff. `\\once \\override Script.direction = #UP` had no effect either. Suggested fix: honour the direction mark / Script.direction for articulations.",
+    "constructs": [
+      "\\once \\override Script.direction = #UP"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F244",
+    "source": "wohlfahrt-06-09/NOTES.md#2",
+    "text": "`^(` does not put a slur above (No. 8, `e'2^( a'4`, drawn below); worked around with `\\slurUp ... \\slurNeutral`.",
+    "constructs": [
+      "\\slurUp ... \\slurNeutral"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F245",
+    "source": "wohlfahrt-06-09/NOTES.md#3",
+    "text": "Slurs run through fingering figures that stand on the same side (No. 9, e.g. line 1 bar 3, line 2 bars 1 and 5).",
+    "constructs": [],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F246",
+    "source": "wohlfahrt-06-09/NOTES.md#4",
+    "text": "Fingerings are always set outside the staff; the scan often sets the 0 inside it next to the head (Nos. 7-9).",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F086"
+  },
+  {
+    "id": "F247",
+    "source": "wohlfahrt-06-09/NOTES.md#5",
+    "text": "`\\bold` is lost in footer markup (plate number, Nos. 7 and 9) and on the page number printed by a header (No. 7).",
+    "constructs": [
+      "\\bold"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F248",
+    "source": "wohlfahrt-06-09/NOTES.md#6",
+    "text": "A header `\\fill-line { \\null \\bold \\fromproperty #'page:page-number-string }` puts the number in the middle: `\\null` is not counted as an item. Worked around with `\" \"` in its place.",
+    "constructs": [
+      "\\fill-line { \\null \\bold \\fromproperty #'page:page-number-string }",
+      "\\null"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F249",
+    "source": "wohlfahrt-06-09/NOTES.md#7",
+    "text": "`\\hspace` on a heading did not separate \"6\" from \"Nº 6\" in one `\\line` (No. 6); two markups and a negative `\\euterpes-space` used (as in Nos. 2-5).",
+    "constructs": [
+      "\\hspace",
+      "\\line",
+      "\\euterpes-space"
+    ],
+    "group": "markup",
+    "same_as": "F237"
+  },
+  {
+    "id": "F250",
+    "source": "wohlfahrt-06-09/NOTES.md#8",
+    "text": "Beam slants and slur shapes differ slightly from the scan.",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F251",
+    "source": "wohlfahrt-10-13/NOTES.md#1",
+    "text": "`^` on an articulation is ignored (known): No. 12, line 5 bar 4, `d''8^>` (stems up) gets the accent below.",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F243"
+  },
+  {
+    "id": "F252",
+    "source": "wohlfahrt-10-13/NOTES.md#2",
+    "text": "No automatic beaming in 3/8 (No. 12 exported as single flagged eighths); explicit `[ ]` written on every bar.",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F253",
+    "source": "wohlfahrt-10-13/NOTES.md#3",
+    "text": "`\\omit TupletNumber` / `\\omit TupletBracket` are ignored; `\\override TupletNumber.stencil = ##f` works (No. 11).",
+    "constructs": [
+      "\\omit TupletNumber",
+      "\\omit TupletBracket",
+      "\\override TupletNumber.stencil = ##f"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F192"
+  },
+  {
+    "id": "F254",
+    "source": "wohlfahrt-10-13/NOTES.md#4",
+    "text": "Beams over `\\tuplet 3/2` of sixteenths in 2/4 join six notes; explicit `[ ]` needed (No. 11).",
+    "constructs": [
+      "\\tuplet 3/2"
+    ],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F255",
+    "source": "wohlfahrt-10-13/NOTES.md#5",
+    "text": "`\\sharp` / `\\flat` markup commands and `\\musicglyph \"accidentals.sharp\"` inside a `\\line` with columns draw nothing but leave room (No. 10 note); Unicode sharp/flat in the string used instead.",
+    "constructs": [
+      "\\sharp",
+      "\\flat",
+      "\\musicglyph \"accidentals.sharp\"",
+      "\\line"
+    ],
+    "group": "markup",
+    "same_as": "F005"
+  },
+  {
+    "id": "F256",
+    "source": "wohlfahrt-10-13/NOTES.md#6",
+    "text": "`baseline-skip` has no effect on `\\left-column` (known); lines pulled up with `\\raise` (No. 10 note).",
+    "constructs": [
+      "baseline-skip",
+      "\\left-column",
+      "\\raise"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F119"
+  },
+  {
+    "id": "F257",
+    "source": "wohlfahrt-10-13/NOTES.md#7",
+    "text": "`\\with-dimensions` + `\\translate` items inside a `\\line` are set one after another, not at zero width (tried for the No. 10 note, then dropped).",
+    "constructs": [
+      "\\with-dimensions",
+      "\\translate",
+      "\\line"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F258",
+    "source": "wohlfahrt-10-13/NOTES.md#8",
+    "text": "A short line on a `\\magnifyStaff` staff stays ragged despite `ragged-right = ##f`; `euterpes-bars` in the small staff's own spaces stretches it (No. 11).",
+    "constructs": [
+      "\\magnifyStaff",
+      "euterpes-bars"
+    ],
+    "group": "staff-size",
+    "same_as": null
+  },
+  {
+    "id": "F259",
+    "source": "wohlfahrt-10-13/NOTES.md#9",
+    "text": "`Y-offset` places the top of the ink, so it had to be retuned line by line when marks changed.",
+    "constructs": [],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F260",
+    "source": "wohlfahrt-10-13/NOTES.md#10",
+    "text": "Fingerings are always outside the articulation and the staff (No. 12, \"0\" above the accent, scan has it below; several \"4\" and \"0\" the scan sets inside the staff).",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F086"
+  },
+  {
+    "id": "F261",
+    "source": "wohlfahrt-10-13/NOTES.md#11",
+    "text": "Slurs stand away from their notes and can run through a fingering (No. 10 bar 1; last bar's A-a slur is low).",
+    "constructs": [],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F262",
+    "source": "wohlfahrt-10-13/NOTES.md#12",
+    "text": "Within a bar, long note plus four sixteenths gets narrower sixteenths than the scan (No. 13, worst in bar 1 with the two-voice chord).",
+    "constructs": [],
+    "group": "spacing",
+    "same_as": null
+  },
+  {
+    "id": "F263",
+    "source": "wohlfahrt-14-17/NOTES.md#1",
+    "text": "`\\fontsize` (as well as `\\bold`) has no effect on the page number printed by a header (Nos. 14, 17): the number is smaller than the scan's.",
+    "constructs": [
+      "\\fontsize",
+      "\\bold"
+    ],
+    "group": "markup",
+    "same_as": "F247"
+  },
+  {
+    "id": "F264",
+    "source": "wohlfahrt-14-17/NOTES.md#2",
+    "text": "`:16` tremolo strokes are thin, always slanted upward and do not follow the beam's slope; the scan's are thick and parallel to the beam (No. 15).",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F265",
+    "source": "wohlfahrt-14-17/NOTES.md#3",
+    "text": "A slur under two quarters with stems up (`a4( g')`) hangs far below the notes; the scan's starts at the head and rises to the second note (No. 17, e.g. line 4 bar 3).",
+    "constructs": [],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F266",
+    "source": "wohlfahrt-14-17/NOTES.md#4",
+    "text": "Slurs run through fingerings on the same side (known; No. 16, line 1 bar 1).",
+    "constructs": [],
+    "group": "slur-tie",
+    "same_as": "F245"
+  },
+  {
+    "id": "F267",
+    "source": "wohlfahrt-14-17/NOTES.md#5",
+    "text": "Fingerings are always outside the staff (known).",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F086"
+  },
+  {
+    "id": "F268",
+    "source": "wohlfahrt-14-17/NOTES.md#6",
+    "text": "`\\raise` in `oddFooterMarkup` did not move the plate number; `bottom-margin` was used instead (No. 14).",
+    "constructs": [
+      "\\raise",
+      "oddFooterMarkup",
+      "bottom-margin"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F269",
+    "source": "wohlfahrt-14-17/NOTES.md#7",
+    "text": "A first stem-down/beam-up 16th group can reach into the heading above the first line (No. 17); the heading was moved up with `\\euterpes-space`.",
+    "constructs": [
+      "\\euterpes-space"
+    ],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F270",
+    "source": "wohlfahrt-18-21/NOTES.md#b1",
+    "text": "`^(` / `_(` slur direction is ignored; `\\slurUp` / `\\slurDown` work.",
+    "constructs": [
+      "\\slurUp",
+      "\\slurDown"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F244"
+  },
+  {
+    "id": "F271",
+    "source": "wohlfahrt-18-21/NOTES.md#b2",
+    "text": "`\\tweak extra-offset`, `\\translate`, `\\lower` on a plain TextScript are ignored (No. 18 \"a tempo\" uses a zero-dimension translated markup, which moves about 2 staff spaces per unit).",
+    "constructs": [
+      "\\tweak extra-offset",
+      "\\translate",
+      "\\lower"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F224"
+  },
+  {
+    "id": "F272",
+    "source": "wohlfahrt-18-21/NOTES.md#b3",
+    "text": "A `\\translate` inside `\\with-dimensions` in a top-level markup is applied downwards relative to LilyPond (No. 20 and 21 headings, compensated with `\\euterpes-space`).",
+    "constructs": [
+      "\\translate",
+      "\\with-dimensions",
+      "\\euterpes-space"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F273",
+    "source": "wohlfahrt-18-21/NOTES.md#b4",
+    "text": "A `\\p` under a slur is set low enough to push the last line to page 2 (No. 20, fixed with `-\\tweak extra-offset`).",
+    "constructs": [
+      "\\p"
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F274",
+    "source": "wohlfahrt-18-21/NOTES.md#b5",
+    "text": "A footer that takes room spills the last line to page 2; footers are zero-dimension and `bottom-margin` is 0. A negative bottom margin had no effect.",
+    "constructs": [
+      "bottom-margin"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F275",
+    "source": "wohlfahrt-18-21/NOTES.md#b6",
+    "text": "`\\fill-line { \" \" X }` at top level centres X instead of right-aligning it.",
+    "constructs": [
+      "\\fill-line { \" \" X }"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F276",
+    "source": "wohlfahrt-18-21/NOTES.md#b7",
+    "text": "Slurs on beamed groups are drawn flatter than in the scan.",
+    "constructs": [],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F277",
+    "source": "wohlfahrt-22-25/NOTES.md#1",
+    "text": "`\\dynamicUp` is skipped by the parser and `^\\<` is ignored: hairpins are always below (No. 22, line 1; the scan and LilyPond have them above). Suggested fix: honour dynamicUp/Down and the direction mark on hairpins.",
+    "constructs": [
+      "\\dynamicUp"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F278",
+    "source": "wohlfahrt-22-25/NOTES.md#2",
+    "text": "Without an explicit `^(` some slurs that LilyPond puts above (mixed stem directions) come out below (No. 22).",
+    "constructs": [],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F279",
+    "source": "wohlfahrt-22-25/NOTES.md#b1",
+    "text": "No. 22: hairpins below in the Euterpes PDF; print dot under a beam (line 9) left out.",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F277"
+  },
+  {
+    "id": "F280",
+    "source": "wohlfahrt-22-25/NOTES.md#b3",
+    "text": "24: hairpins below the staff in Euterpes (known `\\dynamicUp` fault); plain LilyPond sets them above.",
+    "constructs": [
+      "\\dynamicUp"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F277"
+  },
+  {
+    "id": "F281",
+    "source": "wohlfahrt-22-25/NOTES.md#b4",
+    "text": "25: `\\markup \\vspace` is sized differently by LilyPond and Euterpes (same value moves a heading about 15 px against 11 px per unit at 100 dpi); made up with `\\euterpes-space \"22.1\"`.",
+    "constructs": [
+      "\\markup \\vspace",
+      "\\euterpes-space \"22.1\""
+    ],
+    "group": "markup",
+    "same_as": "F032"
+  },
+  {
+    "id": "F282",
+    "source": "wohlfahrt-26-30/NOTES.md#1",
+    "text": "`\\alterBroken direction #'(1 -1) Slur` is not parsed: check reports errors (\"direction is not a note name\"), so it was left out (No. 26, slur over the break after bar 5: scan has the second part below).",
+    "constructs": [
+      "\\alterBroken direction #'(1 -1) Slur"
+    ],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F283",
+    "source": "wohlfahrt-26-30/NOTES.md#2",
+    "text": "`\\once \\stemUp` before a chord stays in force for all following notes (No. 27, bar 16); `\\stemNeutral` added after the chord.",
+    "constructs": [
+      "\\once \\stemUp",
+      "\\stemNeutral"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F284",
+    "source": "wohlfahrt-26-30/NOTES.md#3",
+    "text": "No automatic kneed beams, and `\\stemUp g8[ \\stemDown b'']` does not make one (No. 27, leaps g-b'', e'-b'', d'-b'').",
+    "constructs": [
+      "\\stemUp g8[ \\stemDown b'']"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F285",
+    "source": "wohlfahrt-26-30/NOTES.md#4",
+    "text": "`\\translate` in a `\\with-dimensions` footer inside `\\if \\on-first-page` does not move the plate number (No. 27).",
+    "constructs": [
+      "\\translate",
+      "\\with-dimensions",
+      "\\if \\on-first-page"
+    ],
+    "group": "markup",
+    "same_as": "F268"
+  },
+  {
+    "id": "F286",
+    "source": "wohlfahrt-26-30/NOTES.md#5",
+    "text": "`\\once \\stemDown` also stays in force after its note (No. 28); `\\stemNeutral` added after each.",
+    "constructs": [
+      "\\once \\stemDown",
+      "\\stemNeutral"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F283"
+  },
+  {
+    "id": "F287",
+    "source": "wohlfahrt-26-30/NOTES.md#6",
+    "text": "Two fingerings on one note (`d'^1^0`) draw only one; `^\\markup \\finger \\column { 0 1 }` used (No. 28).",
+    "constructs": [],
+    "group": "fingering",
+    "same_as": null
+  },
+  {
+    "id": "F288",
+    "source": "wohlfahrt-26-30/NOTES.md#7",
+    "text": "The plate-number footer is not moved by `\\translate` (Nos. 25, 27, 28).",
+    "constructs": [
+      "\\translate"
+    ],
+    "group": "markup",
+    "same_as": "F285"
+  },
+  {
+    "id": "F289",
+    "source": "wohlfahrt-26-30/NOTES.md#8",
+    "text": "A slur written after a tie on the same note (`e4~(`) is dropped without a report; `e4(~` keeps both (No. 29).",
+    "constructs": [],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F290",
+    "source": "wohlfahrt-26-30/NOTES.md#9",
+    "text": "A dynamic cannot be moved: `\\tweak X-offset`, `\\override DynamicLineSpanner.Y-offset` and `\\translate` inside `\\markup` are ignored without a report. No. 30: the `mf` on the pickup lands under its slur and runs into the second line (LilyPond honours the tweak and places it as in the scan).",
+    "constructs": [
+      "\\tweak X-offset",
+      "\\override DynamicLineSpanner.Y-offset",
+      "\\translate",
+      "\\markup"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F291",
+    "source": "wohlfahrt-26-30/NOTES.md#10",
+    "text": "In a chord, `_~` / `^~` on single notes does not set the tie direction (No. 30, upper tie of the last chord).",
+    "constructs": [],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F292",
+    "source": "wohlfahrt-26-30/NOTES.md#11",
+    "text": "`^\\markup \\finger N` is drawn as plain large text, not as a fingering; `\\fontsize #-2` brings it near the right size. Needed for a second fingering on the other side of a note (No. 30, `_2^\\markup \\fontsize #-2 \\finger 3`).",
+    "constructs": [
+      "\\fontsize #-2"
+    ],
+    "group": "fingering",
+    "same_as": null
+  },
+  {
+    "id": "F293",
+    "source": "wohlfahrt-26-30/NOTES.md#12",
+    "text": "A fingering below a stem-down note is put under the beam; the scan has it beside the head (No. 30).",
+    "constructs": [],
+    "group": "fingering",
+    "same_as": null
+  },
+  {
+    "id": "F294",
+    "source": "wohlfahrt-31-34/NOTES.md#1",
+    "text": "`\\fontsize` and `\\magnify` on a markup `\\musicglyph` are ignored: the bow signs of No. 31's heading stay large.",
+    "constructs": [
+      "\\fontsize",
+      "\\magnify",
+      "\\musicglyph"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F295",
+    "source": "wohlfahrt-31-34/NOTES.md#2",
+    "text": "A `\\hspace` between two words of a top-level `\\markup \\line` collapses unless another object (here a transparent `\\draw-line #'(0 . 0)`) stands in the line (No. 31, \"Etuden. Studies.\").",
+    "constructs": [
+      "\\hspace",
+      "\\markup \\line",
+      "\\draw-line #'(0 . 0)"
+    ],
+    "group": "markup",
+    "same_as": "F237"
+  },
+  {
+    "id": "F296",
+    "source": "wohlfahrt-31-34/NOTES.md#3",
+    "text": "A slur opening on a note with a fingering above is not drawn (No. 32, c'''8^3( b''^2)); `^(` draws it.",
+    "constructs": [],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F297",
+    "source": "wohlfahrt-31-34/NOTES.md#4",
+    "text": "A dynamic cannot be moved: the DynamicLineSpanner overrides have no effect; `f` sits lower than printed (No. 32), under the fingering instead of left of the note (No. 33).",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F290"
+  },
+  {
+    "id": "F298",
+    "source": "wohlfahrt-31-34/NOTES.md#5",
+    "text": "In a second score on a magnified staff, `Y-offset` of `line-break-system-details` is applied in the small staff's spaces (LilyPond uses the global ones), and `system-system-spacing` is scaled too. No. 34 avoids `Y-offset` there.",
+    "constructs": [
+      "line-break-system-details",
+      "system-system-spacing"
+    ],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F299",
+    "source": "wohlfahrt-31-34/NOTES.md#6",
+    "text": "An up-bow sits higher than printed and runs into the heading if the heading is placed as in the scan (Nos. 32, 33).",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F300",
+    "source": "wohlfahrt-31-34/NOTES.md#7",
+    "text": "A `Y-offset` for the first system under a tall heading does not move it linearly: errors of up to 1 staff space jump back and forth with steps of 0.1 (No. 31, first line).",
+    "constructs": [],
+    "group": "page-geometry",
+    "same_as": null
+  },
+  {
+    "id": "F301",
+    "source": "wohlfahrt-31-34/NOTES.md#8",
+    "text": "Stem direction: automatic choice differs from the scan for some mixed beams (No. 31 line 5, No. 32 line 7); `\\stemUp ... \\stemNeutral` used.",
+    "constructs": [
+      "\\stemUp ... \\stemNeutral"
+    ],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F302",
+    "source": "wohlfahrt-35-38/NOTES.md#1",
+    "text": "`\\omit TupletNumber` ignored. Workaround: `\\override TupletNumber.stencil = ##f`. `{ \\omit TupletNumber \\tuplet 3/2 { c''8 d'' e'' } \\tuplet 3/2 { c'' d'' e'' } r2 }`",
+    "constructs": [
+      "\\omit TupletNumber",
+      "\\override TupletNumber.stencil = ##f"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F192"
+  },
+  {
+    "id": "F303",
+    "source": "wohlfahrt-35-38/NOTES.md#2",
+    "text": "Tuplet direction ignored (`\\tupletDown`, `TupletBracket.direction`): the number stays on the stem side. LilyPond puts it below. No workaround; visible in No. 35 bar 1, where one \"3\" covers a fingering \"4\". `{ \\omit TupletBracket \\tupletDown \\tuplet 3/2 { c'8 d' c' } r4 r2 }`",
+    "constructs": [
+      "\\tupletDown",
+      "TupletBracket.direction"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F304",
+    "source": "wohlfahrt-35-38/NOTES.md#3",
+    "text": "Spacing inside a markup line ignored (`\\hspace` between words, also `\\translate`, `\\pad-to-box`, `\\fill-line`): the words are set next to each other. Leading `\\hspace` works. Workaround: separate markups with `\\euterpes-space`. `\\markup \\line { \"A\" \\hspace #20 \"B\" } { c''1 }`",
+    "constructs": [
+      "\\hspace",
+      "\\translate",
+      "\\pad-to-box",
+      "\\fill-line",
+      "\\hspace",
+      "\\euterpes-space",
+      "\\markup \\line { \"A\" \\hspace #20 \"B\" } { c''1 }"
+    ],
+    "group": "markup",
+    "same_as": "F237"
+  },
+  {
+    "id": "F305",
+    "source": "wohlfahrt-35-38/NOTES.md#4",
+    "text": "`\\tweak extra-offset` on a fingering ignored (works on a dynamic). `{ c''4-\\tweak extra-offset #'(3 . 3) _4 c'' r2 }`",
+    "constructs": [
+      "\\tweak extra-offset"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F065"
+  },
+  {
+    "id": "F306",
+    "source": "wohlfahrt-35-38/NOTES.md#5",
+    "text": "A dynamic on the first note of a slur below the notes is set under the whole slur, not under its note; with fixed staff positions it can reach the next staff. Workaround: `\\tweak extra-offset` on the dynamic. `{ bes8\\f[( c' d' es'] f'[ g' a' bes']) c''1 }`",
+    "constructs": [
+      "\\tweak extra-offset"
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F307",
+    "source": "wohlfahrt-39-42/NOTES.md#1",
+    "text": "Slurs are always level: both ends are set to the more extreme height (`layout.py`, `_slur`), so ends float away from their notes and the arc can cross inner heads or beams. `{ e'8^( [gis' b' d''] c''[ e'' a'' c''']) }`",
+    "constructs": [
+      "layout.py"
+    ],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F308",
+    "source": "wohlfahrt-39-42/NOTES.md#2",
+    "text": "A slur broken over a line end: the second half starts 3 staff spaces before the end note instead of at the start of the line (`_arc(centre_end - 3.0, ...)`). Seen in No. 41. `\\new Staff \\relative { c''2 c4 c8 c( | \\break d8 e f g a b c) r | }`",
+    "constructs": [
+      "\\new Staff \\relative { c''2 c4 c8 c( | \\break d8 e f g a b c) r | }"
+    ],
+    "group": "slur-tie",
+    "same_as": "F220"
+  },
+  {
+    "id": "F309",
+    "source": "wohlfahrt-39-42/NOTES.md#3",
+    "text": "A note that begins both a phrasing slur and a slur has one side for both (`mark_reader.py`, `slur_side`): the later `^(` overrides `_\\(`. No. 42 line 3 bar 2. LilyPond draws the long slur below. `{ c'8_\\(^( g c' e') f'^( e' d' c')\\) }`",
+    "constructs": [],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F310",
+    "source": "wohlfahrt-39-42/NOTES.md#4",
+    "text": "No kneed beams: one stem direction per beam (LilyPond's auto-knee and `\\stemUp`/`\\stemDown` inside a beam have no effect). No. 40 line 10 bar 2 and line 11 bar 4. `{ g8[ g''16 g''] }`",
+    "constructs": [
+      "\\stemUp",
+      "\\stemDown"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F284"
+  },
+  {
+    "id": "F311",
+    "source": "wohlfahrt-39-42/NOTES.md#5",
+    "text": "A fingering is set under the slur although asked outside it; `\\override Fingering.avoid-slur = #'outside` is ignored. `{ \\override Fingering.avoid-slur = #'outside c''8 e''16-.^2( e''-.) r4 }`",
+    "constructs": [
+      "\\override Fingering.avoid-slur = #'outside"
+    ],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F312",
+    "source": "wohlfahrt-39-42/NOTES.md#6",
+    "text": "A column after bold text in a markup line overlaps the text (workaround in No. 40: `\\hspace` at the start of each line of the column); in plain `\\markup { ... \\column }` it came out bold on one line. `\\markup \\line { \\bold \"Nº 40. Allegro scherzando.\" \\column { \"Springender Bogen.\" \"Springing bow (ricochet)\" } }`",
+    "constructs": [
+      "\\hspace",
+      "\\markup { ... \\column }",
+      "\\markup \\line { \\bold \"Nº 40. Allegro scherzando.\" \\column { \"Springender Bogen.\" \"Springing bow (ricochet)\" } }"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F313",
+    "source": "wohlfahrt-39-42/NOTES.md#7",
+    "text": "Bow signs stand higher than in print and push into the heading (also noted in earlier batches).",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F314",
+    "source": "wohlfahrt-39-42/NOTES.md#b1",
+    "text": "PDF index 16 (page 9), first run: `NameError: name 'picture' is not defined` from `omr_worker.py` `_page_changes`, ending in \"homr found no music\". The file was modified minutes later (another session); a rerun succeeded. Probably a half-saved edit, not a standing fault.",
+    "constructs": [],
+    "group": "other",
+    "same_as": null
+  },
+  {
+    "id": "F315",
+    "source": "wohlfahrt-39-42/NOTES.md#b2",
+    "text": "No. 39: one printed natural before c'' missed (read as C sharp; line 8 of the study).",
+    "constructs": [],
+    "group": "other",
+    "same_as": null
+  },
+  {
+    "id": "F316",
+    "source": "wohlfahrt-39-42/NOTES.md#b3",
+    "text": "No. 40: one d' eighth missing (line 12).",
+    "constructs": [],
+    "group": "other",
+    "same_as": null
+  },
+  {
+    "id": "F317",
+    "source": "wohlfahrt-39-42/NOTES.md#b4",
+    "text": "No. 42: the d' quarter before the grace group (line 4 bar 2) and two notes c'' a' (line 4, fourth bar) missing; the natural f'' of line 5, fourth bar, read as F sharp.",
+    "constructs": [],
+    "group": "other",
+    "same_as": null
+  },
+  {
+    "id": "F318",
+    "source": "wohlfahrt-39-42/NOTES.md#b5",
+    "text": "Title of page 10 read as one string including \"Springender Bogen.\" and \"Springing bow (ricochet)\".",
+    "constructs": [],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F319",
+    "source": "wohlfahrt-43-46/NOTES.md#1",
+    "text": "No beam across a rest, even a manual beam (`notation.py`, `beamable()` takes notes only). Most of No. 44. `{ c''8[ r16 c''16] }`",
+    "constructs": [
+      "notation.py"
+    ],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F320",
+    "source": "wohlfahrt-43-46/NOTES.md#2",
+    "text": "`\\if \\on-first-page` before an unbraced markup is ignored: it prints on every page. `\\paper { oddFooterMarkup = \\markup \\if \\on-first-page \\bold \"x\" } { c''1 \\pageBreak c''1 }`",
+    "constructs": [
+      "\\if \\on-first-page",
+      "\\paper { oddFooterMarkup = \\markup \\if \\on-first-page \\bold \"x\" } { c''1 \\pageBreak c''1 }"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F321",
+    "source": "wohlfahrt-43-46/NOTES.md#3",
+    "text": "`\\vspace` moves 2 staff spaces a unit (LilyPond 3); commented as intended in `markup_boxes.py`. `\\markup \\column { \\vspace #10 \"x\" }`",
+    "constructs": [
+      "\\vspace",
+      "\\markup \\column { \\vspace #10 \"x\" }"
+    ],
+    "group": "markup",
+    "same_as": "F032"
+  },
+  {
+    "id": "F322",
+    "source": "wohlfahrt-43-46/NOTES.md#4",
+    "text": "`\\finger \"40\"` inside `\\markup` is set as ordinary text, larger than a fingering. `{ e'''8^\\markup { \\finger \"40\" } }`",
+    "constructs": [
+      "\\finger \"40\"",
+      "\\markup"
+    ],
+    "group": "fingering",
+    "same_as": "F292"
+  },
+  {
+    "id": "F323",
+    "source": "wohlfahrt-43-46/NOTES.md#5",
+    "text": "Only one of `oddFooterMarkup`/`evenFooterMarkup` is used for all pages (read in `parser.py`, `_page_markups`; an odd footer of `##f` fell back to the even one).",
+    "constructs": [
+      "oddFooterMarkup",
+      "evenFooterMarkup",
+      "parser.py"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F324",
+    "source": "wohlfahrt-47-50/NOTES.md#1",
+    "text": "`\\omit TupletNumber` in `\\with` is not honoured (the 3 prints). `\\score { \\new Staff \\with { \\omit TupletNumber } { \\tuplet 3/2 { g'8 a' b' } } \\layout {} }`",
+    "constructs": [
+      "\\omit TupletNumber",
+      "\\with",
+      "\\score { \\new Staff \\with { \\omit TupletNumber } { \\tuplet 3/2 { g'8 a' b' } } \\layout {} }"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F192"
+  },
+  {
+    "id": "F325",
+    "source": "wohlfahrt-47-50/NOTES.md#2",
+    "text": "`TextSpanner.style = #'line` ignored: dashed with an end hook. `{ \\override TextSpanner.style = #'line g''8\\startTextSpan a'' g'' a''\\stopTextSpan }`",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F204"
+  },
+  {
+    "id": "F326",
+    "source": "wohlfahrt-47-50/NOTES.md#3",
+    "text": "Offsets on a text script are ignored (`\\translate`, `\\lower`, `\\tweak extra-offset`), so it cannot be moved. `{ g'4^\\markup \\translate #'(0 . -4) \\italic \"a tempo\" }`",
+    "constructs": [
+      "\\translate",
+      "\\lower",
+      "\\tweak extra-offset"
+    ],
+    "group": "ignored-setting",
+    "same_as": "F224"
+  },
+  {
+    "id": "F327",
+    "source": "wohlfahrt-47-50/NOTES.md#4",
+    "text": "`\\hspace` between two words of a markup line is ignored (a leading one works). `\\markup \\line { \"A\" \\hspace #20 \"B\" }`",
+    "constructs": [
+      "\\hspace",
+      "\\markup \\line { \"A\" \\hspace #20 \"B\" }"
+    ],
+    "group": "markup",
+    "same_as": "F237"
+  },
+  {
+    "id": "F328",
+    "source": "wohlfahrt-47-50/NOTES.md#5",
+    "text": "Seen, not reduced to a snippet: plate number not bold in the footer; on No. 49's first page it is also smaller and lower.",
+    "constructs": [],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F329",
+    "source": "wohlfahrt-51-54/NOTES.md#1",
+    "text": "`\\afterGrace`: the small notes are drawn after the bar line. `{ \\afterGrace c''1 { b'16 c'' } | d''1 }`",
+    "constructs": [
+      "\\afterGrace"
+    ],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F330",
+    "source": "wohlfahrt-51-54/NOTES.md#2",
+    "text": "A hairpin that ends inside `<< >>` runs on. `{ a'2\\< b' << { \\voiceOne a''2\\! c'''2 } \\new Voice { \\voiceTwo f''1 } >> \\oneVoice a''1 | a''1 }`",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F331",
+    "source": "wohlfahrt-51-54/NOTES.md#3",
+    "text": "`TextSpanner.direction = #DOWN` is ignored (and, as known, `style = #'line`). `{ \\override TextSpanner.direction = #DOWN a'4\\startTextSpan b' c''\\stopTextSpan d'' }`",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": null
+  },
+  {
+    "id": "F332",
+    "source": "wohlfahrt-51-54/NOTES.md#4",
+    "text": "A rule in a note's markup is not drawn. `{ a'4_\\markup \\line { \\draw-line #'(10 . 0) } b' c'' d'' }`",
+    "constructs": [],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F333",
+    "source": "wohlfahrt-51-54/NOTES.md#5",
+    "text": "Very deep slur under ledger-line notes with an accidental. `{ \\time 6/8 a16_( gis a b cis' d') s s8 s4 }`",
+    "constructs": [],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F334",
+    "source": "wohlfahrt-51-54/NOTES.md#6",
+    "text": "Seen, not reduced: `\\vspace` after the line in a footer column has no effect (53).",
+    "constructs": [
+      "\\vspace"
+    ],
+    "group": "markup",
+    "same_as": null
+  },
+  {
+    "id": "F335",
+    "source": "wohlfahrt-55-60/NOTES.md#1",
+    "text": "Fingerings below a chord stack in reverse order: `{ <c' e'>4_2_4 }`.",
+    "constructs": [],
+    "group": "fingering",
+    "same_as": null
+  },
+  {
+    "id": "F336",
+    "source": "wohlfahrt-55-60/NOTES.md#2",
+    "text": "Grace slash drawn low through the head: `{ \\acciaccatura f'8 es'4 }`.",
+    "constructs": [],
+    "group": "mark-placement",
+    "same_as": null
+  },
+  {
+    "id": "F337",
+    "source": "wohlfahrt-55-60/NOTES.md#3",
+    "text": "A grace note inside a manual beam breaks the beam: `{ a''8[ \\slashedGrace c'''8 b'' a''] }`.",
+    "constructs": [],
+    "group": "beam-stem",
+    "same_as": null
+  },
+  {
+    "id": "F338",
+    "source": "wohlfahrt-55-60/NOTES.md#4",
+    "text": "extra-offset and \\raise ignored on TextScript: `{ c''1-\\tweak extra-offset #'(0 . 4) _\\markup \\italic \"x\" }`.",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F224"
+  },
+  {
+    "id": "F339",
+    "source": "wohlfahrt-55-60/NOTES.md#5",
+    "text": "\\hspace after another item in a \\markup \\line, and runs of spaces in a string, are lost: `\\markup \\line { \\bold \"26\" \\hspace #12 \\bold \"Title\" }`.",
+    "constructs": [
+      "\\markup \\line { \\bold \"26\" \\hspace #12 \\bold \"Title\" }"
+    ],
+    "group": "markup",
+    "same_as": "F237"
+  },
+  {
+    "id": "F340",
+    "source": "wohlfahrt-55-60/NOTES.md#6",
+    "text": "TextSpanner style 'line drawn dashed with a hook (55, first bars).",
+    "constructs": [],
+    "group": "ignored-setting",
+    "same_as": "F204"
+  },
+  {
+    "id": "F341",
+    "source": "wohlfahrt-55-60/NOTES.md#7",
+    "text": "Slurs over wide beamed intervals drawn short and flat (56).",
+    "constructs": [],
+    "group": "slur-tie",
+    "same_as": null
+  },
+  {
+    "id": "F342",
+    "source": "wohlfahrt-55-60/NOTES.md#8",
+    "text": "\\raise in a footer markup is honoured by Euterpes but not by LilyPond; \\translate inside \\with-dimensions is ignored by Euterpes.",
+    "constructs": [],
+    "group": "markup",
+    "same_as": null
+  }
+]

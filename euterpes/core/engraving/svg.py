@@ -17,6 +17,7 @@ from euterpes.core.annotations import Annotation, extent, positioned
 from euterpes.core.engraving.layout import Layout
 from euterpes.core.engraving.metrics import codepoint
 from euterpes.core.engraving.primitives import (
+    CURVE_ENDS,
     Anchor,
     Curve,
     Glyph,
@@ -167,16 +168,16 @@ def _glyph(glyph: Glyph, zoom: float) -> str:
 
 
 def _curve(curve: Curve, zoom: float) -> str:
-    """A tie or a slur: out along the curve, back along it lifted by its thickness, filled."""
-    bend = 1.0 if curve.control1[1] > curve.start[1] else -1.0
-    inner = -bend * curve.thickness
+    """A tie or a slur: out along one edge and back along the other, filled, its ends round."""
+    swell = curve.swell
 
     def point(xy: tuple[float, float], lift: float = 0.0) -> str:
         return f"{_n(xy[0] * zoom)} {_n((xy[1] + lift) * zoom)}"
 
-    out = f"C{point(curve.control1)} {point(curve.control2)} {point(curve.end)}"
-    back = f"C{point(curve.control2, inner)} {point(curve.control1, inner)} {point(curve.start)}"
-    return f'<path d="M{point(curve.start)} {out} {back}Z"/>'
+    out = f"C{point(curve.control1, swell)} {point(curve.control2, swell)} {point(curve.end)}"
+    back = f"C{point(curve.control2, -swell)} {point(curve.control1, -swell)} {point(curve.start)}"
+    pen = f'stroke="#000" stroke-width="{_n(CURVE_ENDS * zoom)}" stroke-linejoin="round"'
+    return f'<path d="M{point(curve.start)} {out} {back}Z" {pen}/>'
 
 
 def _text(text: Text, zoom: float) -> str:

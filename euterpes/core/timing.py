@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from itertools import pairwise
 
+from euterpes.core.bars import gone_by
 from euterpes.core.model import DEFAULT_TEMPO, Bar, Score, Section, TempoMark, TimeSignature
 from euterpes.core.tempo_words import Bend, bends
 
@@ -113,6 +114,9 @@ class Timeline:
         changes = _tempo_changes(score.tempos)
         passes, starts = _walk(sections, changes, _holds(score), bends(score))
         self._passes = passes
+        self._in_section: list[list[_Pass]] = [[] for _ in starts]
+        for item in passes:
+            self._in_section[item.section].append(item)
         self._pass_seconds = [item.seconds for item in passes]
         self._section_seconds = starts
         self._total = passes[-1].end_seconds if passes else Fraction(0)
@@ -186,6 +190,38 @@ class Timeline:
             times.append(self._total)
         return tuple(float(time) for time in times)
 
+    def passage(self, start: Fraction, end: Fraction) -> tuple[float, float] | None:
+        """The performance times from a written position on to a later one, by the shortest way.
+
+        That is the first time the two are played without a jump between them. Where a repeat
+        ends between them, it is the pass that goes on after the repeat, and where no pass goes
+        straight from one to the other, the one with the fewest jumps. None if ``start`` is
+        never played; if ``end`` is not played after it, the music up to the next jump.
+        """
+        ways = [
+            (last - first, first, last)
+            for first in self.sections_playing(start)
+            if (last := self._section_reaching(end, first)) is not None
+        ]
+        if ways:
+            _jumps, first, last = min(ways)
+            return self.seconds_in(first, start), self.seconds_in(last, end)
+        alone = next(iter(self.sections_playing(start)), None)
+        if alone is None:
+            return None
+        return self.seconds_in(alone, start), self.seconds_in(alone, self._sections[alone].end)
+
+    def _section_reaching(self, end: Fraction, first: int) -> int | None:
+        """The first section from number ``first`` on that plays up to a written position."""
+        return next(
+            (
+                index
+                for index in range(first, len(self._sections))
+                if self._sections[index].start < end <= self._sections[index].end
+            ),
+            None,
+        )
+
     def locate(self, seconds: float) -> Location:
         """The place on the page heard at a moment of the performance.
 
@@ -211,13 +247,11 @@ class Timeline:
 
     def _exact_seconds_in(self, section: int, position: Fraction) -> Fraction:
         """:meth:`seconds_in`, as an exact fraction."""
-        stretches = [item for item in self._passes if item.section == section]
+        stretches = self._in_section[section]
         if not stretches:
             return self._section_seconds[section]
-        for stretch in stretches:
-            if position < stretch.end:
-                return stretch.at(position)
-        return stretches[-1].at(position)
+        index = bisect_right(stretches, position, key=lambda stretch: stretch.end)
+        return stretches[min(index, len(stretches) - 1)].at(position)
 
 
 class _WrittenClock:
@@ -332,9 +366,10 @@ def beat_unit(time: TimeSignature) -> Fraction:
 
 
 def beats(score: Score) -> tuple[Beat, ...]:
-    """Every metronome beat of the written music, bar by bar.
+    r"""Every metronome beat of the written music, bar by bar.
 
-    A pickup bar holds the last beats of a bar, so its beats line up with its end. A bar cut
+    A pickup bar holds the last beats of a bar, so its beats line up with its end; so does a bar
+    that ``\partial`` begins late, and the rest of a bar cut in two goes on counting. A bar cut
     short holds the beats that fit. Only the first beat of a full bar is accented.
     """
     return tuple(beat for bar in score.bars for beat in _bar_beats(score, bar))
@@ -344,9 +379,8 @@ def _bar_beats(score: Score, bar: Bar) -> Iterator[Beat]:
     """The beats of one bar."""
     time = score.time_at(bar.start)
     unit = beat_unit(time)
-    pickup = bar.number == 0
-    lead = time.bar_length - bar.length if pickup else Fraction(0)
+    lead = gone_by(score.bars, bar.index, time.bar_length)
     for index in range(int(time.bar_length / unit)):
         offset = index * unit - lead
         if 0 <= offset < bar.length:
-            yield Beat(bar.start + offset, bar.index, index + 1, index == 0 and not pickup)
+            yield Beat(bar.start + offset, bar.index, index + 1, index == 0 and bar.number != 0)

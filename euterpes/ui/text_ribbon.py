@@ -122,7 +122,6 @@ class PanelSash(TabbedWall):
         self._splitter = splitter
         self._index = index
         self._hover = False
-        self._available = True
         self._dragged_closed = False
         self.setFixedWidth(SASH_WIDTH)
         self.setCursor(Qt.CursorShape.SplitHCursor)
@@ -143,11 +142,6 @@ class PanelSash(TabbedWall):
     def sizeHint(self) -> QSize:  # noqa: N802 - Qt's name
         """The sash is a strip the splitter's height."""
         return QSize(SASH_WIDTH, self._splitter.height())
-
-    def set_available(self, available: bool) -> None:
-        """Offer the sash, and the tab riding it, or hide both where the text cannot show."""
-        self._available = available
-        self._place()
 
     def paintEvent(self, event) -> None:  # noqa: N802 - Qt's names
         """Fill the sash solidly and centre the grip dots in it."""
@@ -246,9 +240,7 @@ class PanelSash(TabbedWall):
         height = self._splitter.height()
         self.setGeometry(left, corner.y(), SASH_WIDTH, max(height, 1))
         self.raise_()
-        self.setVisible(
-            self._available and self._splitter.isVisible() and self._splitter.count() > 1
-        )
+        self.setVisible(self._splitter.isVisible() and self._splitter.count() > 1)
 
 
 class FoldStrip(TabbedWall):

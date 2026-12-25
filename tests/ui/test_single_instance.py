@@ -11,7 +11,7 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QDialog, QMessageBox
 
 from euterpes.services.player import Player
 from euterpes.services.session import Session
@@ -144,6 +144,19 @@ def test_the_window_opens_the_file_a_second_launch_hands_it(window, qt, tmp_path
     qt.processEvents()
     assert window._session.path == score
     assert not window.isMinimized()
+
+
+def test_a_launch_waits_for_the_dialog_that_is_open(window, qt, tmp_path):
+    """Save As or the titles' dialog would go on to work on the score opened meanwhile."""
+    score = tmp_path / "second.ly"
+    score.write_text(SCORE, encoding="utf-8")
+    dialog = QDialog(window)
+    dialog.setModal(True)
+    dialog.show()
+    window.handle_launch({"activate": True, "open": str(score)})
+    assert window._session.path is None
+    dialog.close()
+    assert _wait(qt, lambda: window._session.path == score, 5)
 
 
 def test_unsaved_changes_are_asked_about_first(window, qt, tmp_path, monkeypatch):

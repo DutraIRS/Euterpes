@@ -156,7 +156,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   leaves the phone: the picture is deleted once read, and the app itself never opens the camera,
   so it asks for no permission. homr's models and the text reader's come with the app from
   Google Play, in an asset pack; each scan copies them into the app's storage (about
-  190 MB) and removes the copies when it ends, and their memory is given back too.
+  205 MB) and removes the copies when it ends, and their memory is given back too.
 - **Library**, as the desktop's: a search box (title, composer, number or folder), the folder
   tree, the chosen piece's details with *Open this piece*, and its pages (up to twelve, from its
   PDF, or engraved by the core without one). A long press makes, renames, moves (*Move to…*, in
@@ -250,7 +250,11 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   each task for touch, outlines the control to use and watches for the task to be done. A phone's
   card folds to its task as soon as you reach past it.
 - **Views of the beat**, as on the desktop: besides the pendulum, a bar of beats, a swinging
-  ball and a circle (Metronome, *View*); a tap on them starts and stops the metronome.
+  ball, a circle and a polygon (Metronome, *View*); a tap on them starts and stops the metronome.
+- **The metronome behind the score**, as on the desktop: *Show it behind the score* on the
+  Metronome page, with its size. It shows pale behind the notes, in the view chosen there, while
+  the metronome ticks. The paper, the metronome and the notes are three layers, so a frame of its
+  swing draws neither of the others again.
 - **The icon** is adaptive, made from the desktop's drawing (`tools/lyre.svg`) by
   `tools/make_icon.py`: the launcher masks it to its own shape, and themed icons tint the lyre.
 - **Phones** (portrait first; one app, which takes the phone's layout on a screen narrower than
@@ -296,7 +300,7 @@ The Gradle project lives in `android/`.
 - The camera scan's wheels (numpy and Pillow, with the libraries they link) come from
   Chaquopy's package index, pinned by hash and checked for 16 KB alignment:
   `python android/fetch_wheels.py`, once, before the first build.
-- homr's three models and the text reader's three ship in an install-time asset pack
+- homr's six models and the text reader's three ship in an install-time asset pack
   (`android/models`), which Google Play installs with the app: `python tools/fetch_engines.py`
   puts them in `engines/homr`, and the build links them into the pack (hard links, or copies
   where the disk allows none). An APK carries no asset pack, so an APK from `assembleDebug`
@@ -338,7 +342,7 @@ The Gradle project lives in `android/`.
   started with `adb shell am start -n io.github.dutrairs.euterpes/.SelfCheckActivity`; the
   report is in `adb logcat -s EuterpesCheck` and in `files/selfcheck.txt`.
   - `cv2_cases.json`, made with `python android/make_cv2_cases.py cv2_cases.json`: the OpenCV
-    calls homr makes, run again with the app's `cv2` (`app/src/main/python/cv2`) and compared
+    calls homr and Euterpes' own page readers make, run again with the app's `cv2` (`app/src/main/python/cv2`) and compared
     with the desktop's OpenCV.
   - `scan.png` with the six models in `files/models/`: the page read as the app reads a
     photograph; the result is written to `files/scan-read.json`, and the report gives the app's

@@ -72,8 +72,11 @@ def test_a_recording_of_0_9_0_is_read(tmp_path):
     folder = tmp_path / "Minuet" / "2026-11-30 10.00.00"
     folder.mkdir(parents=True)
     shutil.copy(FORMATS / "take.json", folder / "take.json")
-    [(_folder, take)] = TakeStore(tmp_path).folders()
-    assert take.title == "Minuet" and take.marks and take.keys and take.sounds
+    store = TakeStore(tmp_path)
+    [kept] = store.kept()
+    take = store.load(kept.folder)
+    assert (kept.name, kept.created, kept.duration) == (take.name, take.created, take.duration)
+    assert take.title == "Minuet" and take.name and take.marks and take.keys and take.sounds
     assert json.loads(json.dumps(takes.to_data(take))) == json.loads(_kept("take.json"))
     assert takes.FORMAT == 1
 

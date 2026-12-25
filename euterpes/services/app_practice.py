@@ -24,7 +24,7 @@ from euterpes.core.ports import Clock
 from euterpes.core.practice import Calibration, Judgement, Segmenter, Suggestion
 from euterpes.core.tuning import DEFAULT_REFERENCE
 from euterpes.services.player import Player
-from euterpes.services.practice import Played, Practice, PracticeMode, PracticeOptions
+from euterpes.services.practice import PEDAL, Played, Practice, PracticeMode, PracticeOptions
 from euterpes.services.progress import Progress
 from euterpes.services.staff_names import staff_labels
 from euterpes.services.takes import RunInfo, TakeRecorder, TakeStore
@@ -208,12 +208,17 @@ class Session:
         """Judge what was played since the last tick and move the music on.
 
         ``played`` rows are keys, ``[pitch, velocity, age]``: velocity 0 releases the key, and
-        age is how many seconds ago it happened. ``frames`` are what the microphone heard,
+        age is how many seconds ago it happened. The pitch -1 is the sustain pedal, pressed with
+        any velocity but 0. ``frames`` are what the microphone heard,
         ``[age, frequency, level]`` in time order, with frequency 0 for no pitch.
         """
         now = self._player.now()
         for pitch, velocity, age in played:
-            self._practice.note(int(pitch), int(velocity), now - float(age))
+            at = now - float(age)
+            if pitch == PEDAL:
+                self._practice.pedal(velocity > 0, at)
+            else:
+                self._practice.note(int(pitch), int(velocity), at)
         if frames:
             self._hear(
                 [PitchFrame(now - age, hertz or None, level) for age, hertz, level in frames]

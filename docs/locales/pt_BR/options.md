@@ -100,7 +100,7 @@ linhas de lista e abas ganham um anel quando têm o foco, e os campos de texto m
   **pulsando**, **quanto cada nota foi sustentada**.
 - **A repetição começa mais lenta e depois acelera**: onde uma repetição lenta começa e quanto acelera
   a cada volta. Os compassos da repetição pertencem à peça e são escolhidos no painel de prática.
-- **Sincronia**: o **atraso de entrada** e o **pêndulo** que oscila com os cliques.
+- **Sincronia**: o **atraso de entrada** e o **pêndulo** que oscila com os cliques, e o **metrônomo atrás da partitura** com o seu tamanho.
 - **A nota acertada**: a cabeça **pulsa**; ou a **nota inteira cresce e treme**, depois volta ao
   normal.
 - **Explosões em cada nota acertada**: halo crescente, aura brilhante, faíscas voadoras, estrelas que

@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from euterpes.core import take as takes
+from euterpes.core.library import DEVICES
 from euterpes.core.practice import Judgement
 from euterpes.services.listening import Listener
 from euterpes.services.player import Player
@@ -64,21 +65,56 @@ class RunInfo:
     microphone: bool = False
 
 
+@dataclass(frozen=True, slots=True)
+class Kept:
+    """A take as a list of them shows it; the take itself may hold megabytes.
+
+    Attributes:
+        folder: Where it is kept.
+        name: The name you gave it, or the piece's title.
+        created: When the run started.
+        duration: How long it lasted, in seconds.
+    """
+
+    folder: Path
+    name: str
+    created: str
+    duration: float
+
+
 class TakeStore:
     """The takes kept in a folder, a folder for each piece and one inside it for each take."""
 
     def __init__(self, root: Path) -> None:
         self.root = root
+        self._known: dict[tuple[Path, int, int], Kept] = {}
+        """What was listed last, by the take's file, its time and its size."""
 
-    def folders(self) -> list[tuple[Path, takes.Take]]:
-        """Every take that can be read, the newest first."""
-        found = []
+    def kept(self) -> list[Kept]:
+        """Every take there is, the newest first.
+
+        Reading them all takes seconds once there are many, so one is read again only when its
+        file has changed.
+        """
+        found = {}
         for file in self.root.glob(f"*/*/{TAKE_FILE}"):
             try:
-                found.append((file.parent, self.load(file.parent)))
-            except (OSError, ValueError):
+                there = file.stat()
+                key = (file, there.st_mtime_ns, there.st_size)
+                found[key] = self._known.get(key) or self._about(file.parent)
+            except (OSError, ValueError, KeyError, TypeError):
                 log.warning("Could not read the take in %s", file.parent, exc_info=True)
-        return sorted(found, key=lambda item: item[1].created, reverse=True)
+        self._known = found
+        return sorted(found.values(), key=lambda take: take.created, reverse=True)
+
+    @staticmethod
+    def _about(folder: Path) -> Kept:
+        """What the list shows of the take in a folder, without what was played in it."""
+        data = json.loads((folder / TAKE_FILE).read_text(encoding="utf-8"))
+        if data["format"] != takes.FORMAT:
+            raise ValueError("this take was written by another version of the program")
+        name = str(data.get("name") or data["title"])
+        return Kept(folder, name, str(data["created"]), float(data["duration"]))
 
     def load(self, folder: Path) -> takes.Take:
         """The take kept in a folder.
@@ -145,7 +181,10 @@ class TakeStore:
 def safe_name(text: str) -> str:
     """Words as a file or folder name that every system accepts."""
     cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', " ", text)
-    cleaned = " ".join(cleaned.split()).strip(" .")[:80]
+    # Windows takes an ending space or dot off a name it makes, and then does not find it.
+    cleaned = " ".join(cleaned.split()).strip(" .")[:80].rstrip(" .")
+    if cleaned.partition(".")[0].strip().lower() in DEVICES:
+        cleaned = f"_{cleaned}"
     return cleaned or "Untitled"
 
 

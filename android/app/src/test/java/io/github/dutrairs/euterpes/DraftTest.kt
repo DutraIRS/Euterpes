@@ -22,6 +22,7 @@ class DraftTest {
         owner = "romantic/chopin/etude",
         file = "content://documents/etude.ly",
         included = "/data/included/songs",
+        countedIn = "{ b1 }\n",
     )
 
     private fun store() = DraftStore(File(folder.root, "draft"))
@@ -34,12 +35,15 @@ class DraftTest {
     }
 
     @Test
-    fun a_draft_kept_before_scores_could_include_files_still_comes_back() {
-        // The first layout: the same, without the folder of the included files at its end.
+    fun a_draft_kept_by_an_older_version_still_comes_back() {
+        // The first layout had neither the folder of the included files at its end nor, after
+        // it, the text the annotations count in; the second had the folder.
         val bare = Draft("T", "{ c'1 }", "", emptyList(), emptyList(), "", "")
         val bytes = encodeDraft(bare)
-        val first = bytes.copyOf(bytes.size - 4).also { it[3] = 1 }
-        assertEquals(bare, decodeDraft(first))
+        assertEquals(bare, decodeDraft(bytes.copyOf(bytes.size - 8).also { it[3] = 1 }))
+        val including = bare.copy(included = "/songs")
+        val second = encodeDraft(including)
+        assertEquals(including, decodeDraft(second.copyOf(second.size - 4).also { it[3] = 2 }))
     }
 
     @Test

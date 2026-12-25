@@ -593,9 +593,7 @@ private fun HintLine(state: AppState) {
     val palette = colours
     val symbols = state.palette?.groups.orEmpty().flatMap { it.symbols }
     // Words, a tempo or a key asked for are armed as "text dolce": named by what was written.
-    val name = when {
-        else -> symbols.firstOrNull { it.command == armed }?.tip?.substringBefore(" (")?.substringBefore(": ") ?: armed
-    }
+    val name = symbols.firstOrNull { it.command == armed }?.tip?.substringBefore(" (")?.substringBefore(": ") ?: armed
     val hint = when {
         armed == MOVE -> stringResource(R.string.armed_move)
         armed == LYRICS -> stringResource(R.string.armed_lyrics)

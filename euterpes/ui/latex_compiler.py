@@ -18,6 +18,7 @@ from pathlib import Path
 
 from euterpes import settings
 from euterpes.adapters.downloads import download
+from euterpes.core.files import replacing
 from euterpes.paths import ensure_dir, local_data_dir
 
 TECTONIC_VERSION = "0.17.0"
@@ -87,7 +88,12 @@ def fetch_tectonic(
         download(TECTONIC_URL, archive, TECTONIC_SHA256, progress, cancelled)
         with zipfile.ZipFile(archive) as bundle:
             member = next(n for n in bundle.namelist() if Path(n).name == _EXECUTABLE)
-            with bundle.open(member) as source, own_tectonic().open("wb") as target:
+            # Whole or not at all: a program cut short by a full disk would count as there.
+            with (
+                bundle.open(member) as source,
+                replacing(own_tectonic()) as part,
+                part.open("wb") as target,
+            ):
                 shutil.copyfileobj(source, target)
     finally:
         archive.unlink(missing_ok=True)

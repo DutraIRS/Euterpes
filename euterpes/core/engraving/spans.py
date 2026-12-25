@@ -1,12 +1,13 @@
-"""What stretches over several notes: hairpins, octave signs, trill lines and voltas."""
+"""What stretches over several notes: hairpins, octave signs and trill lines."""
 
 from __future__ import annotations
 
-from fractions import Fraction
+from bisect import bisect_right
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, positions
-from euterpes.core.engraving.canvas import TEXT_SIZE, THIN_LINE, Canvas, text_width
+from euterpes.core.engraving.canvas import THIN_LINE, Canvas
+from euterpes.core.engraving.dynamic_lines import Hairpin
 from euterpes.core.engraving.marks import dynamic_glyphs, dynamic_width
 from euterpes.core.engraving.notation import y_of
 from euterpes.core.engraving.primitives import Anchor, Glyph, Line, Text, TextStyle
@@ -54,6 +55,34 @@ def _one_sign_per_staff(runs: list[list[Placed]]) -> list[list[Placed]]:
     return merged
 
 
+def _ends_by_staff(placed: list[Placed]) -> dict[int, list[Placed]]:
+    """The events that end a hairpin, by staff, each staff's in the order of their onsets."""
+    ending: dict[int, list[Placed]] = {}
+    for item in sorted(placed, key=lambda each: each.event.onset):
+        if item.event.hairpin_end:
+            ending.setdefault(item.staff.number, []).append(item)
+    return ending
+
+
+def _closing(item: Placed, ending: list[Placed]) -> Placed | None:
+    """Where a hairpin begun at ``item`` ends, among its staff's ends sorted by onset.
+
+    Its own voice's, the first in time; another voice's only when it has none.
+    """
+    first = bisect_right(ending, item.event.onset, key=lambda each: each.event.onset)
+    later = ending[first:]
+    return next((each for each in later if each.voice is item.voice), None) or next(
+        iter(later), None
+    )
+
+
+def _hairpin_words(event: Event) -> str:
+    """The words a hairpin is drawn as; empty for one drawn as two lines."""
+    if not event.hairpin_text:
+        return ""
+    return event.hairpin_words or ("cresc." if event.hairpin_start == "cresc" else "dim.")
+
+
 class SpanDrawer:
     """Draws the spans of one line of music, after its notes and their marks."""
 
@@ -62,63 +91,100 @@ class SpanDrawer:
 
     # Hairpins ---------------------------------------------------------------------------------
 
+    def open_hairpins(self) -> list[Hairpin]:
+        """The hairpins that have a part on this line; one ends before a bar line, not past it."""
+        canvas, centres = self._canvas, self._canvas.plan.centres
+        return [
+            hairpin
+            for hairpin in self._found()
+            if hairpin.start.event.onset in centres
+            or (hairpin.start.event.onset < canvas.start < hairpin.end.onset)
+            if hairpin.end.onset in centres or hairpin.end.onset >= canvas.end
+        ]
+
     def hairpins(self) -> None:
         """Draw each crescendo and decrescendo of this line as two lines that spread."""
-        canvas = self._canvas
-        for item in canvas.placed():
-            event = item.event
-            if not event.hairpin_start:
-                continue
-            ends = [
-                other
-                for other in canvas.placed()
-                if other.staff is item.staff
-                and other.event.onset > event.onset
-                and other.event.hairpin_end
-            ]
-            # Its own voice's end, the first in time; another voice's only when it has none.
-            closing = min(
-                ends,
-                key=lambda other: (other.voice is not item.voice, other.event.onset),
-                default=None,
-            )
-            end = closing.event if closing is not None else None
-            left = canvas.plan.centres.get(event.onset)
-            right = canvas.plan.centres.get(end.onset) if end is not None else None
-            if left is None or right is None or right <= left:
-                continue
-            y = canvas.top(item.staff) + 4.0 + 2.2
-            spread = HAIRPIN_HALF
-            gap = 0.7
-            if dynamic_glyphs(event.dynamic):  # it starts after its dynamic
-                left += dynamic_width(event.dynamic) - 0.2
-            if end is not None and dynamic_glyphs(end.dynamic):
-                gap = 1.2
-            right = max(right, left + gap + 1.0)
-            y = self._clearest(left, right - gap, spread, y)
-            if event.hairpin_text:
-                words = "cresc." if event.hairpin_start == "cresc" else "dim."
-                left -= 0.6
-                label = len(canvas.drawn.items)
-                canvas.add(
-                    Text(left, y + 0.5, words, TEXT_SIZE, Anchor.LEFT, TextStyle.ITALIC, event.id)
-                )
-                self._dashes(left + text_width(words) + 0.4, right - gap, y, event.id)
-                self._remember_word_line(label)
-                continue
-            for offset in (-spread, spread):
-                if event.hairpin_start == "cresc":  # a point at the left, open at the right
-                    canvas.add(Line(left, y, right - gap, y + offset, THIN_LINE, event.id))
-                else:  # open at the left, a point at the right
-                    canvas.add(Line(left, y + offset, right - gap, y, THIN_LINE, event.id))
+        for hairpin in self._found():
+            self._hairpin(hairpin.start, hairpin.end)
 
-    def _clearest(self, left: float, right: float, half: float, middle: float) -> float:
+    def _found(self) -> list[Hairpin]:
+        """Each hairpin that begins before this line ends and closes no earlier than it begins."""
+        canvas, found = self._canvas, []
+        ending = _ends_by_staff(canvas.analysis.placed)
+        staves = {staff.number for staff in canvas.shown}
+        for item in canvas.analysis.placed:
+            event = item.event
+            if not event.hairpin_start or item.staff.number not in staves:
+                continue
+            closing = _closing(item, ending.get(item.staff.number, []))
+            if closing is None or event.onset >= canvas.end or closing.event.onset < canvas.start:
+                continue
+            found.append(Hairpin(item, closing.event))
+        return found
+
+    def _hairpin(self, item: Placed, end: Event) -> None:
+        """The part of one hairpin that stands on this line, from ``item`` to ``end``."""
+        canvas = self._canvas
+        plan, event = canvas.plan, item.event
+        opens, closes = event.onset >= canvas.start, end.onset < canvas.end
+        left = plan.centres.get(event.onset) if opens else plan.prefix
+        right = plan.centres.get(end.onset) if closes else plan.right - 0.4
+        if left is None or right is None or (opens and closes and right <= left):
+            return
+        above = event.hairpin_above
+        y = canvas.top(item.staff) + (-2.2 if above else 4.0 + 2.2)
+        spread = HAIRPIN_HALF
+        gap = 0.7 if closes else 0.0
+        if opens and dynamic_glyphs(event.dynamic):  # it starts after its dynamic
+            left += dynamic_width(event.dynamic) - 0.2
+        if closes and dynamic_glyphs(end.dynamic):
+            gap = 1.2
+        right = max(right, left + gap + 1.0)
+        words = _hairpin_words(event)
+        y = self._clearest(left, right - gap, spread, y, -1.0 if above else 1.0)
+        if words:
+            label = len(canvas.drawn.items)
+            right_by, down_by = event.offset("DynamicTextSpanner")
+            if opens:
+                left -= 0.6
+                style = TextStyle.ITALIC
+                at = (left + right_by, y + 0.5 + down_by)
+                canvas.add(Text(*at, words, canvas.manner.words, Anchor.LEFT, style, event.id))
+                left += canvas.words_width(words) + 0.4
+            if event.hairpin_line:
+                self._dashes(left + right_by, right - gap + right_by, y + down_by, event.id)
+            if opens:
+                self._remember_word_line(label)
+            return
+        # How far apart the two lines are at each end, a share of the whole: a hairpin
+        # broken between two lines does not come to a point at the break.
+        first, last = (0.0 if opens else 1 / 3), (1.0 if closes else 2 / 3)
+        if event.hairpin_start != "cresc":  # open at the left, a point at the right
+            first, last = (1.0 if opens else 2 / 3), (0.0 if closes else 1 / 3)
+        for offset in (-spread, spread):
+            canvas.add(
+                Line(
+                    left,
+                    y + offset * first,
+                    right - gap,
+                    y + offset * last,
+                    THIN_LINE,
+                    event.id,
+                )
+            )
+
+    def _clearest(
+        self, left: float, right: float, half: float, middle: float, away: float = 1.0
+    ) -> float:
         """The height nearest ``middle`` where a hairpin crosses the least ink.
 
         Positions further from the staff are tried first; there is not always a clear one
         between two staves, and then the one crossing the fewest things is taken.
         """
-        heights = [middle + step * 0.5 for step in (0, 1, 2, -1, -2, 3, -3, 4, -4, 5, -5, 6, 7, 8)]
+        heights = [
+            middle + away * step * 0.5
+            for step in (0, 1, 2, -1, -2, 3, -3, 4, -4, 5, -5, 6, 7, 8, 9, 10, 11, 12)
+        ]
         found: list[tuple[int, float]] = []
         for y in heights:
             hits = self._canvas.ink_hits(left, right, y - half - 0.15, y + half + 0.15)
@@ -172,14 +238,13 @@ class SpanDrawer:
         left = canvas.plan.centres.get(first.event.onset, canvas.plan.prefix) - 0.8
         right = canvas.plan.centres.get(run[-1].event.onset, left) + 1.0
         words = first.event.ottava_text or OTTAVA_SIGNS[shift]
-        end = max(right, left + text_width(words) + 0.3 + DASH)
+        end = max(right, left + canvas.words_width(words) + 0.3 + DASH)
         if above:  # over the words and notes already there, not through them
             y = canvas.clear_upwards(left, end, 1.0, 0.8, y)
         label = len(canvas.drawn.items)
-        canvas.add(
-            Text(left, y + 0.4, words, TEXT_SIZE, Anchor.LEFT, TextStyle.ITALIC, first.event.id)
-        )
-        start = left + text_width(words) + 0.3
+        size = canvas.manner.words
+        canvas.add(Text(left, y + 0.4, words, size, Anchor.LEFT, TextStyle.ITALIC, first.event.id))
+        start = left + canvas.words_width(words) + 0.3
         self._dashes(start, end, y, first.event.id)
         canvas.add(Line(end, y, end, y + (0.8 if above else -0.8), THIN_LINE, first.event.id))
         self._remember_word_line(label)
@@ -269,13 +334,12 @@ class SpanDrawer:
         y = min([top, *heads]) - OTTAVA_CLEAR
         left = plan.centres.get(first.event.onset, plan.prefix) - 0.6
         reach = plan.centres.get(last.event.onset, plan.right) if last is not None else plan.right
-        right = max(reach + 0.4, left + text_width(words) + 0.3 + DASH)
+        right = max(reach + 0.4, left + canvas.words_width(words) + 0.3 + DASH)
         y = canvas.clear_upwards(left, right, 1.0, 0.8, y)
         label = len(canvas.drawn.items)
-        canvas.add(
-            Text(left, y + 0.4, words, TEXT_SIZE, Anchor.LEFT, TextStyle.ITALIC, first.event.id)
-        )
-        self._dashes(left + text_width(words) + 0.3, right, y, first.event.id)
+        size = canvas.manner.words
+        canvas.add(Text(left, y + 0.4, words, size, Anchor.LEFT, TextStyle.ITALIC, first.event.id))
+        self._dashes(left + canvas.words_width(words) + 0.3, right, y, first.event.id)
         canvas.add(Line(right, y, right, y + 0.8, THIN_LINE, first.event.id))
         self._remember_word_line(label)
 
@@ -317,32 +381,3 @@ class SpanDrawer:
             right, y = end.left - clear, end.y
         if right > left:
             canvas.add(Line(left, start.y, right, y, SLIDE_LINE, event_id))
-
-    # Voltas -----------------------------------------------------------------------------------
-
-    def voltas(self) -> None:
-        """The brackets over the alternative endings."""
-        canvas = self._canvas
-        y = -3.0
-        for volta in canvas.score.voltas:
-            if volta.end <= canvas.start or volta.start >= canvas.end:
-                continue
-            starts_here = volta.start >= canvas.start
-            left = self._x_of_bar_start(volta.start) if starts_here else canvas.plan.prefix
-            ends_here = volta.end <= canvas.end
-            right = self._x_of_bar_end(volta.end) if ends_here else canvas.plan.right
-            canvas.add(Line(left, y, right - 0.4, y, 0.16))
-            if starts_here:
-                canvas.add(Line(left, y, left, y + 1.8, 0.16))
-                canvas.add(Text(left + 0.4, y + 1.6, volta.label, 1.5))
-
-    def _x_of_bar_start(self, position: Fraction) -> float:
-        plan = self._canvas.plan
-        bar = self._canvas.score.bar_at(position)
-        return plan.bar_starts.get(bar.index, plan.prefix) if bar else plan.prefix
-
-    def _x_of_bar_end(self, position: Fraction) -> float:
-        for bar in self._canvas.bars:
-            if bar.end == position:
-                return self._canvas.plan.barlines[bar.index]
-        return self._canvas.plan.right

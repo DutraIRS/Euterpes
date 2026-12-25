@@ -45,7 +45,7 @@ Die Designs stehen auf der Seite „Erscheinungsbild“, und die Farben der Note
 - **Meine Stimme ebenfalls abspielen**, **meine gespielten Noten erklingen lassen**, **eine richtige Note in beliebiger Oktave akzeptieren**, **jeden Übungsdurchlauf aufnehmen, um ihn erneut anzusehen**.
 - Was die Partitur beim Spielen zeigt: die gespielten Noten als **Schatten**, das **Pulsieren** der Note am Cursor, **wie lange jede Note gehalten wurde**.
 - **Eine Schleife beginnt langsamer und wird dann schneller**: wo eine langsame Schleife beginnt und um wie viel schneller jeder Durchgang ist. Die Takte der Schleife gehören zum Stück und werden in der Übungsleiste gewählt.
-- **Timing**: die **Eingabeverzögerung** und das **Pendel**, das mit den Klicks schwingt.
+- **Timing**: die **Eingabeverzögerung** und das **Pendel**, das mit den Klicks schwingt sowie das **Metronom hinter der Partitur** mit seiner Größe.
 - **Die getroffene Note**: Ihr Kopf **pulsiert**, oder die **ganze Note wächst und wackelt** und kehrt dann zur normalen Größe zurück.
 - **Ausbrüche bei jeder getroffenen Note**: ein sich ausdehnender Lichtring, eine leuchtende Aura, fliegende Funken, funkelnde Sterne, schwebende Herzen. **Feuerwerk** hat eine eigene Gruppe.
 - **Effektfarben**: Lichtring und Leuchten nehmen stets die Farbe des Notenergebnisses an; Funken, Sterne, Herzen und Feuerwerk nehmen die gewählte **Palette** an: Regenbogen (alle Farben, von Note zu Note wechselnd), warm, kühl, Pastell, Gold oder **meine eigenen drei Farben**, die du mit Farbfeldern wählst.

@@ -86,7 +86,9 @@
   "A tuplet needs a fraction such as 3/2": "連符には 3/2 のような分数が必要です",
   "A voice is added to a bar that holds notes or rests": "声部は、音符や休符のある小節に追加します",
   "A word, such as Allegro, or none": "Allegro などの単語、または空欄",
+  "baritone clef": "バリトン記号",
   "Check what was read, and correct it:": "読み取った内容を確認して直してください:",
+  "mezzo-soprano clef": "メゾソプラノ記号",
   "No words could be read there": "そこから単語を読み取れませんでした",
   "Reading the handwriting…": "手書きを読み取っています…",
   "Repeat full instrument names when there is no short name": "短い楽器名がなければ正式な楽器名を繰り返す",
@@ -858,6 +860,7 @@
   ],
   "Playing sound: click to mute": "音を出しています: クリックでミュート",
   "Polonaise in F major": "ポロネーズ ヘ長調",
+  "Polygon": "多角形",
   "Portato": "ポルタート",
   "Practice": "練習",
   "Practice is in the bar along the bottom. Play on the keys on screen, a MIDI keyboard or into the microphone.": "練習は画面下のバーにあります。画面の鍵盤、MIDI キーボード、またはマイクで演奏します。",
@@ -1024,6 +1027,7 @@
   "Some lie out of place. “Lift one,” says Euterpe, “and set it where it sings.”": "いくつかは場所から外れています。「ひとつ持ち上げて、その音が鳴る場所に置いてみて」とエウテルペは言います。",
   "Something opened in this LaTeX block is not closed: {opened}": "この LaTeX ブロックで開かれたものが閉じられていません：{opened}",
   "Something went wrong": "問題が発生しました",
+  "soprano clef": "ソプラノ記号",
   "Sound": "サウンド",
   "Sound is analysed on this computer while the tuner listens, and never stored.": "チューナーが聴いている間、このコンピュータ上で音を解析します。保存は一切しません。",
   "Sound muted: click to hear it again": "音はミュート中: クリックでまた聞こえるようにします",
@@ -1203,7 +1207,6 @@
   "The page be&fore": "前のページ(&F)",
   "The page before (Ctrl+Left)": "前のページ（Ctrl+Left）",
   "The paper the score's pages and a PDF export are laid out on. A file that sets its own paper or margins keeps them.": "楽譜のページと PDF エクスポートの土台となる用紙です。用紙や余白をファイル自体が指定している場合は、そちらが使われます。",
-  "the PDF could not be drawn: {error}": "PDF を描画できませんでした: {error}",
   "the pedal marks": "ペダルマーク",
   "The phone cannot draw \\{command} in a LaTeX block.": "スマートフォンでは LaTeX ブロック内の \\{command} を描けません。",
   "The phone cannot draw the {name} environment in a LaTeX block.": "スマートフォンでは LaTeX ブロック内の {name} 環境を描けません。",
@@ -1330,7 +1333,7 @@
   "Titles": "タイトル",
   "to": "〜",
   "To a key": "調へ",
-  "To text": "テキスト化",
+  "Ink to text": "手書きをテキストに",
   "Too far from the staff to read; move it in two steps": "譜表から離れすぎて読めません。2 段階で動かしてください",
   "Too few taps were counted.": "数えられたタップが少なすぎます。",
   "Took the staff out.": "譜表を取り除きました。",
@@ -1357,7 +1360,8 @@
   "Tuning evolution": "調律の推移",
   "Tuning for": "調律の対象",
   "Turn": "ターン",
-  "Turn handwriting into text: click a word drawn with the pen": "手書きをテキストにします。ペンで書いた単語をクリックしてください",
+  "Turn everything written with the pen since it was armed into text": "ペンを選んでから書いたものをすべてテキストに変換します",
+  "Write something with the pen first": "先にペンで何か書いてください",
   "Turn into text": "テキストに変換",
   "Turn on Edit, then tap a note in the score to choose it.": "編集をオンにして、楽譜の音符をタップして選びましょう。",
   "Turn on the metronome.": "メトロノームをオンにしましょう。",
@@ -1523,6 +1527,7 @@
   "{name} was deleted.": "{name} を削除しました。",
   "{name} {version} is available": "{name} {version} が利用できます",
   "{name} needs one number for each bar line, growing from left to right": "{name} には小節線ごとに 1 つの数値が必要で、左から右へ増えていなければなりません",
+  "{name} needs numbers growing from left to right, with | between bars": "{name} には、左から右へ大きくなる数字が必要です(小節の間は | で区切ります)",
   "{name} {version} is ready to download.": "{name} {version} のダウンロード準備ができました。",
   "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}: 指定された小節線の数：{given}、この段の小節数：{bars}",
   "{name}: {reason}": "{name}: {reason}",
@@ -1555,5 +1560,16 @@
   "“One true note,” says Euterpe. “Hear it, then match it.”": "「ひとつの正しい音です」とエウテルペは言います。「まず聴いて、それに合わせて。」",
   "“Only a listener can wake them,” Euterpe whispers.": "「聴く人がいてこそ、彼らは目を覚ますのです」とエウテルペはささやきます。",
   "“Point at a note with your eye,” Euterpe murmurs, “and the page will answer.”": "「目で音符を指して」とエウテルペはつぶやきます。「ページが答えてくれます。」",
-  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "「歌えば、彼女はついてきます」とエウテルペは言います。「ただし、二人が光の中に出るまで、決して振り返ってはいけません。」"
+  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "「歌えば、彼女はついてきます」とエウテルペは言います。「ただし、二人が光の中に出るまで、決して振り返ってはいけません。」",
+  "Imported {name}. Compare bar {bars} with the page: something in it may be misread.": [
+    "{name} をインポートしました。小節 {bars} をページと見比べてください: 読み誤りがあるかもしれません。"
+  ],
+  "No music was read from page {pages} of {name}.": [
+    "{name} の {pages} ページからは楽譜を読み取れませんでした。"
+  ],
+  "Show it behind the score": "スコアの後ろに表示",
+  "Show the metronome behind the score while it ticks": "鳴っている間、メトロノームをスコアの後ろに表示します",
+  "Size of the metronome behind the score": "スコアの後ろのメトロノームのサイズ",
+  "100 % fills the window from top to bottom.": "100 % でウィンドウの上から下までいっぱいになります。",
+  "Size": "サイズ"
 }

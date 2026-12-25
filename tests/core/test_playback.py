@@ -5,6 +5,7 @@ from fractions import Fraction
 
 import pytest
 
+from euterpes.core.lilypond import parse
 from euterpes.core.model import Section, Voice
 from euterpes.core.playback import (
     DEFAULT_VELOCITY,
@@ -12,6 +13,7 @@ from euterpes.core.playback import (
     VELOCITIES,
     PlayedNote,
     performance,
+    written_notes,
 )
 from euterpes.core.timing import Timeline
 from tests.builders import melody, score, simple_score, staff
@@ -232,7 +234,6 @@ def test_clair_de_lune_dynamics_between_staves():
     """EN1: Clair de lune opening pp dynamic affects both upper and lower staves."""
     from pathlib import Path
 
-    from euterpes.core.lilypond import parse
     from euterpes.paths import resource_path
 
     seed = Path(resource_path("library_seed"))
@@ -249,10 +250,40 @@ def test_clair_de_lune_dynamics_between_staves():
 
 def test_a_transposition_that_changes_inside_a_part_sounds_from_where_it_is_written():
     r"""Horns go from E flat to C at the change, as in Beethoven's Third Piano Concerto."""
-    from euterpes.core.lilypond import parse
-
     text = r"\new Staff { \transposition ees c'4 c' \transposition c c' c' }"
     built = parse(text).score
     sounded = [note.pitch for note in play(built)]
     assert sounded == [60 - 9, 60 - 9, 60 - 12, 60 - 12]
     assert [built.staves[0].sounding_at(Fraction(n, 4)) for n in range(4)] == [-9, -9, -12, -12]
+
+
+@pytest.mark.parametrize(
+    ("text", "asked"),
+    [
+        (r"d'2\trill e'2", [(0.0, 1.0, 62, {62, 64}), (1.0, 2.0, 64, set())]),
+        (r"\transpose c d { c'2\turn }", [(0.0, 1.0, 62, {61, 62, 64})]),
+        ("d'2:16", [(0.0, 1.0, 62, {62})]),
+        (r"\repeat tremolo 4 { c'16 e' }", [(0.0, 1.0, 60, {60, 64}), (0.125, 1.0, 64, {60, 64})]),
+        (r"\repeat volta 2 { d'2\trill }", [(at, at + 1, 62, {62, 64}) for at in (0.0, 1.0)]),
+        ("d'4 r e'2", [(0.0, 0.5, 62, set()), (1.0, 2.0, 64, set())]),
+    ],
+)
+def test_an_ornamented_note_is_asked_for_once_with_the_pitches_it_goes_through(text, asked):
+    built = parse(r"{ \key d \major \tempo 4 = 120 " + text + " }").score
+    notes = written_notes(built, Timeline(built))
+    assert [(n.start, n.end, n.pitch, set(n.ornament)) for n in notes] == asked
+
+
+@pytest.mark.parametrize(
+    ("command", "order"),
+    [("arpeggioNormal", [60, 64, 67]), ("arpeggioArrowDown", [67, 64, 60])],
+)
+def test_an_arpeggio_is_rolled_the_way_its_arrow_points(command, order):
+    built = parse(rf"{{ \{command} <c' e' g'>1\arpeggio }}").score
+    assert [note.pitch for note in sorted(play(built), key=lambda note: note.start)] == order
+    assert len({note.start for note in play(built)}) == 3
+
+
+def test_a_chord_in_an_arpeggio_bracket_is_struck_together():
+    built = parse(r"{ \arpeggioBracket <c' e' g'>1\arpeggio }").score
+    assert len({note.start for note in play(built)}) == 1

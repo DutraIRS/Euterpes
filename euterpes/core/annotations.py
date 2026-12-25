@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import base64
+import itertools
 import json
 import math
 import re
+import statistics
 import struct
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
@@ -153,6 +155,52 @@ def written_lines(strokes: Sequence[Annotation]) -> list[list[Annotation]]:
         else:
             lines.append([stroke])
     return sorted(lines, key=lambda line: min(_bounds(item)[1] for item in line))
+
+
+_SPARSE = 0.2
+"""Writing whose usual gap between letters is wider than this share of its height is sparse."""
+_LETTER_GAP = 0.15
+"""The widest gap kept between two letters of sparse writing, in heights of the line."""
+_WORD_GAP_HEIGHTS = (0.45, 0.4)
+"""A gap wider than the first is a space between words, and is set to the second."""
+_WORD_GAP_TIMES = 2.0
+"""And a space is a gap this many times the usual one."""
+
+
+def tightened(strokes: Sequence[Annotation]) -> list[Annotation]:
+    """A line of writing with the wide gaps between its letters closed, as the reader likes it.
+
+    Writing done with a mouse is spread out: a reader of print takes each letter for a word.
+    Writing whose usual gap is wider than a fifth of its height has its letter gaps narrowed and
+    its spaces between words set to a fixed width; any other writing is returned as it is.
+    """
+    if not strokes:
+        return []
+    spans = sorted((min(x for x, _y in s.points), max(x for x, _y in s.points)) for s in strokes)
+    joined = [list(spans[0])]
+    for left, right in spans[1:]:
+        if left <= joined[-1][1]:
+            joined[-1][1] = max(joined[-1][1], right)
+        else:
+            joined.append([left, right])
+    gaps = [after[0] - before[1] for before, after in itertools.pairwise(joined)]
+    ys = [y for s in strokes for _x, y in s.points]
+    height = max(max(ys) - min(ys), 1.0)
+    usual = statistics.median(gaps) if gaps else 0.0
+    if usual <= _SPARSE * height:
+        return list(strokes)
+    wide, space = _WORD_GAP_HEIGHTS
+    shifts = [0.0]
+    for gap in gaps:
+        is_space = gap > max(_WORD_GAP_TIMES * usual, wide * height)
+        kept = space * height if is_space else min(gap, _LETTER_GAP * height)
+        shifts.append(shifts[-1] + kept - gap)
+    moved = []
+    for stroke in strokes:
+        left = min(x for x, _y in stroke.points)
+        shift = shifts[max(i for i, span in enumerate(joined) if span[0] <= left)]
+        moved.append(replace(stroke, points=tuple((x + shift, y) for x, y in stroke.points)))
+    return moved
 
 
 def _bounds(item: Annotation) -> tuple[float, float, float, float]:

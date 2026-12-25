@@ -2,19 +2,28 @@
 
 The score is written time: a repeat appears once, and a tied note is two events. Playback needs
 performance time: every note with the second it starts and the second it stops, repeats played
-out and ties joined. :func:`performance` makes that list. The synthesiser plays it, the practice
-tools take their expected notes from it, and the MIDI export writes it to a file.
+out and ties joined. :func:`performance` makes that list. The synthesiser plays it, and the MIDI
+export writes it to a file. The practice tools take their expected notes from
+:func:`written_notes`: the same list with each ornamented note once.
 """
 
 from __future__ import annotations
 
-from bisect import bisect_left, bisect_right
+from bisect import bisect_left, bisect_right, insort
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from itertools import accumulate
 
-from euterpes.core.model import Event, EventKind, GroupKind, Score, Staff, Voice
+from euterpes.core.model import (
+    Event,
+    EventKind,
+    GroupKind,
+    Score,
+    Section,
+    Staff,
+    Voice,
+)
 from euterpes.core.pitch import Pitch
 from euterpes.core.timing import CAESURA_PAUSE, Timeline
 
@@ -62,6 +71,10 @@ GRACE_SECONDS = 0.07
 """How long a grace note sounds. Grace notes are played just before their main note."""
 
 
+PLAIN: frozenset[int] = frozenset()
+"""The ornament of a note without one."""
+
+
 @dataclass(frozen=True, slots=True)
 class PlayedNote:
     """One sounding note of a performance.
@@ -78,6 +91,8 @@ class PlayedNote:
         voice: The number of its voice on that staff.
         event_id: The written event it comes from. For tied notes, the first event of the tie.
         program: The General MIDI sound its staff asks for, or None for the chosen sound.
+        ornament: In :func:`written_notes`, the pitches a trill, another ornament or a tremolo
+            goes through on this note, its own among them; else empty.
     """
 
     start: float
@@ -88,6 +103,7 @@ class PlayedNote:
     voice: int
     event_id: int
     program: int | None = None
+    ornament: frozenset[int] = PLAIN
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,7 +115,7 @@ class _Sound:
         pitch: The MIDI number.
         length: The written length with its ties joined. Zero for a grace note.
         grace_rank: For a grace note, 1 if it comes right before the main note, 2 before that.
-        rolled: For a note of an arpeggio, how many notes of the chord sound below it.
+        rolled: For a note of an arpeggio, how many notes of the chord are struck before it.
         neighbours: For an ornamented note, the pitches a step below and above, in the key.
         slides_to: For a note of a glissando, the pitch it slides to, else None.
     """
@@ -115,15 +131,33 @@ class _Sound:
     """For the first note of a two-note tremolo, the pitch of the second that it alternates with."""
     slurred: bool = False
     """Whether a slur joins it to the note after it, which it then sounds into."""
+    tied: tuple[Event, ...] = ()
+    """The events it is tied to, in written order."""
 
 
 def performance(score: Score, timeline: Timeline) -> tuple[PlayedNote, ...]:
     """Every note that sounds, in every pass of the play order, sorted by start then pitch."""
+    return _all_notes(score, timeline, as_written=False)
+
+
+def written_notes(score: Score, timeline: Timeline) -> tuple[PlayedNote, ...]:
+    """The same performance with its ornaments not played out: what a player is asked for.
+
+    A note with a trill, a mordent or a tremolo is there once in each pass, from its beginning to
+    its end, and says in ``ornament`` which pitches it goes through.
+    """
+    return _all_notes(score, timeline, as_written=True)
+
+
+def _all_notes(score: Score, timeline: Timeline, as_written: bool) -> tuple[PlayedNote, ...]:
+    """The notes of every staff, sorted by start then pitch."""
     pedals = _pedals(score)
     notes = [
         note
         for staff in score.staves
-        for note in _staff_notes(staff, timeline, pedals.get(staff.number, _Pedals()), score)
+        for note in _staff_notes(
+            staff, timeline, pedals.get(staff.number, _Pedals()), score, as_written
+        )
     ]
     notes.sort(key=lambda note: (note.start, note.pitch, note.staff, note.voice))
     return tuple(notes)
@@ -238,7 +272,11 @@ def _softened(onset: Fraction, velocity: int, pedals: _Pedals) -> int:
 
 
 def _staff_notes(
-    staff: Staff, timeline: Timeline, pedals: _Pedals, score: Score | None = None
+    staff: Staff,
+    timeline: Timeline,
+    pedals: _Pedals,
+    score: Score | None = None,
+    as_written: bool = False,
 ) -> Iterator[PlayedNote]:
     """The notes of one staff, placed in performance time."""
     loudness = _Loudness(staff, score)
@@ -247,24 +285,26 @@ def _staff_notes(
         trilled = _under_trills(voice)
         for sound in _sounds(voice, staff, trilled):
             velocity = _softened(sound.event.onset, loudness.at(sound.event), pedals)
-            for section in timeline.sections_playing(sound.event.onset):
-                start, end = _times(sound, section, timeline)
-                if pedalled and not sound.grace_rank:
-                    written_end = sound.event.onset + sound.length
-                    held = _held_until(sound.event.onset, written_end, pedals)
+            for section, heard in _played(sound, timeline, score.play_order if score else ()):
+                start, end = _times(heard, section, timeline)
+                if pedalled and not heard.grace_rank:
+                    written_end = heard.event.onset + heard.length
+                    held = _held_until(heard.event.onset, written_end, pedals)
                     if held != written_end:
                         end = max(end, timeline.seconds_in(section, held))
-                lined = sound.event.id in trilled
-                for begin, stop, pitch in _ornamented(sound, start, end, lined):
+                quick = tuple(_ornamented(heard, start, end, heard.event.id in trilled))
+                shift = staff.sounding_at(heard.event.onset)
+                for begin, stop, pitch, ornament in _struck(heard, end, quick, as_written):
                     yield PlayedNote(
                         begin,
                         stop,
-                        pitch + staff.sounding_at(sound.event.onset),
+                        pitch + shift,
                         velocity,
                         staff.number,
                         voice.number,
-                        sound.event.id,
+                        heard.event.id,
                         staff.program,
+                        frozenset(turned + shift for turned in ornament) if ornament else PLAIN,
                     )
 
 
@@ -320,6 +360,23 @@ def _ornamented(
         pitch = {-1: low, 0: sound.pitch, 1: high}[step_of]
         yield start + index * quick, start + (index + 1) * quick, pitch
     yield start + len(steps) * quick, end, sound.pitch
+
+
+def _struck(
+    sound: _Sound, end: float, quick: Sequence[tuple[float, float, int]], as_written: bool
+) -> Iterator[tuple[float, float, int, tuple[int, ...]]]:
+    """The quick notes a sound is played as; or, as written, the note or two they play out.
+
+    A note that stands for its quick notes comes with their pitches.
+    """
+    if not as_written or len(quick) == 1:
+        for start, stop, pitch in quick:
+            yield start, stop, pitch, ()
+        return
+    pitches = tuple({pitch for _start, _stop, pitch in quick})
+    yield quick[0][0], end, sound.pitch, pitches
+    if sound.alternates is not None:
+        yield quick[1][0], end, sound.alternates, pitches
 
 
 def _slid(start: float, end: float, pitch: int, target: int) -> Iterator[tuple[float, float, int]]:
@@ -391,14 +448,16 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
             continue  # sounded with the first note of its two
         following = next_note[index]
         twin = following if event.tremolo_pair == 1 else None
-        rolled = "arpeggio" in event.articulations
+        rolled = "arpeggio" in event.articulations and event.arpeggio_shape in ("", "up", "down")
         decorated = event.id in trilled or any(
             name == "trill" or name in _ORNAMENTS for name in event.articulations
         )
         upward = sorted(note.pitch.midi for note in event.notes)
+        first_to_last = upward[::-1] if event.arpeggio_shape == "down" else upward
         for note_index, note in enumerate(event.notes):
             if (index, note_index) not in consumed:
-                length, last = _tied_length(events, (index, note_index), consumed)
+                length, chain = _tied_length(events, (index, note_index), consumed)
+                last = chain[-1]
                 if twin is not None:
                     other = twin.notes[min(note_index, len(twin.notes) - 1)].pitch.midi
                     yield _Sound(
@@ -409,10 +468,11 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
                     event,
                     note.pitch.midi,
                     length,
-                    rolled=upward.index(note.pitch.midi) if rolled else 0,
+                    rolled=first_to_last.index(note.pitch.midi) if rolled else 0,
                     neighbours=_neighbours(staff, event, note.pitch) if decorated else (0, 0),
                     slides_to=_slide_target(events, index, note_index, following),
                     slurred=last in joined and not _repeated(next_note[last], note.pitch.midi),
+                    tied=tuple(events[later] for later in chain[1:]),
                 )
 
 
@@ -462,15 +522,42 @@ def _grace_rank(events: Sequence[Event], index: int) -> int:
     return rank
 
 
+def _played(
+    sound: _Sound, timeline: Timeline, order: Sequence[Section]
+) -> Iterator[tuple[int, _Sound]]:
+    """Each time a sound is heard: the section playing, and the sound as it is heard there.
+
+    A tie holds only where playing goes straight on. One cut by a jump stops there, and a note
+    tied to, reached by a jump instead of from the note it is tied to, is struck again.
+    """
+    if not sound.tied or not order:
+        for section in timeline.sections_playing(sound.event.onset):
+            yield section, sound
+        return
+    end = sound.event.onset + sound.length
+    for number, event in enumerate((sound.event, *sound.tied)):
+        for section in timeline.sections_playing(event.onset):
+            first, last = section, section
+            while first and order[first - 1].end == order[first].start:
+                first -= 1
+            while last + 1 < len(order) and order[last].end == order[last + 1].start:
+                last += 1
+            if number and order[first].start <= sound.event.onset:
+                continue  # still sounding from the note it is tied to
+            length = min(end, order[last].end) - event.onset
+            yield section, replace(sound, event=event, length=length)
+
+
 def _tied_length(
     events: Sequence[Event], place: tuple[int, int], consumed: set[tuple[int, int]]
-) -> tuple[Fraction, int]:
-    """The length of a note and the notes it is tied to, and the index of the last of them.
+) -> tuple[Fraction, list[int]]:
+    """The length of a note and the notes it is tied to, and the indexes of them all.
 
     Marks the tied notes as consumed.
     """
     index, note_index = place
     length = events[index].length
+    chain = [index]
     while events[index].notes[note_index].tie:
         follower = _tie_follower(events, index, note_index)
         if follower is None:
@@ -478,7 +565,8 @@ def _tied_length(
         consumed.add(follower)
         index, note_index = follower
         length += events[index].length
-    return length, index
+        chain.append(index)
+    return length, chain
 
 
 def _tie_follower(events: Sequence[Event], index: int, note_index: int) -> tuple[int, int] | None:
@@ -529,6 +617,8 @@ class _Loudness:
         sorted_marks = sorted(combined.items())
         self._positions = [position for position, _ in sorted_marks]
         self._levels = [level for _, level in sorted_marks]
+        self._ramp_starts = [ramp[0] for ramp in self._ramps]
+        self._ramp_reach = list(accumulate((ramp[1] for ramp in self._ramps), max))
 
     def at(self, event: Event) -> int:
         """The velocity of an event: its own accent, or the last dynamic at or before it."""
@@ -536,9 +626,13 @@ class _Loudness:
             return ACCENTS[event.dynamic]
         index = bisect_right(self._positions, event.onset) - 1
         level = self._levels[index] if index >= 0 else DEFAULT_VELOCITY
-        for start, end, first, last in self._ramps:
-            if start <= event.onset < end:
+        ramp = bisect_right(self._ramp_starts, event.onset) - 1  # the last begun wins
+        while ramp >= 0 and self._ramp_reach[ramp] > event.onset:
+            start, end, first, last = self._ramps[ramp]
+            if event.onset < end:
                 level = round(first + (last - first) * float((event.onset - start) / (end - start)))
+                break
+            ramp -= 1
         stress = max((STRESS.get(name, 0) for name in event.articulations), default=0)
         return min(level + stress, 127)
 
@@ -559,12 +653,15 @@ def _ramps(staff: Staff, marks: dict[Fraction, int]) -> list[tuple[Fraction, Fra
             if event.hairpin_start:
                 running = (event.onset, event.hairpin_start)
     ramps = []
+    positions = sorted(marks)
     for start, end, kind in sorted(spans):
         if end <= start:
             continue
-        before = [position for position in marks if position <= start]
-        first = marks[max(before)] if before else DEFAULT_VELOCITY
+        before = bisect_right(positions, start)
+        first = marks[positions[before - 1]] if before else DEFAULT_VELOCITY
         step = HAIRPIN_STEP if kind == "cresc" else -HAIRPIN_STEP
+        if end not in marks:
+            insort(positions, end)
         last = marks.setdefault(end, max(16, min(first + step, 127)))
         ramps.append((start, end, first, last))
     return ramps

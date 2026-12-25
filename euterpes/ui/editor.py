@@ -13,6 +13,7 @@ from PySide6.QtGui import (
     QFont,
     QFontDatabase,
     QHelpEvent,
+    QKeySequence,
     QSyntaxHighlighter,
     QTextCharFormat,
     QTextCursor,
@@ -266,6 +267,8 @@ class LilyPondEditor(QPlainTextEdit):
         self._diagnostics = tuple(
             item for item in diagnostics if item.severity is not Severity.INFO
         )
+        text = self.toPlainText()
+        wide = [found.start() for found in _ASTRAL.finditer(text)]
         marks = []
         for diagnostic in self._diagnostics:
             selection = QTextEdit.ExtraSelection()
@@ -274,10 +277,10 @@ class LilyPondEditor(QPlainTextEdit):
             colour = current.danger if diagnostic.severity is Severity.ERROR else current.warning
             selection.format.setUnderlineColor(QColor(colour))
             cursor = QTextCursor(self.document())
-            cursor.setPosition(diagnostic.span.start)
-            cursor.setPosition(
-                max(diagnostic.span.end, diagnostic.span.start + 1), QTextCursor.MoveMode.KeepAnchor
-            )
+            start = diagnostic.span.start
+            end = min(max(diagnostic.span.end, start + 1), len(text))
+            cursor.setPosition(start + bisect_left(wide, start))
+            cursor.setPosition(end + bisect_left(wide, end), QTextCursor.MoveMode.KeepAnchor)
             selection.cursor = cursor
             marks.append(selection)
         self.setExtraSelections(marks)
@@ -301,8 +304,8 @@ class LilyPondEditor(QPlainTextEdit):
     def event(self, event: QEvent) -> bool:
         """Show what is wrong with marked text when the mouse rests on it."""
         if event.type() == QEvent.Type.ToolTip and isinstance(event, QHelpEvent):
-            offset = self.cursorForPosition(self.viewport().mapFrom(self, event.pos())).position()
-            found = self.problem_at(offset)
+            under = self.cursorForPosition(self.viewport().mapFrom(self, event.pos()))
+            found = self.problem_at(self.offset(under.position()))
             if found is not None:
                 QToolTip.showText(event.globalPos(), problem_text(found), self)
             else:
@@ -317,7 +320,16 @@ class LilyPondEditor(QPlainTextEdit):
         return super().canInsertFromMimeData(source)
 
     def keyPressEvent(self, event) -> None:  # type: ignore[no-untyped-def]  # noqa: N802
-        """Let Ctrl+Space reach the window's play shortcut instead of the editor."""
+        """Undo and Redo as the window's buttons do; Ctrl+Space is the window's, for playing.
+
+        Qt's own Undo knows only the text: it would pass over a scribble that came last.
+        """
+        if not self.isReadOnly() and event.matches(QKeySequence.StandardKey.Undo):
+            self.undo()
+            return
+        if not self.isReadOnly() and event.matches(QKeySequence.StandardKey.Redo):
+            self.redo()
+            return
         if (
             event.key() == Qt.Key.Key_Space
             and event.modifiers() & Qt.KeyboardModifier.ControlModifier

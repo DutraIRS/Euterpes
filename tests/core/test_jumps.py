@@ -38,6 +38,17 @@ def test_after_a_da_capo_a_repeat_is_played_once_with_its_last_ending():
     assert _bars(text) == [1, 2, 1, 3, 4, 1, 3, 4]
 
 
+def test_a_repeat_ending_with_the_da_capo_is_played_out_before_going_back():
+    minuet = r"{ \repeat volta 2 { c'1 | d'1" + _words("Fine") + " } "
+    trio = r"\repeat volta 2 { e'1 | f'1" + _words("D.C. al Fine") + " } }"
+    assert _bars(minuet + trio) == [1, 2, 1, 2, 3, 4, 3, 4, 1, 2]
+
+
+def test_a_da_capo_in_the_last_ending_is_reached_once():
+    text = r"{ c'1 \repeat volta 2 { d'1 } \alternative { { e'1 } { f'1" + _words("D.C.") + " } } }"
+    assert _bars(text) == [1, 2, 3, 2, 4, 1, 2, 4]
+
+
 def test_a_dal_segno_without_a_segno_and_plain_words_play_as_written():
     assert _bars("{ c'1 | d'1" + _words("D.S. al Fine") + " }") == [1, 2]
     assert _bars("{ c'1 | d'1" + _words("dolce") + " }") == [1, 2]

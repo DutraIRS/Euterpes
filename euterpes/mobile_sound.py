@@ -152,7 +152,7 @@ def prepare_sound(
     global _latest
     heard = hearing(percent, metronome, count_in, silent, solo)
     notes = heard.moved_notes()
-    knocks = [(at, accent) for at, accent, _beat in heard.knocks()]
+    knocks = heard.knocks()
     source = Path(font)
     try:
         stamp = source.stat()

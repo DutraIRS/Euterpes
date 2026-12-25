@@ -64,7 +64,7 @@ _SINGLE = {
     "_": TokenKind.DIRECTION,
 }
 _PUNCTUATION = frozenset("=.*/',!?:;+")
-_COMMAND_SYMBOLS = frozenset("\\<>!()[]")
+_COMMAND_SYMBOLS = frozenset("\\<>!()[]=")
 _ENGLISH_SUFFIXES = ("-sharpsharp", "-flatflat", "-sharp", "-flat")
 _BRACKETS = {"(": ")", "[": "]", "{": "}"}
 
@@ -158,9 +158,31 @@ def _string_end(text: str, offset: int) -> int:
     return len(text)
 
 
+def _ascii_letter(char: str) -> bool:
+    """Whether a character is a letter of the alphabet LilyPond names are written in."""
+    return char.isascii() and char.isalpha()
+
+
+def _name_end(text: str, offset: int, letter: Callable[[str], bool] = str.isalpha) -> int:
+    """The end of the letters at ``offset``, with the underscores between letters.
+
+    LilyPond names may hold ``_`` when a letter follows it: ``guitar_staff``. An underscore
+    before a digit, a quote or a backslash stays a mark of its own: ``c4_"words"``. Words take
+    any letter (lyrics are in any language); a command's name takes ASCII letters only.
+    """
+    end = _while(text, offset, letter)
+    while text.startswith("_", end) and text[end + 1 : end + 2] and letter(text[end + 1]):
+        end = _while(text, end + 1, letter)
+    return end
+
+
 def _command(text: str, offset: int) -> tuple[TokenKind, int]:
-    if offset + 1 < len(text) and text[offset + 1].isalpha():
-        return TokenKind.COMMAND, _while(text, offset + 1, str.isalpha)
+    if offset + 1 < len(text) and _ascii_letter(text[offset + 1]):
+        return TokenKind.COMMAND, _name_end(text, offset + 1, _ascii_letter)
+    if offset + 1 < len(text) and text[offset + 1].isdigit():
+        return TokenKind.COMMAND, _while(text, offset + 1, str.isdigit)  # a string number: \3
+    if text.startswith('"', offset + 1):  # a name no plain word could be: \"violin 1"
+        return TokenKind.COMMAND, _string_end(text, offset + 1)
     if offset + 1 < len(text) and text[offset + 1] in _COMMAND_SYMBOLS:
         return TokenKind.COMMAND, offset + 2
     return TokenKind.ERROR, offset + 1
@@ -171,7 +193,9 @@ def _scheme(text: str, offset: int) -> tuple[TokenKind, int]:
 
 
 def _datum_end(text: str, offset: int) -> int:
-    """The end of one Scheme datum starting at ``offset``."""
+    """The end of one Scheme datum starting at ``offset``, or after space there: ``# 1``."""
+    begins = _while(text, offset, str.isspace)
+    offset = begins if begins < len(text) else offset
     if offset >= len(text):
         return offset
     char = text[offset]
@@ -180,21 +204,35 @@ def _datum_end(text: str, offset: int) -> int:
     if char == '"':
         return _string_end(text, offset)
     if char == "{" and offset > 0 and text[offset - 1] == "#":
-        close = text.find("#}", offset + 1)
-        return len(text) if close < 0 else close + 2
+        return _code_end(text, offset)
+    if char == "#" and text[offset + 1 : offset + 2] == "(":  # a vector: #'#(#t #t #f)
+        return _balanced_end(text, offset + 1)
     if char in _BRACKETS:
         return _balanced_end(text, offset)
     return _while(text, offset, lambda c: not c.isspace() and c not in '(){}[]"')
 
 
+def _code_end(text: str, offset: int) -> int:
+    """The end of the LilyPond code of ``#{ ... #}``, from anywhere in it."""
+    close = text.find("#}", offset + 1)
+    return len(text) if close < 0 else close + 2
+
+
 def _balanced_end(text: str, offset: int) -> int:
-    """The end of a bracketed Scheme datum, strings and nesting included."""
+    r"""The end of a bracketed Scheme datum, strings and nesting included.
+
+    A bracket or a quote in a character (``#\(``) or in LilyPond code (``#{ c4 \( #}``) is none.
+    """
     depth = 0
     position = offset
     while position < len(text):
         char = text[position]
         if char == '"':
             position = _string_end(text, position)
+            continue
+        if char == "#" and text[position + 1 : position + 2] in ("\\", "{"):
+            code = text[position + 1] == "{"
+            position = _code_end(text, position + 1) if code else position + 3
             continue
         if char == ";":
             newline = text.find("\n", position)
@@ -224,7 +262,7 @@ def _number(text: str, offset: int) -> tuple[TokenKind, int]:
 
 
 def _word(text: str, offset: int) -> tuple[TokenKind, int]:
-    end = _while(text, offset, str.isalpha)
+    end = _name_end(text, offset)
     for suffix in _ENGLISH_SUFFIXES:
         if (
             text.startswith(suffix, end)

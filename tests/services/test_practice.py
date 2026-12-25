@@ -91,6 +91,67 @@ def test_a_key_struck_again_under_the_pedal_ends_the_sound_it_held(clock, synth)
     assert [item.verdict for item in judged] == [Verdict.CORRECT]
 
 
+def reading(clock, synth, text):
+    """Practice on the only staff of a LilyPond text, a half note a second."""
+    playing = Player(clock, synth, lookahead=0.1)
+    playing.load(parse(r"{ \tempo 4 = 120 " + text + " }").score)
+    return playing, Practice(playing)
+
+
+@pytest.mark.parametrize(
+    "ornamented",
+    [r"c'2\trill", r"c'2\mordent", r"c'2\turn", "c'2:16", r"c'2\startTrillSpan"],
+)
+def test_the_music_waits_once_for_a_note_with_an_ornament(clock, synth, ornamented):
+    playing, practice = reading(clock, synth, ornamented + r" g'2\stopTrillSpan")
+    practice.start(right_hand())
+    assert practice.hints == {60}
+    practice.note(60, 90)
+    run(playing, practice, clock, 1.1)
+    assert practice.hints == {67}
+    practice.note(67, 90)
+    run(playing, practice, clock, 1.2)
+    assert (practice.summary().expected, practice.summary().correct) == (2, 2)
+
+
+@pytest.mark.parametrize("mode", list(PracticeMode))
+def test_the_quick_notes_of_an_ornament_are_neither_right_nor_wrong(clock, synth, mode):
+    playing, practice = reading(clock, synth, r"c'2\trill g'2")
+    practice.start(right_hand(mode, lengths=True))
+    judged = []
+    for stroke in range(9):  # a slower trill than the program's own
+        pitch = 62 if stroke % 2 else 60
+        practice.note(pitch, 90)
+        judged += run(playing, practice, clock, 0.1)
+        practice.note(pitch, 0)
+    judged += run(playing, practice, clock, 0.1)
+    practice.note(67, 90)
+    judged += run(playing, practice, clock, 0.9)
+    assert [(item.verdict, item.pitch) for item in judged] == [
+        (Verdict.CORRECT, 60),
+        (Verdict.CORRECT, 67),
+    ]
+
+
+def test_a_wrong_note_under_a_trill_is_still_wrong(clock, synth):
+    playing, practice = reading(clock, synth, r"c'2\trill g'2")
+    practice.start(right_hand(PracticeMode.TEMPO))
+    practice.note(60, 90)
+    run(playing, practice, clock, 0.5)
+    practice.note(65, 90)
+    assert [item.verdict for item in run(playing, practice, clock, 0.1)] == [Verdict.WRONG]
+
+
+def test_the_music_waits_for_a_rolled_chord_as_one(clock, synth):
+    playing, practice = reading(clock, synth, r"<c' e' g' c''>2\arpeggio g'2")
+    practice.start(right_hand())
+    assert practice.hints == {60, 64, 67, 72}
+    for pitch in (72, 60, 67, 64):  # struck together: the keys come in any order
+        practice.note(pitch, 90)
+    judged = run(playing, practice, clock, 0.1)
+    assert [item.verdict for item in judged] == [Verdict.CORRECT] * 4
+
+
 def test_wait_mode_holds_the_music_at_the_first_note(player, practice, clock, synth):
     practice.start(right_hand())
     run(player, practice, clock, 1.0)

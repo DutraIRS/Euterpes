@@ -63,6 +63,7 @@ _ARTICULATIONS = {
 _ORNAMENTS = {"fermata": "fermata", "trill": "trill", "turn": "turn", "arpeg": "arpeggio"}
 _ORNAMENTS |= {"breath": "breathe"}
 _WORD_PLACES = {"i": "begin", "m": "middle", "t": "end"}
+_C_CLEFS = {"1": Clef.SOPRANO, "2": Clef.MEZZOSOPRANO, "4": Clef.TENOR, "5": Clef.BARITONE}
 
 
 class MeiError(MarkedError, ValueError):
@@ -149,7 +150,7 @@ def _clef(shape: str | None, line: str | None, dis: str | None, place: str | Non
     if shape == "F":
         return Clef.BASS
     if shape == "C":
-        return Clef.TENOR if line == "4" else Clef.ALTO
+        return _C_CLEFS.get(line or "", Clef.ALTO)
     return None
 
 
@@ -226,6 +227,8 @@ class _Controls:
     hairpin_stops: set[str] = field(default_factory=set)
     marks: dict[str, list[str]] = field(default_factory=dict)
     dynamics: dict[str, str] = field(default_factory=dict)
+    above: set[tuple[str, str]] = field(default_factory=set)
+    """The dynamics and hairpins over the staff: (the element's name, the note's id)."""
     words: dict[str, list[tuple[str, bool]]] = field(default_factory=dict)
     tuplets: dict[str, tuple[int, int, str]] = field(default_factory=dict)
     """Tuplets written as spans: (notes, in the time of, the id of the last note)."""
@@ -251,12 +254,19 @@ def _span(found: _Controls, element: ElementTree.Element, start: str, end: str) 
             found.slur_stops[end] = found.slur_stops.get(end, 0) + 1
     elif element.tag == "hairpin":
         found.hairpins[start] = "diminuendo" if element.get("form") == "dim" else "crescendo"
+        _place(found, element, start)
         if end:
             found.hairpin_stops.add(end)
     elif element.tag == "tupletSpan" and end:
         numbers = _ratio(element)
         if numbers is not None:
             found.tuplets[start] = (*numbers, end)
+
+
+def _place(found: _Controls, element: ElementTree.Element, start: str) -> None:
+    """Keep that a dynamic or a hairpin is over the staff, where the file says so."""
+    if element.get("place") == "above":
+        found.above.add((element.tag, start))
 
 
 def _ratio(element: ElementTree.Element) -> tuple[int, int] | None:
@@ -279,6 +289,7 @@ def _mark(found: _Controls, element: ElementTree.Element, start: str) -> None:
         found.marks.setdefault(start, []).append(mark)
     elif element.tag == "dynam" and text in DYNAMICS:
         found.dynamics[start] = text
+        _place(found, element, start)
     elif element.tag in ("dynam", "dir") and text:
         # Words a dynamic holds (cresc., dolce) stand below; words of a direction above.
         below = element.get("place") != "above" if element.tag == "dynam" else None
@@ -788,6 +799,8 @@ def _apply(controls: _Controls, sounding: Sounding, ids: list[str]) -> None:
         sounding.slur_stops += controls.slur_stops.get(ident, 0)
         marks.extend(controls.marks.get(ident, ()))
         sounding.dynamic = sounding.dynamic or controls.dynamics.get(ident, "")
+        sounding.dynamic_above |= ("dynam", ident) in controls.above
+        sounding.hairpin_above |= ("hairpin", ident) in controls.above
         sounding.words += tuple(controls.words.get(ident, ()))
         if ident in controls.hairpins:
             sounding.hairpin = controls.hairpins[ident]

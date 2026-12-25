@@ -27,6 +27,8 @@ class SlowImporter:
         self.watch = None
 
     def read(self, path, watch=None):
+        if watch is None:  # not a slow one
+            return Imported((MUSIC,), path.stem)
         self.watch = watch
         watch.reached(0.25)
         assert self.go.wait(10), "the test never let the import finish"
@@ -77,6 +79,22 @@ def test_sent_to_the_background_it_shows_in_the_bar_and_waits(started):
     assert taken == [] and not imports.status.open.isHidden()
     imports.status.open.click()
     assert taken == [(MUSIC, "page")] and imports.status.isHidden()
+
+
+def test_a_scan_for_the_library_does_not_take_the_pictures_of_a_score_imported_meanwhile(
+    started, tmp_path
+):
+    importer, imports, _taken = started(to_library=True)
+    handed = []
+    imports.for_library.connect(lambda _text, name, pictures: handed.append((name, pictures)))
+    imports.slow.dialog.away.click()
+    (tmp_path / "logo.png").write_bytes(b"picture")
+    score = tmp_path / "song.ly"
+    score.write_text('\\markup \\epsfile #X #10 "logo.png" { c4 }', encoding="utf-8")
+    imports.read(score)
+    importer.finish()
+    imports.status.open.click()
+    assert handed == [("page", [])]
 
 
 def test_how_far_it_is_shows_on_the_window_then_on_the_bar(started):

@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
+from typing import Protocol
 
 from PySide6.QtWidgets import QMainWindow, QScrollArea, QStackedWidget
 
@@ -99,6 +100,13 @@ class Outside:
     woodblock: Synth | None = None
 
 
+class Flash(Protocol):
+    """Shows a short message for some thousandths of a second."""
+
+    def __call__(self, text: str, milliseconds: int = 5000) -> None:
+        """Show ``text``."""
+
+
 @dataclass(frozen=True, slots=True)
 class Host:
     """What the parts ask of the window that holds the score.
@@ -114,7 +122,7 @@ class Host:
     session: Session
     document: Callable[[], Document]
     reread: Callable[[], None]
-    flash: Callable[[str], None]
+    flash: Flash
     read: Callable[[], None]
 
 

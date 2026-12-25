@@ -2,7 +2,7 @@
 
 from fractions import Fraction
 
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from euterpes.core.lilypond import Severity, parse, tokenize
@@ -174,6 +174,8 @@ def test_each_note_remembers_where_its_pitch_is_written():
 
 @settings(max_examples=150, deadline=None)
 @given(st.text(alphabet=st.sampled_from(list("cdefgab',.~<>{}[]()|\\#\"=-^_ 0123456789rRsq"))))
+@example("a\\=")
+@example("a\\=1")
 def test_reading_never_raises_and_tokens_give_back_the_text(text):
     assert "".join(token.text for token in tokenize(text)) == text
     parse(text)  # never raises, whatever the text
@@ -195,4 +197,33 @@ def test_a_files_own_name_for_a_mark_wins_over_the_mark_of_that_name():
         ("", ("down",)),
         ("", ("up",)),  # the pedal let go, as the file defines it: no sforzando
         ("p", ("up",)),
+    ]
+
+
+def test_the_pedal_names_before_lilypond_2_12_are_pedal_marks():
+    events = list(parse(r"{ c'4\sustainDown d'\sustainUp e' }").score.events())
+    assert [e.pedal for e in events] == [("down",), ("up",), ()]
+
+
+def test_a_tag_the_file_removes_takes_its_marks_off_the_page():
+    text = r"\removeWithTag #'midi { e'4-\tag #'midi \p g'4-\tag #'print \f }"
+    assert [e.dynamic for e in parse(text).score.events()] == ["", "f"]
+
+
+def test_the_violin_8_clef_is_a_treble_clef_an_octave_down():
+    document = parse(r'{ \clef "violin_8" c4 }')
+    assert not [d for d in document.diagnostics if d.severity.value != "info"]
+    assert document.score.staves[0].clefs[0].clef.value == "treble_8"
+
+
+def test_words_kept_in_a_string_variable_are_words_wherever_it_is_named():
+    text = (
+        'ret = "retenir"\nphr = "Sorte de Valse"\nvalse = \\markup { \\upright \\phr }\n'
+        r"{ c'4-\ret d'^\valse e'^\markup { \italic \phr } }"
+    )
+    events = list(parse(text).score.events())
+    assert [[m.text for m in e.texts] for e in events] == [
+        ["retenir"],
+        ["Sorte de Valse"],
+        ["Sorte de Valse"],
     ]

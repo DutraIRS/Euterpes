@@ -15,6 +15,7 @@ import shutil
 import tempfile
 import time
 import zlib
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -30,12 +31,21 @@ from euterpes.core.importers import (
     write_book,
     write_score,
 )
-from euterpes.core.importers.scanned import PageLine, prose, tidy
+from euterpes.core.importers.beaming import own_beams
+from euterpes.core.importers.scanned import (
+    PageLine,
+    doubtful_bars,
+    prose,
+    tidy,
+    with_usual_repeats,
+)
 from euterpes.core.lilypond import parse
-from euterpes.core.ports import OmrEngine, PdfAttachments, SoundFileListener, Watch
+from euterpes.core.model import Score
+from euterpes.core.ports import OmrEngine, PageSymbols, PdfAttachments, SoundFileListener, Watch
 from euterpes.core.recording import MAX_SECONDS
-from euterpes.core.text import N_, MarkedError
+from euterpes.core.text import N_, NP_, MarkedError
 from euterpes.core.transcription import transcribe
+from euterpes.services.includes import with_includes
 
 log = logging.getLogger(__name__)
 
@@ -106,15 +116,50 @@ class Imported:
 
     Attributes:
         texts: The LilyPond text of each piece found: one for most files, one per fragment for
-            a LaTeX document.
+            a LaTeX document, one for each part of a PDF that prints them one after another.
         name: A name for the new score, from the file's name.
         exact: Whether it is the copy of the score Euterpes kept inside the file, as it was
             exported, rather than what could be read from the format itself.
+        doubtful: The numbers of the bars to compare with the page: something in them may have
+            been misread.
+        unread: The numbers of the pages, from 1, that no music was read from.
     """
 
     texts: tuple[str, ...]
     name: str
     exact: bool = False
+    doubtful: tuple[int, ...] = ()
+    unread: tuple[int, ...] = ()
+
+
+def piece_names(texts: Sequence[str]) -> list[str]:
+    """What to call each piece of a file that holds several: its title and whose part it is."""
+    names = []
+    for text in texts:
+        score = parse(text).score
+        heads = (line.text for line in score.head if line.text != score.title)
+        part = score.header_field("instrument") or next(heads, "")
+        names.append(" – ".join(filter(None, (score.title, part))))
+    return names
+
+
+LOOK_AT = NP_(
+    "Imported {name}. Compare bar {bars} with the page: something in it may be misread.",
+    "Imported {name}. Compare bars {bars} with the page: something in them may be misread.",
+)
+"""What is said of an import's doubtful bars, with its name and :func:`bar_list`."""
+UNREAD = NP_(
+    "No music was read from page {pages} of {name}.",
+    "No music was read from pages {pages} of {name}.",
+)
+"""What is said of the pages of an import that gave nothing, with its name and their list."""
+LONGEST_LIST = 12
+
+
+def bar_list(bars: tuple[int, ...]) -> str:
+    """Numbers of bars or pages as a sentence names them: a dozen, and a sign when more follow."""
+    named = ", ".join(str(bar) for bar in bars[:LONGEST_LIST])
+    return named + (", …" if len(bars) > LONGEST_LIST else "")
 
 
 def kind_of(path: Path) -> FileKind | None:
@@ -130,10 +175,12 @@ class Importer:
         engine: OmrEngine | None = None,
         pdfs: PdfAttachments | None = None,
         listener: SoundFileListener | None = None,
+        symbols: PageSymbols | None = None,
     ) -> None:
         self._engine = engine
         self._pdfs = pdfs
         self._listener = listener
+        self._symbols = symbols
 
     @property
     def engine(self) -> OmrEngine | None:
@@ -177,10 +224,6 @@ class Importer:
         if path.suffix.lower() == ".pdf":
             return self._pdfs.attached(path) if self._pdfs is not None else None
         return carrier.extract_file(path)
-
-    def can_listen(self, path: Path) -> bool:
-        """Whether a recording of this kind can be listened to here."""
-        return self._listener is not None and self._listener.can_read(path.suffix)
 
     def _listen(self, path: Path, watch: Watch | None = None) -> Imported:
         if self._listener is None or not self._listener.can_read(path.suffix):
@@ -228,7 +271,43 @@ class Importer:
         except OSError:
             return []  # the engine has read the music: its words are a help, not a need
 
+    def _from_signs(self, path: Path) -> Imported | None:
+        """A PDF's music read from the signs the file itself holds.
+
+        None when it holds none (a scan) or they cannot be read as music: the recognition
+        engine then reads its pages.
+        """
+        if self._symbols is None or path.suffix.lower() != ".pdf":
+            return None
+        # here, so that starting does not wait for them
+        from euterpes.core.reading import build
+        from euterpes.core.reading.documents import documents
+
+        texts, unsolved = [], 0
+        try:
+            pages = self._symbols.pages(path)
+            if not any(build.holds_music(page) for page in pages):
+                return None
+            if any(page.pictures > 0 and not build.holds_music(page) for page in pages):
+                return None
+            for part in documents(pages):
+                data, untimed = build.read_score(part)
+                scores = read_musicxml_book(
+                    data, finish=lambda _, score: own_beams(score, sure=True)
+                )
+                texts.append(write_book(scores))
+                unsolved += len(untimed)
+        except Exception:  # whatever a strange page breaks, the engine can still read its picture
+            log.exception("could not read %s from its own signs", path.name)
+            return None
+        if unsolved:
+            log.info("%s: %d bars read without their voices sorted", path.name, unsolved)
+        return Imported(tuple(texts), path.stem)
+
     def _scan(self, path: Path, watch: Watch | None) -> Imported:
+        from_signs = self._from_signs(path)
+        if from_signs is not None:
+            return from_signs
         engine = self._engine
         if engine is None or not engine.available():
             raise NoEngineError(N_("no recognition engine is installed"))
@@ -236,14 +315,12 @@ class Importer:
         folder = Path(tempfile.mkdtemp(prefix="euterpes-scan-"))
         try:
             found = engine.recognise(path, folder, watch)
-            read = read_musicxml_book(found.read_bytes(), fit_bars=True)
             words = self._words(path)  # the page's own titles: the first score's
-            text = write_book(
-                [
-                    prose(tidy(score, words if not number else []))
-                    for number, score in enumerate(read)
-                ]
-            )
+
+            def finish(number: int, score: Score) -> Score:
+                return prose(with_usual_repeats(tidy(score, [] if number else words)))
+
+            text = write_book(read_musicxml_book(found.read_bytes(), fit_bars=True, finish=finish))
         except (RuntimeError, ValueError, ArithmeticError, OSError) as error:
             raise ImportFailedError(
                 N_("{engine} could not read {name}: {reason}"),
@@ -253,7 +330,8 @@ class Importer:
             ) from error
         finally:
             _remove(folder)
-        return Imported((text,), path.stem)
+        doubtful = doubtful_bars(parse(text).score)
+        return Imported((text,), path.stem, doubtful=doubtful, unread=tuple(watch.unread))
 
 
 def _remove(folder: Path) -> None:
@@ -278,7 +356,7 @@ def _is_mei(path: Path) -> bool:
 
 
 def _own_text(path: Path) -> str:
-    """A LilyPond file's own text.
+    """A LilyPond file's own text, with that of the files it includes.
 
     Raises:
         ImportFailedError: If it is not UTF-8 text, or no music can be read in it.
@@ -288,6 +366,7 @@ def _own_text(path: Path) -> str:
         text = path.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError as error:
         raise ImportFailedError(N_("{name} is not UTF-8 text"), name=path.name) from error
+    text = with_includes(text, path.parent)
     if not parse(text).score.staves:
         raise ImportFailedError(N_("{name} holds no music that can be read"), name=path.name)
     return text

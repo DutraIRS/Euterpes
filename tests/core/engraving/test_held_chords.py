@@ -68,6 +68,27 @@ def test_fingerings_go_left_once_or_until_set_otherwise_unless_written_up_or_dow
     ]
 
 
+def test_fingerings_go_right_until_set_otherwise_and_a_lone_note_keeps_no_side():
+    r"""As LilyPond 2.26: ``#'(right)`` holds until set otherwise; a mix with ``up`` or ``down``
+    sets no side; and a single note's finger takes no side from the orientations at all."""
+    text = r"""{ \set fingeringOrientations = #'(right) <a'-1 e''-5>4 <a'-1 e''-5>4
+      \set fingeringOrientations = #'(up left) <a'-1 e''-5>4
+      \set fingeringOrientations = #'(left) cis''4-1 }"""
+    events = [event for event in parse(text).score.events() if event.notes]
+    assert [[n.finger_right for n in e.notes] for e in events] == [
+        [True, True],
+        [True, True],
+        [False, False],
+        [False],
+    ]
+    assert [[n.finger_left for n in e.notes] for e in events] == [
+        [False, False],
+        [False, False],
+        [False, False],
+        [False],
+    ]
+
+
 def test_a_chord_s_fingerings_split_over_and_under_it_as_lilypond_sets_them():
     r"""``'(up down)``, LilyPond's default: lower half under, the rest over; in voices, no split."""
     text = r"""{ <a'-1 e''-5>4 <c'-1 e'-2 g'-3>4 <c'-1 e'-2 g'-3 c''-5>4 <c'-1 e'>4 |

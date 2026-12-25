@@ -170,6 +170,7 @@ class WindowRibbon:
         pen_width = self.pen_colour_button.width()
         self.pen_width.setFixedWidth(pen_width)
         self.pen_opacity.setFixedWidth(pen_width)
+        self.read_button.setFixedWidth(pen_width)
 
     def _quick_tools(self) -> None:
         """New, Open, Save, Undo and Redo at the far left, before the tabs; Import and kin right."""
@@ -366,9 +367,9 @@ class WindowRibbon:
                 "read",
                 self._tool(
                     "ink_text",
-                    _("To text"),
-                    lambda: window.arm_annotation("read"),
-                    _("Turn handwriting into text: click a word drawn with the pen"),
+                    _("Ink to text"),
+                    lambda: self._parts.view.read_written(),
+                    _("Turn everything written with the pen since it was armed into text"),
                 ),
             ),
         ]
@@ -387,11 +388,21 @@ class WindowRibbon:
 
         buttons = [button for _mode, button in annotation_buttons] + palette.annotation_buttons
         read = next(button for mode, button in annotation_buttons if mode == "read")
-        annotations.add_rows([button for button in buttons if button is not read])
-        annotations.add_rows([read])  # in a column of its own, beside Freehand
+        buttons = [button for button in buttons if button is not read]
+        annotations.add_rows(buttons)
         width = max(button.sizeHint().width() for button in buttons)
         for button in buttons:
             button.setFixedWidth(width)
+        read.setIcon(QIcon())
+        read.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        read.setCheckable(False)  # it acts at once; it does not arm anything
+        read.setToolTip(_("Turn everything written with the pen since it was armed into text"))
+        read.setStyleSheet(
+            "QToolButton { border: 1px solid palette(mid); border-radius: 4px;"
+            " padding: 2px 10px; background: palette(button); }"
+            "QToolButton:hover { border-color: palette(highlight); }"
+            "QToolButton:pressed { background: palette(midlight); }"
+        )
         latex = next(button for mode, button in annotation_buttons if mode == "latex")
         icon_width = min(27, 18 + width - latex.sizeHint().width())
         latex.setIconSize(QSize(icon_width, 18))
@@ -399,7 +410,8 @@ class WindowRibbon:
         for _mode, button in annotation_buttons:
             if _mode == "select":
                 button.setAccessibleName(_("Select, move or delete annotations"))
-        controls = self._pen_controls(annotations, symbol_height)
+        self.read_button = read
+        controls = self._pen_controls(annotations, symbol_height, read)
 
         def show_annotation_mode(mode: str | None) -> None:
             for key, button in annotation_buttons:
@@ -412,9 +424,9 @@ class WindowRibbon:
         show_annotation_mode(None)
 
     def _pen_controls(
-        self, group: RibbonGroup, height: int
-    ) -> tuple[QToolButton, QDoubleSpinBox, QSpinBox]:
-        """Add the freehand pen's colour, thickness and opacity controls."""
+        self, group: RibbonGroup, height: int, read: QToolButton
+    ) -> tuple[QToolButton, QDoubleSpinBox, QToolButton, QSpinBox]:
+        """Add the pen's colour, thickness and opacity controls, and *Ink to text*."""
         self.pen_colour = QColor("#202020")
         colour_button = QToolButton()
         self.pen_colour_button = colour_button
@@ -435,7 +447,7 @@ class WindowRibbon:
         self.pen_opacity.setPrefix(_("Opacity "))
         self.pen_opacity.setSuffix("%")
         self.pen_opacity.setToolTip(_("Pen opacity"))
-        controls = (colour_button, self.pen_width, self.pen_opacity)
+        controls = (colour_button, self.pen_width, read, self.pen_opacity)
         for control in controls:
             control.setFixedHeight(height)
 
@@ -460,7 +472,7 @@ class WindowRibbon:
         colour_button.clicked.connect(choose_colour)
         self.pen_width.valueChanged.connect(update_pen)
         self.pen_opacity.valueChanged.connect(update_pen)
-        group.add_rows(controls)
+        group.add_rows(controls, rows=2)  # two by two
         update_pen()
         width = max(control.sizeHint().width() for control in controls)
         for control in controls:

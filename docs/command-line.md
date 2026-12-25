@@ -28,7 +28,9 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   output; when `-o` names another format (`.musicxml`, `.mid`, `.pdf`, `.mp3`, anything
   `export` writes), the music goes on to it. `--piece N` chooses one fragment of a LaTeX file
   that holds several, one tune of an ABC tunebook or one piece of an MEI file. Scans (PDF, PNG, JPG, TIFF, SVG) are read by
-  [homr](https://github.com/liebharc/homr), which comes with Euterpes; recordings (WAV, MP3,
+  [homr](https://github.com/liebharc/homr), which comes with Euterpes, and the bars to compare
+  with the page are named (`doubtful_bars` with `--json`), as are the pages no music was read from
+  (`unread_pages`); recordings (WAV, MP3,
   FLAC, Ogg) are written down as one voice. A file Euterpes exported gives back its score exactly
   ([the copy inside it](import-export.md#a-copy-of-the-score-in-every-file)).
 - **export** writes a picture (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, audio (`.wav`, `.flac`,

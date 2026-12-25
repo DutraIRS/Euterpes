@@ -25,7 +25,7 @@ where the bar lines of a line stand. LilyPond spaces a line itself, and gives no
 2. **A silent command is a no-op LilyPond function with one plain-string argument** (ADR 10,
    item 3), named `euterpes-…`, registered in `core/lilypond/extensions.py` with the version that
    first read it and one line of documentation. The argument's grammar is numbers separated by
-   spaces; nothing else has been needed.
+   spaces, with `|` between bars; nothing else has been needed.
 3. **The block.** A file that calls a command defines it between `% euterpes-commands: begin`
    and `% euterpes-commands: end`, after `\version`. Euterpes writes the block
    (`extension_edits.ensure_block`), adds to it and never takes anything out of it; these two
@@ -45,9 +45,9 @@ where the bar lines of a line stand. LilyPond spaces a line itself, and gives no
 | Command | Since | Says |
 |---|---|---|
 | `\euterpes-bars "e1 e2 … en"` | 1.3.0 | Written where a line's first bar begins, in the first voice of the first staff, as `line-break-system-details` is. `e_k` is where the bar line ending the line's k-th bar begins, in staff spaces from the left end of the line's staff lines (after the indent); one number per bar. The engraver spaces each bar's notes to that width and ends the line at the last edge. A count that is not the line's bars is a warning when the file breaks its lines by hand, and otherwise unused. |
+| `\euterpes-places "x1 x2 \| x3 … xn"` | 1.3.0 | Written beside `\euterpes-bars`, whose bars it fills, `\|` between them. `x_k` is the middle of the note heads that begin together on any staff, or of the rest, in the same spaces: one number for each such moment of the bar. A bar with none, with another count than its moments, or with numbers outside its bar lines is spaced as if none were given. Constant-speed spacing follows neither command. |
 
-Reserved, not read yet: `\euterpes-places` (the note columns inside a bar, once the bars match)
-and the header fields `euterpes-music-font` and `euterpes-text-font`.
+Reserved, not read yet: the header fields `euterpes-music-font` and `euterpes-text-font`.
 
 ## Consequences
 

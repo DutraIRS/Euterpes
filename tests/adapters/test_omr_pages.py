@@ -1,4 +1,4 @@
-"""A PDF drawn a picture to a page, for homr to read."""
+"""The pages of a PDF as pictures, for homr to read."""
 
 import struct
 

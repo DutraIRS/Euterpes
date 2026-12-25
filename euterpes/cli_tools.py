@@ -24,6 +24,7 @@ from euterpes.core.lilypond import Document, parse
 from euterpes.core.lilypond.document import include_from
 from euterpes.core.pitch import Interval, Key, Pitch
 from euterpes.services.importing import Importer, ImportFailedError
+from euterpes.services.includes import with_includes
 
 QUALITIES = {"P": 0, "M": 0, "m": -1, "A": 1, "d": -1}
 """How a quality shifts an interval from its perfect or major form, in semitones."""
@@ -149,8 +150,8 @@ def transpose(
             chosen = parse_interval(interval or "")
         edit = transpose_notes(document, chosen)
     except (ValueError, EditError) as error:
-        return _fail(f"could not transpose {source.name}: {error}", as_json)
-    return _write(edit.apply(document.text), output, as_json)
+        return fail(f"could not transpose {source.name}: {error}", as_json)
+    return write(edit.apply(document.text), output, as_json)
 
 
 def part(source: Path, output: Path | None, staff: str | None, as_json: bool) -> int:
@@ -170,12 +171,12 @@ def part(source: Path, output: Path | None, staff: str | None, as_json: bool) ->
         return 0
     number = _staff_number(staff, names)
     if number is None:
-        return _fail(
+        return fail(
             f"{source.name} has no staff {staff!r}; its staves: {', '.join(names)}", as_json
         )
     cut = part_text(document.text, number, len(score.staves))
     text = cut if cut is not None else write_score(extract_part(score, number))
-    return _write(text, output, as_json)
+    return write(text, output, as_json)
 
 
 def library(arguments: argparse.Namespace) -> int:
@@ -184,7 +185,7 @@ def library(arguments: argparse.Namespace) -> int:
 
     root = arguments.root or _library_setting()
     if not root:
-        return _fail("no library has been chosen yet: give --root FOLDER", arguments.json)
+        return fail("no library has been chosen yet: give --root FOLDER", arguments.json)
     found = Library(Path(root))
     actions: dict[str, Callable[[Library, argparse.Namespace], int]] = {
         "list": _library_list,
@@ -195,7 +196,7 @@ def library(arguments: argparse.Namespace) -> int:
     try:
         return actions[arguments.action](found, arguments)
     except OSError as error:
-        return _fail(f"the library could not be changed: {error}", arguments.json)
+        return fail(f"the library could not be changed: {error}", arguments.json)
 
 
 # Library actions -----------------------------------------------------------------------------
@@ -223,14 +224,14 @@ def _library_add(library: Any, arguments: argparse.Namespace) -> int:
 
     source: Path = arguments.file
     if not source.is_file():
-        return _fail(f"no such file: {source}", arguments.json)
+        return fail(f"no such file: {source}", arguments.json)
     if source.suffix.lower() == ".ly":
-        text = source.read_text(encoding="utf-8")
+        text = with_includes(read_text(source), source.parent)
     else:
         try:
             text = importer().read(source).texts[0]
         except ImportFailedError as error:
-            return _fail(f"could not read {source.name}: {error}", arguments.json)
+            return fail(f"could not read {source.name}: {error}", arguments.json)
     offscreen()
     from euterpes.ui.library_add import guess_piece, render_piece_files
     from euterpes.ui.score_view import load_music_font
@@ -250,7 +251,7 @@ def _library_add(library: Any, arguments: argparse.Namespace) -> int:
         files = render_piece_files(piece, text, load_music_font(), Path(scratch))
         library.add_piece(piece, files, under=folder)
     where = library.find(piece.slug)
-    return _done({"written": str(where), "slug": piece.slug}, arguments.json)
+    return done({"written": str(where), "slug": piece.slug}, arguments.json)
 
 
 def _library_move(library: Any, arguments: argparse.Namespace) -> int:
@@ -259,10 +260,10 @@ def _library_move(library: Any, arguments: argparse.Namespace) -> int:
     if folder is not None:
         parts = folder.relative_to(library.root).parts  # a piece named by its slug alone
     if not library.root.joinpath(*parts).is_dir():
-        return _fail(f"the library has no folder {arguments.what!r}", arguments.json)
+        return fail(f"the library has no folder {arguments.what!r}", arguments.json)
     into = tuple(p for p in arguments.into.split("/") if p)
     moved = library.move(parts, into)
-    return _done({"written": str(library.root.joinpath(*moved))}, arguments.json)
+    return done({"written": str(library.root.joinpath(*moved))}, arguments.json)
 
 
 def _library_render(library: Any, arguments: argparse.Namespace) -> int:
@@ -320,15 +321,21 @@ def _library_setting() -> str:
     return str(settings.get(settings.LIBRARY_PATH) or "")
 
 
-def importer() -> Importer:
-    """An importer with every engine of this computer: recognition, PDF copies, recordings."""
+def importer(signs: bool = True) -> Importer:
+    """An importer with every engine of this computer: recognition, PDF copies, recordings.
+
+    With ``signs`` a PDF that holds its music as signs of a font is read from them; without, a
+    PDF is always read as a picture, as a scan must be.
+    """
     from euterpes.adapters.omr import HomrEngine
+    from euterpes.adapters.pdf_glyphs import PdfiumSymbols
     from euterpes.adapters.pdf_pages import PdfiumAttachments
     from euterpes.adapters.sound_files import SoundFiles
     from euterpes.paths import engines_dir
 
     engine = HomrEngine(shipped=engines_dir())
-    return Importer(engine, PdfiumAttachments(), SoundFiles())
+    symbols = PdfiumSymbols() if signs else None
+    return Importer(engine, PdfiumAttachments(), SoundFiles(), symbols)
 
 
 def offscreen() -> None:
@@ -345,25 +352,43 @@ def offscreen() -> None:
     QApplication.instance() or QApplication([APP_NAME])
 
 
+def read_text(path: Path) -> str:
+    """The text of a LilyPond file.
+
+    Raises:
+        OSError: If the file cannot be read, or is not in UTF-8.
+    """
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as error:
+        raise OSError(f"{path} is not text in UTF-8, as LilyPond's files are") from error
+
+
 def read_score(path: Path) -> Document:
-    """The score a file holds, with what it includes."""
-    text = path.read_text(encoding="utf-8")
+    """The score a file holds, with what it includes.
+
+    Raises:
+        OSError: If the file cannot be read, or is not in UTF-8.
+    """
+    text = read_text(path)
     include_from(path.resolve().parent)  # an \include names a file beside the score
     return parse(text)
 
 
-def _write(text: str, output: Path | None, as_json: bool) -> int:
+def write(text: str, output: Path | None, as_json: bool, **told: Any) -> int:
+    """Write a score's text to a file, saying so with what else is ``told``, or to the output."""
     if output is None:
         sys.stdout.write(text)
         return 0
     try:
         output.write_text(text, encoding="utf-8", newline="")
     except OSError as error:
-        return _fail(f"could not write {output}: {error}", as_json)
-    return _done({"written": str(output)}, as_json)
+        return fail(f"could not write {output}: {error}", as_json)
+    return done({"written": str(output), **told}, as_json)
 
 
-def _done(result: dict[str, Any], as_json: bool) -> int:
+def done(result: dict[str, Any], as_json: bool) -> int:
+    """Say what was written. Returns the exit code of a command that went well."""
     if as_json:
         print(json.dumps({"ok": True, **result}, ensure_ascii=False))
     else:
@@ -371,7 +396,8 @@ def _done(result: dict[str, Any], as_json: bool) -> int:
     return 0
 
 
-def _fail(message: str, as_json: bool) -> int:
+def fail(message: str, as_json: bool) -> int:
+    """Say what went wrong. Returns the exit code of a command that failed."""
     if as_json:
         print(json.dumps({"ok": False, "error": message}, ensure_ascii=False))
     else:

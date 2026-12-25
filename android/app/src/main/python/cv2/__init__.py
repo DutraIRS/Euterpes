@@ -4,7 +4,8 @@ OpenCV's Python package has no Android build for Chaquopy's Python, so this modu
 it inside the app: each call copies its numpy arrays into OpenCV matrices, runs the same
 function of the same OpenCV version the desktop runs (4.14), through Chaquopy's bridge to Java,
 and copies the result back. Its names, arguments and results are those of ``cv2``, for the calls
-homr, RapidOCR (which reads a page's words) and ``euterpes.omr_wedges`` make. The calls that
+homr, RapidOCR (which reads a page's words) and Euterpes' own readers of a page
+(``euterpes.omr_*``) make. The calls that
 only draw homr's debugging pictures (text, circles, lines, rectangles, ellipses) leave the
 picture as it is: copying a page to Java and back for each mark would cost seconds and change
 nothing that is read.
@@ -18,6 +19,8 @@ from typing import Any
 
 import numpy as np
 from java import jarray, jbyte, jclass, jdouble, jfloat, jint, jshort
+
+from cv2 import shapes
 
 jclass("java.lang.System").loadLibrary("opencv_java4")
 
@@ -54,6 +57,9 @@ MORPH_GRADIENT, MORPH_TOPHAT, MORPH_BLACKHAT = 4, 5, 6
 RETR_EXTERNAL, RETR_LIST, RETR_CCOMP, RETR_TREE = 0, 1, 2, 3
 CHAIN_APPROX_NONE, CHAIN_APPROX_SIMPLE = 1, 2
 BORDER_CONSTANT, BORDER_REPLICATE, BORDER_REFLECT, BORDER_DEFAULT = 0, 1, 2, 4
+CC_STAT_LEFT, CC_STAT_TOP, CC_STAT_WIDTH, CC_STAT_HEIGHT, CC_STAT_AREA = 0, 1, 2, 3, 4
+TM_SQDIFF, TM_SQDIFF_NORMED, TM_CCORR, TM_CCORR_NORMED = 0, 1, 2, 3
+TM_CCOEFF, TM_CCOEFF_NORMED = 4, 5
 INTERSECT_NONE, INTERSECT_PARTIAL, INTERSECT_FULL = 0, 1, 2
 FILLED, LINE_4, LINE_8, LINE_AA = -1, 4, 8, 16
 FONT_HERSHEY_SIMPLEX, FONT_HERSHEY_PLAIN = 0, 1
@@ -123,10 +129,13 @@ def _mat(array: Any) -> Any:
 
 
 def _java_array(java_type: Any, flat: np.ndarray) -> Any:
-    """A Java array of the numbers of a flat, contiguous numpy array of the matching type."""
-    if java_type is jbyte:
-        return jarray(jbyte)(flat.tobytes())
-    return jarray(java_type)(flat)
+    """A Java array of the numbers of a flat, contiguous numpy array of the matching type.
+
+    Made empty and then filled: one made of a few numbers takes ten times as long.
+    """
+    numbers = jarray(java_type)(flat.size)
+    memoryview(numbers).cast("B")[:] = memoryview(flat).cast("B")
+    return numbers
 
 
 def _array(mat: Any) -> np.ndarray:
@@ -158,9 +167,12 @@ def _into(target: np.ndarray, mat: Any) -> np.ndarray:
 def _points(points: Any, floats: bool = False) -> Any:
     """A list of points, as OpenCV's ``MatOfPoint`` (or ``MatOfPoint2f`` with ``floats``)."""
     pairs = np.asarray(points).reshape(-1, 2)
-    if floats:
-        return _MatOfPoint2f(_mat(pairs.astype(np.float32).reshape(-1, 1, 2)))
-    return _MatOfPoint(_mat(np.rint(pairs).astype(np.int32).reshape(-1, 1, 2)))
+    mat = _MatOfPoint2f() if floats else _MatOfPoint()
+    if len(pairs):
+        mat.alloc(len(pairs))
+        flat = (pairs if floats else np.rint(pairs)).astype(np.float32 if floats else np.int32)
+        mat.put(0, 0, _java_array(jfloat if floats else jint, np.ravel(flat)))
+    return mat
 
 
 def _point_lists(polygons: Any) -> Any:
@@ -209,6 +221,12 @@ def _unary(call: Callable[[Any, Any], None], src: Any) -> np.ndarray:
 
 
 # Reading and writing pictures -----------------------------------------------------------------
+
+
+@_raising_cv_errors
+def imdecode(buf: Any, flags: int) -> np.ndarray | None:
+    page = _Imgcodecs.imdecode(_mat(np.asarray(buf, np.uint8).reshape(1, -1)), int(flags))
+    return None if page.empty() else _array(page)
 
 
 @_raising_cv_errors
@@ -343,6 +361,27 @@ def blur(
 ) -> np.ndarray:
     size = _size(ksize)
     return _unary(lambda a, b: _Imgproc.blur(a, b, size), src)
+
+
+@_raising_cv_errors
+def GaussianBlur(
+    src: Any,
+    ksize: Sequence[int],
+    sigmaX: float,
+    dst: Any = None,
+    sigmaY: float = 0,
+    borderType: int = BORDER_DEFAULT,
+) -> np.ndarray:
+    size = _size(ksize)
+    return _unary(lambda a, b: _Imgproc.GaussianBlur(a, b, size, float(sigmaX), float(sigmaY)), src)
+
+
+@_raising_cv_errors
+def matchTemplate(
+    image: Any, templ: Any, method: int, result: Any = None, mask: Any = None
+) -> np.ndarray:
+    drawn = _mat(templ)
+    return _unary(lambda a, b: _Imgproc.matchTemplate(a, drawn, b, int(method)), image)
 
 
 @_raising_cv_errors
@@ -481,16 +520,51 @@ def findContours(
 
 
 @_raising_cv_errors
+def connectedComponents(
+    image: Any, labels: Any = None, connectivity: int = 8, ltype: int = CV_32S
+) -> tuple[int, np.ndarray]:
+    found = _Mat()
+    count = _Imgproc.connectedComponents(_mat(image), found, int(connectivity), int(ltype))
+    return int(count), _array(found)
+
+
+@_raising_cv_errors
+def connectedComponentsWithStats(
+    image: Any,
+    labels: Any = None,
+    stats: Any = None,
+    centroids: Any = None,
+    connectivity: int = 8,
+    ltype: int = CV_32S,
+) -> tuple[int, np.ndarray, np.ndarray, np.ndarray]:
+    found, boxes, middles = _Mat(), _Mat(), _Mat()
+    count = _Imgproc.connectedComponentsWithStats(
+        _mat(image), found, boxes, middles, int(connectivity), int(ltype)
+    )
+    return int(count), _array(found), _array(boxes), _array(middles)
+
+
+_MOMENTS = (
+    *("m00", "m10", "m01", "m20", "m11", "m02", "m30", "m21", "m12", "m03"),
+    *("mu20", "mu11", "mu02", "mu30", "mu21", "mu12", "mu03"),
+    *("nu20", "nu11", "nu02", "nu30", "nu21", "nu12", "nu03"),
+)
+
+
+@_raising_cv_errors
+def moments(array: Any, binaryImage: bool = False) -> dict[str, float]:
+    found = _Imgproc.moments(_mat(array), bool(binaryImage))
+    return {name: float(getattr(found, name)) for name in _MOMENTS}
+
+
+@_raising_cv_errors
 def contourArea(contour: Any, oriented: bool = False) -> float:
     return float(_Imgproc.contourArea(_points(contour, floats=True), bool(oriented)))
 
 
 @_raising_cv_errors
 def boundingRect(array: Any) -> tuple[int, int, int, int]:
-    data = np.asarray(array)
-    points = _points(data, floats=not np.issubdtype(data.dtype, np.integer))
-    rect = _Imgproc.boundingRect(points)
-    return int(rect.x), int(rect.y), int(rect.width), int(rect.height)
+    return shapes.bounding_rect(array)
 
 
 @_raising_cv_errors
@@ -518,13 +592,13 @@ def fitEllipse(points: Any) -> tuple[tuple[float, float], tuple[float, float], f
 
 @_raising_cv_errors
 def boxPoints(box: Any, points: Any = None) -> np.ndarray:
-    out = _Mat()
-    _Imgproc.boxPoints(_rotated(box), out)
-    return _array(out).reshape(4, 2).astype(np.float32)
+    return shapes.box_points(box)
 
 
 @_raising_cv_errors
 def pointPolygonTest(contour: Any, pt: Sequence[float], measureDist: bool) -> float:
+    if not measureDist:
+        return shapes.point_polygon_test(contour, pt)
     point = _Point(float(pt[0]), float(pt[1]))
     return float(_Imgproc.pointPolygonTest(_points(contour, floats=True), point, bool(measureDist)))
 
@@ -533,6 +607,8 @@ def pointPolygonTest(contour: Any, pt: Sequence[float], measureDist: bool) -> fl
 def intersectConvexConvex(
     p1: Any, p2: Any, p12: Any = None, handleNested: bool = True
 ) -> tuple[float, np.ndarray | None]:
+    if shapes.polygons_apart(p1, p2):
+        return 0.0, None
     out = _Mat()
     area = _Imgproc.intersectConvexConvex(
         _points(p1, floats=True), _points(p2, floats=True), out, bool(handleNested)
@@ -544,6 +620,8 @@ def intersectConvexConvex(
 def rotatedRectangleIntersection(
     rect1: Any, rect2: Any, intersectingRegion: Any = None
 ) -> tuple[int, np.ndarray | None]:
+    if shapes.boxes_apart(rect1, rect2):
+        return INTERSECT_NONE, None
     out = _Mat()
     kind = _Imgproc.rotatedRectangleIntersection(_rotated(rect1), _rotated(rect2), out)
     return int(kind), (None if out.empty() else _array(out).reshape(-1, 1, 2))
@@ -613,7 +691,7 @@ def createLineSegmentDetector(*_args: Any, **_kwargs: Any) -> _LineSegmentDetect
 
 @_raising_cv_errors
 def getAffineTransform(src: Any, dst: Any) -> np.ndarray:
-    return _array(_Imgproc.getAffineTransform(_points(src, floats=True), _points(dst, floats=True)))
+    return shapes.affine_transform(src, dst)
 
 
 @_raising_cv_errors

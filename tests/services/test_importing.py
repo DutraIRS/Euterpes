@@ -2,6 +2,7 @@
 
 import io
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,9 @@ from euterpes.services.importing import (
     Importer,
     ImportFailedError,
     NoEngineError,
+    bar_list,
     kind_of,
+    piece_names,
 )
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "musicxml" / "minuet.musicxml"
@@ -263,3 +266,129 @@ def test_an_engine_failure_is_reported(tmp_path):
     page.write_bytes(b"\x89PNG")
     with pytest.raises(ImportFailedError, match=r"Fake could not read page\.png: smudged"):
         Importer(FakeEngine(fail=True)).read(page)
+
+
+PAGES = Path(__file__).resolve().parents[1] / "fixtures" / "pdf"
+
+
+class FakeSymbols:
+    """The signs of a PDF's pages: those of fixture pages, or what the test says."""
+
+    def __init__(self, *names, error=None, pages=None):
+        from euterpes.core.reading.page import from_json
+
+        self.error = error
+        self.shown = (
+            pages
+            if pages is not None
+            else [
+                from_json((PAGES / f"{name}.page.json").read_text(encoding="utf-8"))
+                for name in names
+            ]
+        )
+
+    def pages(self, path):
+        if self.error is not None:
+            raise self.error
+        return self.shown
+
+
+def _pdf(tmp_path):
+    page = tmp_path / "x.pdf"
+    page.write_bytes(b"%PDF")
+    return page
+
+
+def test_a_pdf_that_holds_its_signs_is_read_from_them_without_an_engine(tmp_path):
+    imported = Importer(symbols=FakeSymbols("glyphs")).read(_pdf(tmp_path))
+    score = parse(imported.texts[0]).score
+    assert len(score.bars) == 4
+    assert sum(len(event.notes) for event in score.events()) == 7
+
+
+def test_the_parts_that_a_pdf_prints_one_after_another_are_pieces_with_names(tmp_path):
+    """The flute's pages, then the second flute's, each with the title over the first."""
+    first = FakeSymbols("song").shown[0]
+    title = max(first.words, key=lambda word: word.size)
+    pages = []
+    for number, name in enumerate(("Flute 1", "Flute 2")):
+        words = [w for w in first.words if w.box.top >= title.box.top]
+        at = replace(title.box, left=20.0, right=35.0, top=title.box.top - 8)
+        at = replace(at, bottom=at.top + 3)
+        words.append(replace(title, text=name, box=at, size=11.0, bold=False))
+        pages.append(replace(first, number=number, words=tuple(words)))
+    imported = Importer(symbols=FakeSymbols(pages=pages)).read(_pdf(tmp_path))
+    assert len(imported.texts) == 2
+    assert piece_names(imported.texts) == [f"{title.text} – Flute {n}" for n in (1, 2)]
+    alone = Importer(symbols=FakeSymbols(pages=pages[:1])).read(_pdf(tmp_path))
+    assert alone.texts == imported.texts[:1]
+
+
+def test_a_scanned_pdf_goes_to_the_engine(tmp_path):
+    from euterpes.core.reading.page import Page
+
+    engine = FakeEngine()
+    scan = FakeSymbols(pages=[Page(0, 210, 297, pictures=1)])
+    Importer(engine, symbols=scan).read(_pdf(tmp_path))
+    assert engine.folders
+
+
+@pytest.mark.parametrize(
+    "error", [ValueError("no music"), TypeError("a rule slipped"), KeyError(3)]
+)
+def test_signs_that_cannot_be_read_fall_back_to_the_engine(tmp_path, monkeypatch, error):
+    def refuse(_pages):
+        raise error
+
+    monkeypatch.setattr("euterpes.core.reading.build.read_score", refuse)
+    engine = FakeEngine()
+    Importer(engine, symbols=FakeSymbols("glyphs")).read(_pdf(tmp_path))
+    assert engine.folders
+
+
+@pytest.mark.parametrize("error", [RuntimeError("broken"), AssertionError("an odd font")])
+def test_a_symbols_reader_that_fails_falls_back_to_the_engine(tmp_path, error):
+    engine = FakeEngine()
+    Importer(engine, symbols=FakeSymbols(error=error)).read(_pdf(tmp_path))
+    assert engine.folders
+
+
+def test_a_picture_file_never_asks_for_signs(tmp_path):
+    picture = tmp_path / "x.png"
+    picture.write_bytes(b"\x89PNG")
+    engine = FakeEngine()
+    Importer(engine, symbols=FakeSymbols(error=AssertionError("asked"))).read(picture)
+    assert engine.folders
+
+
+def test_a_scan_names_the_bars_to_compare_with_the_page(tmp_path):
+    picture = tmp_path / "x.png"
+    picture.write_bytes(b"\x89PNG")
+    assert Importer(FakeEngine()).read(picture).doubtful == ()
+    note = "<note><pitch><step>C</step><octave>4</octave></pitch><duration>{0}</duration></note>"
+    time = "<time><beats>2</beats><beat-type>4</beat-type></time>"
+    first = f"<attributes><divisions>1</divisions>{time}</attributes>" + note.format(2)
+    holed = note.format(1) + "<forward><duration>1</duration></forward>"
+    measures = "".join(
+        f'<measure number="{number}">{content}</measure>'
+        for number, content in enumerate((first, holed, note.format(2)), start=1)
+    )
+    source = (
+        '<score-partwise><part-list><score-part id="P0"/></part-list>'
+        f'<part id="P0">{measures}</part></score-partwise>'
+    )
+    assert Importer(FakeEngine(source=source)).read(picture).doubtful == (2,)
+
+
+def test_a_long_list_of_bars_is_cut():
+    assert bar_list((3,)) == "3"
+    assert bar_list(tuple(range(1, 13))).endswith("11, 12")
+    assert bar_list(tuple(range(1, 40))).endswith("11, 12, …")
+
+
+def test_a_score_whose_music_is_in_an_included_file_is_read_with_it(tmp_path):
+    (tmp_path / "notes.ily").write_text("melody = { c'4 d' }\n", encoding="utf-8")
+    path = tmp_path / "piece.ly"
+    path.write_text('\\include "notes.ily"\n{ \\melody }\n', encoding="utf-8")
+    [text] = Importer().read(path).texts
+    assert text == "melody = { c'4 d' }\n\n\n{ \\melody }\n"

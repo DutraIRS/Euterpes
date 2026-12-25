@@ -43,12 +43,12 @@ class CursorLook:
 
 def bounce(layout: Layout, cursor: Fraction, place: CursorPlace) -> float:
     """How high the bouncing cursor is, from 0 on a note's onset to 1 between two notes."""
-    stops = [stop.position for stop in layout.systems[place.system].stops]
-    at = bisect_right(stops, cursor) - 1
+    stops = layout.systems[place.system].stops
+    at = bisect_right(stops, cursor, key=lambda stop: stop.position) - 1
     if at < 0 or at + 1 >= len(stops):
         return 0.0
-    span = stops[at + 1] - stops[at]
-    share = float((cursor - stops[at]) / span) if span else 0.0
+    span = stops[at + 1].position - stops[at].position
+    share = float((cursor - stops[at].position) / span) if span else 0.0
     return math.sin(math.pi * share)
 
 

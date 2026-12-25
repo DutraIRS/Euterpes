@@ -19,6 +19,7 @@ from euterpes.core.frames import PitchFrame
 from euterpes.core.importers.scanned import PageLine
 from euterpes.core.metronome import Click
 from euterpes.core.playback import PlayedNote
+from euterpes.core.reading.page import Page
 from euterpes.core.render_plan import StemJob
 from euterpes.core.text import MarkedError
 
@@ -148,6 +149,10 @@ class StemRenderer(Protocol):
 
     def ready(self, key: str, frame: int) -> bool:
         """Whether a stem can be heard at a frame: written there, or over before it."""
+        ...
+
+    def busy(self) -> bool:
+        """Whether a worker process is still rendering."""
         ...
 
     def stop(self) -> None:
@@ -343,6 +348,8 @@ class Watch:
     def __init__(self, progress: Callable[[float], None] | None = None) -> None:
         self.stopped = Event()
         """Set to ask the reading to give up."""
+        self.unread: list[int] = []
+        """The numbers of the pages nothing was read from, from 1: the engine says them here."""
         self._progress = progress
 
     def stop(self) -> None:
@@ -405,6 +412,20 @@ class PdfPages(Protocol):
 
         Raises:
             OSError: If the file cannot be read as a PDF.
+        """
+        ...
+
+
+class PageSymbols(Protocol):
+    """Reads the signs a PDF's pages hold as their own text and paths."""
+
+    def pages(self, path: Path) -> list[Page]:
+        """Every page of a PDF as a page of symbols.
+
+        Raises:
+            OSError: If the file cannot be read.
+            RuntimeError: If it is not a PDF PDFium can open.
+            ValueError: If its pages cannot be read.
         """
         ...
 

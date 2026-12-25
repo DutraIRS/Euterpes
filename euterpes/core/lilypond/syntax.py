@@ -8,12 +8,22 @@ the interpreter.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Iterator
+from dataclasses import dataclass, field, fields
 from enum import Enum
 from fractions import Fraction
 
 from euterpes.core.duration import Duration
-from euterpes.core.model import Barline, BeamMark, Clef, EventKind, Span, TextMark, TimeSignature
+from euterpes.core.model import (
+    Barline,
+    BeamMark,
+    BeatSettings,
+    Clef,
+    EventKind,
+    Span,
+    TextMark,
+    TimeSignature,
+)
 from euterpes.core.pitch import Interval, Pitch
 
 
@@ -74,6 +84,8 @@ class PitchSyntax:
         finger: A fingering after this pitch inside a chord (``-1``).
         finger_side: How that fingering is written: ``^``, ``_`` or ``-``.
         harmonic: A ``\harmonic`` after this pitch inside a chord: a diamond head.
+        head_log: ``\tweak duration-log`` before this pitch inside a chord: the head of
+            another value, such as 1 for the open head of a held note.
     """
 
     step: int
@@ -88,6 +100,8 @@ class PitchSyntax:
     finger: int | None = None
     finger_side: str = "-"
     harmonic: bool = False
+    head_log: int | None = None
+    tie_side: str = "-"
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +135,29 @@ class Marks:
     r"""Whether the dynamic is written with ``^`` (``^\mf``): set over the staff."""
     harmonic: bool = False
     r"""Whether ``\harmonic`` is written after it: diamond heads."""
+    dynamic_shift: tuple[float, float] = (0.0, 0.0)
+    r"""How far the dynamic is moved, right and down, in staff spaces (``extra-offset``)."""
+    forced_above: tuple[str, ...] = ()
+    """Articulations written with ``^``: over the note whichever way its stem goes."""
+    forced_below: tuple[str, ...] = ()
+    """Those written with ``_``: under it."""
+    slur_side: int = 0
+    """``^(`` or ``_(``: 1 for a slur over the notes, -1 under them, 0 free."""
+    hairpin_side: int = 0
+    """``^\\<`` or ``_\\<``: 1 for a hairpin over the staff, -1 under it, 0 free."""
+    phrase_side: int = 0
+    r"""``^\(`` or ``_\(``, as :attr:`slur_side` for a phrasing slur."""
+    tie_shift: tuple[float, float] = (0.0, 0.0)
+    r"""How far a ``\laissezVibrer`` or ``\repeatTie`` is moved, right and down, in staff spaces."""
+    offsets: tuple[tuple[str, float, float], ...] = ()
+    r"""What ``\tweak`` moves, kind by kind: the LilyPond object (``Fingering``,
+    ``DynamicTextSpanner``), right and down in staff spaces (``extra-offset``)."""
+    tie_side: str = "-"
+    """How the tie is written: ``^`` over the notes, ``_`` under them, ``-`` as they place it."""
+    hairpin_words: str = ""
+    r"""The words of the hairpin begun here, when it is written as words: ``\\decresc``."""
+    melisma: int = 0
+    r"""1 where ``\melisma`` begins holding a syllable, -1 at its ``\melismaEnd``."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,6 +177,73 @@ class MarkNode(Node):
 
     articulations: tuple[str, ...] = ()
     texts: tuple[TextMark, ...] = ()
+    dynamic: str = ""
+    """A dynamic written apart from its note: it goes to the last note before it."""
+    number: int | None = None
+    r"""For a mark that is counted, its number: 0 for the next one (``\mark \default``)."""
+    align: str = ""
+    ends: bool = False
+    r"""See :class:`OverBar`: what ``\textMark`` and ``\textEndMark`` are."""
+
+
+@dataclass(frozen=True, slots=True)
+class MarkCountNode(Node):
+    r"""How marks are counted from here on, or the number of the next one.
+
+    ``\set Score.rehearsalMarkFormatter = #format-mark-box-letters`` and
+    ``\set Score.rehearsalMark = #4``.
+    """
+
+    formatter: str = ""
+    number: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MarkLookNode(Node):
+    r"""``\override Score.RehearsalMark.self-alignment-X = #RIGHT`` or the like, or its revert.
+
+    Attributes:
+        name: The property, without its object.
+        value: What it is set to, as written; empty for a ``\revert``.
+        once: Whether it is for the next mark only.
+    """
+
+    name: str
+    value: str = ""
+    once: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class HairpinStyleNode(Node):
+    r"""How crescendos or decrescendos are drawn from here on: ``\setTextCresc`` and its like.
+
+    What is None is not said.
+
+    Attributes:
+        sign: ``cresc`` or ``dim`` for the hairpins meant; empty for both.
+        as_text: Whether they are drawn as words.
+        words: Those words (``\set crescendoText``).
+        line: Whether a dashed line follows the words: not with ``dash-period = -1``, nor with
+            ``style = #'none``.
+        once: Whether it is for the next hairpin only.
+    """
+
+    sign: str = ""
+    as_text: bool | None = None
+    words: str | None = None
+    line: bool | None = None
+    once: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class DynamicSideNode(Node):
+    r"""``\dynamicUp``, ``\dynamicDown``, ``\dynamicNeutral``: where dynamics stand from here.
+
+    Attributes:
+        side: 1 above the staff, -1 below it, 0 as usual.
+    """
+
+    side: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,20 +258,50 @@ class SlurSideNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class ArpeggioNode(Node):
+    r"""``\arpeggioBracket`` and its like, or ``\set PianoStaff.connectArpeggios = ##t``.
+
+    Attributes:
+        shape: The sign of the arpeggios from here on in this voice, None where it says nothing
+            of it: see :attr:`~euterpes.core.model.Event.arpeggio_shape`.
+        joined: Whether those of the brace are one line from here on, None the same.
+        once: Whether the shape is for the next chord only.
+    """
+
+    shape: str | None = None
+    joined: bool | None = None
+    once: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class SpannerTextNode(Node):
-    r"""The words that lines of words begin with from here, as ``\override TextSpanner`` sets."""
+    r"""The words that lines of words begin with from here, as ``\override TextSpanner`` sets.
+
+    With ``ends``, they are the words such lines end with.
+    """
 
     text: str
+    ends: bool = False
 
 
 @dataclass(frozen=True, slots=True)
 class TupletStyleNode(Node):
-    r"""A ``TupletNumber`` or ``TupletBracket`` stencil setting."""
+    r"""A ``TupletNumber`` or ``TupletBracket`` stencil setting, or the side of both."""
 
     number: bool | None = None
     bracket: bool | None = None
+    side: int | None = None
+    """1 above, -1 below, 0 as the stems go."""
     once: bool = False
     r"""Whether it was written after ``\once``: for the next tuplet only."""
+
+
+@dataclass(frozen=True, slots=True)
+class TupletSpanNode(Node):
+    r"""``\tupletSpan 4``: how long each group a tuplet's figure is printed over lasts."""
+
+    length: Fraction | None
+    """None for one figure over all the notes in the braces."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -226,6 +360,37 @@ class RestNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class ChordNameNode(Node):
+    r"""A chord in ``\chordmode``: ``g2:m7/bes``.
+
+    Attributes:
+        root: Its root, or None for a rest, which prints as no chord.
+        sort: What is written after its colon: ``m7``.
+        bass: The note written after its slash, or None.
+        spacer: Its duration and marks, as a rest that is not drawn.
+        changes: Whether a chord the same as the one before it is not printed again
+            (``chordChanges``).
+        added: Whether the bass sounds under a chord that keeps all its notes (``/+``).
+        tie: A tie after it.
+    """
+
+    root: PitchSyntax | None
+    sort: str
+    bass: PitchSyntax | None
+    spacer: RestNode
+    changes: bool = False
+    added: bool = False
+    tie: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ChordModeNode(Node):
+    r"""``\chordmode { ... }``: chords by their names."""
+
+    body: Node
+
+
+@dataclass(frozen=True, slots=True)
 class SequentialNode(Node):
     """Music in braces: one item after the other."""
 
@@ -264,6 +429,10 @@ class ContextNode(Node):
         instrument_size: How much larger the name is set, in LilyPond's steps.
         hidden: The signs its ``\with`` takes off its staves: ``bar_lines``,
             ``time_signatures``.
+        around: Whether it is ``\context`` with no name: the context of this type that the music
+            is already in, a new one only where there is none.
+        arpeggios: Whether its ``\with`` joins the arpeggios of its staves
+            (``connectArpeggios``).
     """
 
     kind: str
@@ -275,6 +444,8 @@ class ContextNode(Node):
     short_instrument: str = ""
     instrument_size: float = 0.0
     hidden: frozenset[str] = frozenset()
+    around: bool = False
+    arpeggios: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -317,12 +488,14 @@ class RepeatNode(Node):
         count: How many times the body is played.
         body: The repeated music.
         alternatives: The alternative endings, in order.
+        passes: The passes each ending is for, as ``\volta 1,3`` says; empty to count them.
     """
 
     kind: str
     count: int
     body: Node | None
     alternatives: tuple[Node, ...] = ()
+    passes: tuple[frozenset[int], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -331,9 +504,11 @@ class AlternativeNode(Node):
 
     Attributes:
         endings: The alternative endings, in order.
+        passes: See :attr:`RepeatNode.passes`.
     """
 
     endings: tuple[Node, ...]
+    passes: tuple[frozenset[int], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -345,12 +520,14 @@ class TupletNode(Node):
         denominator: How many notes of the same value the group replaces: 2 for a triplet.
         body: The music inside.
         hidden: Whether only the lengths change, with no number or bracket printed.
+        each: How long each group with a figure of its own lasts, as in ``\tuplet 3/2 4 { ... }``.
     """
 
     numerator: int
     denominator: int
     body: Node | None
     hidden: bool = False
+    each: Fraction | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -370,9 +547,18 @@ class GraceNode(Node):
 
 @dataclass(frozen=True, slots=True)
 class TimeNode(Node):
-    r"""``\time 3/4``."""
+    r"""``\time 3/4``, with its beats if it gives them (``\time 3,3,2 8/8``).
+
+    Attributes:
+        time: The metre.
+        beats: The beats given; None for the metre's own.
+        only_shown: Whether its numbers are printed and the bars stay as long as they were
+            (``\set Score.timeSignatureFraction = #'(3 . 4)``).
+    """
 
     time: TimeSignature
+    beats: BeatSettings | None = None
+    only_shown: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -400,6 +586,8 @@ class TempoNode(Node):
         text: The word, or empty.
         bold: Whether the words print bold, as they do unless ``\normal-text`` asks otherwise.
         italic: Whether the words print in italics (``\italic``).
+        up_to: The other end of a range (``4 = 120-132``), or None.
+        size: How many steps larger its words are set where they are all there is of it.
     """
 
     beat: Fraction | None
@@ -407,13 +595,22 @@ class TempoNode(Node):
     text: str
     bold: bool = True
     italic: bool = False
+    up_to: float | None = None
+    size: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
 class PartialNode(Node):
-    r"""``\partial 4``: the pickup bar."""
+    r"""``\partial 4``: the pickup bar; also ``\set Timing.measurePosition``.
+
+    Attributes:
+        length: The pickup, or with ``elapsed`` how much of the bar has gone by already.
+        elapsed: Whether ``length`` is the part of the bar past (a positive measure position),
+            so that the part still to come is the bar's length less it.
+    """
 
     length: Fraction
+    elapsed: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -424,10 +621,34 @@ class BarNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class RepeatCommandsNode(Node):
+    r"""``\set Score.repeatCommands = #'((volta "1") end-repeat)``: repeat signs set by hand.
+
+    Attributes:
+        ends: Whether a sign that ends a repeat is drawn here.
+        begins: Whether one that begins a repeat is.
+        volta_ends: Whether the bracket of an ending closes here.
+        volta: What the bracket that opens here says; None when none does.
+    """
+
+    ends: bool
+    begins: bool
+    volta_ends: bool
+    volta: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class CadenzaNode(Node):
     r"""``\cadenzaOn`` or ``\cadenzaOff``: music with no bar lines of its own."""
 
     begins: bool
+
+
+@dataclass(frozen=True, slots=True)
+class BarNumberNode(Node):
+    r"""``\set Score.currentBarNumber = 20``: the number of the bar from here on."""
+
+    number: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -462,6 +683,8 @@ class StemNode(Node):
     r"""``\stemUp`` (1), ``\stemDown`` (-1) or ``\stemNeutral`` (0)."""
 
     direction: int
+    once: bool = False
+    r"""Written after ``\once``: for the next note alone."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -469,6 +692,92 @@ class BreakNode(Node):
     r"""``\break`` (a new line here) or ``\pageBreak`` (a new page, so a new line too)."""
 
     page: bool
+
+
+@dataclass(frozen=True, slots=True)
+class LongRestsNode(Node):
+    r"""``\compressEmptyMeasures``, or ``skipBars``: rests of several bars print as one, or not."""
+
+    on: bool
+
+
+@dataclass(frozen=True, slots=True)
+class UnfoldNode(Node):
+    r"""``\unfoldRepeats music``: the repeats of these kinds in it are written out."""
+
+    body: Node | None
+    kinds: frozenset[str]
+
+
+@dataclass(frozen=True, slots=True)
+class PassNode(Node):
+    r"""``\volta 2 music``: music for some of the passes of the repeat around it.
+
+    ``passes`` is None for ``\unfolded``: it is there only where the repeat is written out.
+    """
+
+    body: Node | None
+    passes: frozenset[int] | None
+
+
+@dataclass(frozen=True, slots=True)
+class TagNode(Node):
+    r"""``\tag #'print music``: a piece of music a score may keep or leave out."""
+
+    body: Node | None
+    names: frozenset[str]
+
+
+@dataclass(frozen=True, slots=True)
+class ChosenNode(Node):
+    r"""``\keepWithTag #'print music`` and its like, what they leave out already gone."""
+
+    body: Node | None
+
+
+@dataclass(frozen=True, slots=True)
+class Unheard:
+    """Music that is no part of the score, held where no search for music finds it."""
+
+    music: Node
+
+
+@dataclass(frozen=True, slots=True)
+class LeftOutNode(Node):
+    r"""A piece left out of a ``\relative``: the note after it is still measured from it."""
+
+    unheard: Unheard
+
+
+@dataclass(frozen=True, slots=True)
+class CompressedNode(Node):
+    r"""``\compressMMRests music``: the rests of whole bars in this music print as one each."""
+
+    body: Node | None
+
+
+@dataclass(frozen=True, slots=True)
+class TimeStyleNode(Node):
+    r"""Whether this staff's 4/4 and 2/2 print as numbers, not as C and ¢.
+
+    As ``\numericTimeSignature``, ``\defaultTimeSignature`` or ``TimeSignature.style`` asks.
+    """
+
+    numeric: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ForceClefNode(Node):
+    r"""``\set Staff.forceClef = ##t``: the next clef prints even where it changes nothing."""
+
+    on: bool
+
+
+@dataclass(frozen=True, slots=True)
+class DoubleSlursNode(Node):
+    r"""``\set doubleSlurs = ##t``: from here each slur is drawn twice, above and below."""
+
+    on: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -482,10 +791,54 @@ class HeadStyleNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class TextFontNode(Node):
+    r"""``\override TextScript.font-encoding = #'fetaText``: the font of words from here on."""
+
+    signs: bool
+    """Whether it is the font of dynamics and figures, in which a digit is a fingering."""
+    score: bool = False
+    """Whether it was asked of the whole score, and not of one voice."""
+
+
+@dataclass(frozen=True, slots=True)
+class OffsetNode(Node):
+    r"""``\override Fingering.extra-offset = #'(x . y)``: a kind of mark moved from here on.
+
+    ``\revert`` of it is the same with no move.
+    """
+
+    grob: str
+    """The LilyPond object, without its context: ``MetronomeMark``, ``Fingering``."""
+    right: float = 0.0
+    down: float = 0.0
+    """The move in staff spaces; LilyPond counts y upwards, these go down the page."""
+    once: bool = False
+    r"""Whether it was written after ``\once``: for the next object only."""
+
+
+TEMPO_SIZE = "MetronomeMark.font-size"
+"""How large tempo marks are: the one :class:`PlaceNode` that is not a place."""
+
+
+@dataclass(frozen=True, slots=True)
+class PlaceNode(Node):
+    r"""``\override Beam.positions = #'(l . r)``: where what begins from here on stands."""
+
+    name: str
+    """The LilyPond property, without its context: ``Beam.positions``."""
+    numbers: tuple[float, ...] = ()
+    r"""Its numbers, in staff spaces up from the middle line; none for ``\revert``."""
+    once: bool = False
+    r"""Whether it was written after ``\once``: for what begins at the next moment only."""
+
+
+@dataclass(frozen=True, slots=True)
 class FingerSideNode(Node):
     r"""``\set fingeringOrientations = #'(left)``: the side a chord's fingerings stand on."""
 
-    left: bool
+    side: str
+    """``left``, ``right``, ``up`` or ``down``; empty when no one side is set (the fingers split
+    over and under)."""
     once: bool = False
     r"""Whether it was written after ``\once``: for the next chord only."""
 
@@ -495,6 +848,21 @@ class NoBreakNode(Node):
     r"""``\noBreak``: no new line here; ``page`` would say no new page (not read yet)."""
 
     page: bool
+
+
+@dataclass(frozen=True, slots=True)
+class AutoBreaksNode(Node):
+    r"""``\autoBreaksOff``: from here lines and pages break only where the file says.
+
+    Attributes:
+        on: Whether they break by themselves again from here (``\autoBreaksOn``).
+        lines: Whether it is said of lines; ``\autoPageBreaksOff`` is of pages alone.
+        pages: Whether it is said of pages; ``\autoLineBreaksOff`` is of lines alone.
+    """
+
+    on: bool
+    lines: bool
+    pages: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -554,6 +922,37 @@ class HiddenNotesNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class HiddenRestsNode(Node):
+    r"""``\hide Rest`` or ``\omit Rest``: rests take their time and are not drawn."""
+
+    hidden: bool
+    once: bool = False
+    r"""Whether it was written after ``\once``: for the next rest only."""
+    whole_bars: bool = False
+    """Whether it is said of the rests of whole bars (``MultiMeasureRest``), not of the others."""
+
+
+@dataclass(frozen=True, slots=True)
+class AutoBeamNode(Node):
+    r"""``\autoBeamOn`` or ``\set autoBeaming = ##t`` (True), or its opposite (False)."""
+
+    on: bool
+
+
+@dataclass(frozen=True, slots=True)
+class BeatsNode(Node):
+    r"""``\set Timing.beatStructure = 1,3,1,3``: the beats that the metre's beams follow.
+
+    Attributes:
+        settings: What is set.
+        context: The context named, ``Voice`` when none is.
+    """
+
+    settings: BeatSettings
+    context: str
+
+
+@dataclass(frozen=True, slots=True)
 class OttavaNode(Node):
     r"""``\ottava #1``: the notes after it print ``shift`` octaves lower (8va) or higher."""
 
@@ -576,18 +975,25 @@ class VoiceNumberNode(Node):
 
 @dataclass(frozen=True, slots=True)
 class LyricToken:
-    """One item of a line of lyrics.
+    r"""One item of a line of lyrics.
 
     Attributes:
-        kind: ``word`` (a syllable), ``hyphen`` (``--``), ``extender`` (``__``) or ``skip``
-            (``_``, a note sung on the syllable before).
+        kind: ``word`` (a syllable), ``hyphen`` (``--``), ``extender`` (``__``), ``skip``
+            (``_``, a note sung on the syllable before) or ``none`` (a note the line is silent
+            on, with nothing written for it). After ``every`` each note takes a word of its
+            own, those of a slur too, and after ``usual`` no more
+            (``\set ignoreMelismata = ##t``).
         text: The syllable, for a word; empty otherwise.
         span: Where it is written.
+        length: How long it lasts, when a length is written after it (``lo8``, ``\skip 2``).
+        scale: What a tuplet around it multiplies that by.
     """
 
     kind: str
     text: str
     span: Span
+    length: Fraction | None = None
+    scale: Fraction = Fraction(1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -598,11 +1004,17 @@ class LyricsNode(Node):
         voice: The voice it is sung to, by name; empty for the music written just before it.
         tokens: Its syllables and the hyphens, extenders and skips between them, in order.
         body: Where its braces are written, the place an edit rewrites the line.
+        timed: Whether its syllables keep the lengths written after them, and so stand at their
+            own times: lyrics that are neither ``\addlyrics`` nor ``\lyricsto``.
+        beside: The syllables of the lines sung at the same time as a part of it, each from the
+            first note on: ``<< { first words } \new Lyrics { second words } >>``.
     """
 
     voice: str
     tokens: tuple[LyricToken, ...]
     body: Span
+    timed: bool = False
+    beside: tuple[tuple[LyricToken, ...], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -680,3 +1092,41 @@ class NoteSyntax:
     copies: tuple[PitchUse, ...] = ()
     repeat: bool = False
     bare: bool = False
+
+
+def all_within(music: Node | None) -> Iterator[Node]:
+    """Every node of a piece of music, each once however many names stand for it."""
+    ahead: list[object] = [music]
+    seen: set[int] = set()
+    while ahead:
+        item = ahead.pop()
+        if isinstance(item, tuple):
+            ahead += item
+        elif isinstance(item, Node) and id(item) not in seen:
+            seen.add(id(item))
+            ahead += [getattr(item, field.name) for field in fields(item)]
+            yield item
+
+
+MUSIC_NODES = (
+    AlternativeNode,
+    ChordModeNode,
+    ChordNameNode,
+    ChosenNode,
+    CompressedNode,
+    ContextNode,
+    GraceNode,
+    LyricsNode,
+    ModeNode,
+    NoteNode,
+    PassNode,
+    RepeatNode,
+    RestNode,
+    SequentialNode,
+    SimultaneousNode,
+    TagNode,
+    TransposeNode,
+    TupletNode,
+    UnfoldNode,
+)
+"""What is music, and no setting alone: a file's score, or a piece of one."""

@@ -145,6 +145,7 @@
     <string name="view_bar">Такт из долей</string>
     <string name="view_ball">Качающийся шарик</string>
     <string name="view_circle">Круг</string>
+    <string name="view_polygon">Многоугольник</string>
 
     <string name="count_in">Отсчёт перед началом партитуры:</string>
     <string name="off">Выкл</string>
@@ -156,6 +157,8 @@
     </plurals>
     <string name="fewer_bars">Меньше тактов отсчёта</string>
     <string name="more_bars">Больше тактов отсчёта</string>
+    <string name="behind_score">Показывать за нотами</string>
+    <string name="behind_score_size">Размер метронома за нотами</string>
     <string name="metronome_with_score">Пока играет партитура, метроном щёлкает в её темпе.</string>
 
     <!-- The tuner -->

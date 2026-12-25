@@ -8,7 +8,7 @@ from euterpes.core.lilypond import parse
 from euterpes.core.timing import Timeline
 
 BUSY = r"\fixed c' { \time 2/4 " + " ".join(["c16 d e f g f e d"] * 6) + " }"
-WIDTH = 45.0  # two of the bars to a line, three if packed tighter
+WIDTH = 60.0  # two of the bars to a line, three if packed tighter
 
 
 def _plans(**options) -> list[Plan]:

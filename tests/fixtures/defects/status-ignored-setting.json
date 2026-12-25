@@ -1,0 +1,261 @@
+[
+  {
+    "id": "F002",
+    "status": "open",
+    "how": "\\paper { indent = -10\\mm short-indent = -6\\mm }, two lines",
+    "expected": "The first line starts left of the margin by the indent; a negative indent moves the staff into the margin.",
+    "seen": "The indent is not read (indents_mm stays unset); the staff starts at the margin."
+  },
+  {
+    "id": "F008",
+    "status": "open",
+    "how": "fingeringOrientations = #'(up) on a four-note chord",
+    "expected": "All four digits above the chord.",
+    "seen": "Top two digits above, the other two below."
+  },
+  {
+    "id": "F013",
+    "status": "open",
+    "how": "\\once \\override Score.MetronomeMark.extra-offset = #'(6 . 4) before \\tempo",
+    "expected": "The tempo mark is moved 6 spaces right and 4 up.",
+    "seen": "The mark stays where it is without the override; no message from check."
+  },
+  {
+    "id": "F019",
+    "status": "open",
+    "how": "Rest.staff-position = #4 on r4, and b'4\\rest",
+    "expected": "The first rest stands at staff position 4; the pitched rest stands at b'. (Two rests of two voices in one staff are not merged: that part holds up.)",
+    "seen": "Every rest is drawn at the middle-line place; no message from check."
+  },
+  {
+    "id": "F021",
+    "status": "open",
+    "how": "\\once \\override Score.MetronomeMark.extra-offset = #'(-6 . 0) before \\tempo \"Allegro\" 4=100",
+    "expected": "The tempo mark is moved 6 spaces left.",
+    "seen": "The mark is at the first note, as without the override."
+  },
+  {
+    "id": "F030",
+    "status": "open",
+    "how": "fingeringOrientations = #'(up) on stem-down chords of a second voice in the bass staff",
+    "expected": "The digits of each chord above it.",
+    "seen": "Digits below the chord."
+  },
+  {
+    "id": "F041",
+    "status": "open",
+    "how": "\\paper { indent = -6.5\\mm }",
+    "expected": "The first line starts left of the margin.",
+    "seen": "The indent is not read; the staff starts at the margin."
+  },
+  {
+    "id": "F042",
+    "status": "fixed",
+    "how": "fingeringOrientations = #'(right) on a chord",
+    "expected": "The digits stand right of the chord.",
+    "seen": "The digits are right of the heads."
+  },
+  {
+    "id": "F046",
+    "status": "open",
+    "how": "\\paper { left-margin = 10\\mm line-width = 150\\mm }",
+    "expected": "The line is 150 mm wide: right margin = paper width - 10 - 150 = 50 mm.",
+    "seen": "line-width is not read; the right margin stays at its default (15 mm); no message from check."
+  },
+  {
+    "id": "F065",
+    "status": "open",
+    "how": "<c'-\\tweak extra-offset #'(3 . 0) -1 e'-3>",
+    "expected": "The digit 1 is moved 3 spaces right.",
+    "seen": "Digit stays where it is without the tweak."
+  },
+  {
+    "id": "F086",
+    "status": "open",
+    "how": "\\override Fingering.staff-padding = #'() on dyads",
+    "expected": "The digits stand inside the staff next to the dyad.",
+    "seen": "The digits stand above and below the staff."
+  },
+  {
+    "id": "F095",
+    "status": "open",
+    "how": "\\set Staff.ottavation = \\markup \\italic \"Octave\"",
+    "expected": "The words \"Octave\" are printed under the 8vb bracket start.",
+    "seen": "\"8vb\" is printed; the markup is ignored."
+  },
+  {
+    "id": "F114",
+    "status": "open",
+    "how": "-\\tweak extra-offset #'(0 . -3) \\dim",
+    "expected": "The word dim. is moved 3 spaces down.",
+    "seen": "The word stays at its usual place."
+  },
+  {
+    "id": "F119",
+    "status": "open",
+    "how": "\\markup { \\override #'(baseline-skip . 1.5) \\column { \"1\" \"2\" \"3\" } }",
+    "expected": "Three lines one over the other, 1.5 spaces apart.",
+    "seen": "The column is drawn as the one text \"1 2 3\" on one line (also without the override)."
+  },
+  {
+    "id": "F120",
+    "status": "open",
+    "how": "line-width = 150\\mm; fingeringOrientations up before one chord, down before the next",
+    "expected": "The line is 150 mm wide; the first chord's digits above, the second's below.",
+    "seen": "line-width not read; both chords have one digit above and one below."
+  },
+  {
+    "id": "F129",
+    "status": "open",
+    "how": "DynamicTextSpanner.dash-period = #4, dash-fraction = #0.2 on \\cresc",
+    "expected": "Dashes start 4 spaces apart, each 0.8 long.",
+    "seen": "Dashes start 1.3 spaces apart."
+  },
+  {
+    "id": "F139",
+    "status": "open",
+    "how": "\\paper { indent = -3\\mm left-margin = 5\\mm line-width = 200\\mm }",
+    "expected": "First line starts 3 mm left of the margin; right margin 5 mm.",
+    "seen": "Neither indent nor line-width is read."
+  },
+  {
+    "id": "F153",
+    "status": "open",
+    "how": "\\accidentalStyle voice with a sharp in one voice and the plain note in another voice of the same staff",
+    "expected": "No natural sign before the second voice's note (each voice remembers its own accidentals).",
+    "seen": "A natural sign is printed; check says nothing."
+  },
+  {
+    "id": "F164",
+    "status": "fixed",
+    "how": "\\paper { indent = 6.95\\mm } with an instrumentName on the staff",
+    "expected": "The first line starts 6.95 mm in from the later lines.",
+    "seen": "The first line starts 3.97 staff spaces (6.95 mm) in, names included."
+  },
+  {
+    "id": "F186",
+    "status": "cannot-tell",
+    "how": "\\paper { line-width = 150\\mm } stands in for the wanted per-page line width",
+    "expected": "A request for a new silent command (\\euterpes-line) for a per-page staff width, not a fault in a LilyPond construct; the paper's line-width itself is covered by F046.",
+    "seen": "Not a LilyPond behavior to compare with; line-width is ignored (see F046)."
+  },
+  {
+    "id": "F192",
+    "status": "open",
+    "how": "\\layout { \\context { \\Voice \\omit TupletNumber } } and a triplet",
+    "expected": "No number over the triplet.",
+    "seen": "The number 3 is drawn."
+  },
+  {
+    "id": "F204",
+    "status": "open",
+    "how": "\\once \\override TextSpanner.style = #'line",
+    "expected": "One unbroken line with a hook.",
+    "seen": "Dashes with gaps (style is ignored)."
+  },
+  {
+    "id": "F207",
+    "status": "fixed",
+    "how": "\\numericTimeSignature in one staff, TimeSignature.style = #'C in the other",
+    "expected": "Staff 1 shows 4/4 as digits, staff 2 shows C.",
+    "seen": "Staff 1 digits, staff 2 common time."
+  },
+  {
+    "id": "F211",
+    "status": "open",
+    "how": "\\new Staff \\with { fontSize = #-2 \\override StaffSymbol.staff-space = #(magstep -2) }",
+    "expected": "A staff 0.79 times the usual size, its lines closer.",
+    "seen": "Full-size staff and glyphs; no message from check."
+  },
+  {
+    "id": "F224",
+    "status": "open",
+    "how": "c''1-\\tweak extra-offset #'(-3 . 0) ^\\markup \"Lent\"",
+    "expected": "The word is moved 3 spaces left.",
+    "seen": "The word stays where it is without the tweak."
+  },
+  {
+    "id": "F226",
+    "status": "open",
+    "how": "\\remove \"Bar_number_engraver\" in \\layout; and \\textEndMark",
+    "expected": "No bar numbers; \\textEndMark \"fine\" is drawn at the end.",
+    "seen": "The bar number 4 is still printed; \\textEndMark is reported by check as an unknown command plus an error (that part is reported)."
+  },
+  {
+    "id": "F229",
+    "status": "open",
+    "how": "\\set Staff.forceClef = ##t; \\once \\omit Staff.Clef",
+    "expected": "forceClef reprints the clef (this holds up); an omitted clef change is not drawn.",
+    "seen": "forceClef works; the clef change that was to be omitted is drawn (an F clef)."
+  },
+  {
+    "id": "F230",
+    "status": "open",
+    "how": "\\time 3/4 \\set Timing.measureLength = #(ly:make-moment 3/2) c''1.",
+    "expected": "One bar of 3/2.",
+    "seen": "Two bars: a bar line after three quarters."
+  },
+  {
+    "id": "F243",
+    "status": "open",
+    "how": "f'4^> and \\once \\override Script.direction = #UP f'4->",
+    "expected": "Accent above the note in both.",
+    "seen": "The caret puts it above (holds up); the Script.direction override leaves it below."
+  },
+  {
+    "id": "F244",
+    "status": "fixed",
+    "how": "e'4^( f' g'2)",
+    "expected": "The slur is above the notes.",
+    "seen": "The slur is above."
+  },
+  {
+    "id": "F277",
+    "status": "fixed",
+    "how": "\\dynamicUp and ^\\<",
+    "expected": "The hairpins are above the staff.",
+    "seen": "The hairpins are above."
+  },
+  {
+    "id": "F283",
+    "status": "fixed",
+    "how": "\\once \\stemUp b'4 b' b' b'",
+    "expected": "Only the first stem is up.",
+    "seen": "Only the first stem is up."
+  },
+  {
+    "id": "F284",
+    "status": "fixed",
+    "how": "\\stemUp g8[ \\stemDown b''] (leap of more than an octave)",
+    "expected": "A kneed beam: first stem up, second stem down, beam between the heads.",
+    "seen": "The first stem is up and the second down, the beam between the heads."
+  },
+  {
+    "id": "F290",
+    "status": "open",
+    "how": "c'1-\\tweak X-offset #4 \\mf; \\once \\override DynamicLineSpanner.Y-offset = #6 \\f",
+    "expected": "mf moved 4 right; f moved up.",
+    "seen": "mf not moved; with the Y-offset override the following \\f is warned as an unknown command and no f is drawn."
+  },
+  {
+    "id": "F303",
+    "status": "fixed",
+    "how": "\\tupletDown \\tuplet 3/2 { c'8 d' c' } with the bracket omitted",
+    "expected": "The number below the notes.",
+    "seen": "The number is below the notes."
+  },
+  {
+    "id": "F311",
+    "status": "fixed",
+    "how": "\\override Fingering.avoid-slur = #'outside c''8 e''16-.^2( e''-.)",
+    "expected": "The fingering stands outside (above) the slur.",
+    "seen": "The fingering is above the slur (same as without the override, which is the right place here)."
+  },
+  {
+    "id": "F331",
+    "status": "open",
+    "how": "\\override TextSpanner.direction = #DOWN",
+    "expected": "The spanner line is under the staff.",
+    "seen": "The spanner is above the staff (and drawn dashed)."
+  }
+]

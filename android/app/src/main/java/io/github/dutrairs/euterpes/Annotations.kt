@@ -29,6 +29,9 @@ data class AnnotationMark(
     val width: Float,
     val opacity: Float,
 ) {
+    /** The mark taken by [delta] staff spaces, onto the sheet [page]. */
+    fun moved(page: Int, delta: Offset) = copy(page = page, points = points.map { it + delta })
+
     companion object {
         fun read(value: JSONObject): AnnotationMark {
             val points = value.getJSONArray("points")

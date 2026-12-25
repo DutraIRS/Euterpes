@@ -76,6 +76,27 @@ def _key(pitch: int, octave_free: bool) -> int:
     return pitch % 12 if octave_free else pitch
 
 
+def _in_ornament(
+    ornamented: Sequence[Expected], attempt: Attempt, octave_free: bool, slack: float = 0.0
+) -> bool:
+    """Whether a played note is one of the quick notes of an ornament going on.
+
+    Nobody is asked for those, and they are not wrong: every player trills at their own speed.
+
+    Args:
+        ornamented: The expected notes with an ornament.
+        attempt: The played note.
+        octave_free: Whether any octave counts.
+        slack: How many performance seconds before and after the ornament still count as it.
+    """
+    key = _key(attempt.pitch, octave_free)
+    return any(
+        key in {_key(pitch, octave_free) for pitch in note.ornament}
+        for note in ornamented
+        if note.end is not None and note.start - slack <= attempt.position <= note.end + slack
+    )
+
+
 class WaitFollower:
     """Waits at every chord until the player has played all its notes.
 
@@ -86,12 +107,14 @@ class WaitFollower:
     A note counts only once the music has got to the awaited chord, or within :data:`WINDOW` of
     it: notes played while the music is still on its way are neither right nor wrong, so a run
     of keys struck ahead does not play the chords after this one for the player, nor fail them.
+    The quick notes of an ornament are neither as well: its written note counts, once.
     """
 
     def __init__(
         self, chords: Sequence[Chord], octave_free: bool = False, window: float = WINDOW
     ) -> None:
         self._chords = tuple(chords)
+        self._ornamented = [note for chord in chords for note in chord.notes if note.ornament]
         self._octave_free = octave_free
         self._window = window
         self.rate = 1.0
@@ -116,11 +139,14 @@ class WaitFollower:
     def play(self, attempt: Attempt) -> list[Judgement]:
         """Count an awaited-chord note, call it wrong, or ignore a note struck too early."""
         chord = self.awaited()
-        if chord is None or attempt.position < chord.start - self._window * self.rate:
+        window = self._window * self.rate
+        if chord is None or attempt.position < chord.start - window:
             return []
         key = _key(attempt.pitch, self._octave_free)
+        if attempt.position < chord.start - ON_TIME * self.rate and self._in_ornament(attempt):
+            return []
         if key not in self._left:
-            if key in self._keys(self._index):
+            if key in self._keys(self._index) or self._in_ornament(attempt, window):
                 return []
             event = chord.notes[0].event_id
             return [Judgement(Verdict.WRONG, attempt.pitch, attempt.position, event)]
@@ -134,6 +160,9 @@ class WaitFollower:
             self._index += 1
             self._left = self._keys(self._index)
         return found
+
+    def _in_ornament(self, attempt: Attempt, slack: float = 0.0) -> bool:
+        return _in_ornament(self._ornamented, attempt, self._octave_free, slack)
 
     def release(self, attempt: Attempt) -> list[Judgement]:
         """How long a note is held does not count while the music waits for each one."""
@@ -164,6 +193,9 @@ class TempoFollower:
     wrong (:attr:`stood_in`). The windows are in real time; :attr:`rate` scales them to the
     performance.
 
+    The quick notes of an ornament are not judged, nor how long a note with one is held: its
+    written note counts, once.
+
     With ``any_pitch`` every pitch matches every note, so only the timing is judged: the rhythm
     game asks for that.
 
@@ -189,6 +221,7 @@ class TempoFollower:
         None stands for a note already judged held too long whose key is still down."""
         self._notes = sorted(expected, key=lambda note: (note.start, note.pitch))
         self._starts = [note.start for note in self._notes]
+        self._ornamented = [note for note in self._notes if note.ornament]
         self._judged = [False] * len(self._notes)
         self._tried: set[int] = set()
         """The unjudged notes a wrong note has been played in place of."""
@@ -218,7 +251,10 @@ class TempoFollower:
         )
         best = self._nearest_match(nearby, attempt)
         if best is None:
-            return [self._wrong(nearby, attempt)]
+            return [] if self._in_ornament(attempt, reach) else [self._wrong(nearby, attempt)]
+        early = attempt.position < self._starts[best] - self._on_time * self.rate
+        if early and self._in_ornament(attempt):  # still trilling, not yet at the next note
+            return []
         found = []
         if self._lengths and self._judged_for_length(self._notes[best]):
             self._held.setdefault(attempt.pitch, []).append(best)
@@ -232,6 +268,9 @@ class TempoFollower:
                 verdict = Verdict.EARLY if offset < 0 else Verdict.LATE
             found.append(Judgement(verdict, note.pitch, attempt.position, note.event_id, offset))
         return found
+
+    def _in_ornament(self, attempt: Attempt, slack: float = 0.0) -> bool:
+        return _in_ornament(self._ornamented, attempt, self._octave_free, slack)
 
     def _wrong(self, nearby: range, attempt: Attempt) -> Judgement:
         """A note that matches nothing: wrong, in place of the nearest note not yet tried."""
@@ -272,8 +311,10 @@ class TempoFollower:
         )
 
     def _judged_for_length(self, note: Expected) -> bool:
-        """Whether the note is long enough for where it is let go to count."""
-        return note.end is not None and (note.end - note.start) / self.rate >= SHORTEST_HELD
+        """Whether the note is long enough, and plain enough, for where it is let go to count."""
+        if note.end is None or note.ornament:
+            return False
+        return (note.end - note.start) / self.rate >= SHORTEST_HELD
 
     def release(self, attempt: Attempt) -> list[Judgement]:
         """Judge a note let go: short when well before its end; else nothing more to say."""

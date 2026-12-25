@@ -153,7 +153,7 @@ names). Nothing
 leaves the phone: the picture is deleted once read, and the app itself never opens the camera,
 so it asks for no permission. homr's models and the text reader's come with the app from
 Google Play, in an asset pack; each scan copies them into the app's storage (about
-190 MB) and removes the copies when it ends, and their memory is given back too.</li>
+205 MB) and removes the copies when it ends, and their memory is given back too.</li>
 <li><strong>Library</strong>, as the desktop's: a search box (title, composer, number or folder), the folder
 tree, the chosen piece's details with <em>Open this piece</em>, and its pages (up to twelve, from its
 PDF, or engraved by the core without one). A long press makes, renames, moves (<em>Move to…</em>, in
@@ -247,7 +247,11 @@ solves each are the core's (<code>euterpes/core/quest.py</code>), shared with th
 each task for touch, outlines the control to use and watches for the task to be done. A phone's
 card folds to its task as soon as you reach past it.</li>
 <li><strong>Views of the beat</strong>, as on the desktop: besides the pendulum, a bar of beats, a swinging
-ball and a circle (Metronome, <em>View</em>); a tap on them starts and stops the metronome.</li>
+ball, a circle and a polygon (Metronome, <em>View</em>); a tap on them starts and stops the metronome.</li>
+<li><strong>The metronome behind the score</strong>, as on the desktop: <em>Show it behind the score</em> on the
+Metronome page, with its size. It shows pale behind the notes, in the view chosen there, while
+the metronome ticks. The paper, the metronome and the notes are three layers, so a frame of its
+swing draws neither of the others again.</li>
 <li><strong>The icon</strong> is adaptive, made from the desktop's drawing (<code>tools/lyre.svg</code>) by
 <code>tools/make_icon.py</code>: the launcher masks it to its own shape, and themed icons tint the lyre.</li>
 <li><strong>Phones</strong> (portrait first; one app, which takes the phone's layout on a screen narrower than
@@ -291,7 +295,7 @@ another, set <code>euterpes.buildPython=&lt;path to a python&gt;</code> in <code
 <li>The camera scan's wheels (numpy and Pillow, with the libraries they link) come from
 Chaquopy's package index, pinned by hash and checked for 16 KB alignment:
 <code>python android/fetch_wheels.py</code>, once, before the first build.</li>
-<li>homr's three models and the text reader's three ship in an install-time asset pack
+<li>homr's six models and the text reader's three ship in an install-time asset pack
 (<code>android/models</code>), which Google Play installs with the app: <code>python tools/fetch_engines.py</code>
 puts them in <code>engines/homr</code>, and the build links them into the pack (hard links, or copies
 where the disk allows none). An APK carries no asset pack, so an APK from <code>assembleDebug</code>
@@ -334,7 +338,7 @@ started with <code>adb shell am start -n io.github.dutrairs.euterpes/.SelfCheckA
 report is in <code>adb logcat -s EuterpesCheck</code> and in <code>files/selfcheck.txt</code>.
 <ul>
 <li><code>cv2_cases.json</code>, made with <code>python android/make_cv2_cases.py cv2_cases.json</code>: the OpenCV
-calls homr makes, run again with the app's <code>cv2</code> (<code>app/src/main/python/cv2</code>) and compared
+calls homr and Euterpes' own page readers make, run again with the app's <code>cv2</code> (<code>app/src/main/python/cv2</code>) and compared
 with the desktop's OpenCV.</li>
 <li><code>scan.png</code> with the six models in <code>files/models/</code>: the page read as the app reads a
 photograph; the result is written to <code>files/scan-read.json</code>, and the report gives the app's

@@ -3,8 +3,13 @@ r"""Bar lines and time signatures a score takes away, as music written without b
 import pytest
 
 from euterpes.core.engraving import Glyph, LayoutOptions, layout_score
+from euterpes.core.engraving.notation import CLEF_GLYPHS, MIDDLE_LINE, key_positions
 from euterpes.core.engraving.primitives import Line
+from euterpes.core.exporters import write_musicxml
+from euterpes.core.importers import read_musicxml, write_score
+from euterpes.core.importers.writing import CLEF_NAMES
 from euterpes.core.lilypond import parse
+from euterpes.core.pitch import Key
 
 MUSIC = r"{ \time 3/4 c'4 d' e' f' g' a' \time 2/4 b' c'' }"
 
@@ -22,6 +27,21 @@ def _drawn(text: str) -> tuple[int, int]:
         1 for item in items if isinstance(item, Glyph) and item.name.startswith("timeSig")
     )
     return upright, figures
+
+
+def test_a_rhythmic_staff_is_one_line_with_no_clef_or_key():
+    """Every note stands on the line, whatever its pitch; the time signature is printed."""
+    music = r"{ \key ees \major c'4 g'' r2 | \clef bass \key d \major c'1 }"
+    layout = layout_score(
+        parse(rf"\new RhythmicStaff {music}").score, LayoutOptions(title=False), None
+    )
+    items = [item for system in layout.systems for item in system.items]
+    level = [i for i in items if isinstance(i, Line) and i.y1 == i.y2 and i.x2 - i.x1 > 10]
+    names = [item.name for item in items if isinstance(item, Glyph)]
+    assert len(level) == len(layout.systems)
+    assert not [name for name in names if "Clef" in name or "accidental" in name]
+    heads = {i.y for i in items if isinstance(i, Glyph) and i.name.startswith("notehead")}
+    assert heads == {level[0].y1}
 
 
 def test_bar_lines_and_time_signatures_are_drawn_unless_taken_away():
@@ -85,3 +105,22 @@ def test_a_lone_staff_without_signs_keeps_no_room_for_them(setting: str):
     bare = parse(r"\new Staff \with { " + setting + r" } { \time 3/4 c'2. d' }").score
     assert not (bare.bar_lines or bare.time_signatures)
     assert plain.bar_lines and plain.time_signatures
+
+
+@pytest.mark.parametrize("clef", list(CLEF_GLYPHS))
+def test_every_clef_puts_the_signs_of_a_key_on_their_notes(clef):
+    """And the clef's sign on its own: middle C, or the G or the F it is named for."""
+    for fifths, steps in ((7, [3, 0, 4, 1, 5, 2, 6]), (-7, [6, 2, 5, 1, 4, 0, 3])):
+        places = key_positions(Key(fifths), clef)
+        assert [(MIDDLE_LINE[clef] + place) % 7 for place in places] == steps
+        assert all(-5 <= place <= 5 for place in places)
+    glyph, _small, line = CLEF_GLYPHS[clef]
+    assert (MIDDLE_LINE[clef] + line) % 7 == {"g": 4, "f": 3, "c": 0}[glyph[0]]
+
+
+@pytest.mark.parametrize("clef", list(CLEF_NAMES))
+def test_every_clef_comes_back_through_musicxml_and_through_text(clef):
+    score = parse(rf"{{ \clef {CLEF_NAMES[clef]} c'1 }}").score
+    through = read_musicxml(write_musicxml(score).encode())
+    for each in (score, through, parse(write_score(through)).score):
+        assert each.staves[0].clefs[0].clef is clef

@@ -321,6 +321,9 @@ private class Inks(
     val aids: Map<String, Int> = emptyMap(),
 )
 
+/** How thick a tie or a slur is at its ends, in staff spaces: primitives.py's CURVE_ENDS. */
+private const val CURVE_ENDS = 0.1f
+
 /** Draws engraved primitives on an Android canvas, with the Bravura font and a serif for words. */
 internal class Painter(music: Typeface) {
     val glyph = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = music }
@@ -376,19 +379,22 @@ internal class Painter(music: Typeface) {
         canvas.drawPath(path, fill)
     }
 
-    /** A tie: out along the curve and back along it lifted by its thickness, filled. */
+    /** A tie or a slur: out along one edge and back along the other, filled, its ends round. */
     private fun curve(canvas: android.graphics.Canvas, c: CurveItem, left: Float, top: Float, z: Float) {
         val p = c.points
-        val bend = if (p[3] > p[1]) 1f else -1f
-        val inner = -bend * c.thickness
+        val swell = maxOf(c.thickness - CURVE_ENDS, 0f) / 0.75f / 2f
         fun x(i: Int) = left + p[i * 2] * z
         fun y(i: Int, lift: Float = 0f) = top + (p[i * 2 + 1] + lift) * z
         path.reset()
         path.moveTo(x(0), y(0))
-        path.cubicTo(x(1), y(1), x(2), y(2), x(3), y(3))
-        path.cubicTo(x(2), y(2, inner), x(1), y(1, inner), x(0), y(0))
+        path.cubicTo(x(1), y(1, swell), x(2), y(2, swell), x(3), y(3))
+        path.cubicTo(x(2), y(2, -swell), x(1), y(1, -swell), x(0), y(0))
         path.close()
+        fill.style = Paint.Style.FILL_AND_STROKE
+        fill.strokeWidth = CURVE_ENDS * z
+        fill.strokeJoin = Paint.Join.ROUND
         canvas.drawPath(path, fill)
+        fill.style = Paint.Style.FILL
     }
 
     private fun text(canvas: android.graphics.Canvas, t: TextItem, left: Float, top: Float, z: Float) {
@@ -697,6 +703,11 @@ fun ScoreView(
     ) {
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Color(inks.desk))
+            if (sheets != null) drawPaper(painter, view, sheets, inks)
+        }
+        MetronomeGhost(state, score, Modifier.fillMaxSize())
+        // A layer of its own: a step of the metronome behind it does not draw the notes again.
+        Canvas(Modifier.fillMaxSize().graphicsLayer()) {
             if (sheets != null) {
                 val marked = overlay?.colours?.invoke()?.mapValues { it.value.toArgb() }
                     ?: state.chosen.associateWith { inks.chosen }
@@ -824,8 +835,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.annotati
                         if (last != points.last()) points += last
                         preview(AnnotationMark(-1, "ink", page, points.toList(), "", "", state.penColour, state.penWidth, state.penOpacity))
                     } else if (hit != null) {
-                        val delta = last - start
-                        preview(hit.copy(page = lastPage, points = hit.points.map { it + delta }))
+                        preview(hit.moved(lastPage, last - start))
                     }
                 }
                 change.consume()
@@ -1035,6 +1045,29 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.pinch(
     }
 }
 
+/** The paper under the music: the sheets with their shadows, or the whole view. */
+private fun DrawScope.drawPaper(painter: Painter, view: ScoreViewState, sheets: Sheets, inks: Inks) {
+    val width = view.sheetWidth(sheets)
+    val height = view.sheetHeight(sheets)
+    drawIntoCanvas { canvas ->
+        val native = canvas.nativeCanvas
+        if (sheets.view != PAGES) { // the music is the page: no sheet, no desk
+            painter.fill.color = inks.paper
+            native.drawRect(0f, 0f, size.width, size.height, painter.fill)
+            return@drawIntoCanvas
+        }
+        for (index in sheets.pages.indices) {
+            val top = view.sheetTop(sheets, index)
+            val left = view.sheetLeft(sheets, index)
+            if (top > size.height || top + height < 0 || left > size.width || left + width < 0) continue
+            painter.fill.color = inks.shadow
+            native.drawRect(left + 3, top + 3, left + width + 3, top + height + 3, painter.fill)
+            painter.fill.color = inks.paper
+            native.drawRect(left, top, left + width, top + height, painter.fill)
+        }
+    }
+}
+
 private fun DrawScope.drawSheets(
     painter: Painter,
     dressPainter: PageDressPainter,
@@ -1052,21 +1085,11 @@ private fun DrawScope.drawSheets(
     val sheeted = sheets.view == PAGES
     drawIntoCanvas { canvas ->
         val native = canvas.nativeCanvas
-        if (!sheeted) { // the music is the page: no sheet, no desk
-            painter.fill.color = inks.paper
-            native.drawRect(0f, 0f, size.width, size.height, painter.fill)
-        }
         sheets.pages.forEachIndexed { index, items ->
             val top = view.sheetTop(sheets, index)
             val left = view.sheetLeft(sheets, index)
             if (top > size.height || top + height < 0 || left > size.width || left + width < 0) {
                 return@forEachIndexed
-            }
-            if (sheeted) {
-                painter.fill.color = inks.shadow
-                native.drawRect(left + 3, top + 3, left + width + 3, top + height + 3, painter.fill)
-                painter.fill.color = inks.paper
-                native.drawRect(left, top, left + width, top + height, painter.fill)
             }
             painter.ink(inks.ink)
             native.save()

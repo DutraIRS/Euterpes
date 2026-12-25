@@ -128,3 +128,19 @@ def test_a_lilypond_file_comes_in_as_it_is_written(tmp_path):
     path.write_text("% nothing here", encoding="utf-8")
     with pytest.raises(ImportFailedError):
         Importer().read(path)
+
+
+def test_a_piece_is_opened_with_the_files_it_includes(qt, tmp_path):
+    """What is opened is a copy that stands in no folder, where no included file is found."""
+    library = Library(tmp_path)
+    folder = tmp_path / "tune"
+    source = tmp_path / "source.ly"
+    source.write_text('\\include "notes.ily"\n{ \\melody }\n', encoding="utf-8")
+    library.add_piece(LibraryPiece(slug="tune", title="Tune", composer=""), {"ly": source})
+    (folder / "notes.ily").write_text("melody = { c'4 }\n", encoding="utf-8")
+    page = LibraryPage()
+    page.set_library(library)
+    opened = []
+    page.open_requested.connect(lambda text, _name, _folder: opened.append(text))
+    page._double_clicked(page.find_item(("tune",)), 0)
+    assert opened == ["melody = { c'4 }\n\n\n{ \\melody }\n"]

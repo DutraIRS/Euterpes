@@ -27,10 +27,11 @@ from euterpes.core.engraving import (
     layout_score,
 )
 from euterpes.core.engraving.pages import page_breaks
+from euterpes.core.lilypond.extensions import BARS, block_text
 from euterpes.core.model import Section
 from euterpes.core.take import PlayedKey, SoundEvent, Take, sounded_notes
 from euterpes.core.timing import Timeline
-from euterpes.mobile_runtime import _translated_tools
+from euterpes.mobile_runtime import _translated_tools, state
 from euterpes.services import app_practice
 from tests.builders import minuet, simple_score
 
@@ -567,6 +568,20 @@ def test_new_starts_from_the_desktop_s_blank_score(home):
         mobile.save_score(BLANK_SCORE)  # a new score has no place yet: it needs a title
 
 
+def test_a_score_saved_in_the_library_brings_the_files_it_includes(home, tmp_path):
+    folder = tmp_path / "included"
+    (folder / "parts").mkdir(parents=True)
+    (folder / "parts" / "notes.ily").write_text("melody = { c'4 d' }", encoding="utf-8")
+    text = '\\include "parts/notes.ily"\n{ \\melody }\n'
+    mobile.open_text(text, str(folder))
+    owner = json.loads(mobile.save_new(text, "Tune"))["owner"]
+    mobile.open_text("{ g'1 }")  # another score is open while the piece is previewed
+    items = json.loads(mobile.preview_piece(owner))["pages"][0]["items"]
+    assert sum(item[0] == "g" and item[5] >= 0 for item in items) == 2, "both note heads"
+    assert json.loads(mobile.open_piece(owner))["missing"] == []
+    assert len(list(mobile._current().score.events())) == 2
+
+
 def test_a_new_score_saved_under_a_title_joins_the_library_at_its_top_and_saves_back(home):
     mobile.new_score()
     saved = json.loads(mobile.save_new("{ c'1 }", "My First Song"))
@@ -600,6 +615,32 @@ def test_annotations_are_saved_reopened_and_follow_a_library_rename(home):
     mobile.library().rename_piece("song", "New Song")
     renamed = json.loads(mobile.open_piece("new-song"))
     assert [item["number"] for item in renamed["annotations"]] == [1]
+
+
+def test_marks_saved_before_the_typing_is_read_stay_with_their_notes(home):
+    before, after = "{ c'4 d' e' f' }\n", "{ b4 c'4 d' e' f' }\n"
+
+    def note_marked() -> str:
+        """The note the mark kept with the open piece is on."""
+        opened = json.loads(mobile.open_piece("song"))
+        mark = opened["annotations"][0]["anchor"]
+        return next(
+            opened["text"][event.span.start]
+            for event in mobile._state.opened.score.events()
+            if event.id == mark
+        )
+
+    mobile.open_text(before)
+    on_e = [event.id for event in mobile._state.opened.score.events()][2]
+    marks = json.dumps([{"number": 1, "kind": "ink", "points": [[0, 0]], "anchor": on_e}])
+    mobile.save_new(before, "Song", "", marks)
+    assert note_marked() == "e"
+    mobile.save_score(after, marks, before)
+    assert note_marked() == "e"
+    mobile.new_score()
+    mobile.library().remove_piece("song")
+    mobile.save_new(after, "Song", "", marks, before)
+    assert note_marked() == "e"
 
 
 def test_invalid_annotations_do_not_replace_the_score(home):
@@ -844,7 +885,7 @@ def test_the_metronome_and_count_in_are_written_into_the_midi(tmp_path):
 
     ticking = json.loads(mobile.write_midi_file(str(tmp_path / "click.mid"), 100, True))
     assert [row[0] for row in ticking["clicks"]] == [0, 1, 2, 3, 4, 5]
-    assert [row[2] for row in ticking["clicks"][:4]] == [1, 2, 3, 1]
+    assert [row[2:] for row in ticking["clicks"][:4]] == [[1, 3], [2, 3], [3, 3], [1, 3]]
 
     counted = json.loads(mobile.write_midi_file(str(tmp_path / "in.mid"), 200, False, 1))
     assert counted["lead"] == 1.5 and counted["seconds"] == 3
@@ -1133,6 +1174,23 @@ def test_notes_let_go_too_soon_are_counted_and_cost_half_as_on_the_desktop(pract
     assert summary["accuracy"] == 50
 
 
+def test_the_pedal_holds_the_keys_let_go_as_on_the_desktop(practice):
+    record = {"title": "Two staves", "text": mobile._current().text, "microphone": False}
+    _run(mode="tempo", keys=True, record=record)
+    json.loads(mobile.practice_tick("[[-1, 1, 0]]"))
+    for pitch in (60, 62, 64, 65):
+        json.loads(mobile.practice_tick(f"[[-1, 0, 0], [-1, 1, 0], [{pitch}, 90, 0]]"))
+        practice.time += 0.1
+        json.loads(mobile.practice_tick(f"[[{pitch}, 0, 0]]"))
+        practice.time += 0.9
+    practice.time += 5
+    summary = json.loads(mobile.practice_tick())["summary"]
+    assert (summary["found"], summary["wrong"], summary["short"]) == (4, 0, 0)
+    session = mobile._state.practice
+    keys = session.takes.load(session.keep()).keys  # the recording holds the keys alone
+    assert {key.pitch for key in keys} == {60, 62, 64, 65}
+
+
 def test_a_loop_repeats_and_speeds_up_until_stopped(practice):
     loop = {"from": 1, "to": 1, "slower": True, "start": 50, "step": 25}
     state = _run(mode="tempo", loop=loop)
@@ -1382,21 +1440,44 @@ LONG = """\\header { title = "Long" }
 
 def test_annotations_in_margins_stay_on_their_page_and_move_between_pages():
     mobile.open_text(LONG)
-    initial = json.loads(mobile.engrave(100, 100, 5))
+    initial = json.loads(mobile.engrave(100, 60, 5))
     assert len(initial["pages"]) > 1
     item = json.loads(mobile.annotation_create(1, "ink", 1, "[[3, 1]]"))
     assert item["anchor"] is not None
     shown = json.loads(
-        mobile.engrave(100, 100, 5, None, "pages", 0, False, True, json.dumps([item]))
+        mobile.engrave(100, 60, 5, None, "pages", 0, False, True, json.dumps([item]))
     )["annotations"][0]
     assert shown["pane"] == 1
     assert shown["points"][0] == pytest.approx([3, 1], abs=0.01)
     moved = json.loads(mobile.annotation_move(json.dumps(item), 0, 0, 1, 0))
     shown = json.loads(
-        mobile.engrave(100, 100, 5, None, "pages", 0, False, True, json.dumps([moved]))
+        mobile.engrave(100, 60, 5, None, "pages", 0, False, True, json.dumps([moved]))
     )["annotations"][0]
     assert shown["pane"] == 0
     assert shown["points"][0] == pytest.approx([3, 1], abs=0.01)
+
+
+@pytest.mark.parametrize("view", ["pages", "scroll", "follow"])
+def test_a_mark_shows_where_the_app_drew_it_and_where_it_was_moved(view):
+    """The app changes the marks it shows by itself; the next engraving shows the same."""
+
+    def shown(item):
+        marks = json.dumps([item])
+        made = json.loads(mobile.engrave(100, 60, 5, None, view, 0, False, True, marks))
+        return made["annotations"][0]
+
+    mobile.open_text(LONG)
+    pages = len(json.loads(mobile.engrave(100, 60, 5, None, view))["pages"])
+    for page in range(pages):
+        for x, y in ((3, 1), (20, 12), (1, 30)):
+            item = json.loads(mobile.annotation_create(1, "ink", page, f"[[{x}, {y}], [{x}, 9]]"))
+            assert item["pane"] == page
+            assert shown(item)["pane"] == page
+            assert shown(item)["points"][0] == pytest.approx([x, y], abs=0.01)
+            onto = (page + 1) % pages
+            moved = json.loads(mobile.annotation_move(json.dumps(item), 2.5, -3, page, onto))
+            assert shown(moved)["pane"] == onto
+            assert shown(moved)["points"][0] == pytest.approx([x + 2.5, y - 3], abs=0.01)
 
 
 def _view(**choices):
@@ -1512,3 +1593,20 @@ def test_mei_and_abc_are_read_on_the_phone_too(home, tmp_path):
     tune.write_text("X:1\nT:Jig\nM:6/8\nK:G\nGAB cde|\n", encoding="utf-8")
     read = json.loads(mobile.read_import(str(tune)))
     assert (read["error"], read["title"]) == ("", "Jig")
+
+
+def test_a_page_measured_for_paper_is_set_afresh_on_a_phone(home):
+    r"""A scan says where its bars stand on its sheet: a phone's strip is far narrower."""
+    bar = "c''4 d'' e'' f'' | "
+    music = (r'\autoBreaksOff \euterpes-bars "30 60 90 110" ' + bar * 4 + r"\break ") * 2
+    text = '\\version "2.26.0"\n' + block_text([BARS]) + "\n{ " + music + "}\n"
+    mobile.open_text(text)
+
+    def lines(phone):
+        mobile.engrave(100.0, 170.0, 6.0, phone=phone)
+        layout, _sheets = state().laid
+        return [len(system.bars) for system in layout.systems]
+
+    assert lines(phone=False) == [4, 4]
+    assert sum(lines(phone=True)) == 8
+    assert max(lines(phone=True)) < 4

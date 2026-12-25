@@ -13,6 +13,9 @@ CLEF_NAMES = {
     Clef.ALTO: N_("alto clef"),
     Clef.TENOR: N_("tenor clef"),
     Clef.TREBLE_8VB: N_("tenor voice"),
+    Clef.SOPRANO: N_("soprano clef"),
+    Clef.MEZZOSOPRANO: N_("mezzo-soprano clef"),
+    Clef.BARITONE: N_("baritone clef"),
 }
 
 

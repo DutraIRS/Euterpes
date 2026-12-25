@@ -145,6 +145,7 @@
     <string name="view_bar">Barra dei battiti</string>
     <string name="view_ball">Sfera oscillante</string>
     <string name="view_circle">Cerchio</string>
+    <string name="view_polygon">Poligono</string>
 
     <string name="count_in">Conteggio prima dell\'avvio della partitura:</string>
     <string name="off">Spento</string>
@@ -154,6 +155,8 @@
     </plurals>
     <string name="fewer_bars">Meno battute di conteggio</string>
     <string name="more_bars">Più battute di conteggio</string>
+    <string name="behind_score">Mostralo dietro la partitura</string>
+    <string name="behind_score_size">Dimensione del metronomo dietro la partitura</string>
     <string name="metronome_with_score">Mentre la partitura suona, il metronomo batte al tempo della partitura.</string>
 
     <!-- The tuner -->

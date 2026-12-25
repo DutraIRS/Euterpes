@@ -232,3 +232,8 @@ def test_words_written_before_the_music_stand_above_it_under_the_title():
     assert header["Exercise"].y < header["Before the music"].y < system.staff_tops[0]
     assert "Before the music" not in words
     assert words["After the music"].y > system.staff_tops[0] + 4
+
+
+def test_a_tempo_shows_the_note_it_counts_whatever_its_length():
+    assert "\U0001d161 = 60" in _words(r"{ \tempo 16 = 60 c''1 }")
+    assert "\U0001d15d = 60" in _words(r"{ \tempo 1 = 60 c''1 }")

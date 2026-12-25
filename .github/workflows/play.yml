@@ -45,7 +45,7 @@ jobs:
           python android/build_lame_wheels.py --ndk "$ANDROID_HOME/ndk/30.0.16248370"
       - name: The camera scan's wheels (pinned by hash)
         run: python android/fetch_wheels.py
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .downloads
           key: engines-${{ hashFiles('tools/fetch_engines.py') }}

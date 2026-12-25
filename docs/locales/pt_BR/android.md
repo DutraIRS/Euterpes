@@ -164,7 +164,7 @@ novembro de 2026:
   apagada assim que lida, e o próprio aplicativo nunca abre a câmera, por isso não pede nenhuma
   permissão. Os modelos do homr e os do leitor de texto vêm com o aplicativo pelo Google Play, num
   pacote de recursos; cada digitalização os copia para o armazenamento do aplicativo (cerca
-  de 190 MB) e remove as cópias ao terminar, e a memória deles também é devolvida.
+  de 205 MB) e remove as cópias ao terminar, e a memória deles também é devolvida.
 - **Biblioteca**, como no desktop: campo de busca (título, compositor, número ou pasta), árvore de
   pastas, detalhes da peça escolhida com *Abrir esta peça* e suas páginas (até doze, obtidas do
   PDF ou geradas pelo núcleo na ausência dele). Um toque longo cria, renomeia, move (*Mover para…*,
@@ -253,8 +253,8 @@ novembro de 2026:
   cada um pertencem ao núcleo (`euterpes/core/quest.py`), compartilhado com o desktop; o aplicativo
   adapta cada tarefa ao toque, destaca o controle a usar e observa quando ela é concluída. No
   telefone, o cartão é recolhido até a tarefa assim que você passa por ele.
-- **Exibições do pulso**, como no desktop: além do pêndulo, uma barra de tempos, bola oscilante e
-  círculo (Metrônomo, *Visualização*); um toque nelas inicia e para o metrônomo.
+- **Exibições do pulso**, como no desktop: além do pêndulo, uma barra de tempos, bola oscilante,
+  círculo e polígono (Metrônomo, *Visualização*); um toque nelas inicia e para o metrônomo.
 - **O ícone** é adaptável, feito a partir do desenho do desktop (`tools/lyre.svg`) por
   `tools/make_icon.py`: o iniciador aplica sua máscara, e ícones temáticos tingem a lira.
 - **Telefones** (retrato primeiro; um único aplicativo assume o layout de telefone em tela com

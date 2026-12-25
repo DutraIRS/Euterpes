@@ -20,7 +20,6 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import (
     QDialog,
-    QFileDialog,
     QHBoxLayout,
     QInputDialog,
     QLabel,
@@ -37,7 +36,9 @@ from PySide6.QtWidgets import (
 
 from euterpes import APP_NAME, settings
 from euterpes.core import take as takes
+from euterpes.core.files import replacing
 from euterpes.core.lilypond import parse
+from euterpes.core.model import Score
 from euterpes.core.ports import Mp3Encoder, VideoEncoder
 from euterpes.core.practice import Judgement, Verdict
 from euterpes.core.timing import Timeline
@@ -49,6 +50,7 @@ from euterpes.services.practice import Played
 from euterpes.services.takes import TAKE_FILE, TakeStore, safe_name
 from euterpes.ui import names, soundfonts
 from euterpes.ui.background import run_in_background
+from euterpes.ui.export_checks import ask_save_path
 from euterpes.ui.file_errors import plain_reason
 from euterpes.ui.practice_display import PracticeDisplay, chosen_effects
 from euterpes.ui.score_view import ScoreView
@@ -102,6 +104,7 @@ class ReplayStage(QScrollArea):
         self.view = ScoreView(music_font)
         self.take: takes.Take | None = None
         self._timeline: Timeline | None = None
+        self._score: Score | None = None
         self._now = 0.0
         self.view.practice = PracticeDisplay(clock=lambda: self._now)
         self.setWidget(self.view)
@@ -111,7 +114,7 @@ class ReplayStage(QScrollArea):
         """Show a take from its start."""
         score = parse(take.score).score
         timeline = Timeline(score)
-        self.take, self._timeline = take, timeline
+        self.take, self._timeline, self._score = take, timeline, score
         self.view.practice = PracticeDisplay(clock=lambda: self._now)
         display = self.view.practice
         display.shadow = True
@@ -128,8 +131,8 @@ class ReplayStage(QScrollArea):
 
     def bar_of(self, performance: float) -> int | None:
         """The number of the bar heard at a performance time."""
-        assert self.take is not None
-        bar = parse(self.take.score).score.bar_at(self.written(performance))
+        assert self._score is not None
+        bar = self._score.bar_at(self.written(performance))
         return bar.number if bar else None
 
     def show_time(self, now: float, since: float | None = None) -> None:
@@ -313,13 +316,12 @@ class ReplayWindow(QDialog):
     def refresh(self, chosen: Path | None = None) -> None:
         """List the takes kept now, and choose one: ``chosen``, or the newest."""
         self.pause()
-        found = self.store.folders()
-        self._folders = [folder for folder, _take in found]
+        found = self.store.kept()
+        self._folders = [take.folder for take in found]
         self.takes.blockSignals(True)
         self.takes.clear()
-        for _folder, take in found:
-            name = take.name or take.title
-            self.takes.addItem(f"{name}\n{take.created} · {clock_text(take.duration)}")
+        for take in found:
+            self.takes.addItem(f"{take.name}\n{take.created} · {clock_text(take.duration)}")
         self.takes.blockSignals(False)
         if found:
             row = self._folders.index(chosen) if chosen in self._folders else 0
@@ -606,8 +608,7 @@ class ReplayWindow(QDialog):
         assert self.take is not None
         named = safe_name(self.take.name or self.take.title)  # a title may hold "/" or "?"
         start = Path(settings.get(settings.LAST_FOLDER)) / f"{named}{suffix}"
-        name, _kind = QFileDialog.getSaveFileName(self, title, str(start), kinds)
-        return Path(name) if name else None
+        return ask_save_path(self, title, str(start), kinds, suffix)
 
     def _ask_audio(self) -> None:
         self.pause()
@@ -617,7 +618,7 @@ class ReplayWindow(QDialog):
         path = self._ask_path(_("Export audio"), kinds, ".wav")
         if path is None:
             return
-        self._export(path, lambda: self.export_audio(path))
+        self._export(path, self.export_audio)
 
     def _ask_video(self) -> None:
         self.pause()
@@ -634,17 +635,18 @@ class ReplayWindow(QDialog):
                 raise _CancelledError
 
         try:
-            self._export(path, lambda: self.export_video(path, step))
+            self._export(path, lambda part: self.export_video(part, step))
         finally:
             progress.close()
 
-    def _export(self, path: Path, write: Callable[[], None]) -> None:
+    def _export(self, path: Path, write: Callable[[Path], None]) -> None:
+        """Write a file, and say how it went. Cancelled or failed, one it replaces stays."""
         self.status.setText(_("Writing {name}…").format(name=path.name))
         self.status.repaint()
         try:
-            write()
+            with replacing(path, path.suffix) as part:
+                write(part)
         except _CancelledError:
-            path.unlink(missing_ok=True)
             self.status.setText(_("Export cancelled."))
         except (OSError, RuntimeError) as error:
             self.status.setText("")

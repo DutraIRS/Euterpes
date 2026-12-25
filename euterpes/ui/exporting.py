@@ -12,6 +12,8 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
+from itertools import pairwise
+from math import inf, log2
 from pathlib import Path
 
 from PySide6.QtCore import QMarginsF, QRect, QRectF, QSize
@@ -21,8 +23,9 @@ from PySide6.QtSvg import QSvgGenerator
 from euterpes import APP_NAME
 from euterpes.core.annotations import Annotation, height_on_page
 from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
+from euterpes.core.engraving.layout import System
 from euterpes.core.engraving.pages import Placed, book_pages
-from euterpes.core.model import Score
+from euterpes.core.model import MarkupBox, Score
 from euterpes.core.page_scale import Margins, PageLayoutError, fit_page_layout, staff_space_mm
 from euterpes.ui import annotation_painter, page_dress
 from euterpes.ui.papers import FIT, Paper, by_key, custom_paper
@@ -35,7 +38,9 @@ from euterpes.ui.score_painter import (
     text_width,
 )
 
-PDF_DPI = 300
+PDF_DPI = 1200
+"""How finely a page is drawn. Letters are set in whole dots: at 300 a line of small print came out
+some millimetres too narrow or too wide."""
 MARGIN_MM = 20.0
 """The blank rim of a printed page, unless another is chosen."""
 LINE_SPACE = 6.0
@@ -176,6 +181,9 @@ def export_pdf(
         OSError: If the file cannot be written.
     """
     supplied_layout = layout is not None
+    magnified_alone = score.page_staff_size not in (None, score.staff_size)
+    if magnified_alone and not supplied_layout and not annotations:  # words keep the page's size
+        return export_book_pdf(path, [score], music_font, paper, margin_mm, look)
     chosen, margins, space_mm, layout = _set_up(score, paper, margin_mm, look, layout)
     writer = _writer(path, chosen, score.title)
     paper_width, paper_height_mm = chosen.size_mm()
@@ -194,29 +202,68 @@ def export_pdf(
     page_height = (paper_height_mm - margins.top - margins.bottom) / space_mm
     if zoom < space_mm / 25.4 * PDF_DPI:
         page_height = area.height() / zoom
-    pages = page_breaks(layout, page_height)
+    sheets = _sheets(layout, page_height, min(0.0, extent.top()), margins.bottom / space_mm)
     dress = page_dress.current(score)
     painter = QPainter()
     if not painter.begin(writer):
         raise OSError(f"cannot write {path}")
     music = ScorePainter(music_font)
-    for number, systems in enumerate(pages, start=1):
-        if number > 1:
+    left = (layout.width - width) / 2 if page_layout else extent.left()
+    for index, sheet in enumerate(sheets):
+        if index:
             writer.newPage()
-        top = min(0.0, extent.top()) if number == 1 else systems[0].page_top()
         painter.save()
-        left = (layout.width - width) / 2 if page_layout else extent.left()
-        corner = _area(chosen, _of_page(margins, dress.number_of(number - 1))).topLeft()
-        painter.translate(corner.x() - left * zoom, corner.y() - top * zoom)
-        music.paint(painter, layout, zoom, PRINT, systems, header=number == 1)
-        next_top = pages[number][0].page_top() if number < len(pages) else float("inf")
-        first = float("-inf") if number == 1 else top
-        for item in _marks_of_page(annotations, layout, first, next_top):
+        corner = _area(chosen, _of_page(margins, dress.number_of(index))).topLeft()
+        painter.translate(corner.x() - left * zoom, corner.y() - sheet.top * zoom)
+        music.paint(painter, sheet.layout, zoom, PRINT, sheet.systems, header=sheet.header)
+        for item in _marks_of_page(annotations, layout, *sheet.marks):
             annotation_painter.paint(painter, item, zoom, PRINT.ink, right=right)
         painter.restore()
-        _dress(painter, chosen, margins, dress, number - 1, len(pages))
+        if not sheet.bare:
+            _dress(painter, chosen, margins, dress, index, len(sheets))
     painter.end()
-    return len(pages)
+    return len(sheets)
+
+
+@dataclass(frozen=True, slots=True)
+class _Sheet:
+    """One page of a score's PDF.
+
+    Attributes:
+        layout: What is painted: for words alone, the layout with them as its header.
+        systems: Its lines of music.
+        header: Whether the layout's header is painted.
+        top: The layout y at the top of the page's music area.
+        marks: From which layout y to which the annotations are its own.
+        bare: Whether it carries no page number, header or footer.
+    """
+
+    layout: Layout
+    systems: Sequence[System]
+    header: bool
+    top: float
+    marks: tuple[float, float]
+    bare: bool = False
+
+
+def _sheets(
+    layout: Layout, page_height: float, first_top: float, below: float = 0.0
+) -> list[_Sheet]:
+    """The pages of a score: those of words alone before the music, then its lines."""
+    nowhere = (inf, inf)
+    words = [
+        _Sheet(replace(layout, header=leaf.items), (), True, 0.0, nowhere, leaf.bare)
+        for leaf in layout.leaves
+    ]
+    if words and not layout.systems and not layout.header:  # a file of words, and all are set
+        return words
+    pages = page_breaks(layout, page_height, below=below)
+    tops = [first_top, *(systems[0].page_top() for systems in pages[1:])]
+    bounds = pairwise([-inf, *tops[1:], inf])
+    return words + [
+        _Sheet(layout, systems, number == 0, top, marks)
+        for number, (systems, top, marks) in enumerate(zip(pages, tops, bounds, strict=True))
+    ]
 
 
 def _writer(path: Path, paper: Paper, title: str) -> QPdfWriter:
@@ -265,6 +312,30 @@ def _dress(
     )
 
 
+def _unscaled_words(score: Score, scale: float) -> Score:
+    """The score with its page's words kept at the page's size, whatever its staves are."""
+    if scale == 1.0:
+        return score
+    steps = -6.0 * log2(scale)
+    words = tuple(
+        replace(
+            item,
+            size=item.size + steps,
+            indent=item.indent / scale,
+            spread=item.spread / scale,
+            box=item.box and _scaled_box(item.box, 1 / scale),
+        )
+        for item in score.paragraphs
+    )
+    return replace(score, paragraphs=words)
+
+
+def _scaled_box(box: MarkupBox, by: float) -> MarkupBox:
+    """A box with its lengths, counted in staff spaces, ``by`` times as long."""
+    children = tuple(_scaled_box(child, by) for child in box.children)
+    return replace(box, amount=box.amount * by, across=box.across * by, children=children)
+
+
 def export_book_pdf(
     path: Path,
     scores: Sequence[Score],
@@ -283,16 +354,26 @@ def export_book_pdf(
     Raises:
         OSError: If the file cannot be written.
     """
-    chosen, margins, space_mm, first = _set_up(scores[0], paper, margin_mm, look)
+    # The page's staff space is the largest score's: smaller ones (\magnifyStaff) are scaled down.
+    size = max(score.page_staff_size or score.staff_size or 20.0 for score in scores)
+    page = replace(scores[0], staff_size=size)
+    chosen, margins, space_mm, first = _set_up(page, paper, margin_mm, look)
+    scales = [(score.staff_size or 20.0) / size for score in scores]
     layouts = [
-        first,
-        *(_layout(score, first.options_width, look, space_mm) for score in scores[1:]),
+        first
+        if index == 0 and scale == 1.0
+        # a score's own staff space: lengths the file gives in mm stay as long on the page
+        else _layout(
+            _unscaled_words(score, scale), first.options_width / scale, look, space_mm * scale
+        )
+        for index, (score, scale) in enumerate(zip(scores, scales, strict=True))
     ]
     writer = _writer(path, chosen, scores[0].title)
     paper_width, paper_height_mm = chosen.size_mm()
     zoom = space_mm / 25.4 * PDF_DPI
     width = (paper_width - margins.left - margins.right) / space_mm
-    pages = book_pages(layouts, (paper_height_mm - margins.top - margins.bottom) / space_mm)
+    height = (paper_height_mm - margins.top - margins.bottom) / space_mm
+    pages = book_pages(layouts, height, scales=scales, below=margins.bottom / space_mm)
     dress = page_dress.current(scores[0])
     painter = QPainter()
     if not painter.begin(writer):
@@ -303,13 +384,25 @@ def export_book_pdf(
             writer.newPage()
         corner = _area(chosen, _of_page(margins, dress.number_of(number - 1))).topLeft()
         for part in placed:
-            layout = layouts[part.score]
+            layout, scale = layouts[part.score], scales[part.score]
+            own_zoom = zoom * scale
+            header = part.header
+            if part.leaf is not None:  # a page of words: painted as a header with no music
+                layout = replace(layout, header=layout.leaves[part.leaf].items)
+                header = True
             painter.save()
             painter.translate(
-                corner.x() - (layout.width - width) / 2 * zoom, corner.y() - part.top * zoom
+                corner.x() - (layout.width - width / scale) / 2 * own_zoom,
+                corner.y() - part.top * own_zoom,
             )
-            music.paint(painter, layout, zoom, PRINT, part.systems, header=part.header)
+            music.paint(painter, layout, own_zoom, PRINT, part.systems, header=header)
             painter.restore()
+        if (
+            placed
+            and placed[0].leaf is not None
+            and layouts[placed[0].score].leaves[placed[0].leaf].bare
+        ):
+            continue
         own, part_first = _part_dress(scores, placed, dress)
         _dress(painter, chosen, margins, own, number - 1, len(pages), part_first)
     painter.end()
@@ -321,8 +414,8 @@ def _part_dress(
 ) -> tuple[page_dress.PageDress, bool | None]:
     r"""The dress of a book page, and whether it opens a ``\bookpart``.
 
-    A page takes the footer lines of the score it begins with, so a part's own ``\paper``
-    footer shows on its pages; the numbering stays the book's. A page opens a part when the
+    A page takes the header and footer lines of the score it begins with, so those of a part's
+    own ``\paper`` show on its pages; the numbering stays the book's. A page opens a part when the
     first score of a part (after the first) starts on it.
     """
     if not placed:
@@ -330,7 +423,8 @@ def _part_dress(
     s = placed[0].score
     if scores[s].part == 0:
         return dress, None
-    own = replace(dress, lines=page_dress.current(scores[s]).lines)
+    its = page_dress.current(scores[s])
+    own = replace(dress, lines=its.lines, head=its.head)
     first = placed[0].header and (s == 0 or scores[s].part != scores[s - 1].part)
     return own, first
 

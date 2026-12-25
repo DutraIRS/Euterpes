@@ -14,6 +14,7 @@ You can also drag a file from Explorer or a file manager onto the window: a Lily
 | MIDI | `.mid`, `.midi` | Notated by quantising to a grid: chords, rests, ties across bar lines. |
 | LilyPond | `.ly`, `.ily` | The file's own text, unchanged. It must be UTF-8. |
 | LaTeX | `.tex`, `.lytex` | The LilyPond inside the document. If it holds several pieces, Euterpes asks *Which one?* |
+| A PDF made by a music program | `.pdf` | Read from its own signs, in seconds, when it was made by LilyPond, by Sibelius or by Euterpes. A PDF that prints several parts one after another, each under the title, asks *Which one?* Others are read as scans. |
 | A scan or picture of printed music | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.svg` | Read by [homr](https://github.com/liebharc/homr). |
 | A recording | `.wav`, `.mp3`, `.flac`, `.ogg` | One voice written down; see [Recordings](#recordings-experimental). |
 
@@ -26,6 +27,8 @@ Printed music is read by **homr**, a free program (AGPL) that comes with Euterpe
 A window shows how far the reading is. **Continue in the background** moves it to the bottom bar, where you can stop it, and where **Open** waits for you when it is done: your open score is never replaced unasked. A page takes some fifteen to thirty seconds.
 
 From a PDF that holds its words as text, the title, subtitle, composer and catalogue number are read too, and a dashed *cresc.* or *dim.* line that was read as tenuto marks is put back. A part named for a guitar is given a treble clef with a small 8, as guitar music sounds an octave below what is written.
+
+When a page has been read, Euterpes names the bars to compare with it: those where a staff has a moment with neither a note nor a rest, which a printed page never leaves, and those that hold more than the time signature says. Something in them was probably misread; a bar that is not named can still hold a mistake.
 
 A PDF is read a page at a time, and the pages that were read are joined: a page homr finds no music on, such as a title page, is left out, and the others are kept. Staccato dots are kept, except a lone dot at either end of a slur, which is the tip of the slur misread as a dot; a fermata under a note stays a fermata.
 

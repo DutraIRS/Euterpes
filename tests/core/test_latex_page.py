@@ -71,11 +71,20 @@ def test_accents_signs_and_escapes() -> None:
 
 def test_a_comment_is_left_out_but_a_percent_sign_is_kept() -> None:
     assert body("kept % dropped\n100\\%") == '<div class="par">kept 100%</div>'
+    assert body("one\\\\% dropped\ntwo") == '<div class="par">one<br>two</div>'
 
 
 def test_a_list() -> None:
     written = body(r"\begin{itemize}\item one \item two\end{itemize}")
     assert "<ul><li>one </li><li>two</li></ul>" in written
+
+
+def test_a_blank_line_inside_a_list_or_a_group_does_not_end_it() -> None:
+    listed = body("\\begin{itemize}\n\n\\item one\n\n\\item two\\end{itemize}\n\nafter")
+    assert "<ul><li>one<br></li><li>two</li></ul>" in listed
+    assert listed.endswith('<div class="par">after</div>')
+    assert ">Title<br>Words</div>" in body("\\begin{center}Title\n\nWords\\end{center}")
+    assert 'em">big<br>still big</span></span> small' in body("{\\large big\n\nstill big} small")
 
 
 def test_html_in_the_words_is_shown_as_written() -> None:

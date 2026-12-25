@@ -1,0 +1,20 @@
+[
+{"id":"F020","status":"cannot-tell","how":"F020.ly: two-staff beam, check and layout run","expected":"LilyPond slopes a cross-staff beam from its end notes too; the record compares with a scan only","seen":"no rule of LilyPond is broken; the difference is from the scan"},
+{"id":"F029","status":"open","how":"F029.ly: \\override Beam.positions = #'(-3 . -3)","expected":"a level beam","seen":"check says nothing; the override is ignored and the beam slopes"},
+{"id":"F033","status":"open","how":"F033.ly: same override as F029 (the beam-slope part of the record)","expected":"beam end heights follow Beam.positions","seen":"ignored, silently"},
+{"id":"F039","status":"open","how":"F039.ly: same override as F029 (the beam-slope part; round heads and footer belong to other groups)","expected":"beam end heights follow Beam.positions","seen":"ignored, silently"},
+{"id":"F045","status":"fixed","how":"F045.ly: \\stemDown once before two beam groups","expected":"every stem points down","seen":"all eight stems point down"},
+{"id":"F049","status":"fixed","how":"F049.ly: broken-octave group of eight, compared with a LilyPond picture","expected":"the beam slopes up with the melody","seen":"it slopes up like LilyPond's; the record's original case may differ"},
+{"id":"F080","status":"cannot-tell","how":"F080.ly: cross-staff beam","expected":"the record only says it differs from the scan","seen":"drawn plausibly; no checkable rule"},
+{"id":"F188","status":"cannot-tell","how":"F188.ly: stemRightBeamCount/stemLeftBeamCount on a sixteenth group","expected":"LilyPond too breaks only through those two settings","seen":"Euterpes breaks the secondary beam as LilyPond does; what 'inner broken, outer continuous' asks beyond that is unclear"},
+{"id":"F191","status":"open","how":"F191.ly: same override as F029 (beam-slope part; other parts belong to other groups)","expected":"beam end heights follow Beam.positions","seen":"ignored, silently"},
+{"id":"F242","status":"not-engraver","how":"F242.ly: a plain beamed line, for reference","expected":"-","seen":"the record compares slants with a scan; no engraver rule is named"},
+{"id":"F250","status":"not-engraver","how":"F250.ly: as F242 (slur shapes belong to group slur-tie)","expected":"-","seen":"scan comparison only"},
+{"id":"F252","status":"open","how":"F252.ly: six eighths in 3/8, LilyPond picture compared","expected":"two beamed groups of three eighths","seen":"six single flagged eighths, check says nothing"},
+{"id":"F254","status":"fixed","how":"F254.ly: two \\tuplet 3/2 groups of six sixteenths in 2/4","expected":"LilyPond beams each group of six through","seen":"the same"},
+{"id":"F264","status":"open","how":"F264.ly: c8:16 pairs, one rising, one falling, LilyPond picture compared","expected":"thick strokes parallel to the beam","seen":"a fixed thin up-slanting glyph 'tremolo1' on each stem, whatever the beam's slope"},
+{"id":"F269","status":"fixed","how":"F269.ly: title and composer above a high first beam group","expected":"the system stays below the heading","seen":"the first system's top lies below the heading's last baseline"},
+{"id":"F301","status":"fixed","how":"F301.ly: two mixed beams, LilyPond picture compared","expected":"first group stems up, second stems down","seen":"the same; the record's exact bars are not known"},
+{"id":"F319","status":"fixed","how":"F319.ly: { c''8[ r16 c''16] }","expected":"the beam runs across the rest","seen":"one unbroken beam covers the rest's x"},
+{"id":"F337","status":"fixed","how":"F337.ly: grace note inside a manual beam, LilyPond picture compared","expected":"the main beam stays whole, the grace has its own flag","seen":"the same"}
+]

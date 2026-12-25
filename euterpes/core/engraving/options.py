@@ -49,6 +49,8 @@ class LayoutOptions:
             line breaks (dictation's answer under its melody, bar under bar). A line too full is
             packed tighter; the bars after them are set as usual. Empty: lines take the bars
             that fit. Engraved spacing only.
+        reflows: Whether the page is a screen's strip and not paper: lines the file measured for
+            its own paper are then set afresh where they would have to shrink too much.
     """
 
     width: float = 120.0
@@ -69,6 +71,7 @@ class LayoutOptions:
     repeat_instrument_names: bool = False
     space_mm: float | None = None
     lines: tuple[int, ...] = ()
+    reflows: bool = False
 
     def __post_init__(self) -> None:
         if not self.width > 0 or not self.speed > 0:

@@ -289,6 +289,28 @@ def test_a_pickup_bar_stays_a_pickup():
     assert notes_of(again) == notes_of(original)
 
 
+@pytest.mark.parametrize(
+    ("music", "bars"),
+    [
+        ("\\time 2/4 c'1 d'2 e'2", [F(1, 2)] * 4),  # held over a bar line
+        ("\\time 2/4 c'2. d'4 e'2", [F(1, 2)] * 3),
+        ("\\time 2/4 r4 c'1 d'4", [F(1, 2)] * 3),
+        ("\\time 2/4 c'4 d'1 \\cadenzaOn d'1. \\cadenzaOff \\bar \"|\" e'2", None),
+        ("\\cadenzaOn c'\\breve \\cadenzaOff \\bar \"|\" d'1", [F(2), F(1)]),
+        ("\\cadenzaOn c'2 d'1 \\cadenzaOff \\bar \"|\" e'1", [F(3, 2), F(1)]),
+        ("c'1 \\cadenzaOn d'\\longa \\cadenzaOff \\bar \"|.\"", [F(1), F(4)]),
+    ],
+)
+def test_a_long_bar_without_a_metre_stays_whole_and_a_note_held_over_a_line_is_cut(music, bars):
+    """Both are written as one measure: the second says where the bar line is."""
+    original = parse(f"{{ {music} }}").score
+    lengths = [bar.length for bar in original.bars]
+    assert bars is None or lengths == bars
+    again = round_trip(original)
+    assert [bar.length for bar in again.bars] == lengths
+    assert notes_of(again) == notes_of(original)
+
+
 def with_barline(mark: Barline) -> Score:
     """Two bars of one whole note each, with ``mark`` between them."""
     base = simple_score("C4:1 D4:1")
@@ -379,3 +401,19 @@ def test_a_multi_bar_rest_comes_back_as_the_bars_it_fills():
     again = round_trip(original)
     assert [(b.start, b.length) for b in again.bars] == [(b.start, b.length) for b in original.bars]
     assert len(again.bars) == 8
+
+
+def test_notes_that_overlap_past_a_bar_line_stay_together_with_the_other_voices():
+    """The measure stretched by the first of them holds those that start in the stretch too."""
+    original = parse(
+        "\\new Staff << { c'2. d'2 e'4 f'2 | g'1 } \\\\ { c'2 b2. a2. | g1 } \\\\ { e1 f1 g1 } >>"
+    ).score
+    text = write_musicxml(original)
+    through = read_musicxml(text.encode("utf-8"))
+    assert [
+        [(event.onset, event.length, event.notes[0].pitch) for event in voice.events]
+        for voice in through.staves[0].voices
+    ] == [
+        [(event.onset, event.length, event.notes[0].pitch) for event in voice.events]
+        for voice in original.staves[0].voices
+    ]

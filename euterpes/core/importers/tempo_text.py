@@ -19,6 +19,10 @@ SLOWEST, FASTEST = 30, 320
 _QUARTER = Fraction(1, 4)
 _EIGHTH = Fraction(1, 8)
 _HALF = Fraction(1, 2)
+_SIXTEENTH = Fraction(1, 16)
+
+_DOTTED = "[Jj♩♪\U0001d15e\U0001d161]\\s*[.·]\\s*[=\\d]"
+"""A drawn note, or the letter read for one, with a dot after it."""
 
 _PATTERN = re.compile(
     r"""^\s*
@@ -29,7 +33,7 @@ _PATTERN = re.compile(
     [=≈:]?\s*
     (?:c(?:a)?\.\s*)?
     (?P<speed>\d{2,3})
-    [\s)\]]*$""",
+    [\s)\].]*$""",
     re.VERBOSE,
 )
 
@@ -70,7 +74,9 @@ def _beat_of(unit: str, text: str) -> Fraction:
         beat = _EIGHTH
     elif unit[0] in "\U0001d15e" or unicodedata.name(unit[0], "") == "MUSICAL SYMBOL HALF NOTE":
         beat = _HALF
+    elif unit[0] == "\U0001d161":
+        beat = _SIXTEENTH
     else:
         beat = _QUARTER
-    dotted = unit.endswith((".", "·")) or re.search(r"[Jj♩]\s*[.·]\s*[=\d]", text) is not None
+    dotted = unit.endswith((".", "·")) or re.search(_DOTTED, text) is not None
     return beat * Fraction(3, 2) if dotted else beat

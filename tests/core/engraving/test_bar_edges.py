@@ -8,10 +8,10 @@ from euterpes.core.engraving import LayoutOptions, layout_score
 from euterpes.core.engraving.analysis import BARLINE_WIDTHS, Analysis, analyse
 from euterpes.core.engraving.planning import BAR_PADDING, SQUEEZED_COLUMN, Plan, Planner
 from euterpes.core.lilypond import Document, parse
-from euterpes.core.lilypond.extensions import BARS, block_text
+from euterpes.core.lilypond.extensions import BARS, PLACES, block_text
 from euterpes.core.model import Barline
 
-BLOCK = block_text([BARS])
+BLOCK = block_text([BARS, PLACES])
 BAR = "c''4 d'' e'' f'' | "
 WIDTH = 200.0
 
@@ -28,9 +28,17 @@ def _plans(music: str, width: float = WIDTH, warned: bool = False) -> tuple[Anal
     return analysis, Planner(analysis, LayoutOptions(width=width), None).plans()
 
 
-def _lines(music: str, width: float = WIDTH) -> list[list[int]]:
-    layout = layout_score(_document(music).score, LayoutOptions(width=width, title=False), None)
+def _lines(music: str, width: float = WIDTH, reflows: bool = False) -> list[list[int]]:
+    options = LayoutOptions(width=width, title=False, reflows=reflows)
+    layout = layout_score(_document(music).score, options, None)
     return [list(system.bars) for system in layout.systems]
+
+
+def _centres(places: str, width: float = WIDTH) -> list[list[float]]:
+    """Where the notes of two bars stand, bar by bar, with these places given."""
+    commands = rf'\euterpes-bars "40 90" \euterpes-places "{places}" '
+    analysis, (plan,) = _plans(commands + BAR * 2, width)
+    return [[plan.centres[c.onset] for c in analysis.columns[index]] for index in plan.bars]
 
 
 def _collisions(analysis: Analysis, plan: Plan) -> list[str]:
@@ -93,6 +101,28 @@ def test_edges_past_the_room_are_scaled_into_it():
     assert plan.barlines[1] / plan.barlines[2] == pytest.approx(2 / 3)
 
 
+@pytest.mark.parametrize(
+    ("end", "warns"),
+    [(195.5, True), (199.5, False), (150.0, True)],
+)
+@pytest.mark.parametrize("change", [r"\key a \major", r"\time 2/4"])
+def test_a_line_that_leaves_no_room_for_a_warning_has_none(end, warns, change):
+    """The page does not say there what the next line changes to: its bar lines stay in place."""
+    music = rf'\euterpes-bars "80 {end}" {BAR * 2} \break {change} ' + "c''2"
+    _analysis, plans = _plans(music)
+    first = plans[0]
+    assert bool(first.warning) == warns
+    assert first.barlines[1] == pytest.approx(end)
+    drawn = layout_score(_document(music).score, LayoutOptions(width=WIDTH, title=False), None)
+    names = [getattr(item, "name", "") for item in drawn.systems[0].items]
+    signs = {"accidentalSharp", "timeSig2", "timeSig4"} & {
+        name
+        for item, name in zip(drawn.systems[0].items, names, strict=True)
+        if getattr(item, "x", 0) > end
+    }
+    assert bool(signs) == warns
+
+
 def test_a_line_laid_out_by_hand_with_its_bar_lines_is_never_wrapped():
     by_hand = r'\euterpes-bars "15 23 31 39 47 55" ' + BAR * 6 + r"\break " + BAR
     assert len(_lines(BAR * 6 + r"\break " + BAR, width=60.0)) > 2  # too much for one line
@@ -121,3 +151,34 @@ def test_a_bar_narrower_than_its_notes_is_packed_no_tighter_than_a_lone_bar():
     for one, two in pairwise(analysis.columns[0]):  # packed, and no tighter than allowed
         step = plan.centres[two.onset] - plan.centres[one.onset]
         assert step == pytest.approx(min(one.tail + two.lead, SQUEEZED_COLUMN))
+
+
+def test_the_notes_of_a_bar_stand_where_the_file_puts_them():
+    natural = _centres("")
+    given = _centres("9 14 30.5 36 | 50 55 60 88")
+    assert given == [[9.0, 14.0, 30.5, 36.0], [50.0, 55.0, 60.0, 88.0]]
+    assert _centres(" | 50 55 60 88") == [natural[0], given[1]]
+    # A bar given other than its moments, or places outside it, is spaced as if none were.
+    for bad in ("9 14 30.5 | ", "9 14 30.5 41 | ", " | 39 55 60 88"):
+        assert _centres(bad) == natural, bad
+    assert _centres("9 14 30.5 36") == natural, "two bars, and one is told of"
+    # On paper too narrow for the line they are drawn together with the bar lines.
+    narrow = _centres("9 14 30.5 36 | 50 55 60 88", width=60.0)
+    ratio = narrow[0][0] / 9.0
+    assert 0.6 < ratio < 0.7
+    assert narrow == [pytest.approx([x * ratio for x in bar]) for bar in given]
+
+
+def test_a_page_far_narrower_than_the_file_s_own_is_set_afresh():
+    """On a phone's strip, lines measured for paper would shrink until their notes met."""
+    music = (r'\autoBreaksOff \euterpes-bars "40 80 120 160" ' + BAR * 4 + r"\break ") * 2
+    own = [[0, 1, 2, 3], [4, 5, 6, 7]]
+    assert _lines(music, 200, reflows=True) == own
+    assert _lines(music, 130, reflows=True) == own  # scaled a little: still its own
+    assert _lines(music, 45) == own  # on its own paper a file is followed, whatever it asks
+    narrow = _lines(music, 45, reflows=True)
+    assert [bar for line in narrow for bar in line] == list(range(8))
+    assert max(map(len, narrow)) < 4
+    plain = _document(BAR * 8).score
+    strip = layout_score(plain, LayoutOptions(width=45, title=False), None)
+    assert narrow == [list(system.bars) for system in strip.systems]

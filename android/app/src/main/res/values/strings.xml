@@ -163,6 +163,7 @@
     <string name="view_bar">Bar of beats</string>
     <string name="view_ball">Swinging ball</string>
     <string name="view_circle">Circle</string>
+    <string name="view_polygon">Polygon</string>
 
     <string name="count_in">Count-in before the score starts:</string>
     <string name="off">Off</string>
@@ -172,6 +173,8 @@
     </plurals>
     <string name="fewer_bars">Fewer bars of count-in</string>
     <string name="more_bars">More bars of count-in</string>
+    <string name="behind_score">Show it behind the score</string>
+    <string name="behind_score_size">Size of the metronome behind the score</string>
     <string name="metronome_with_score">While the score plays, the metronome clicks at the score\'s tempo.</string>
 
     <!-- The tuner -->
@@ -346,6 +349,8 @@
     <string name="try_metronome">Start the metronome to try it</string>
     <string name="stop_trying">Stop the metronome</string>
     <string name="donate_why">Write, hear and practice music. Free and public domain (Unlicense). Your music stays on this device.</string>
+    <!-- The words homr's licence asks for, so not translated. -->
+    <string name="homr_notice" translatable="false">Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0</string>
     <string name="donate_kofi">Donate on Ko-fi</string>
     <string name="something_wrong">Something went wrong: %1$s</string>
 

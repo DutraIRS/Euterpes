@@ -8,8 +8,11 @@ margin plus offset to the hundredth, with and without a page-number header and t
 
 import pytest
 
-from euterpes.core.engraving import LayoutOptions, System, layout_score, metrics
+from euterpes.core.engraving import LayoutOptions, Spacing, System, layout_score, metrics
+from euterpes.core.engraving.analysis import analyse
+from euterpes.core.engraving.drawing import SystemDrawer
 from euterpes.core.engraving.pages import page_breaks
+from euterpes.core.engraving.planning import Planner
 from euterpes.core.engraving.primitives import Glyph
 from euterpes.core.lilypond import parse
 
@@ -58,6 +61,22 @@ def test_a_page_begins_where_its_first_line_asks():
     assert second.top - second.page_top() == pytest.approx(8.0)
 
 
+def test_at_constant_speed_no_line_stands_at_the_place_of_a_line_of_the_file():
+    """Its lines are shorter than the file's: a place would send each to a page of its own."""
+    options = LayoutOptions(width=40.0, spacing=Spacing.CONSTANT_SPEED)
+    bars = "c''8 d'' e'' f'' g'' f'' e'' d'' | " * 4
+    lines = [
+        layout_score(
+            parse(f"{{ {first} {bars} \\break {second} {bars} }}").score, options, float
+        ).systems
+        for first, second in (("", ""), (PLACE.format(30), PLACE.format(90)))
+    ]
+    free, placed = ([(line.start, line.top) for line in found] for found in lines)
+    assert len(free) > 2
+    assert placed == free
+    assert {line.y_offset for line in lines[1]} == {None}
+
+
 PIANO = r"""\score {{ \new PianoStaff << \new Staff {{ {} c''4 d'' e'' f'' }}
   \new Staff {{ \clef bass \stemUp c''4^5 d''^5 e''^5 f''^5 }} >> }}"""
 
@@ -67,8 +86,31 @@ def test_alignment_distances_hold_whatever_the_ink_does():
     placed = parse(PIANO.format(f"{details} #'((Y-offset . 20) (alignment-distances . (7)))"))
     (line,) = layout_score(placed.score, LayoutOptions(width=80.0)).systems
     assert line.staff_tops[1] - line.staff_tops[0] == pytest.approx(7.0)  # into the upper staff
+    options = LayoutOptions(width=80.0)
+    analysis = analyse(placed.score)
+    (plan,) = Planner(analysis, options, None).plans()
+    drawing = SystemDrawer(analysis, plan, options, first=True)
+    drawing.draw()
+    assert drawing.crowding() == {}  # nor is any room asked for
     (free,) = layout_score(parse(PIANO.format("")).score, LayoutOptions(width=80.0)).systems
     assert free.staff_tops[1] - free.staff_tops[0] > 7.0  # moved apart for the ink
+
+
+@pytest.mark.parametrize(("given", "stands"), [("18 9", [18.0, 27.0]), ("18", [18.0, None])])
+def test_each_staff_stands_at_its_own_distance_and_one_without_as_it_would(given, stands):
+    details = r"\once \override Score.NonMusicalPaperColumn.line-break-system-details ="
+    song = r"""\score {{ << \new Staff {{ {} c''4 d'' e'' f'' }} \new PianoStaff <<
+      \new Staff {{ c''4 d'' e'' f'' }} \new Staff {{ \clef bass c4 d e f }} >> >> }}"""
+    options = LayoutOptions(width=80.0)
+    placed = parse(song.format(f"{details} #'((Y-offset . 20) (alignment-distances . ({given})))"))
+    (line,), (free,) = (
+        layout_score(score, options).systems
+        for score in (placed.score, parse(song.format("")).score)
+    )
+    first, second, third = line.staff_tops
+    usual = free.staff_tops[2] - free.staff_tops[1]
+    assert second - first == pytest.approx(stands[0])
+    assert third - first == pytest.approx(stands[1] or 18.0 + usual)
 
 
 CROSSING = r"""\score {{ \new PianoStaff << \new Staff = "upper" {{ \clef treble {} \stemUp {} }}
@@ -109,3 +151,35 @@ def test_a_beam_across_the_staves_does_not_count_for_the_offset():
     assert crossing.staff_tops[0] == pytest.approx(_crossing("s2").staff_tops[0])  # the clef
     assert crossing.top < 12.0 - 3.0  # its ink reaches above its place, as LilyPond's does
     assert _digit_top(crossing) == pytest.approx(crossing.top)
+
+
+SMALL = {
+    "layout": r"\score {{ \new PianoStaff << \new Staff {{ {} }} \new Staff {{ c'1 c'1 }} >>"
+    r" \layout {{ #(layout-set-staff-size 10) {} }} }}",
+    "magnified": r"\score {{ \new Staff \with {{ \magnifyStaff #1/2 }} {{ {} }}"
+    r" \layout {{ {} }} }}",
+}
+
+
+@pytest.mark.parametrize("way", SMALL)
+def test_a_smaller_score_s_places_count_in_the_page_s_staff_spaces(way: str):
+    """As LilyPond 2.26 sets them: a place of 20 is as far down the page as on a full-size line."""
+    place = PLACE.replace("))", ") (alignment-distances . (12)))").format(20)
+    score = parse(SMALL[way].format(f"{place} c''1 \break c''1", "")).score
+    assert [(each.y_offset, each.distances) for each in score.system_places] == [(40.0, (24.0,))]
+    assert score.system_places[0].position == 0
+
+
+@pytest.mark.parametrize("way", SMALL)
+def test_a_smaller_score_s_spacing_counts_in_the_page_s_staff_spaces(way: str):
+    paper = (
+        r"\paper { system-system-spacing = #'((basic-distance . 25) (minimum-distance . 25)"
+        " (padding . 1) (stretchability . 0)) }\n"
+    )
+    apart = (
+        r"\context { \PianoStaff \override StaffGrouper.staff-staff-spacing ="
+        " #'((basic-distance . 20) (minimum-distance . 20) (padding . 1)) }"
+    )
+    score = parse(paper + SMALL[way].format(r"c''1 \break c''1", apart)).score
+    assert score.system_spacing == (50.0, 2.0)
+    assert score.staff_spacing == 40.0

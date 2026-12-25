@@ -10,6 +10,7 @@ files both return text for numbers and booleans.
 
 from __future__ import annotations
 
+import math
 import os
 from collections.abc import Callable
 from typing import Any
@@ -70,6 +71,8 @@ COUNT_IN_BARS = "playback/countInBars"
 PULSE_PER_MINUTE = "metronome/perMinute"  # the stand-alone metronome
 PULSE_BEATS = "metronome/beatsPerBar"
 PULSE_VIEW = "metronome/view"  # how the page shows the beat: a key of beat_views.VIEWS
+METRONOME_GHOST = "metronome/behindScore"  # the metronome shows, pale, behind the notes
+METRONOME_GHOST_SIZE = "metronome/behindScoreSize"  # in hundredths of what fits in the view
 SHOW_PENDULUM = "playback/showPendulum"  # swing a small pendulum while the score plays
 SOUND_MUTED = "sound/muted"  # the whole program is silent
 MIC_MUTED = "sound/microphoneMuted"  # the microphone stays closed, whatever asks for it
@@ -182,6 +185,8 @@ DEFAULTS: dict[str, Any] = {
     PULSE_PER_MINUTE: 90,
     PULSE_BEATS: 4,
     PULSE_VIEW: "pendulum",
+    METRONOME_GHOST: False,
+    METRONOME_GHOST_SIZE: 60,
     SHOW_PENDULUM: True,
     SOUND_MUTED: False,
     MIC_MUTED: False,
@@ -269,16 +274,23 @@ def _value(key: str, fallback: Any) -> Any:
 
 
 def get(key: str) -> Any:
-    """The value of a preference, as the type of its default."""
+    """The value of a preference, as the type of its default.
+
+    The default itself when what is stored is none: settings files are also written by hand,
+    where a comma without quotes makes a list of a folder's name.
+    """
     fallback = DEFAULTS.get(key)
     value = _value(key, fallback)
     if isinstance(fallback, bool):
         return value in _TRUE
     if isinstance(fallback, int | float):
         try:
-            return type(fallback)(value)
+            number = type(fallback)(value)
         except (TypeError, ValueError):
             return fallback
+        return number if math.isfinite(number) else fallback
+    if isinstance(fallback, str) and not isinstance(value, str):
+        return fallback
     return value
 
 

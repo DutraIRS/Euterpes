@@ -94,3 +94,25 @@ def test_nothing_is_asked_when_nothing_can_be_read(made, qt, monkeypatch, reader
     monkeypatch.setattr(QInputDialog, "getMultiLineText", pytest.fail)
     _read(window, qt)
     assert window._session.annotations == STROKES
+
+
+def test_ink_to_text_reads_what_was_written_since_the_pen_was_armed(made, qt, monkeypatch):
+    reader = Reader()
+    window = made(reader)
+    monkeypatch.setattr(QInputDialog, "getMultiLineText", lambda _w, _t, _l, text: (text, True))
+    view = window._view
+    view.set_annotation_mode("ink")
+    view._written = {1}  # stroke 0 was there before the pen was armed
+    view.read_written()
+    assert wait_for_background()
+    qt.processEvents()
+    assert [item.number for item in window._session.annotations if item.kind == "ink"] == [0]
+    assert [item.text for item in window._session.annotations if item.kind == "text"] == ["dolce"]
+
+
+def test_ink_to_text_with_nothing_written_asks_for_writing_first(made, qt, monkeypatch):
+    window = made(Reader())
+    monkeypatch.setattr(QInputDialog, "getMultiLineText", pytest.fail)
+    window._view.set_annotation_mode("ink")
+    window._view.read_written()
+    assert window._session.annotations == STROKES

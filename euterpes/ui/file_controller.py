@@ -17,9 +17,9 @@ from euterpes import APP_NAME, settings
 from euterpes.core.annotations import Annotation, positioned
 from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.ports import Engraver, Mp3Encoder
-from euterpes.i18n import _
+from euterpes.i18n import _, n_
 from euterpes.paths import default_scores_dir
-from euterpes.services.importing import FileKind, kind_of
+from euterpes.services.importing import LOOK_AT, UNREAD, FileKind, Imported, bar_list, kind_of
 from euterpes.services.player import Player
 from euterpes.services.session import UNTITLED, keep_copy, spare_name
 from euterpes.services.takes import safe_name
@@ -31,6 +31,9 @@ from euterpes.ui.imports import ALL_FILES
 from euterpes.ui.lilypond_controller import ExportPlace, LilyPondController
 from euterpes.ui.nav_rail import WRITE
 from euterpes.ui.window_parts import Host, Parts
+
+LONG_NOTE = 30_000
+"""How long a note that names bars to look up stays, in thousandths of a second."""
 
 
 def score_filter() -> str:
@@ -123,6 +126,7 @@ class Files(QObject):
         parts.library.opened.connect(self.open_from_library)
         parts.library.message.connect(self._host.flash)
         parts.imports.opened.connect(self._open_imported)
+        parts.imports.doubtful.connect(self._look_at)
         parts.imports.may_replace = self.confirm_discard
         parts.recording.opened.connect(self.open_text)
         parts.recording.may_replace = self._may_take_recording
@@ -172,6 +176,7 @@ class Files(QObject):
         self._player.stop()
         self._player.set_solo(None)  # a part chosen in the last piece means nothing in this one
         self._parts.practice.stop()  # a run of the last piece ends; the reread clears its marks
+        self._parts.staff_editor.forget()  # the notes chosen in it are not these
         self._parts.editor.setPlainText(text)
         self._host.reread()
         self._screen.show_page(WRITE)
@@ -397,12 +402,17 @@ class Files(QObject):
         """Choose a file of music to add to the library; the open score is never touched."""
         self._parts.imports.ask(self.folder(), to_library=True)
 
-    def add_to_library_path(self, path: Path) -> None:
-        """Import a file and, once read, offer to add it to the library."""
-        self._parts.imports.read(path, to_library=True)
-
     def _open_imported(self, text: str, name: str) -> None:
         self.open_text(text, _("Imported {name}: save it to keep it").format(name=name))
+
+    def _look_at(self, read: Imported) -> None:
+        """Say which bars just read to compare with the page, and which pages gave no music."""
+        said = []
+        if pages := read.unread:
+            said.append(n_(*UNREAD, len(pages)).format(name=read.name, pages=bar_list(pages)))
+        if bars := read.doubtful:
+            said.append(n_(*LOOK_AT, len(bars)).format(name=read.name, bars=bar_list(bars)))
+        self._host.flash(" ".join(said), LONG_NOTE)
 
     def record_dialog(self) -> None:
         """Open the window for playing a piece in and getting it written as a new score."""

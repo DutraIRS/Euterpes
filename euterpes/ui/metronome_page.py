@@ -29,10 +29,10 @@ from PySide6.QtWidgets import (
 )
 
 from euterpes import settings
-from euterpes.core.metronome import TapTempo
+from euterpes.core.metronome import LONGEST_COUNT_IN, TapTempo
 from euterpes.i18n import _, n_
 from euterpes.services.player import Player
-from euterpes.ui.beat_views import VIEWS, BallView, BarView, BeatView, CircleView
+from euterpes.ui.beat_views import VIEWS, BallView, BarView, BeatView, CircleView, PolygonView
 from euterpes.ui.pendulum import FASTEST, SLOWEST, PendulumView
 
 MARKINGS = (
@@ -98,6 +98,7 @@ class MetronomePage(QWidget):
             "bar": BarView(),
             "ball": BallView(),
             "circle": CircleView(),
+            "polygon": PolygonView(),
         }
         self._shown = QStackedWidget()
         self._view = QComboBox()
@@ -186,7 +187,7 @@ class MetronomePage(QWidget):
         count_label = QLabel(_("Count-in before the score starts:"))
         count_label.setBuddy(self._count_in)
         row.addWidget(count_label)
-        self._count_in.setRange(0, 4)
+        self._count_in.setRange(0, LONGEST_COUNT_IN)
         self._count_in.setSpecialValueText(_("Off"))
         self._count_in.setMinimumWidth(110)
         self._count_in.setToolTip(
@@ -246,6 +247,11 @@ class MetronomePage(QWidget):
     def per_minute(self) -> int:
         """The tempo in beats a minute."""
         return self._slider.value()
+
+    @property
+    def beats_per_bar(self) -> int:
+        """The beats in a bar of the metronome on its own."""
+        return self._beats.value()
 
     def _set_tempo(self, per_minute: int) -> None:
         per_minute = min(max(int(per_minute), int(SLOWEST)), int(FASTEST))

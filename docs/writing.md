@@ -91,7 +91,7 @@ Choose **Freehand** to enable the pen colour, width (in staff spaces) and opacit
 **Write ▸ Annotations**. The default width is 0.2; the arrows change width by 0.1 and opacity by 10%. Each stroke keeps its own
 settings, including in rendered exports.
 
-**To text** in the same group reads what you wrote with the pen: choose it and click a word. Strokes written close together are read with it, and the words are shown for you to correct; **OK** puts them as a text block where the writing was, **Cancel** leaves the writing, and one Undo brings the strokes back. The reading is done on your computer, by the word reader that comes with Euterpes. It reads Latin and Greek letters, Chinese and Japanese, not Cyrillic, Arabic or Korean writing.
+**Ink to text**, shown under the pen's colour while **Freehand** is chosen, reads everything you wrote since you chose the pen, and the words are shown for you to correct; **OK** puts them as a text block where the writing was, **Cancel** leaves the writing, and one Undo brings the strokes back. The reading is done on your computer, by the word reader that comes with Euterpes. It reads Latin and Greek letters, Chinese and Japanese, not Cyrillic, Arabic or Korean writing.
 
 **Text on note** and **Emoji on note** in the same group add marks above a note, rather than
 placing annotation blocks freely on the page.

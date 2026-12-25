@@ -16,6 +16,8 @@
   "loop/stepPercent": "int",
   "loop/toBar": "int",
   "metronome/beatsPerBar": "int",
+  "metronome/behindScore": "bool",
+  "metronome/behindScoreSize": "int",
   "metronome/perMinute": "int",
   "metronome/view": "str",
   "notes/colourAccidentals": "bool",

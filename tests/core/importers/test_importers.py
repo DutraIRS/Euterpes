@@ -1,6 +1,7 @@
 """Importing MusicXML, MIDI and LilyPond in TeX, and writing scores back as LilyPond."""
 
 import io
+import re
 import zipfile
 from dataclasses import replace
 from fractions import Fraction
@@ -11,14 +12,16 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from euterpes.core.duration import Duration
+from euterpes.core.engraving import metrics
 from euterpes.core.importers import lilypond_fragments, read_midi, read_musicxml, write_score
+from euterpes.core.importers.fit import quintupled
 from euterpes.core.importers.midi import MidiError, parse_midi
 from euterpes.core.importers.musicxml import MusicXmlError
-from euterpes.core.importers.notate import note_values, pieces
+from euterpes.core.importers.notate import note_values, pieces, silences
 from euterpes.core.importers.writing import write_duration, write_key, write_pitch
 from euterpes.core.lilypond import parse
 from euterpes.core.midifile import write_midi
-from euterpes.core.model import Barline, EventKind, GroupKind
+from euterpes.core.model import Barline, Event, EventKind, GroupKind, Note, Score, TempoMark
 from euterpes.core.pitch import Key, Pitch
 from euterpes.core.playback import PlayedNote
 from tests.builders import melody, score, simple_score, staff
@@ -133,6 +136,36 @@ def test_two_voices_on_a_staff_are_written_as_voices():
     assert "\\voiceOne" in text and "\\voiceTwo" in text
     document = parse(text)
     assert sorted(v.number for v in document.score.staves[0].voices) == [1, 2]
+
+
+def _voice_words(text):
+    """The voices written, each with its bars and what is said of its number between them."""
+    voices = re.findall(r"\\new Voice \{(.*?)\n  *\}", text, re.DOTALL)
+    return [re.findall(r"\\(?:one|voice)\w+|\|", voice) for voice in voices]
+
+
+def test_a_voice_alone_on_the_staff_through_a_bar_is_written_there_as_the_only_one():
+    """Its stems follow the pitch there, and its rests stand in the middle of the staff."""
+    upper = melody("E5:1 r:1/2 F5:1/2 E5:1 E5:1", voice=1)
+    lower = melody("C4:1 s:1 s:1 C4:1", voice=2)
+    text = write_score(score(staff(upper, lower)))
+    one, two = _voice_words(text)
+    assert one == ["\\voiceOne", "|", "\\oneVoice", "|", "|", "\\voiceOne", "|"]
+    assert two == ["\\voiceTwo", "|", "|", "|", "|"], "nothing is said where it is silent"
+    read = parse(text).score.staves[0].voices[0]
+    assert [read.number_at(event) for event in read.events] == [1, 0, 0, 0, 1]
+
+
+def test_a_voice_that_begins_alone_is_not_numbered_until_another_joins_it():
+    upper = melody("E5:1 E5:1", voice=1)
+    text = write_score(score(staff(upper, melody("s:1 C4:1", voice=2))))
+    assert _voice_words(text) == [["|", "\\voiceOne", "|"], ["|", "\\voiceTwo", "|"]]
+    # A rest that is printed is another voice's as much as a note is.
+    text = write_score(score(staff(upper, melody("r:1 C4:1", voice=2))))
+    assert _voice_words(text) == [["\\voiceOne", "|", "|"], ["\\voiceTwo", "|", "|"]]
+    # And a note that sounds on from the bar before is heard in this one.
+    text = write_score(score(staff(upper, melody("C4:2", voice=2))))
+    assert _voice_words(text)[0] == ["\\voiceOne", "|", "|"]
 
 
 def test_writing_a_long_score_does_not_look_through_every_bar_line_for_every_note(monkeypatch):
@@ -307,6 +340,132 @@ def test_a_tuplet_of_no_notes_is_read_as_a_plain_note():
     )
     score = read_musicxml(_page("", notes))
     assert all(not event.tuplets for event in score.events())
+
+
+@pytest.mark.parametrize("lower", [(30, 1, 1), (20, 3, 2)], ids=["plain", "a triplet"])
+def test_two_voices_written_by_turns_end_none_of_each_others_tuplets(lower):
+    """Five semiquavers over quavers of the other hand, each of these after one of the five."""
+
+    def note(voice: int, index: int, length: int, actual: int, normal: int) -> str:
+        mark = {0: "start", actual - 1: "stop"}.get(index) if actual > 1 else None
+        value = {1: "16th", 2: "eighth"}[voice]
+        return (
+            f"<note><pitch><step>C</step><octave>{6 - voice}</octave></pitch>"
+            f"<duration>{length}</duration><voice>{voice}</voice><type>{value}</type>"
+            + (
+                f"<time-modification><actual-notes>{actual}</actual-notes>"
+                f"<normal-notes>{normal}</normal-notes></time-modification>"
+                if actual > 1
+                else ""
+            )
+            + (f'<notations><tuplet type="{mark}"/></notations>' if mark else "")
+            + "</note>"
+        )
+
+    def move(place: int, to: int) -> str:
+        way = "backup" if to < place else "forward"
+        return f"<{way}><duration>{abs(to - place)}</duration></{way}>" if to != place else ""
+
+    length, actual, _normal = lower
+    notes, count = "", 60 // length
+    for index in range(5):
+        notes += note(1, index, 12, 5, 4)
+        if index < count:
+            notes += move(12 * index + 12, length * index) + note(2, index, *lower)
+            notes += move(length * index + length, 12 * index + 12)
+    page = _page("", notes).replace(b"<divisions>1<", b"<divisions>60<")
+    tuplets: dict[int, list[int]] = {}
+    for event in read_musicxml(page).events():
+        for tuplet in event.tuplets:
+            tuplets.setdefault(tuplet.id, []).append(tuplet.numerator)
+    assert sorted(tuplets.values()) == ([[3] * 3] if actual == 3 else []) + [[5] * 5]
+
+
+def _triplets(*bars: str) -> bytes:
+    """Bars of 2/4 in triplet quavers: ``[`` before one begins a tuplet, ``]`` ends it."""
+    measures = ""
+    for number, bar in enumerate(bars, 1):
+        notes = ""
+        for sign in bar.split():
+            marks = [("start", "[" in sign), ("stop", "]" in sign)]
+            said = "".join(f'<tuplet type="{kind}"/>' for kind, there in marks if there)
+            notes += (
+                "<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration>"
+                "<type>eighth</type><time-modification><actual-notes>3</actual-notes>"
+                "<normal-notes>2</normal-notes></time-modification>"
+                f"<notations>{said}</notations></note>"
+            )
+        measures += f'<measure number="{number}">'
+        if number == 1:
+            measures += (
+                "<attributes><divisions>12</divisions>"
+                "<time><beats>2</beats><beat-type>4</beat-type></time></attributes>"
+            )
+        measures += f"{notes}</measure>"
+    page = f'<score-partwise><part-list/><part id="P1">{measures}</part></score-partwise>'
+    return page.encode()
+
+
+def _in_tuplets(score: Score) -> list[list[Fraction]]:
+    """Where the notes of each tuplet begin; one inside another tells of itself again."""
+    tuplets: dict[int, list[Fraction]] = {}
+    for event in score.events():
+        for tuplet in event.tuplets:
+            tuplets.setdefault(tuplet.id, []).append(event.onset * 12)
+    return sorted(tuplets.values())
+
+
+@pytest.mark.parametrize("said", [True, False])
+def test_a_tuplet_inside_another_has_its_own_count(said):
+    """Five in the time of four within three in the time of two, whether each mark says its own."""
+
+    def note(kind, lasts, actual, normal, marks=""):
+        return (
+            "<note><pitch><step>C</step><octave>4</octave></pitch>"
+            f"<duration>{lasts}</duration><type>{kind}</type><time-modification>"
+            f"<actual-notes>{actual}</actual-notes><normal-notes>{normal}</normal-notes>"
+            f"</time-modification><notations>{marks}</notations></note>"
+        )
+
+    def start(number, actual, normal):
+        parts = (("actual", actual), ("normal", normal)) if said else ()
+        counts = "".join(
+            f"<tuplet-{part}><tuplet-number>{count}</tuplet-number></tuplet-{part}>"
+            for part, count in parts
+        )
+        return f'<tuplet type="start" number="{number}">{counts}</tuplet>'
+
+    stop = '<tuplet type="stop" number="{}"/>'
+    notes = [
+        note("quarter", 40, 3, 2, start(1, 3, 2)),
+        note("16th", 8, 15, 8, start(2, 5, 4)),
+        *(note("16th", 8, 15, 8) for _ in range(3)),
+        note("16th", 8, 15, 8, stop.format(2)),
+        note("quarter", 40, 3, 2, stop.format(1)),
+    ]
+    page = (
+        '<score-partwise><part-list/><part id="P1"><measure number="1"><attributes>'
+        "<divisions>60</divisions><time><beats>2</beats><beat-type>4</beat-type></time>"
+        f"</attributes>{''.join(notes)}</measure></part></score-partwise>"
+    )
+    events = list(read_musicxml(page.encode()).events())
+    levels = [[(each.numerator, each.denominator) for each in event.tuplets] for event in events]
+    assert levels == [[(3, 2)], *[[(3, 2), (5, 4)]] * 5, [(3, 2)]]
+    assert [event.length for event in events] == [
+        Fraction(1, 6),
+        *[Fraction(1, 30)] * 5,
+        Fraction(1, 6),
+    ]
+
+
+def test_a_tuplet_that_begins_ends_the_one_nobody_ended():
+    score = read_musicxml(_triplets("[c c c [c c c]", "[c c c] [c c c]"))
+    assert _in_tuplets(score) == [[k, k + 1, k + 2] for k in (0, 3, 6, 9)]
+
+
+def test_no_tuplet_of_a_page_read_by_an_engine_goes_on_past_its_bar():
+    score = read_musicxml(_triplets("[c c c] [c c c", "c c c] [c c c]"), fit_bars=True)
+    assert _in_tuplets(score) == [[k, k + 1, k + 2] for k in (0, 3, 6, 9)]
 
 
 @pytest.mark.parametrize("brackets", [False, True])
@@ -645,7 +804,7 @@ def test_a_programs_layout_is_the_scores_sheet_staff_size_margins_and_places_of_
         for system in layout_score(score, LayoutOptions(width=line_width(score))).systems
     ]
     assert [(p.position, p.distances, p.bar_edges) for p in score.system_places] == [
-        (Fraction(0), (12.0,), (60.0, 130.0)),
+        (Fraction(0), (12.0,), (59.92, 129.92)),
         (Fraction(2), (10.0,), ()),  # the last measure has no width
     ]
     # The staff's top line 40 spaces below the top margin; 400 + 40 + 80 + 40 = 560 to the
@@ -661,11 +820,13 @@ def test_a_programs_layout_is_the_scores_sheet_staff_size_margins_and_places_of_
     assert "paper-width = 160\\mm" in text and "indent = 5\\mm" in text
     assert "short-indent = 0\\mm" in text and "left-margin = 10\\mm" in text
     assert text.count("line-break-system-details = #'((Y-offset . ") == 2
-    assert '\\euterpes-bars "60 130"' in text and "euterpes-commands: begin" in text
+    assert '\\euterpes-bars "59.92 129.92"' in text and "euterpes-commands: begin" in text
+    assert text.count("\\autoBreaksOff") == 1, "every line has its place: the page is laid out"
     document = parse(text)
     assert not [d for d in document.diagnostics if d.severity.name != "INFO"]
     parsed = document.score
     assert parsed.system_places == score.system_places
+    assert parsed.fixed_lines == parsed.fixed_pages == ((Fraction(0), Fraction(4)),)
     assert (parsed.paper_mm, parsed.staff_size, parsed.margins_mm, parsed.indents_mm) == (
         score.paper_mm,
         score.staff_size,
@@ -694,9 +855,111 @@ def test_a_programs_line_and_page_breaks_are_where_its_lines_and_pages_begin():
     assert (score.breaks, score.page_breaks) == ((Fraction(1), Fraction(2)), (Fraction(2),))
     text = write_score(score)
     assert text.count("\\break") == 1 and text.count("\\pageBreak") == 1
+    assert "\\autoBreaksOff" not in text, "where its lines stand is not told"
     document = parse(text)
     assert not [d for d in document.diagnostics if d.severity.name != "INFO"]
     assert (document.score.breaks, document.score.page_breaks) == (score.breaks, score.page_breaks)
+
+
+def test_a_page_with_a_margin_of_its_own_has_its_lines_where_they_are_printed():
+    """A LilyPond file has one top margin: what a page's own is more or less, its first line is."""
+    note = (
+        "<note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration>"
+        "<type>whole</type></note>"
+    )
+
+    def margins(top):
+        return (
+            "<page-layout><page-margins type='both'><left-margin>50</left-margin><right-margin>50"
+            f"</right-margin><top-margin>{top}</top-margin><bottom-margin>50</bottom-margin>"
+            "</page-margins></page-layout>"
+        )
+
+    def page(own):
+        placed = (
+            "<system-layout><top-system-distance>200</top-system-distance></system-layout></print>"
+        )
+        return read_musicxml(
+            (
+                "<score-partwise><defaults><scaling><millimeters>8</millimeters><tenths>40"
+                f"</tenths></scaling>{margins(80)}</defaults><part-list/><part id='P1'>"
+                "<measure number='1'><print>"
+                f"{placed}<attributes><divisions>1</divisions></attributes>{note}</measure>"
+                f"<measure number='2'><print new-page='yes'>{own}{placed}{note}</measure>"
+                "</part></score-partwise>"
+            ).encode()
+        )
+
+    usual = [place.y_offset for place in page("").system_places]
+    for own in (30, 95):
+        read = page(margins(own))
+        assert read.margins_mm[0] == 16, "the file's"
+        first, second = (place.y_offset for place in read.system_places)
+        assert (first, second - usual[1]) == (usual[0], pytest.approx((own - 80) / 10, abs=0.01))
+
+
+def test_the_notes_of_a_program_stand_where_its_file_has_them():
+    """``default-x`` is where a note's left is, from the left of its measure, in tenths."""
+
+    def note(x, kind="", step="C", value="half", more=""):
+        what = (
+            "<rest/>" if kind == "rest" else f"<pitch><step>{step}</step><octave>5</octave></pitch>"
+        )
+        chord = "<chord/>" if kind == "chord" else ""
+        return (
+            f"<note default-x='{x}'>{chord}{what}<duration>2</duration><type>{value}</type>"
+            f"{more}</note>"
+        )
+
+    up, down = "<stem>up</stem>", "<stem>down</stem>"
+    score = read_musicxml(
+        (
+            "<score-partwise><part-list/><part id='P1'>"
+            "<measure number='1' width='300'><print><system-layout><top-system-distance>100"
+            "</top-system-distance></system-layout></print>"
+            "<attributes><divisions>1</divisions></attributes>"
+            # A second: its heads are on either side of the stem, the lower one by the note's place.
+            f"{note(80, more=up)}{note(92, 'chord', 'D', more=up)}"
+            f"{note(199.8, 'rest')}</measure>"
+            "<measure number='2' width='400'>"
+            f"{note(50, more=down)}{note(38, 'chord', 'B', more=down)}{note(120)}</measure>"
+            "</part></score-partwise>"
+        ).encode()
+    )
+    half, rest = metrics.box("noteheadHalf").width / 2, metrics.box("restHalf").width / 2
+    (place,) = score.system_places
+    assert place.columns == (
+        (round(8 + half, 1), round(19.98 + rest, 1)),
+        (round(35 + half, 1), round(42 + half, 1)),
+    )
+
+
+@pytest.mark.parametrize(
+    ("lines", "pages", "written"),
+    [
+        (((0, 2),), ((0, 2),), [r"\autoBreaksOff"]),
+        (((0, 1),), ((0, 1),), [r"\autoBreaksOff", r"\autoBreaksOn"]),
+        (((1, 2),), (), [r"\autoLineBreaksOff"]),
+        ((), ((0, 1),), [r"\autoPageBreaksOff", r"\autoPageBreaksOn"]),
+    ],
+)
+def test_where_lines_and_pages_break_only_by_hand_is_written_and_read_back(lines, pages, written):
+    from euterpes.core.lilypond import parse
+
+    score = parse("{ c'1 | d'1 }").score
+    fixed = replace(
+        score,
+        fixed_lines=tuple((F(a), F(b)) for a, b in lines),
+        fixed_pages=tuple((F(a), F(b)) for a, b in pages),
+    )
+    text = write_score(fixed)
+    assert re.findall(r"\\auto\w*Breaks\w+", text) == written
+    read = parse(text).score
+    assert (read.fixed_lines, read.fixed_pages) == (fixed.fixed_lines, fixed.fixed_pages)
+
+
+def _marked_by_its_number(number, score):
+    return replace(score, tempos=(TempoMark(F(0), F(1, 4), None, f"Slow {number}"),))
 
 
 def test_a_file_marking_where_a_piece_begins_is_read_and_written_as_a_book_of_scores():
@@ -762,10 +1025,16 @@ def test_a_file_marking_where_a_piece_begins_is_read_and_written_as_a_book_of_sc
     # tenths below the top margin, less what its ink reaches over the staff.
     system = layout_score(two, LayoutOptions(width=line_width(two))).systems[0]
     assert two.system_places[0].y_offset == round(100 - (system.staff_tops[0] - system.top), 2)
-    assert (one.indents_mm, two.indents_mm) == ((None, None), (10.0, 10.0))
+    # What is still done to a score is done first: its staff stands there all the same.
+    marked = read_musicxml_book(data, finish=_marked_by_its_number)[1]
+    assert marked.tempos[0].text == "Slow 1"
+    line = layout_score(marked, LayoutOptions(width=line_width(marked))).systems[0]
+    assert line.staff_tops[0] - line.top > system.staff_tops[0] - system.top
+    assert marked.system_places[0].y_offset == round(100 - (line.staff_tops[0] - line.top), 2)
+    assert (one.indents_mm, two.indents_mm) == ((0.0, None), (10.0, 10.0))
     text = write_book((one, two))
     assert text.count("\\score {") == 2 and text.count("\\header {") == 1
-    assert "indent" not in text[: text.index("\\score {")]
+    assert "  indent = 0\\mm\n" in text[: text.index("\\score {")], "else LilyPond sets it in"
     assert "\\layout { indent = 10\\mm short-indent = 10\\mm }" in text[text.rindex("\\score {") :]
     assert text.index("\\score {") < text.index('\\markup \\fill-line { \\bold "N. 2." }')
     assert text.index('\\fill-line { \\bold "N. 2." }') < text.index('\\justify { "Slowly." }')
@@ -778,6 +1047,46 @@ def test_a_file_marking_where_a_piece_begins_is_read_and_written_as_a_book_of_sc
         ("(1) Lift the fingers.", False, False, False),
     ]
     assert read_musicxml_book(data.replace(PIECE.encode(), b"other")) == (read_musicxml(data),)
+
+
+def test_a_heading_with_the_places_of_its_lines_keeps_their_sides_and_sizes():
+    """Right over the music stand the name of the piece and its number, over them other lines."""
+    from euterpes.core.importers import read_musicxml_book, write_book
+    from euterpes.core.importers.musicxml import PIECE
+    from euterpes.core.lilypond.document import book
+    from euterpes.core.model import FieldLook
+
+    def line(text, side, over, **look):
+        said = " ".join(f"font-{name}='{value}'" for name, value in look.items())
+        words = f"<words justify='{side}' default-y='{over}' {said}>{text}</words>"
+        return f"<direction-type>{words}</direction-type>"
+
+    def heading(*lines):
+        note = "<note><rest/><duration>4</duration><type>whole</type></note>"
+        opens = f"<direction-type><other-direction>{PIECE}</other-direction></direction-type>"
+        return read_musicxml_book(
+            (
+                "<score-partwise><defaults><scaling><millimeters>7.0288</millimeters>"
+                "<tenths>40</tenths></scaling></defaults><part-list/><part id='P1'><measure "
+                f"number='1'><attributes><divisions>1</divisions></attributes>{note}</measure>"
+                f"<measure number='2'><direction>{opens}{''.join(lines)}</direction>{note}"
+                "</measure></part></score-partwise>"
+            ).encode()
+        )
+
+    title = line("Air", "center", 90, size=22, weight="bold")
+    maker = line("B. Other", "right", 60, size=11, style="italic")
+    read = heading(title, maker, line("4.", "left", 30, size=11), line("Op. 2", "right", 32))
+    text = write_book(read)
+    for later in (read[1], book(text)[1]):
+        over = [(p.text, p.size, p.centred, p.side) for p in later.paragraphs]
+        assert over == [("Air", 6.0, True, ""), ("B. Other", 0.0, False, "right")]
+        assert [(p.bold, p.italic) for p in later.paragraphs] == [(True, False), (False, True)]
+        assert dict(later.header) == {"piece": "4.", "opus": "Op. 2"}
+    under = heading(line("4.", "left", 30, weight="bold"), line("Slowly", "center", 30))
+    assert under[1].header == () and [p.text for p in under[1].paragraphs] == ["4.", "Slowly"]
+    alone = heading(line("4.", "left", 30, weight="bold"))
+    assert alone[1].header_look("piece") == FieldLook(bold=True)
 
 
 def test_the_paragraphs_are_written_before_and_after_the_score_and_read_back():
@@ -804,3 +1113,255 @@ def test_the_paragraphs_are_written_before_and_after_the_score_and_read_back():
         (paragraphs[0].text, True, False),
         (paragraphs[1].text, False, True),
     ]
+
+
+def test_a_pickup_stays_one_and_an_empty_measure_at_a_repeat_sign_is_no_bar():
+    def note(beats):
+        return (
+            "<note><pitch><step>C</step><octave>4</octave></pitch>"
+            f"<duration>{beats}</duration></note>"
+        )
+
+    repeat = '<barline location="right"><repeat direction="backward"/></barline>'
+    measures = [
+        "<attributes><divisions>1</divisions><time><beats>3</beats><beat-type>4</beat-type>"
+        f"</time></attributes>{note(1)}",  # a pickup, not marked as one
+        note(3) + repeat,
+        "",  # read between the two halves of a repeat sign
+        note(1),  # the pickup of what follows
+        note(3),
+        note(3),
+    ]
+    score = read_musicxml(
+        (
+            '<score-partwise><part-list/><part id="P1">'
+            + "".join(f'<measure number="{n}">{m}</measure>' for n, m in enumerate(measures, 1))
+            + "</part></score-partwise>"
+        ).encode(),
+        fit_bars=True,
+    )
+
+    assert [bar.length * 4 for bar in score.bars] == [1, 3, 1, 3, 3]
+    assert [event.kind.value for event in score.events()] == ["note"] * 5
+
+
+def test_bars_of_five_quavers_to_four_with_a_figure_read_somewhere_are_quintuplets():
+    def measure(number, tupled):
+        def note(index):
+            figure = (
+                "<time-modification><actual-notes>3</actual-notes>"
+                "<normal-notes>2</normal-notes></time-modification>"
+                if tupled and index < 3
+                else ""
+            )
+            duration = 4 if figure else 6
+            return (
+                "<note><pitch><step>C</step><octave>4</octave></pitch>"
+                f"<duration>{duration}</duration><type>eighth</type>{figure}</note>"
+            )
+
+        notes = "".join(note(index) for index in range(10))
+        return f'<measure number="{number}">{notes}</measure>'
+
+    def read(*tupled):
+        start = (
+            "<attributes><divisions>12</divisions><time><beats>2</beats>"
+            "<beat-type>2</beat-type></time></attributes>"
+        )
+        measures = "".join(measure(n, each) for n, each in enumerate(tupled, 1))
+        measures = measures.replace('<measure number="1">', f'<measure number="1">{start}')
+        part = f'<part id="P1">{measures}</part>'
+        xml = f"<score-partwise><part-list/>{part}</score-partwise>"
+        return read_musicxml(xml.encode(), fit_bars=True)
+
+    fives = read(True, False, False)
+
+    assert [bar.length for bar in fives.bars] == [1, 1, 1]
+    assert {event.length for event in fives.events()} == {Fraction(1, 10)}
+    tuplets = [t for event in fives.events() for t in event.tuplets]
+    assert {(t.numerator, t.denominator) for t in tuplets} == {(5, 4)}
+    # with no figure read anywhere, ten quavers are a bar of 5/4
+    assert [bar.length for bar in read(False, False, False).bars] == [Fraction(5, 4)] * 3
+
+
+def test_the_marks_and_slurs_on_any_note_of_a_chord_are_the_chords():
+    def note(step, marks="", chord=False):
+        return (
+            f"<note>{'<chord/>' if chord else ''}<pitch><step>{step}</step><octave>4</octave>"
+            f"</pitch><duration>1</duration><notations>{marks}</notations></note>"
+        )
+
+    def marked(*names, slur=""):
+        slurs = f'<slur type="{slur}" number="1"/>' if slur else ""
+        return slurs + f"<articulations>{''.join(f'<{name}/>' for name in names)}</articulations>"
+
+    music = (
+        note("C", marked("staccato"))
+        + note("E", marked("accent", "staccato", slur="start"), chord=True)
+        + note("D", '<slur type="stop" number="1"/>')
+        + note("F", '<slur type="stop" number="1"/>', chord=True)
+    )
+    part = f'<part id="P1"><measure number="1">{music}</measure></part>'
+    xml = f"<score-partwise><part-list/>{part}</score-partwise>"
+    first, second = (e for e in read_musicxml(xml.encode()).events() if e.kind.value == "note")
+
+    assert sorted(first.articulations) == ["accent", "staccato"]
+    assert (first.slur_starts, first.slur_ends) == (1, 0)
+    assert (second.slur_starts, second.slur_ends) == (0, 1), "one slur, on two notes of the chord"
+
+
+def test_two_slurs_that_start_on_one_chord_and_end_on_different_ones_are_two():
+    def note(step, *slurs, chord=False):
+        marks = "".join(f'<slur type="{kind}" number="{number}"/>' for kind, number in slurs)
+        return (
+            f"<note>{'<chord/>' if chord else ''}<pitch><step>{step}</step><octave>4</octave>"
+            f"</pitch><duration>1</duration><notations>{marks}</notations></note>"
+        )
+
+    music = (
+        note("C", ("start", 1))
+        + note("E", ("start", 1), ("start", 2), chord=True)
+        + note("D", ("stop", 1))
+        + note("F", ("stop", 1), chord=True)
+        + note("E")
+        + note("G", ("stop", 2), chord=True)
+    )
+    part = f'<part id="P1"><measure number="1">{music}</measure></part>'
+    score = read_musicxml(f"<score-partwise><part-list/>{part}</score-partwise>".encode())
+    ends = [(e.slur_starts, e.slur_ends) for e in score.events() if e.kind.value == "note"]
+
+    assert ends == [(2, 0), (0, 1), (0, 1)]
+
+
+def test_a_voice_with_gaps_in_a_bar_of_quintuplets_keeps_the_notes_at_its_end():
+    """Two voices share the lower staff: neither fills the bar, and both end past it as read."""
+    triplet = "<actual-notes>3</actual-notes><normal-notes>2</normal-notes>"
+
+    def note(step, quavers, voice, staff, figure=False):
+        kind = {1: "eighth", 2: "quarter"}[quavers]
+        return (
+            f"<note><pitch><step>{step}</step><octave>4</octave></pitch>"
+            f"<duration>{4 if figure else 6 * quavers}</duration><voice>{voice}</voice>"
+            f"<type>{kind}</type>"
+            + (f"<time-modification>{triplet}</time-modification>" if figure else "")
+            + f"<staff>{staff}</staff></note>"
+        )
+
+    def move(way, quavers):
+        return f"<{way}><duration>{6 * quavers}</duration></{way}>"
+
+    head = (
+        "<attributes><divisions>12</divisions><staves>2</staves>"
+        "<time><beats>2</beats><beat-type>2</beat-type></time></attributes>"
+    )
+    tens = note("C", 1, 1, 1) * 10
+    figured = "".join(note("C", 1, 1, 1, figure=index < 3) for index in range(10))
+    lower = (
+        "".join(note(step, 1, 5, 2) for step in "FBF")
+        + note("B", 2, 5, 2)
+        + move("forward", 1)
+        + note("G", 2, 5, 2)
+        + move("forward", 1)
+        + note("A", 1, 5, 2)
+        + move("backup", 5)
+        + note("F", 2, 6, 2)
+        + move("forward", 1)
+        + note("C", 1, 6, 2)
+    )
+    bars = [head + figured, figured, figured, tens + move("backup", 10) + lower]
+    measures = "".join(f'<measure number="{n}">{bar}</measure>' for n, bar in enumerate(bars, 1))
+    part = f'<part id="P1">{measures}</part>'
+    xml = f"<score-partwise><part-list/>{part}</score-partwise>"
+    score = read_musicxml(xml.encode(), fit_bars=True)
+
+    voices = score.staves[1].voices
+    under = [each for voice in voices for each in voice.events if each.kind.value == "note"]
+    fifths = sorted((event.onset - 3) * 10 for event in under)
+    assert [bar.length for bar in score.bars] == [1, 1, 1, 1]
+    assert fifths == [0, 1, 2, 3, 5, 6, 8, 9]
+
+
+def test_a_mark_a_fifth_into_a_bar_is_written_with_its_spacers_coming_to_the_whole_bar():
+    spaces = silences(Fraction(0), Fraction(4, 5), [])
+    spaces += silences(Fraction(4, 5), Fraction(1, 5), [])
+
+    assert [piece.length for piece in spaces] == [Fraction(4, 5), Fraction(1, 5)]
+
+
+@pytest.mark.parametrize("count", [0, 4, 8])
+def test_a_grace_note_at_a_bars_end_makes_no_quintuplets(count):
+    """It begins where the bar ends, and leads into the next one."""
+
+    def note(number, onset, length, grace=False):
+        value = Duration.from_length(Fraction(1, 8))
+        notes = (Note(Pitch(0, 0, 4)),)
+        return Event(number, EventKind.NOTE, onset, length, value, notes=notes, grace=grace)
+
+    bar = [note(number, Fraction(number, 8), Fraction(1, 8)) for number in range(count)]
+    grace = note(9, Fraction(1), Fraction(0), grace=True)
+    assert quintupled([*bar, grace], Fraction(0), Fraction(1), 1) is None
+
+
+def test_bars_of_a_triplet_and_two_quavers_add_up_and_are_no_quintuplets():
+    def note(duration, figure=False, staff=1):
+        triplet = "<actual-notes>3</actual-notes><normal-notes>2</normal-notes>"
+        return (
+            "<note><pitch><step>C</step><octave>4</octave></pitch>"
+            f"<duration>{duration}</duration><voice>{staff}</voice>"
+            f"<type>{'half' if duration == 24 else 'eighth'}</type>"
+            + (f"<time-modification>{triplet}</time-modification>" if figure else "")
+            + f"<staff>{staff}</staff></note>"
+        )
+
+    bar = note(4, figure=True) * 3 + note(6) * 2
+    bar += "<backup><duration>24</duration></backup>" + note(24, staff=2)
+    head = (
+        "<attributes><divisions>12</divisions><staves>2</staves>"
+        "<time><beats>2</beats><beat-type>4</beat-type></time></attributes>"
+    )
+    measures = "".join(
+        f'<measure number="{n}">{head if n == 1 else ""}{bar}</measure>' for n in range(1, 5)
+    )
+    xml = f'<score-partwise><part-list/><part id="P1">{measures}</part></score-partwise>'
+
+    score = read_musicxml(xml.encode(), fit_bars=True)
+
+    assert {event.length for event in score.events()} == {
+        Fraction(1, 12),
+        Fraction(1, 8),
+        Fraction(1, 2),
+    }
+
+
+def _bars_of_quavers(*counts: int) -> bytes:
+    """Bars of 4/4 with so many quavers each, one after the other."""
+    quaver = (
+        "<note><pitch><step>C</step><octave>4</octave></pitch>"
+        "<duration>1</duration><type>eighth</type></note>"
+    )
+    start = (
+        "<attributes><divisions>2</divisions>"
+        "<time><beats>4</beats><beat-type>4</beat-type></time></attributes>"
+    )
+    bars = "".join(
+        f'<measure number="{number}">{start if number == 1 else ""}{quaver * count}</measure>'
+        for number, count in enumerate(counts, 1)
+    )
+    return f'<score-partwise><part-list/><part id="P1">{bars}</part></score-partwise>'.encode()
+
+
+def test_a_read_bar_with_notes_past_its_end_keeps_them_and_is_as_long_as_it_holds():
+    """A note left out is lost without a word; a bar too long is seen."""
+    score = read_musicxml(_bars_of_quavers(8, 8, 10, 8, 8), fit_bars=True)
+    assert [bar.length for bar in score.bars] == [1, 1, Fraction(5, 4), 1, 1]
+    assert sum(bool(event.notes) for event in score.staves[0].voices[0].events) == 42
+
+
+def test_a_read_note_that_only_runs_over_its_bar_is_cut_short():
+    long = _bars_of_quavers(8, 8, 8, 8).replace(
+        b"<duration>1</duration><type>eighth</type></note></measure>",
+        b"<duration>4</duration><type>half</type></note></measure>",
+        1,
+    )
+    score = read_musicxml(long, fit_bars=True)
+    assert [bar.length for bar in score.bars] == [1, 1, 1, 1]

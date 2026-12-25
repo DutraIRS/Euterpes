@@ -1,14 +1,17 @@
 """A scanned page put right: its titles read from the words, its dashed lines from tenuto."""
 
+import re
 from dataclasses import replace
 from fractions import Fraction
 
 import pytest
 
+from euterpes.core.engraving.notation import beam_groups
 from euterpes.core.importers.musicxml import read_musicxml
 from euterpes.core.importers.scanned import PageLine, prose, tidy, titles
+from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond import parse
-from euterpes.core.model import KeyChange
+from euterpes.core.model import EventKind, FieldLook, KeyChange
 from euterpes.core.pitch import C_MAJOR, Key
 
 HEAD = [
@@ -22,6 +25,7 @@ HEAD = [
 
 def test_the_head_of_a_page_gives_title_subtitle_composer_and_catalogue_number():
     assert titles(HEAD) == {
+        "dedication": "flutetunes.com",
         "title": "Badinerie",
         "subtitle": "from Orchestral Suite No. 2 in B minor",
         "composer": "Johann Sebastian Bach (1685–1750)",
@@ -39,6 +43,38 @@ def test_a_line_filling_the_page_from_margin_to_margin_is_a_paragraph_not_a_titl
     ]
     assert titles(instruction) == {}
     assert titles([*HEAD, *instruction]) == titles(HEAD)
+
+
+def test_music_spelled_as_letters_by_its_font_is_no_line_of_the_titles():
+    lines = [
+        PageLine("Luther", 17.4, 0.44, 0.56, 0.03),
+        PageLine("ZZZZZZ", 40.0, 0.4, 0.6, 0.06),
+        PageLine("Z", 20.0, 0.8, 0.9, 0.07),
+        PageLine("´Riiiiiiiiiii", 30.0, 0.4, 0.6, 0.05),
+    ]
+    assert titles(lines) == {"title": "Luther"}
+
+
+def test_a_poet_read_on_the_page_stays_beside_the_words_of_the_file():
+    header = (("title", "Luthcr"), ("poet", "Heine"), ("arranger", "Liszt"))
+    score = replace(parse(r"{ c'1 }").score, header=header)
+    lines = [PageLine("Luther", 17.4, 0.44, 0.56, 0.03), PageLine("Heine.", 9, 0.1, 0.2, 0.05)]
+    kept = {"title": "Luther", "poet": "Heine.", "arranger": "Liszt"}
+    assert dict(tidy(score, lines).header) == kept
+
+
+def test_a_centred_line_level_with_the_composer_says_what_the_music_is_for():
+    lines = [
+        PageLine("The Three Fishers", 20, 0.4, 0.6, 0.03),
+        PageLine("Voice and Piano", 11, 0.44, 0.56, 0.0601),
+        PageLine("John Hullah", 9, 0.8, 0.9, 0.0612),
+    ]
+    found = {"title": "The Three Fishers", "composer": "John Hullah"}
+    assert titles(lines) == {**found, "instrument": "Voice and Piano"}
+    between = replace(lines[1], top=0.045)
+    assert titles([lines[0], between, lines[2]]) == {**found, "subtitle": "Voice and Piano"}
+    under = PageLine("legato", 11, 0.44, 0.5, 0.075)
+    assert titles([lines[0], lines[2], under]) == found, "it is said at a note"
 
 
 def test_the_composer_follows_von_and_a_movement_number_is_no_title():
@@ -68,6 +104,36 @@ def test_the_composer_follows_von_and_a_movement_number_is_no_title():
     }
 
 
+def test_the_fields_an_engine_told_by_their_places_are_spelled_by_the_words_of_the_file():
+    """The lines of a file say less of what they are than the picture does: a name's years."""
+    header = (
+        *(("title", "Luthcr"), ("composer", "J. Hall (1797-1828)"), ("subsubtitle", "Old Dance")),
+        *(("dedication", "To Hal"), ("piece", "Nothing here")),
+    )
+    score = replace(parse(r"{ c'1 }").score, header=header)
+    lines = [
+        PageLine("Luther", 17.4, 0.44, 0.56, 0.05),
+        PageLine("Old Danc", 12.0, 0.44, 0.56, 0.07),
+        PageLine("J. Hal1", 11.0, 0.8, 0.9, 0.09),
+        PageLine("To Hal", 11.0, 0.44, 0.56, 0.02),
+        PageLine("(1797–1828)", 11.0, 0.8, 0.9, 0.11),
+        PageLine("Op. 3", 11.0, 0.8, 0.9, 0.13),
+        PageLine("Nothing hear", 11.0, 0.1, 0.2, 0.9),
+    ]
+    looks = (("composer", FieldLook(lines=("J. Hall", "(1797-1828)"))), ("title", FieldLook(2.0)))
+    read = tidy(replace(score, header_looks=looks), lines)
+    assert read.header_look("composer").lines == ("J. Hal1", "(1797–1828)")
+    assert read.header_look("title") == FieldLook(2.0)
+    assert dict(read.header) == {
+        "title": "Luther",
+        "subsubtitle": "Old Dance",  # the file cut it short
+        "composer": "J. Hal1 (1797–1828)",
+        "dedication": "To Hal",
+        "piece": "Nothing here",  # words so far down the page are none of the header's
+        "opus": "Op. 3",  # the engine says nothing of it
+    }
+
+
 def test_the_words_of_the_page_replace_what_the_engine_guessed():
     scanned = parse(r'\header { title = "()p.67." poet = "Beethovens" } { c1 }').score
     assert dict(tidy(scanned, HEAD).header)["title"] == "Badinerie"
@@ -75,6 +141,22 @@ def test_the_words_of_the_page_replace_what_the_engine_guessed():
     assert dict(tidy(scanned, []).header)["title"] == "()p.67.", "a picture has no words"
     second = parse(r'\new Staff \with { instrumentName = "Violino 11." } { c1 }').score
     assert tidy(second, []).staves[0].instrument == "Violino II."
+
+
+def test_the_rest_of_a_word_cut_off_a_line_is_no_composer():
+    cut = [
+        PageLine("The Virtuoso -Pi", 24.7, 0.35, 0.68, 0.069),
+        PageLine("anist.", 24.7, 0.68, 0.9, 0.072),
+    ]
+    assert "composer" not in titles(cut)
+
+
+def test_a_title_the_text_layer_cut_short_is_completed_by_the_engines_reading():
+    scanned = parse(r'\header { title = "The Virtuoso-Pianist." composer = "C.L.HANON." } { c1 }')
+    cut = [PageLine("The Virtuoso -Pi", 24.7, 0.35, 0.68, 0.069)]
+    header = dict(tidy(scanned.score, cut).header)
+    assert header["title"] == "The Virtuoso-Pianist."
+    assert header["composer"] == "C.L.HANON."
 
 
 def test_the_voice_an_engine_guesses_for_a_lone_staff_leaves_no_name_and_no_sound():
@@ -87,26 +169,42 @@ def test_the_voice_an_engine_guesses_for_a_lone_staff_leaves_no_name_and_no_soun
     assert tidy(named, []).staves[0].program == 53  # a name read from the page keeps its sound
 
 
-def test_tenuto_marks_in_a_row_become_the_dashed_crescendo_the_page_names():
-    scanned = parse(
-        r'\new Staff \with { instrumentName = "Voice" } '
-        r"{ c'8 d'-- e' f'-- g'-- a' b'4\f c''-- }"
-    ).score
-    tidied = tidy(scanned, [*HEAD, PageLine("cresc.", 10.0, 0.2, 0.3, 0.5)])
-    staff = tidied.staves[0]
-    events = staff.voices[0].events
-    assert staff.instrument == ""
-    assert [e.articulations for e in events[:7]] == [()] * 7
-    assert events[0].hairpin_start == "cresc" and events[0].hairpin_text
-    assert events[6].hairpin_end
-    assert events[7].articulations == ("tenuto",), "a lone tenuto is one"
-    assert dict(tidied.header)["title"] == "Badinerie"
-
-
-def test_without_a_dashed_line_named_the_tenuto_marks_stay():
+def test_tenuto_marks_in_a_row_stay_whatever_the_page_names():
     scanned = parse("{ c'8-- d'-- e'-- f'-- }").score
-    events = tidy(scanned, HEAD).staves[0].voices[0].events
+    events = (
+        tidy(scanned, [*HEAD, PageLine("cresc.", 10.0, 0.2, 0.3, 0.5)]).staves[0].voices[0].events
+    )
     assert all(e.articulations == ("tenuto",) for e in events)
+    assert not any(e.hairpin_start for e in events)
+
+
+def _tidied_events(text):
+    return tidy(parse(text).score, HEAD).staves[0].voices[0].events
+
+
+def test_a_tie_between_two_dotted_notes_of_one_pitch_is_a_slur():
+    first, second, other = _tidied_events("{ b'8-.~ b'-. g'-. }")
+    assert not first.notes[0].tie
+    assert (first.slur_starts, second.slur_ends) == (1, 1)
+    assert other.slur_ends == 0
+
+
+def test_a_tie_between_two_notes_with_a_line_each_is_a_slur():
+    first, second = _tidied_events("{ b'8--~ b'-- }")
+    assert not first.notes[0].tie
+    assert (first.slur_starts, second.slur_ends) == (1, 1)
+
+
+@pytest.mark.parametrize("marks", ["{ b'4-.~ b' }", "{ b'4->~ b'-> }", "{ b'4-!~ b'-> }"])
+def test_a_tie_whose_notes_do_not_have_the_same_dot_or_line_stays_a_tie(marks):
+    first, second = _tidied_events(marks)
+    assert first.notes[0].tie
+    assert (first.slur_starts, second.slur_ends) == (0, 0)
+
+
+def test_a_curve_between_two_dotted_notes_of_different_pitch_is_unchanged():
+    first, second = _tidied_events("{ b'8-.( a'-.) }")
+    assert (first.slur_starts, second.slur_ends) == (1, 1)
 
 
 def test_a_guitar_part_sounds_an_octave_below_its_treble_clef():
@@ -305,25 +403,24 @@ def test_a_key_that_comes_with_a_new_section_is_not_the_key_from_the_first_bar(m
     assert next(tidied.events()).notes[0].pitch.name() == "F4"
 
 
+@pytest.mark.parametrize(("line", "first"), [(2, 0), (1, 1)])
+def test_a_key_in_the_middle_of_a_line_is_not_the_key_from_the_first_bar(line, first):
+    """At the start of a line it may be the one that was missed on the first line."""
+    scanned = parse(r"{ f'1 f'1 f'1 }").score
+    keys = (KeyChange(Fraction(0), C_MAJOR), KeyChange(scanned.bars[1].start, Key(1, "major")))
+    staff = replace(scanned.staves[0], keys=keys)
+    broken = replace(scanned, staves=(staff,), breaks=(scanned.bars[line].start,))
+    assert tidy(broken, []).staves[0].keys[0].key.fifths == first
+
+
 def _marks(score):
     return [event.articulations for event in score.events() if event.notes]
 
 
-def test_a_lone_dot_at_a_slur_end_is_dropped_and_other_staccatos_stay():
-    scanned = parse(r"{ c'4( d' e'-.) f' g'-. a' b'-.( c''-.) d''( e''-.) }").score
-    tidied = tidy(scanned, [])
-    assert _marks(tidied) == [
-        (),
-        (),
-        (),  # alone, where the slur ends: the slur's end read as a dot
-        (),
-        ("staccato",),  # alone, but no slur: a staccato
-        (),
-        ("staccato",),  # two together under a slur: staccatos
-        ("staccato",),
-        (),
-        (),  # alone at the end of a slur
-    ]
+def test_a_staccato_at_the_end_of_a_slur_stays():
+    """The reader has looked for it on the page by then."""
+    scanned = parse(r"{ c'4( d' e'-.) f' }").score
+    assert _marks(tidy(scanned, [])) == [(), (), ("staccato",), ()]
 
 
 def test_a_fermata_read_as_a_caesura_is_a_fermata():
@@ -336,3 +433,159 @@ def test_a_fermata_read_as_a_caesura_is_a_fermata():
     voice = replace(staff.voices[0], events=tuple(events))
     scanned = replace(scanned, staves=(replace(staff, voices=(voice,)),))
     assert _marks(tidy(scanned, [])) == [(), ("fermata",), ("fermata",)]
+
+
+def test_a_scan_is_written_with_nothing_where_its_page_had_nothing():
+    """The upper staff of a bar the page left bare, and a late entry; a printed rest stays."""
+    scanned = parse(
+        r"""\new PianoStaff << \new Staff { s1 | s4 c''2. | r2 c''2 }
+        \new Staff { c1 | c1 | c1 } >>"""
+    ).score
+    written = write_score(tidy(scanned, []))
+    assert written.count("r2") == 1 and not re.search(r"\br[14]", written)
+    assert re.search(r"\bs1\b", written) and re.search(r"\bs4 c'2\.", written)
+
+
+def _sounds(steps: str, length: int = 1) -> str:
+    """Notes and rests (``r``) one after another, each of ``length`` eighths."""
+    kinds = {1: "<type>eighth</type>", 2: "<type>quarter</type>", 4: "<type>half</type>"}
+    kinds[6] = "<type>half</type><dot/>"
+    return "".join(
+        (
+            "<note><rest/>"
+            if step == "r"
+            else f"<note><pitch><step>{step}</step><octave>4</octave></pitch>"
+        )
+        + f"<duration>{length}</duration>{kinds[length]}</note>"
+        for step in steps
+    )
+
+
+def _bars_of(metre: str, *bars: str) -> bytes:
+    beats, unit = metre.split("/")
+    first = (
+        f"<attributes><divisions>2</divisions><time><beats>{beats}</beats>"
+        f"<beat-type>{unit}</beat-type></time></attributes>"
+    )
+    measures = "".join(
+        f'<measure number="{number}">{first if number == 1 else ""}{bar}</measure>'
+        for number, bar in enumerate(bars, start=1)
+    )
+    return (
+        '<score-partwise><part-list><score-part id="P1"/></part-list>'
+        f'<part id="P1">{measures}</part></score-partwise>'
+    ).encode()
+
+
+@pytest.mark.parametrize(
+    ("metre", "notes", "rest", "written"),
+    [
+        ("2/4", _sounds("CC", 2), _sounds("r", 4), "R2"),
+        ("3/4", _sounds("CCC", 2), _sounds("r", 6), "R2."),
+        ("6/8", _sounds("CCC", 2), _sounds("r", 6), "R2."),
+    ],
+)
+def test_a_rest_alone_in_its_bar_is_the_whole_rest_a_page_prints_there(metre, notes, rest, written):
+    """The engine names the sign by the time it lasts; the page has a whole rest in any metre."""
+    page = _bars_of(metre, notes, rest, notes)
+    assert f"{written} |" in write_score(read_musicxml(page, fit_bars=True))
+    kinds = [event.kind for event in read_musicxml(page).events()]
+    assert EventKind.MEASURE_REST not in kinds  # a file that was not scanned means what it says
+
+
+def test_a_rest_with_others_or_short_of_its_bar_keeps_its_sign():
+    beside = _bars_of("2/4", _sounds("CC", 2), _sounds("rr", 2), _sounds("Cr", 2))
+    kinds = [event.kind for event in read_musicxml(beside, fit_bars=True).events()]
+    assert EventKind.MEASURE_REST not in kinds
+    short = _bars_of("4/4", _sounds("CCCC", 2), _sounds("r", 4), _sounds("CCCC", 2))
+    kinds = [event.kind for event in read_musicxml(short, fit_bars=True).events()]
+    assert EventKind.MEASURE_REST not in kinds
+
+
+def test_the_rest_of_a_staff_that_waits_through_a_pickup_keeps_its_sign():
+    """A bar shorter than the metre says is not a whole bar: its rest is printed by its length."""
+    page = _bars_of("2/4", _sounds("r", 2), *[_sounds("CC", 2)] * 3).replace(
+        b'number="1"', b'number="1" implicit="yes"'
+    )
+    first = next(iter(read_musicxml(page, fit_bars=True).events()))
+    assert (first.kind, first.length) == (EventKind.REST, Fraction(1, 4))
+
+
+def _eighths(beams: str) -> bytes:
+    """A bar of 2/4 in eighths, beamed as ``beams`` says: ``[ ]`` a beam's ends."""
+    words = {"[": "begin", "]": "end", "-": "continue"}
+    notes = "".join(
+        "<note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration>"
+        "<type>eighth</type>"
+        + (f'<beam number="1">{words[mark]}</beam>' if mark in words else "")
+        + "</note>"
+        for mark in beams
+    )
+    return (
+        '<score-partwise><part-list><score-part id="P1"/></part-list><part id="P1">'
+        '<measure number="1"><attributes><divisions>2</divisions><time><beats>2</beats>'
+        f"<beat-type>4</beat-type></time></attributes>{notes}</measure></part></score-partwise>"
+    ).encode()
+
+
+@pytest.mark.parametrize(
+    ("page", "written"),
+    [
+        ("[--]", "c'8[ c' c' c']"),  # four under one beam, which the metre would beam in twos
+        ("[][]", "c'8 c' c' c'"),  # as the metre beams them: nothing to write
+        ("[]..", "c'8 c' c' c'"),
+        (".[-]", "c'8 c'[ c' c']"),
+    ],
+)
+def test_a_scans_beams_are_written_where_they_are_not_the_metres_own(page, written):
+    score = tidy(read_musicxml(_eighths(page), fit_bars=True), [])
+    text = write_score(score)
+    assert written in " ".join(text.split())
+    assert parse(text).diagnostics == ()
+
+
+@pytest.mark.parametrize(
+    ("lines", "numbered"),
+    [
+        (HEAD, False),
+        ([*HEAD, PageLine("- 12 -", 9.0, 0.48, 0.52, 0.96)], True),
+        ([*HEAD, PageLine("12", 9.0, 0.05, 0.08, 0.04)], True),
+        ([*HEAD, PageLine("12", 9.0, 0.5, 0.52, 0.5)], False),
+    ],
+)
+def test_a_first_page_without_a_number_is_written_without_one(lines, numbered):
+    scanned = read_musicxml(_eighths(""), fit_bars=True)
+
+    written = write_score(tidy(scanned, lines))
+
+    assert ("print-first-page-number = ##f" in written) is not numbered
+
+
+def test_a_credit_over_the_title_is_the_dedication():
+    credit = (
+        "<credit><credit-type>dedication</credit-type>"
+        "<credit-words>flutetunes.com</credit-words></credit>"
+    )
+    scanned = read_musicxml(_eighths("").replace(b"<part-list>", credit.encode() + b"<part-list>"))
+
+    assert dict(scanned.header)["dedication"] == "flutetunes.com"
+
+
+def test_a_score_marked_unnumbered_has_no_number_on_its_first_page():
+    field = (
+        '<identification><miscellaneous><miscellaneous-field name="euterpes-unnumbered">yes'
+        "</miscellaneous-field></miscellaneous></identification>"
+    )
+    scanned = read_musicxml(_eighths("").replace(b"<part-list>", field.encode() + b"<part-list>"))
+
+    assert scanned.first_page_numbered is False
+    assert scanned.header == ()
+
+
+def test_a_scan_that_shows_no_beam_where_the_metre_beams_is_written_under_autobeamoff():
+    text = write_score(tidy(read_musicxml(_eighths("...."), fit_bars=True), []))
+    assert r"\autoBeamOff" in text
+    score = parse(text).score
+    assert beam_groups(score.staves[0].voices[0].events, score) == []
+    shown = write_score(tidy(read_musicxml(_eighths("[][]"), fit_bars=True), []))
+    assert r"\autoBeamOff" not in shown

@@ -106,9 +106,6 @@ from euterpes.mobile_editing import (
     transpose_choices as transpose_choices,
 )
 from euterpes.mobile_editing import (
-    transpose_score as transpose_score,
-)
-from euterpes.mobile_editing import (
     transpose_to as transpose_to,
 )
 from euterpes.mobile_games import (

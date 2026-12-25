@@ -9,7 +9,7 @@ py -3.12 -m venv .venv
 
 (On Linux and macOS: `.venv/bin/python`.) Python 3.12 or later. Everything installs inside `.venv`; nothing goes into the system Python.
 
-To import scans from the source tree, run `.venv\Scripts\python tools\fetch_engines.py` once: it fetches the three models homr reads music with and the three RapidOCR reads words with into `engines/homr`, each refused unless its SHA-256 matches. The packaging scripts run it before they build.
+To import scans from the source tree, run `.venv\Scripts\python tools\fetch_engines.py` once: it fetches the six models homr reads music with and the three RapidOCR reads words with into `engines/homr`, each refused unless its SHA-256 matches. The packaging scripts run it before they build.
 
 On Linux, two system packages come first: the ALSA headers, because `python-rtmidi` has no Linux
 wheel and is compiled during the install, and PortAudio for sound (Debian and Ubuntu:
@@ -80,6 +80,9 @@ not at all.
 | `tools/screenshots.py <folder>` | Renders every page of the real program, light and dark, to PNG files. |
 | `tools/build_site.py` (`python -m tools.build_site`) | Renders `docs/` and the website to `website/`. |
 | `tools/fetch_engines.py` | The models of homr and of its text reader, pinned by SHA-256, into `engines/`. |
+| `tools/accuracy/make_synthetic.py --seed N --count 20 --out FOLDER [--split NAME]` | New test pieces for the accuracy table: music composed at random from a seed and engraved by LilyPond, so that the reader is tried on pieces it was never mended on. |
+| `tools/accuracy/benchmark_table.py --now [--baseline SHA] [--json OUT]` | The accuracy table: Mutopia train4 down to train, synthetic3 down to synthetic and Kallimacheia by notes and every kind of mark, each cell `before -> now`, and the count of cells at 100 %. The baseline is built from `git archive SHA` in a temporary folder; the Kallimacheia row is read from `--kallimacheia FILE` (schema in the tool's docstring); the held-out splits only with `--held-out`. |
+| `tools/accuracy/accuracy_table.py` | Prints the latest numbers of every set, kept in `ACCURACY-TABLE.csv`: a run of `benchmark_table.py --now` puts each set it measures there. |
 | `tools/i18n.py extract`, `check` | Collects the interface text into `messages.json`, and reports missing, stale and broken translations. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | The icon, and the music font subset. |
 

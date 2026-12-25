@@ -11,6 +11,7 @@ import pytest
 from euterpes.adapters import omr
 from euterpes.adapters.omr import HomrEngine
 from euterpes.core.ports import Watch
+from euterpes.omr_worker import MODEL_PATTERNS
 
 
 @pytest.fixture(autouse=True)
@@ -22,13 +23,19 @@ def own_temp(monkeypatch, tmp_path):
     return folder
 
 
+@pytest.fixture(autouse=True)
+def one_worker(monkeypatch):
+    """One worker, whatever the computer: these tests replace that one."""
+    monkeypatch.setenv("EUTERPES_OMR_WORKERS", "1")
+
+
 @pytest.fixture
 def shipped(tmp_path):
-    """A folder of what comes with Euterpes, homr's three models in it."""
+    """A folder of what comes with Euterpes, homr's models in it."""
     folder = tmp_path / "engines"
     (folder / "homr").mkdir(parents=True)
-    for name in ("segnet_1.onnx", "encoder_2.onnx", "decoder_2.onnx"):
-        (folder / "homr" / name).write_bytes(b"model")
+    for pattern in MODEL_PATTERNS:
+        (folder / "homr" / pattern.replace("*", "2")).write_bytes(b"model")
     return folder
 
 
@@ -118,6 +125,35 @@ def test_each_page_of_a_pdf_is_drawn_and_read(monkeypatch, tmp_path, shipped):
     assert calls[0][0][-2:] == [str(pages / "page0.png"), str(pages / "page1.png")]
 
 
+class FakeParting(FakeProcess):
+    """A run of the worker that takes a file of several pages apart, as the worker does."""
+
+    def start(self, command, options):
+        from euterpes.omr_worker import main
+
+        assert command[:4] == [sys.executable, "-m", "euterpes.omr_worker", omr.PAGES_SWITCH]
+        self.code = main(command[3:])
+        return self
+
+
+def test_each_page_of_a_tiff_file_is_read_and_a_broken_one_is_said(monkeypatch, tmp_path, shipped):
+    from PIL import Image
+
+    book = tmp_path / "book.TIF"
+    Image.new("L", (5, 6)).save(book, save_all=True, append_images=[Image.new("L", (7, 8))])
+    calls = run_as(monkeypatch, FakeParting(), FakeProcess())
+    HomrEngine(shipped).recognise(book, tmp_path / "out")
+    pages = tmp_path / "out" / "pages"
+    assert calls[0][0][-2:] == [str(book), str(pages)], (
+        "the worker takes it apart: no other opens it"
+    )
+    assert calls[1][0][-2:] == [str(pages / "page0.png"), str(pages / "page1.png")]
+    book.write_bytes(b"words")
+    run_as(monkeypatch, FakeParting())
+    with pytest.raises(RuntimeError, match=r"book\.TIF could not be drawn"):
+        HomrEngine(shipped).recognise(book, tmp_path / "out")
+
+
 def test_the_packaged_program_runs_its_command_line_as_the_worker(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", str(tmp_path / "Euterpes.exe"))
@@ -161,12 +197,21 @@ def test_a_worker_that_breaks_leaves_its_traceback_in_the_log(
 def test_what_was_left_unread_on_a_page_is_logged(monkeypatch, tmp_path, shipped, caplog):
     page = tmp_path / "page.png"
     page.write_bytes(b"picture")
-    told = ["0.400", "words not read: model refused", "hairpins not read: no lines", "1.000"]
+    told = ["0.400", "words not read: model refused", "lengths not mended: no lines", "1.000"]
     run_as(monkeypatch, FakeProcess(told))
     with caplog.at_level(logging.INFO, logger=omr.__name__):
         HomrEngine(shipped).recognise(page, tmp_path / "out")
     said = [record.getMessage() for record in caplog.records]
-    assert said == ["homr: words not read: model refused", "homr: hairpins not read: no lines"]
+    assert said == ["homr: words not read: model refused", "homr: lengths not mended: no lines"]
+
+
+def test_the_pages_nothing_was_read_from_are_told(monkeypatch, tmp_path, shipped):
+    pages = {number: tmp_path / f"page{number}.png" for number in range(2)}
+    monkeypatch.setattr(omr, "draw_pages", lambda pdf, folder: pages)
+    run_as(monkeypatch, FakeProcess(["failed page0.png: No staffs found", "1.000"]))
+    watch = Watch()
+    HomrEngine(shipped).recognise(tmp_path / "book.pdf", tmp_path / "out", watch)
+    assert watch.unread == [1]
 
 
 def test_a_reading_sweeps_the_folders_a_killed_program_left(

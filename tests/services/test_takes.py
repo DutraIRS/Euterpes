@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from euterpes.core.practice import Verdict
+from euterpes.core.take import Take
 from euterpes.dsp.synth import AdditiveSynth
 from euterpes.dsp.take_mix import read_wav, render_take
 from euterpes.services.listening import Listener
@@ -74,7 +75,7 @@ def test_a_run_is_kept_with_its_sounds_keys_marks_and_place(tmp_path):
     assert any(event.kind == "on" for event in take.sounds), "the other staff sounded"
     assert take.track[-1][1] > 1.0
     assert take.microphone is None and store.microphone(folder) is None
-    assert [found for found, _take in store.folders()] == [folder]
+    assert [take.folder for take in store.kept()] == [folder]
 
 
 def test_the_microphone_is_kept_beside_the_take_from_when_it_began(tmp_path):
@@ -141,10 +142,40 @@ def test_takes_are_renamed_and_deleted_only_inside_the_store(tmp_path):
         store.delete(tmp_path)
     store.delete(folder)
     assert not folder.parent.exists()
-    assert store.folders() == []
+    assert store.kept() == []
+
+
+def test_a_take_is_read_for_the_list_only_when_its_file_has_changed(tmp_path, monkeypatch):
+    store = TakeStore(tmp_path)
+    folders = [
+        store.save(Take(title, f"2026-01-0{day} 00:00:00", "", (0,), "wait", 1.0))
+        for day, title in enumerate("AB", 1)
+    ]
+    assert [(take.name, take.folder) for take in store.kept()] == [
+        ("B", folders[1]),
+        ("A", folders[0]),
+    ]
+    read = []
+    about = store._about
+    monkeypatch.setattr(store, "_about", lambda folder: (read.append(folder), about(folder))[1])
+    store.rename(folders[0], "Mine")
+    (folders[1] / "take.json").write_text("{half", encoding="utf-8")
+    assert [take.name for take in store.kept()] == ["Mine"], "one that cannot be read is left out"
+    assert sorted(read) == sorted(folders)
+    read.clear()
+    assert [take.name for take in store.kept()] == ["Mine"]
+    assert read == [folders[1]]
+
+
+def test_a_take_of_a_long_title_is_kept_wherever_its_name_is_cut(tmp_path):
+    """Windows takes a space off the end of a folder's name, and then does not find it."""
+    store = TakeStore(tmp_path)
+    take = Take("a" * 79 + " and more", "2026-01-01 00:00:00", "", (0,), "wait", 1.0)
+    assert store.load(store.save(take)) == take
 
 
 def test_names_are_safe_on_every_system():
     assert safe_name('a/b\\c:d*e?f"g<h>i|j. ') == "a b c d e f g h i j"
     assert safe_name("..") == "Untitled"
+    assert safe_name("nul") == "_nul" and safe_name("Aux. armes") == "_Aux. armes"
     assert Fraction(1)  # the builders keep exact time

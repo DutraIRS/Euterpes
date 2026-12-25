@@ -7,7 +7,7 @@ import pytest
 from euterpes.core.exporters import write_musicxml
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.lilypond import parse
-from euterpes.core.model import EventKind, Score
+from euterpes.core.model import Event, EventKind, Score
 from tests.core.exporters.test_musicxml import CORPUS, corpus_round_trip
 
 
@@ -27,6 +27,13 @@ def _notes(score: Score) -> list:
     )
 
 
+def _fingerings(event: Event) -> tuple[str, ...]:
+    """The fingers at a note: its heads' own, and those written as words, such as ``3-5``."""
+    own = [note.finger for note in event.notes if note.finger is not None]
+    own += [finger for note in event.notes for finger, _below in note.extra_fingers]
+    return tuple(sorted([*map(str, own), *(t.text for t in event.texts if t.fingering)]))
+
+
 def _marks(score: Score) -> set:
     found = set()
     for staff in score.staves:
@@ -42,8 +49,11 @@ def _marks(score: Score) -> set:
                     event.pedal,
                     tuple((s.text, s.verse, s.hyphen, s.extender) for s in event.lyrics),
                     tuple(
-                        (" ".join(t.text.split()), t.below) for t in event.texts if t.text.strip()
+                        (" ".join(t.text.split()), t.below)
+                        for t in event.texts
+                        if t.text.strip() and not t.fingering
                     ),
+                    _fingerings(event),
                 )
                 if any(mark):
                     found.add((staff.number, event.onset, mark))
@@ -220,3 +230,13 @@ def test_ornaments_bowing_arpeggios_and_dashed_hairpins_come_back():
         ("mordent",),
     ]
     assert back[2].hairpin_start == "cresc" and back[2].hairpin_text
+
+
+def test_a_slur_into_another_voice_is_written_as_one_that_ends_in_its_own():
+    # LilyPond draws no slur between two voices, and one left open hides the later ones.
+    text = r"""\new PianoStaff << \new Staff = "up" { \time 2/4 s2 | s2 } \new Staff = "down" {
+      c16( d e \change Staff = "up" f'16) r4 | \change Staff = "down" c4( d) } >>"""
+    _original, _through, back = _both_ways(text)
+    low = back.staves[1].voices[0].events
+    assert [event.slur_starts for event in low if event.notes] == [1, 0, 0, 1, 0]
+    assert [event.slur_ends for event in low if event.notes] == [0, 0, 1, 0, 1]

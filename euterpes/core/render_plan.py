@@ -132,8 +132,7 @@ def stem_key(
                 note.velocity,
                 note.staff,
                 note.voice,
-                note.event_id,
-                note.program,
+                note.program,  # not the event's number: an edit of another staff changes it
             ]
             for note in notes
         ],
@@ -239,6 +238,7 @@ class CachePolicy:
 
     def touch(self, key: str) -> None:
         """Mark a stem as used now, so it is evicted last."""
+        self._load()  # the worker processes record their uses in the file too
         self._counter += 1
         self._uses[key] = self._counter
         self._save()
@@ -249,6 +249,7 @@ class CachePolicy:
             for entry in self._directory.iterdir():
                 if self._key_of(entry.name) == key:
                     discard(entry)
+        self._load()
         self._uses.pop(key, None)
         self._save()
 

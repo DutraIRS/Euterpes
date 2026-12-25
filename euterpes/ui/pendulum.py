@@ -9,6 +9,7 @@ of the mouse about the pivot sets the tempo, which is settled on letting go.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
@@ -54,9 +55,16 @@ class PendulumView(QWidget):
     stopped = Signal()
     """The swinging stick was clicked without being dragged: stop the metronome."""
 
-    def __init__(self, compact: bool = False, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        compact: bool = False,
+        parent: QWidget | None = None,
+        look: Callable[[], theme.Theme] = theme.current,
+    ) -> None:
         super().__init__(parent)
         self._compact = compact
+        self._look = look
+        """Gives the theme whose colours it is drawn in: the program's, or the score's."""
         self._swing: Swing | None = None
         self._per_minute = 90.0
         self._held: float | None = None
@@ -190,7 +198,12 @@ class PendulumView(QWidget):
         """Paint the body, the stick, its weight and the beat."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        self._geometry = self._geometry_for_size()
+        self.draw(painter, self._geometry_for_size())
+        painter.end()
+
+    def draw(self, painter: QPainter, box: QRectF) -> None:
+        """Draw the pendulum in ``box``, four fifths as wide as it is high."""
+        self._geometry = box
         left, top = self._geometry.left(), self._geometry.top()
         width, height = self._geometry.width(), self._geometry.height()
         self._body(painter, self._geometry)
@@ -201,10 +214,9 @@ class PendulumView(QWidget):
         self._stick(painter, pivot, length)
         if not self._compact:
             self._beat_label(painter, QRectF(left, top + height * 0.82, width, height * 0.16))
-        painter.end()
 
     def _body(self, painter: QPainter, box: QRectF) -> None:
-        current = theme.current()
+        current = self._look()
         if self._compact:  # the drawn icon's silhouette: shallow body, margins all round
             body = QPainterPath(
                 QPointF(box.left() + box.width() * 0.37, box.top() + box.height() * 0.1)
@@ -239,7 +251,7 @@ class PendulumView(QWidget):
         return length * (0.85 - 0.6 * min(max(share, 0.0), 1.0))
 
     def _stick(self, painter: QPainter, pivot: QPointF, length: float) -> None:
-        current = theme.current()
+        current = self._look()
         radians = math.radians(self.angle())
         tip = QPointF(
             pivot.x() + length * math.sin(radians), pivot.y() - length * math.cos(radians)
@@ -274,7 +286,7 @@ class PendulumView(QWidget):
     def _beat_label(self, painter: QPainter, box: QRectF) -> None:
         if self._swing is None:
             return
-        current = theme.current()
+        current = self._look()
         font = QFont()
         font.setPixelSize(max(10, int(box.height() * 0.55)))
         font.setBold(True)

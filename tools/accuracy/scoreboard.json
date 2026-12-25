@@ -1,0 +1,8 @@
+[
+  {"name": "mutopia-file", "kind": "split", "folder": "scratch/mutopia/p", "split": "train"},
+  {"name": "mutopia-300-light", "kind": "damaged", "folder": "scratch/mutopia/p", "split": "train", "dpi": 300, "damage": "light"},
+  {"name": "mutopia-200-heavy", "kind": "damaged", "folder": "scratch/mutopia/p", "split": "train", "dpi": 200, "damage": "heavy"},
+  {"name": "mutopia-150-light", "kind": "damaged", "folder": "scratch/mutopia/p", "split": "train", "dpi": 150, "damage": "light"},
+  {"name": "library", "kind": "corpus", "folder": "scratch/library-corpus"},
+  {"name": "variety", "kind": "corpus", "folder": "scratch/variety-corpus"}
+]

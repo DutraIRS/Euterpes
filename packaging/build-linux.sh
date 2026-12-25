@@ -34,7 +34,9 @@ rm -rf dist build
 "$python" tools/fetch_engines.py
 cp -a engines dist/Euterpes/engines
 for file in homr/LICENSE.txt homr/OCR-LICENSE.txt homr/SOURCE.txt 'homr/segnet_*.onnx' \
-    'homr/encoder_*.onnx' 'homr/decoder_*.onnx' 'homr/PP-OCRv6_*.onnx' 'homr/ch_ppocr_*.onnx'; do
+    'homr/encoder_*.onnx' 'homr/decoder_*.onnx' 'homr/staff_relations_*.onnx' \
+    'homr/staff_pieces_*.onnx' 'homr/numbers_*.onnx' 'homr/PP-OCRv6_*.onnx' \
+    'homr/ch_ppocr_*.onnx'; do
     compgen -G "dist/Euterpes/engines/$file" >/dev/null ||
         { echo "the package lacks engines/$file"; exit 1; }
 done
@@ -94,11 +96,11 @@ Suggests: fluid-soundfont-gm
 Section: sound
 Priority: optional
 Homepage: https://dutrairs.github.io/Euterpes/
-Description: Score editor that plays, listens and helps you practise
+Description: Score editor that plays, listens and helps you practice
  Euterpes writes scores as plain LilyPond text: edit the text, or click and
  drag on the staff, and both change the same text. It plays scores with a
  built-in synthesiser or your own SoundFont, has a metronome and a tuner,
- lets you practise your part on a MIDI keyboard or the microphone, and
+ lets you practice your part on a MIDI keyboard or the microphone, and
  exports PDF, MusicXML, MIDI, WAV and MP3. LilyPond, when installed, engraves
  print-quality PDF.
 CONTROL

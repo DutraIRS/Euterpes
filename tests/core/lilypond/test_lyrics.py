@@ -28,6 +28,45 @@ def test_addlyrics_sings_on_the_music_before_it_and_a_slur_holds_one_syllable():
     ]
 
 
+def _by_note(text):
+    return [(name, *(s[0] for s in lyrics)) for name, lyrics in _sung(text)]
+
+
+@pytest.mark.parametrize("off", [r"\autoBeamOff", r"\set autoBeaming = ##f"])
+def test_a_beam_written_by_hand_holds_one_syllable_with_automatic_beams_off(off):
+    notes = r" c8[ d] \grace { e16[ f] } e4 } \addlyrics { Twin kle star }"
+    music = r"\relative c' { " + off + notes
+    assert _by_note(music) == [("C4", "Twin"), ("D4",), ("E4",), ("F4",), ("E4", "kle")]
+
+
+def test_every_note_of_a_beam_written_by_hand_sings_with_automatic_beams_on():
+    music = r"\relative c' { c8[ d] e4 } \addlyrics { Twin kle star }"
+    assert _by_note(music) == [("C4", "Twin"), ("D4", "kle"), ("E4", "star")]
+
+
+def test_melisma_holds_a_syllable_until_the_note_of_its_end():
+    music = r"\relative c' { c4\melisma d e\melismaEnd f } \addlyrics { Ah men }"
+    assert _by_note(music) == [("C4", "Ah"), ("D4",), ("E4",), ("F4", "men")]
+
+
+def test_an_underscore_in_a_syllable_is_a_space():
+    assert _by_note(r"{ c'4 d' } \addlyrics { mid_the _star }") == [
+        ("C4", "mid the"),
+        ("D4", "star"),
+    ]
+
+
+def test_lyrics_with_lengths_of_their_own_stand_at_their_times():
+    music = r"""<< \new Staff { c'4 d'8.( e'16) f'2 }
+      \new Lyrics \lyricmode { \skip 4 do8. -- re16 nous.2 } >>"""
+    assert _by_note(music) == [("C4",), ("D4", "do"), ("E4", "re"), ("F4", "nous.")]
+
+
+def test_a_length_apart_from_its_syllable_belongs_to_it():
+    music = r"<< { c'2 d'4 e' } \new Lyrics \lyricmode { qu'à 2 un4 deux } >>"
+    assert _by_note(music) == [("C4", "qu'à"), ("D4", "un"), ("E4", "deux")]
+
+
 def test_rests_tied_notes_and_skips_take_no_syllable():
     sung = _sung(r"{ c'4 r d'~ d' e' f' } \addlyrics { one two _ four }")
     assert [words for _name, words in sung] == [
@@ -218,3 +257,23 @@ def test_find_singable_note_resolves_slurred_tied_and_rest_events():
     # Rest resolves to closest preceding singable note
     _notes, target = find_singable_note(doc, rest.id)
     assert target == e4.id
+
+
+def test_a_lyricsto_inside_lyricmode_names_the_voice_and_is_no_syllable():
+    r"""``\context Lyrics \lyricmode { \lyricsto "tune" \verse }``: old files write it so."""
+    music = r"""verse = \lyricmode { one two }
+      << \new Voice = "tune" { c'4 d' } \context Lyrics = "x" %s >>"""
+    for lyrics in (
+        r'\lyricmode { \lyricsto "tune" \verse }',
+        r'\lyricmode { \lyricsto "tune" { one two } }',
+    ):
+        assert _by_note(music % lyrics) == [("C4", "one"), ("D4", "two")]
+
+
+def test_marks_made_in_scheme_are_marks_of_a_note():
+    """An old file's own ``startTextSpan``: what comes after it on the note is read too."""
+    made = "on = #(make-span-event 'TextSpanEvent START)\n" + (
+        "off = #(make-span-event 'TextSpanEvent STOP)\n"
+    )
+    music = r"\relative c' { c4 \on \melisma d \off e \melismaEnd f } \addlyrics { Ah men }"
+    assert _by_note(made + music) == [("C4", "Ah"), ("D4",), ("E4",), ("F4", "men")]

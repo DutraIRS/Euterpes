@@ -1,10 +1,19 @@
-"""Drawing the pages of a PDF as pictures, for homr, which reads pictures, to read a page each."""
+"""The pages of a PDF as pictures, a file each, for homr, which reads one picture as one page.
+
+The pages of a TIFF file are taken apart by the worker: :mod:`euterpes.picture_pages`.
+"""
 
 from __future__ import annotations
 
 import struct
 import zlib
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+from euterpes.adapters.pdf_open import each_page
+
+if TYPE_CHECKING:
+    import pypdfium2 as pdfium
 
 PAGE_DPI = 300.0
 """The resolution a page is drawn at: as fine as a scan worth reading."""
@@ -16,21 +25,17 @@ def draw_pages(pdf: Path, out_dir: Path, dpi: float = PAGE_DPI) -> dict[int, Pat
     Raises:
         ImportError, OSError, RuntimeError, ValueError: If the PDF cannot be drawn.
     """
-    import pypdfium2 as pdfium
-
     out_dir.mkdir(parents=True, exist_ok=True)
-    document = pdfium.PdfDocument(str(pdf))
-    try:
-        pictures: dict[int, Path] = {}
-        for number in range(len(document)):
-            bitmap = document[number].render(scale=dpi / 72.0, grayscale=True)
-            rows = bitmap.to_numpy()
-            path = out_dir / f"page{number}.png"
-            path.write_bytes(png(rows.tobytes(), rows.shape[1], rows.shape[0], dpi))
-            pictures[number] = path
-        return pictures
-    finally:
-        document.close()
+
+    def draw(document: pdfium.PdfDocument, number: int) -> Path:
+        page = document[number]
+        rows = page.render(scale=dpi / 72.0, grayscale=True).to_numpy()
+        path = out_dir / f"page{number}.png"
+        path.write_bytes(png(rows.tobytes(), rows.shape[1], rows.shape[0], dpi))
+        page.close()
+        return path
+
+    return dict(enumerate(each_page(pdf, draw)))
 
 
 def png(grey: bytes, width: int, height: int, dpi: float | None = None) -> bytes:

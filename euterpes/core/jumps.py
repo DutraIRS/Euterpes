@@ -1,11 +1,11 @@
 """Da capo and dal segno: the jumps a score's words ask for, added to its play order.
 
 A *D.C.* (da capo) or *D.S.* (dal segno) written at a note sends the player, at the end of
-that bar, back to the start or to the segno. The return is played without its repeats (the
-usual reading: each repeat once, with its last ending) and stops where the direction says:
-*al Fine* at the end of the bar marked *Fine*; *al Coda* at the end of the bar with the first
-coda sign, from where the music goes on at the next coda sign. With neither, it plays to the
-end.
+that bar, back to the start or to the segno. In a repeat, as at the end of a trio, it does so
+the last time that bar is played. The return is played without its repeats (the usual reading:
+each repeat once, with its last ending) and stops where the direction says: *al Fine* at the end
+of the bar marked *Fine*; *al Coda* at the end of the bar with the first coda sign, from where
+the music goes on at the next coda sign. With neither, it plays to the end.
 """
 
 from __future__ import annotations
@@ -18,6 +18,18 @@ from euterpes.core.model import Bar, Event, Section
 
 _JUMP = re.compile(r"\b(?:(D\.\s*C\.|da\s+capo)|(D\.\s*S\.|dal\s+segno))(.*)", re.IGNORECASE)
 _FINE = re.compile(r"^\s*fine\s*$", re.IGNORECASE)
+_WORDS = re.compile(
+    r"(?:(?:d\. ?[cs]\.?|da capo|dal segno|al|to|e poi|segno|coda|fine)[ .]*)+", re.IGNORECASE
+)
+"""A text that is all jump: ``D.C. al Coda``, ``Fine.``"""
+
+
+def is_jump(text: str) -> bool:
+    """Whether a text is a jump, or the place one goes to or stops at, and nothing more.
+
+    It is said of a bar line, the one at the end of what was just played, and is printed there.
+    """
+    return _WORDS.fullmatch(text.strip()) is not None
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,20 +65,42 @@ def find_jump(events: list[Event], bars: tuple[Bar, ...], length: Fraction) -> J
         return None
     event, match = found
     at = _bar_end(bars, event.onset, length)
-    segnos = [e.onset for e in written if "segno" in e.articulations]
+    segnos = [start for start, _end in _signs(written, "segno", bars, length)]
     if match[2] and not segnos:
         return None  # a D.S. with no segno to go back to: played as written
     to = segnos[0] if match[2] else Fraction(0)
     tail = match[3].lower()
-    codas = [e.onset for e in written if "coda" in e.articulations and e.onset >= to]
+    codas = [sign for sign in _signs(written, "coda", bars, length) if sign[0] >= to]
     if "coda" in tail and len(codas) >= 2:  # the sign to leave at, then the coda itself
-        return Jump(at, to, _bar_end(bars, codas[0], length), _bar_start(bars, codas[1]))
+        return Jump(at, to, codas[0][1], _bar_start(bars, codas[1][0]))
     fines = [
         e.onset for e in written if e.onset >= to and any(_FINE.match(t.text) for t in e.texts)
     ]
     if "fine" in tail and fines:
         return Jump(at, to, _bar_end(bars, fines[0], length), None)
     return Jump(at, to, at, None)
+
+
+def _signs(
+    events: list[Event], name: str, bars: tuple[Bar, ...], length: Fraction
+) -> list[tuple[Fraction, Fraction]]:
+    r"""The signs of a name: where the music comes back to each, and where it leaves from it.
+
+    One at a note is the note's, and the player leaves at the end of its bar; one written with
+    ``\mark`` stands over a bar line, and is both.
+    """
+    found = [
+        (event.onset, _bar_end(bars, event.onset, length))
+        for event in events
+        if name in event.articulations
+    ]
+    found += [
+        (text.over_bar.moment, text.over_bar.moment)
+        for event in events
+        for text in event.texts
+        if text.over_bar is not None and name in text.marks
+    ]
+    return sorted(found)
 
 
 def with_jump(
@@ -86,14 +120,11 @@ def with_jump(
 
 
 def _until(order: tuple[Section, ...], end: Fraction) -> list[Section]:
-    """The sections played until the first time ``end`` is reached."""
-    played: list[Section] = []
-    for section in order:
-        if section.start < end <= section.end:
-            played.append(Section(section.start, end))
-            return played
-        played.append(section)
-    return played
+    """The sections played until the last time ``end`` is reached."""
+    reached = [n for n, section in enumerate(order) if section.start < end <= section.end]
+    if not reached:
+        return list(order)
+    return [*order[: reached[-1]], Section(order[reached[-1]].start, end)]
 
 
 def _between(sections: tuple[Section, ...], start: Fraction, end: Fraction) -> list[Section]:

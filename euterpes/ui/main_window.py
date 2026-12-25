@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import os
 import sys
-from collections import deque
 from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
@@ -46,6 +45,7 @@ from PySide6.QtWidgets import (
 )
 
 from euterpes import APP_NAME, SPONSOR_URL, settings
+from euterpes.core.lilypond import Document
 from euterpes.core.selection import ScoreState
 from euterpes.core.transport import TransportState
 from euterpes.i18n import _
@@ -53,6 +53,7 @@ from euterpes.paths import resource_path
 from euterpes.services.player import Player
 from euterpes.services.session import Marks, Session
 from euterpes.ui import icons, theme, title_bar
+from euterpes.ui.annotation_history import AnnotationHistory
 from euterpes.ui.background import wait_for_background
 from euterpes.ui.exercises import (
     DictationPage,
@@ -99,8 +100,8 @@ IDLE_TICK_MS = 50
 """The same while nothing plays or listens, to spare the processor. Playing that starts is fed
 within this long, well inside the player's lookahead."""
 
-ANNOTATION_UNDO_LIMIT = 200
-"""How many scribbles Undo can take back: the oldest are forgotten, so memory never grows."""
+LAUNCH_WAIT_MS = 300
+"""How often it is looked whether the dialog a second launch's file waits for has closed."""
 
 LIBRARY_DELAY_MS = 100
 """How long after the window is made the library is read: late enough for the window to be
@@ -187,18 +188,21 @@ class MainWindow(QMainWindow):
         self._output_latency = outside.output_latency or (lambda: 0.0)
         self._document = session.document
         self._cursor_waiting = False
-        self._annotation_undo: deque[Marks] = deque(maxlen=ANNOTATION_UNDO_LIMIT)
-        self._annotation_redo: deque[Marks] = deque(maxlen=ANNOTATION_UNDO_LIMIT)
-        self._annotation_last = False
-        """Whether the last thing done was a scribble, so that Undo takes it back first."""
         self._annotation_score = session.serial
         """The score the scribbles Undo holds belong to."""
+        self._unread = False
+        """Whether the text changed since it was last read."""
         self._reread = QTimer(self)
         self._ticker = QTimer(self)
         self._run_began = False
         """Whether a practice run is going, whose end stops the metronome."""
         self._page = WRITE
         self._show_pendulum = settings.get(settings.SHOW_PENDULUM)
+        self._ghost_previewed = False
+        """Whether the menu that sizes the metronome behind the score is open."""
+        self._ghost_wanted = (False, 0)
+        """Whether the metronome shows behind the score while it ticks, and how big."""
+        self._ghost_shown: tuple[bool, str, int] = (False, "", 0)
         self.restarting = False
         """Whether the window is closing so that the program starts again (a new language)."""
         self.note_click_count = 0
@@ -208,7 +212,7 @@ class MainWindow(QMainWindow):
         self.title_bar: title_bar.TitleBar | None = None
         self._frame: title_bar.WindowFrame | None = None
         self.setAcceptDrops(True)  # files dragged in from outside open or import
-        host = Host(session, lambda: self._document, self._reread_now, self.flash, self._read_now)
+        host = Host(session, self._current, self._reread_now, self.flash, self._read_now)
         parts = build(self, player, music_font, outside, host)
         self._take(parts)
         self.apply_picture_delay()
@@ -283,7 +287,11 @@ class MainWindow(QMainWindow):
         self._view.annotations_changed.connect(self._annotations_changed)
         self._editor.before_undo = self._undo_annotation
         self._editor.before_redo = self._redo_annotation
-        self._editor.document().contentsChanged.connect(self._annotation_text_changed)
+        text = self._editor.document()
+        self._annotation_history = AnnotationHistory(text)
+        text.undoCommandAdded.connect(self._show_history)
+        text.undoAvailable.connect(lambda _on: self._show_history())
+        text.redoAvailable.connect(lambda _on: self._show_history())
         self._view.annotation_text_requested.connect(self._annotation_text_requested)
         self.handwriting = Handwriting(
             self, self._view, self._session, outside.handwriting, self.flash
@@ -510,10 +518,11 @@ class MainWindow(QMainWindow):
         self._reread.setSingleShot(True)
         self._reread.setInterval(REREAD_DELAY_MS)
         self._reread.timeout.connect(self._reread_now)
-        self._editor.textChanged.connect(self._reread.start)
+        self._editor.textChanged.connect(self._text_changed)
         self._editor.cursorPositionChanged.connect(self._follow_text_cursor)
         self._view.note_clicked.connect(self._note_clicked)
         self._view.titles_requested.connect(self.dialogs.titles)
+        self._view.catch_up = self._catch_up
         self._staff_editor.seek = self._seek_unless_playing
         self._staff_editor.edited.connect(self._staff_edited)
         self._staff_editor.armed_changed.connect(self._on_armed_changed)
@@ -530,6 +539,8 @@ class MainWindow(QMainWindow):
         self._bar.metronome_toggled.connect(self._metronome.set_on)
         self._bar.metronome_page_requested.connect(lambda: self.show_page(METRONOME))
         self._bar.count_in_chosen.connect(self._choose_count_in)
+        self._bar.ghost_chosen.connect(self._choose_ghost)
+        self._bar.ghost_previewed.connect(self._preview_ghost)
         self._metronome.switched.connect(self._bar.show_metronome)
         self._metronome.count_in_changed.connect(self._set_count_in)
         self._practice.problem.connect(lambda text: QMessageBox.information(self, APP_NAME, text))
@@ -555,6 +566,7 @@ class MainWindow(QMainWindow):
         self._bar.show_count_in(count_in)
         self._metronome.show_count_in(count_in)
         self._player.set_count_in(count_in)
+        self._restore_ghost()
         self.display.restore()
         self._toolbar.set_collapsed(settings.get(settings.RIBBON_COLLAPSED))
         theme.apply_score_theme(settings.get(settings.SCORE_THEME))
@@ -575,6 +587,7 @@ class MainWindow(QMainWindow):
         self._choose_count_in(settings.get(settings.COUNT_IN_BARS))
         self.sound.apply_preferences()
         self._show_pendulum = settings.get(settings.SHOW_PENDULUM)
+        self._restore_ghost()
         self.updates.show_preference()
 
     def set_theme(self, name: str) -> None:
@@ -691,9 +704,33 @@ class MainWindow(QMainWindow):
 
     # Reading the text ---------------------------------------------------------------------------
 
+    def _text_changed(self) -> None:
+        """Read the text once the typing pauses."""
+        self._unread = True
+        self._reread.start()
+
+    def _current(self) -> Document:
+        """The score as its text now says, read first if it was just typed or undone.
+
+        An edit worked out from an older text would land on other letters of this one.
+        """
+        if self._unread:
+            self._read_now()
+        return self._document
+
+    def _catch_up(self) -> None:
+        """Read and show at once a text still waiting for the typing to pause."""
+        if self._reread.isActive():
+            self._reread_now()
+
     def _read_now(self) -> None:
         """Read the text but show nothing: for the edits of one step, shown when it is over."""
+        before = self._document
         self._document = self._session.set_text(self._editor.toPlainText())
+        self._unread = False
+        if self._document is not before:
+            for chosen in (self._staff_editor, self._lyrics, self._chords):
+                chosen.follow(before)
 
     def _reread_now(self) -> None:
         self._reread.stop()
@@ -702,10 +739,13 @@ class MainWindow(QMainWindow):
         timeline = self._player.timeline
         assert timeline is not None
         self._view.set_score(self._document.score, timeline.written_seconds)
+        if self._editor.hasFocus():
+            self._follow_text_cursor()
+        elif not (self._lyrics.active or self._chords.active):  # they highlight their own note
+            self._staff_editor.show_selection()
         if self._session.serial != self._annotation_score:  # another score has its own scribbles
             self._annotation_score = self._session.serial
-            self._annotation_undo.clear()
-            self._annotation_redo.clear()
+            self._annotation_history.clear()
         self._view.set_annotations(self._session.annotations)
         self._practice.set_score(self._document.score)
         self._parts.loop.set_score(self._document.score)
@@ -719,27 +759,19 @@ class MainWindow(QMainWindow):
         """Select the next problem after the text cursor, from the top after the last one."""
         self.dialogs.next_problem()
 
-    def flash(self, text: str) -> None:
+    def flash(self, text: str, milliseconds: int = 5000) -> None:
         """Show a short message in the bottom bar."""
-        self._bar.flash(text)
+        self._bar.flash(text, milliseconds)
 
     def _annotations_changed(self, annotations: list) -> None:
         """Keep the session's persistent annotation list in step with the score view.
 
-        Each change is a step Undo can take back, ahead of the text's own.
+        Each change is a step Undo can take back, in its turn among the text's own.
         """
-        self._annotation_undo.append(self._session.marks())
-        self._annotation_redo.clear()
-        self._annotation_last = True
+        self._annotation_history.changed(self._session.marks())
         self._session.annotations = annotations
         self.files.update_title()
-        self._editor.undoAvailable.emit(True)
-        self._editor.redoAvailable.emit(False)
-
-    def _annotation_text_changed(self) -> None:
-        """The text was edited: what Undo takes back next is text, and a scribble redo is gone."""
-        self._annotation_last = False
-        self._annotation_redo.clear()
+        self._show_history()
 
     def _restore_annotations(self, marks: Marks) -> None:
         self._session.restore_marks(marks)
@@ -759,26 +791,23 @@ class MainWindow(QMainWindow):
             undo, redo = answer.isUndoAvailable(), answer.isRedoAvailable()
         else:
             text = self._editor.document()
-            undo = bool(self._annotation_undo and self._annotation_last) or text.isUndoAvailable()
-            redo = bool(self._annotation_redo) or text.isRedoAvailable()
+            undo = self._annotation_history.can_undo or text.isUndoAvailable()
+            redo = self._annotation_history.can_redo or text.isRedoAvailable()
         self._editor.undoAvailable.emit(undo)
         self._editor.redoAvailable.emit(redo)
 
     def _undo_annotation(self) -> bool:
-        """Take back the last scribble if it came after the last edit of the text."""
-        if not (self._annotation_last and self._annotation_undo):
+        """Take back the last scribble if it came after what is left of the text's edits."""
+        if not self._annotation_history.can_undo:
             return False
-        self._annotation_redo.append(self._session.marks())
-        self._restore_annotations(self._annotation_undo.pop())
+        self._restore_annotations(self._annotation_history.undo(self._session.marks()))
         return True
 
     def _redo_annotation(self) -> bool:
-        """Do a scribble again."""
-        if not self._annotation_redo:
+        """Do a scribble again, if it came before what Undo took back of the text's edits."""
+        if not self._annotation_history.can_redo:
             return False
-        self._annotation_undo.append(self._session.marks())
-        self._annotation_last = True
-        self._restore_annotations(self._annotation_redo.pop())
+        self._restore_annotations(self._annotation_history.redo(self._session.marks()))
         return True
 
     def _annotation_text_requested(self, request: object) -> None:
@@ -850,14 +879,21 @@ class MainWindow(QMainWindow):
         if event is None or event.span is None:
             return
         self._editor.select_span(event.span.start, event.span.end)
-        self._view.select([event_id])
+        self._staff_editor.text_cursor_at(event_id)
         if self.score_state is ScoreState.READ:
             # Read: a click sets where Play starts. Edit: the cursor never moves (ADR 9 §1).
             self._seek_unless_playing(event.onset)
 
     def _follow_text_cursor(self) -> None:
+        """Highlight the note under the text cursor."""
+        if self._unread:
+            return  # its place is known once the text is read
         event = self._document.event_at(self._editor.offset(self._editor.textCursor().position()))
-        self._view.select([event.id] if event else [])
+        found = event.id if event else None
+        if self._editor.hasFocus():
+            self._staff_editor.text_cursor_at(found)
+        else:  # an edit on the staff moved it, and chooses what stays selected by itself
+            self._view.select([] if found is None else [found])
 
     # The tools --------------------------------------------------------------------------------
 
@@ -964,6 +1000,36 @@ class MainWindow(QMainWindow):
         self._metronome.show_count_in(bars)
         self._set_count_in(bars)
 
+    def _restore_ghost(self) -> None:
+        """The metronome behind the score as it was chosen last."""
+        shown = settings.get(settings.METRONOME_GHOST)
+        self._ghost_wanted = shown, settings.get(settings.METRONOME_GHOST_SIZE)
+        self._bar.show_ghost(*self._ghost_wanted)
+
+    def _choose_ghost(self, shown: bool, percent: int) -> None:
+        """The metronome behind the score, chosen from the bar."""
+        self._ghost_wanted = shown, percent
+        settings.put(settings.METRONOME_GHOST, shown)
+        settings.put(settings.METRONOME_GHOST_SIZE, percent)
+
+    def _preview_ghost(self, open_now: bool) -> None:
+        self._ghost_previewed = open_now
+
+    def _swing_ghost(self, ticking: bool) -> None:
+        """The metronome behind the score: while it ticks, and while its size is chosen."""
+        wanted, percent = self._ghost_wanted
+        shown = (wanted and (ticking or self._ghost_previewed), self._metronome.view, percent)
+        if shown != self._ghost_shown:
+            self._ghost_shown = shown
+            self._view.show_ghost(*shown)
+        if shown[0]:
+            self._view.move_ghost(
+                self._player.swing() if ticking else None,
+                self._metronome.per_minute,
+                self._metronome.beats_per_bar,
+                self._metronome.pendulum.side,
+            )
+
     def _tick(self) -> None:
         self._player.tick()
         self.sound.listen()
@@ -1025,6 +1091,7 @@ class MainWindow(QMainWindow):
             swinging,
             side=self._metronome.pendulum.side,
         )
+        self._swing_ghost(ticking)
 
     # Files and windows --------------------------------------------------------------------------
 
@@ -1119,8 +1186,18 @@ class MainWindow(QMainWindow):
         self.raise_()
         self.activateWindow()
         path = message.get("open")
-        if isinstance(path, str) and path and self.files.confirm_discard():
-            self.files.open_path(Path(path))
+        if isinstance(path, str) and path:
+            self._open_launched(Path(path))
+
+    def _open_launched(self, path: Path) -> None:
+        """Open a launch's file, once no dialog is open that works on the score shown.
+
+        Save As, say, would write the file just opened under the name chosen for the other.
+        """
+        if QApplication.activeModalWidget() is not None:
+            QTimer.singleShot(LAUNCH_WAIT_MS, self, lambda: self._open_launched(path))
+        elif self.files.confirm_discard():
+            self.files.open_path(path)
 
     # The window itself --------------------------------------------------------------------------
 

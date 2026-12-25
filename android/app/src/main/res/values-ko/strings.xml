@@ -162,6 +162,7 @@
     <string name="view_bar">박자 막대</string>
     <string name="view_ball">흔들리는 공</string>
     <string name="view_circle">원</string>
+    <string name="view_polygon">다각형</string>
 
     <string name="count_in">악보 시작 전 박자 세기:</string>
     <string name="off">끔</string>
@@ -171,6 +172,8 @@
     </plurals>
     <string name="fewer_bars">박자 세기 마디 줄이기</string>
     <string name="more_bars">박자 세기 마디 늘리기</string>
+    <string name="behind_score">악보 뒤에 표시</string>
+    <string name="behind_score_size">악보 뒤 메트로놈의 크기</string>
     <string name="metronome_with_score">악보가 재생되는 동안 메트로놈이 악보의 빠르기에 맞춰 박자를 냅니다.</string>
 
     <!-- The tuner -->

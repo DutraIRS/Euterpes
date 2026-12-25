@@ -41,6 +41,11 @@ class Clef(Enum):
     TENOR = "tenor"
     TREBLE_8VB = "treble_8"
     """A treble clef that sounds an octave lower, as tenor voices read."""
+    SOPRANO = "soprano"
+    """The C clef on the bottom line; on the second line it is the mezzo-soprano's, on the
+    top line the baritone's."""
+    MEZZOSOPRANO = "mezzosoprano"
+    BARITONE = "baritone"
 
 
 class Barline(Enum):
@@ -52,6 +57,8 @@ class Barline(Enum):
     REPEAT_START = ".|:"
     REPEAT_END = ":|."
     REPEAT_END_START = ":|.|:"
+    REPEAT_END_START_THICK = ":..:"
+    """The same repeat of both sides, its two thick lines side by side with no thin one."""
     INVISIBLE = ""
 
 
@@ -60,6 +67,8 @@ class BeamMark(Enum):
 
     AUTO = "auto"
     """No mark: the engraver beams by the metre."""
+    OFF = "off"
+    """No mark, under ``\\autoBeamOff``: the engraver does not beam it by the metre."""
     START = "start"
     END = "end"
 
@@ -102,6 +111,10 @@ class Note:
             held down unstruck, a string touched for a harmonic.
         finger_left: Whether that finger stands left of the head, as LilyPond's
             ``fingeringOrientations = #'(left)`` sets it.
+        finger_right: Whether that finger stands right of the head, as LilyPond's
+            ``fingeringOrientations = #'(right)`` sets it.
+        head_log: The value whose head it is drawn with, where that is not the event's
+            own (``\tweak duration-log``): 0 a whole-note head, 1 a half-note head.
     """
 
     pitch: Pitch
@@ -113,6 +126,23 @@ class Note:
     finger_below: bool = False
     harmonic: bool = False
     finger_left: bool = False
+    finger_right: bool = False
+    tie_up: bool | None = None
+    """Which side its tie is drawn on when the composer chose: ``^~`` over, ``_~`` under;
+    None where the engraver decides."""
+    extra_fingers: tuple[tuple[int, bool], ...] = ()
+    """A single note's further fingerings, as ``-1-3`` writes: the number, and whether under."""
+
+    def stacked_fingers(self, below: bool) -> tuple[int, ...]:
+        """The fingerings stacked on one side of the note, the nearest first."""
+        first = (
+            ()
+            if self.finger is None or self.finger_left or self.finger_right
+            else ((self.finger, self.finger_below),)
+        )
+        return tuple(number for number, under in (*first, *self.extra_fingers) if under is below)
+
+    head_log: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,6 +169,8 @@ class Tuplet:
     number: bool = True
     bracket: bool = True
     scaled: bool = False
+    side: int = 0
+    """1 above the notes, -1 below, 0 as the stems go."""
 
     @property
     def ratio(self) -> Fraction:
@@ -161,6 +193,30 @@ class Syllable:
     verse: int = 0
     hyphen: bool = False
     extender: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class MarkupBox:
+    r"""A part of a markup whose items stand side by side.
+
+    ``kind`` is ``text``, ``glyph`` (its LilyPond name in ``text``), ``rule`` (``amount``
+    up), ``image`` (its file in ``text``, ``amount`` high), ``space`` (``amount`` lines),
+    ``null``, ``row``, ``concat`` (a row with no
+    gaps), ``fill``, or ``left``, ``center``
+    or ``right`` for a column.
+    """
+
+    kind: str
+    text: str = ""
+    children: tuple[MarkupBox, ...] = ()
+    bold: bool = False
+    italic: bool = False
+    size: float = 0.0
+    amount: float = 0.0
+    across: float = 0.0
+    """How far to the right a rule goes, in staff spaces."""
+    url: str = ""
+    r"""The address its words link to (``\with-url``), or empty."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -207,6 +263,33 @@ class Paragraph:
     side: str = ""
     r"""``right`` or ``left`` for words a ``\fill-line`` sets flush against that side, an
     empty item taking the other end; empty otherwise."""
+    box: MarkupBox | None = None
+    r"""Columns and rules set side by side (``\fill-line``), drawn in place of :attr:`text`."""
+    new_page: bool = False
+    r"""Whether a ``\pageBreak`` stands before it, so it begins a page."""
+    bare: bool = False
+    r"""Whether it is of a ``\bookpart`` with no music, whose pages carry no header or footer."""
+
+
+MARK_STEPS = 2.0
+r"""How many of LilyPond's steps the words of a ``\mark`` are larger than those at a note."""
+
+
+@dataclass(frozen=True, slots=True)
+class OverBar:
+    r"""Where a ``\mark`` stands: over the whole score, at a bar line rather than at a note.
+
+    Attributes:
+        moment: The written position it is said of.
+        align: Which end of it stands there, ``left`` or ``right``, or ``centre``. Empty is
+            LilyPond's way: its middle over a bar line, its left end where a line starts.
+        ends: Whether it closes the music before it, as *Fine* does, and so stays at the end of
+            a line when the next one starts there.
+    """
+
+    moment: Fraction
+    align: str = ""
+    ends: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,6 +303,7 @@ class TextMark:
         italic: Whether they are set in italics, as LilyPond's ``italic`` command asks.
         bold: Whether they are set in bold, as its ``bold`` command asks.
         boxed: Whether they are framed, as its ``box`` command asks: a rehearsal mark.
+        circled: Whether that frame is a circle.
     """
 
     text: str
@@ -233,6 +317,10 @@ class TextMark:
     """Whether that dynamic stands before the words."""
     glyphs: tuple[str, ...] = ()
     """SMuFL signs stacked under the words, top to bottom: the turn with its accidentals."""
+    marks: tuple[str, ...] = ()
+    r"""The articulations and ornaments drawn among the words (``\musicglyph "scripts.trill"``), by
+    the names the event's own have. They are kept, and drawn only where they stand alone in a
+    ``\mark``: a segno, a coda."""
     neutral: bool = False
     r"""Whether they were written with ``-``, which leaves the side to the voice: above in
     ``\voiceOne`` and ``\voiceThree``, below elsewhere."""
@@ -252,8 +340,38 @@ class TextMark:
     align: str = ""
     r"""How the lines of a column stand on one another: ``centre`` (``\center-column``),
     ``right`` (``\right-column``), or empty for flush left."""
+    circled: bool = False
+    over_bar: OverBar | None = None
+    r"""Where words written with ``\mark`` stand; None for those of a note, which stand at it."""
     angle: float = 0.0
     r"""How far they are turned about their middle, in degrees anticlockwise (``\rotate``)."""
+    fingering: bool = False
+    r"""Whether they are a change of finger on one key, ``3-5`` (``\markup \finger "3-5"``), or
+    ``3~5`` where a small tie joins the two."""
+
+
+@dataclass(frozen=True, slots=True)
+class BeatSettings:
+    r"""What ``\set`` changes of the metre's beams; None for what stays as the metre has it.
+
+    Attributes:
+        beat: The length the beats are counted in (``beatBase``, once ``baseMoment``).
+        structure: How many of them each beat of the bar holds (``beatStructure``).
+        exceptions: For beams with notes no longer than a length, how many notes of that length
+            each beam holds instead (``beamExceptions``), the shortest first.
+    """
+
+    beat: Fraction | None = None
+    structure: tuple[int, ...] | None = None
+    exceptions: tuple[tuple[Fraction, tuple[int, ...]], ...] | None = None
+
+    def then(self, later: BeatSettings) -> BeatSettings:
+        """These with what was set later in their place."""
+        return BeatSettings(
+            self.beat if later.beat is None else later.beat,
+            self.structure if later.structure is None else later.structure,
+            self.exceptions if later.exceptions is None else later.exceptions,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -278,7 +396,9 @@ class Event:
         slur_ends: How many slurs end here.
         phrase_starts: How many phrasing slurs (``\\(``) begin here.
         phrase_ends: How many phrasing slurs end here.
-        slur_side: The side asked for the slurs that begin here: 1 above, -1 below, 0 free.
+        slur_side: The side of the slurs that begin here, their voice's or one asked for: 1 above,
+            -1 below, 0 where the stems decide.
+        phrase_side: The same for the phrasing slurs that begin here.
         articulations: Names such as ``"staccato"``, ``"accent"`` and ``"fermata"``.
         dynamic: A dynamic that starts here, such as ``"p"`` or ``"mf"``. Empty if none.
         span: Where the whole event is written, duration included.
@@ -296,6 +416,8 @@ class Event:
     grace_slash: bool = False
     grace_slur: bool = False
     beam: BeamMark = BeamMark.AUTO
+    beats: BeatSettings | None = None
+    r"""The beats its voice or staff was given (``\set beatStructure``); None for the metre's."""
     beam_left: int = -1
     r"""How many beams reach this note from the left (``\set stemLeftBeamCount``); -1 for
     as many as its value has."""
@@ -306,19 +428,55 @@ class Event:
     slur_ends: int = 0
     phrase_starts: int = 0
     phrase_ends: int = 0
+    melisma: int = 0
+    r"""1 where ``\melisma``, or a beam by hand under ``\autoBeamOff``, begins holding a syllable
+    over the notes; -1 where it ends."""
     slur_voice: int = 0
-    slur_side: int = 0
     """The logical voice's identity before notes move between staves."""
+    slur_side: int = 0
+    phrase_side: int = 0
     articulations: tuple[str, ...] = ()
+    arpeggio_shape: str = ""
+    r"""The sign of its ``\arpeggio``: empty for the wavy line, ``up`` or ``down`` for one with an
+    arrow, ``bracket`` or ``parenthesis`` for one that asks for the notes together."""
+    arpeggio_joined: bool = False
+    r"""Whether it is one line with those at its moment on the other staves of its brace, as
+    ``\set PianoStaff.connectArpeggios = ##t`` asks."""
     dynamic: str = ""
     dynamic_above: bool = False
     r"""Whether the dynamic is set over the staff, as ``^\mf`` asks; else under it."""
+    forced_above: tuple[str, ...] = ()
+    """Articulations written with ``^``: over the note whichever way its stem goes."""
+    forced_below: tuple[str, ...] = ()
+    """Those written with ``_``: under it."""
+    dynamic_shift: tuple[float, float] = (0.0, 0.0)
+    r"""How far the dynamic is moved, right and down, in staff spaces (``extra-offset``)."""
+    tie_shift: tuple[float, float] = (0.0, 0.0)
+    r"""How far a ``\laissezVibrer`` or ``\repeatTie`` is moved, right and down, in staff spaces."""
+    offsets: tuple[tuple[str, float, float], ...] = ()
+    r"""How far each kind of mark of the event is moved, as ``extra-offset`` asks: the
+    LilyPond object (``Fingering``, ``DynamicTextSpanner``), or one mark of it (``Fingering.3``,
+    ``Script.accent``), right and down in staff spaces."""
+    rest_pitch: Pitch | None = None
+    r"""The pitch at whose height a rest is set (``g'8\\rest``); None where the voice says."""
+    places: tuple[tuple[str, tuple[float, ...]], ...] = ()
+    r"""Where the file itself sets what begins at the event, as LilyPond's properties do: the
+    property (``Beam.positions``) and its numbers, in staff spaces up from the middle line."""
+    bars: int = 1
+    """How many bars a rest of whole bars stands for where it is drawn: more than one only in the
+    score the engraver folds for the page (:attr:`Score.joined`)."""
     hairpin_start: str = ""
     """``"cresc"`` or ``"dim"`` when a hairpin begins on this event, empty otherwise."""
     hairpin_end: bool = False
     """Whether a hairpin ends on this event."""
+    hairpin_above: bool = False
+    r"""Whether the hairpin begun here is set over the staff (``^\<``, ``\dynamicUp``)."""
     hairpin_text: bool = False
     r"""Whether the hairpin begun here is words and a dashed line (``\cresc``, ``\dim``)."""
+    hairpin_words: str = ""
+    r"""Those words when they are not ``cresc.`` or ``dim.``: ``decresc.``, or the file's own."""
+    hairpin_line: bool = True
+    r"""Whether a dashed line follows them; ``dash-period = -1`` leaves the words alone."""
     ottava: int = 0
     """Octaves the note is printed below its sound (1 is 8va, -1 is 8vb); 0 as it sounds."""
     ottava_text: str = ""
@@ -344,6 +502,12 @@ class Event:
     stem: int = 0
     r"""The stem direction the text asks for: 1 for ``\stemUp``, -1 for ``\stemDown``, 0 to
     let the voice and the pitch decide."""
+    stem_free: bool = False
+    r"""Whether ``\\stemNeutral`` has freed its stem from the side of its voice, so that the pitch
+    alone decides."""
+    voice_number: int | None = None
+    r"""The number its voice has here, where it is not :attr:`Voice.number`: 0 in the bars a voice
+    is written to have the staff to itself (``\oneVoice``)."""
     hidden: bool = False
 
     def __post_init__(self) -> None:
@@ -356,6 +520,21 @@ class Event:
     def end(self) -> Fraction:
         """The written position where the event stops."""
         return self.onset + self.length
+
+    def offset(self, grob: str) -> tuple[float, float]:
+        """How far ``extra-offset`` moves a mark of the event: right and down, in spaces.
+
+        That of one mark (``Fingering.3``) goes before that of all of its kind.
+        """
+        every = grob.partition(".")[0]
+        for kind, right, down in reversed(self.offsets):
+            if kind in (grob, every):
+                return right, down
+        return 0.0, 0.0
+
+    def place(self, name: str) -> tuple[float, ...]:
+        """The numbers a property is set to at the event, or nothing: see :attr:`places`."""
+        return dict(self.places).get(name, ())
 
     @property
     def tuplet_ratio(self) -> Fraction:
@@ -373,12 +552,17 @@ class Voice:
     Attributes:
         number: 0 for the only voice of a passage, whose stems follow the pitch. In a passage
             with several voices, 1 and 3 point their stems up and 2 and 4 down, like LilyPond's
-            ``\voiceOne`` to ``\voiceFour``.
+            ``\voiceOne`` to ``\voiceFour``. An event may have another of its own
+            (:attr:`Event.voice_number`).
         events: The events in order of onset. They do not overlap.
     """
 
     number: int
     events: tuple[Event, ...]
+
+    def number_at(self, event: Event) -> int:
+        """The number the voice has at one of its events."""
+        return self.number if event.voice_number is None else event.voice_number
 
 
 def slur_pairs(events: Sequence[Event]) -> Iterator[tuple[Event, Event, bool]]:
@@ -419,10 +603,12 @@ class TimeSignature:
     Attributes:
         numerator: The upper number.
         denominator: The lower number: 4 for crotchets, 8 for quavers.
+        whole: How long its bars are when they are not as long as the numbers say; else None.
     """
 
     numerator: int
     denominator: int
+    whole: Fraction | None = None
 
     def __post_init__(self) -> None:
         if self.numerator <= 0 or self.denominator <= 0:
@@ -431,7 +617,7 @@ class TimeSignature:
     @property
     def bar_length(self) -> Fraction:
         """The length of one full bar, in whole notes."""
-        return Fraction(self.numerator, self.denominator)
+        return self.whole or Fraction(self.numerator, self.denominator)
 
     @property
     def sign(self) -> str:
@@ -441,10 +627,15 @@ class TimeSignature:
 
 @dataclass(frozen=True, slots=True)
 class ClefChange:
-    """A clef that takes effect at a written position."""
+    r"""A clef that takes effect at a written position.
+
+    forced: Whether it prints here even where it changes nothing (``\set Staff.forceClef``),
+        as LilyPond prints the clef a study's next row starts with.
+    """
 
     position: Fraction
     clef: Clef
+    forced: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -464,8 +655,113 @@ class TimeChange:
 
 
 @dataclass(frozen=True, slots=True)
+class FieldLook:
+    r"""How the words of a header field are set, in a file whose titles stand as LilyPond's.
+
+    Attributes:
+        steps: How much larger than plain words, in LilyPond's steps: 6 double the size.
+        bold: Whether they are bold.
+        italic: Whether they are in italics.
+        lower: How far under the line of their row they stand, in staff spaces
+            (``\raise #-1``: 1).
+        lines: The words line by line, where they stand on several (``\column``); empty for one.
+        align: How those lines stand on one another: ``left``, ``center`` or ``right``.
+        line_looks: How each of those lines is set, where they are not all set as the first,
+            such as a name in bold over its years; empty where they are.
+    """
+
+    steps: float = 0.0
+    bold: bool = False
+    italic: bool = False
+    lower: float = 0.0
+    lines: tuple[str, ...] = ()
+    align: str = "left"
+    line_looks: tuple[FieldLook, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class BarNumberLook:
+    r"""How the bar numbers over the beginnings of the lines are set, in LilyPond's manner.
+
+    Attributes:
+        steps: How much larger than plain words, in LilyPond's steps: 6 double the size.
+        bold: Whether they are bold.
+        italic: Whether they are in italics.
+        side: Which side of them is at the left end of the staff: 1 the right, so that they
+            stand before it, -1 the left, 0 their middle (``self-alignment-X``).
+        padding: The room between them and the staff, in staff spaces.
+    """
+
+    steps: float = -2.0
+    bold: bool = False
+    italic: bool = False
+    side: float = 1.0
+    padding: float = 1.0
+
+
+@dataclass(frozen=True, slots=True)
+class LyricLook:
+    r"""How the syllables sung are set, in LilyPond's manner.
+
+    Attributes:
+        steps: How much larger than plain words, in LilyPond's steps: 6 double the size.
+        bold: Whether they are bold.
+        italic: Whether they are in italics.
+        under: How far below the middle of their staff the first verse stands where there is
+            room, in staff spaces (``nonstaff-relatedstaff-spacing.basic-distance``).
+        apart: From one verse to the next (``nonstaff-nonstaff-spacing.minimum-distance``).
+        room: How far at least they keep from what reaches below their staff
+            (``nonstaff-relatedstaff-spacing.padding``).
+        next_room: How far they keep from the next staff and its notes, where there is room for
+            that (``nonstaff-unrelatedstaff-spacing.padding``).
+    """
+
+    steps: float = 1.0
+    bold: bool = False
+    italic: bool = False
+    under: float = 5.5
+    apart: float = 2.8
+    room: float = 0.5
+    next_room: float = 1.5
+
+
+USUAL_LOOKS = {
+    "title": FieldLook(4.0, bold=True),
+    "subtitle": FieldLook(1.0, bold=True),
+    "subsubtitle": FieldLook(-1.0, bold=True),
+    "instrument": FieldLook(1.0, bold=True),
+}
+"""How LilyPond sets the header fields it does not set as plain words."""
+
+
+@dataclass(frozen=True, slots=True)
+class TextRun:
+    r"""A piece of a line of words that is set in a way of its own.
+
+    Attributes:
+        text: Its words, with the spaces around them that belong to the line.
+        size: How much larger it is set, in LilyPond's steps.
+        style: ``bold``, ``italic``, both (``bold italic``) or empty.
+        gap: How far after the piece before it stands (``\hspace``), in staff spaces.
+        word_space: The room between its words (``word-space``), in staff spaces; 0 for the
+            font's own.
+    """
+
+    text: str
+    size: float = 0.0
+    style: str = ""
+    gap: float = 0.0
+    word_space: float = 0.0
+
+    @property
+    def scale(self) -> float:
+        """How many times as large as words of the plain size it is: 6 steps double them."""
+        return float(2 ** (self.size / 6))
+
+
+@dataclass(frozen=True, slots=True)
 class FooterLine:
-    r"""A line a file's page footer prints (``oddFooterMarkup``).
+    r"""A line a file's page header or footer prints (``oddHeaderMarkup``, ``oddFooterMarkup``).
 
     Attributes:
         text: Its words.
@@ -476,6 +772,20 @@ class FooterLine:
         indent: The room before it (``\hspace``), in staff spaces.
         part_first: Whether only the first page of each ``\bookpart`` prints it
             (``\if \on-first-page-of-part``).
+        style: ``bold``, ``italic``, both (``bold italic``) or empty.
+        later_only: Whether every page but the first prints it (``\unless \on-first-page``);
+            with ``part_first``, every page but the first of its part.
+        raised: How far the footer is raised from where it would stand (``\raise``), in
+            staff spaces.
+        beside: Whether it stands level with the line before it, as the items of one
+            ``\fill-line`` do.
+        last_only: Whether only the last page prints it (``\if \on-last-page``).
+        gap: How far under the line before it stands at least, in staff spaces
+            (``baseline-skip``); 0 for LilyPond's own 3.
+        pad: How much room the column it is in leaves around itself (``\pad-markup``), in staff
+            spaces.
+        runs: Its pieces, where they are not all set alike; ``text`` is then all their words,
+            ``size`` that of the largest and ``style`` empty.
     """
 
     text: str
@@ -485,6 +795,14 @@ class FooterLine:
     spread: float = 0.0
     indent: float = 0.0
     part_first: bool = False
+    style: str = ""
+    beside: bool = False
+    later_only: bool = False
+    raised: float = 0.0
+    last_only: bool = False
+    gap: float = 0.0
+    pad: float = 0.0
+    runs: tuple[TextRun, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -498,12 +816,16 @@ class SystemPlace:
         distances: The distances from each staff's middle line to the next one's, top down.
         bar_edges: Where each bar line of the line begins, in staff spaces from the left end of
             its staff lines, as ``\euterpes-bars`` gives them (ADR 12); empty if not given.
+        columns: Where the notes of each bar stand, by the middle of their heads, one number for
+            each moment something begins at, as ``\euterpes-places`` gives them; empty if not
+            given.
     """
 
     position: Fraction
     y_offset: float | None
     distances: tuple[float, ...] = ()
     bar_edges: tuple[float, ...] = ()
+    columns: tuple[tuple[float, ...], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -525,6 +847,13 @@ class TempoMark:
     text: str = ""
     bold: bool = True
     italic: bool = False
+    shift: tuple[float, float] = (0.0, 0.0)
+    r"""How far the mark is moved, right and down, in staff spaces (``extra-offset``)."""
+    up_to: float | None = None
+    """The other end of a range, 132 in ``4 = 120-132``; None for one number. It is played at
+    :attr:`per_minute`, as LilyPond plays it."""
+    size: float = 0.0
+    r"""How many of LilyPond's steps larger than usual it is set, its note too (``font-size``)."""
 
 
 DEFAULT_TIME = TimeSignature(4, 4)
@@ -577,6 +906,12 @@ class Staff:
     r"""Whether bar lines cross it; its ``\with`` may hide them (``\hide BarLine``)."""
     time_signatures: bool = True
     r"""Whether it shows time signatures; its ``\with`` may omit them."""
+    rhythm: bool = False
+    r"""Whether it is a staff of one line whose notes have no pitch (``RhythmicStaff``)."""
+    numeric_time: bool | None = None
+    r"""Whether its 4/4 and 2/2 print as numbers, its own ``\numericTimeSignature`` or
+    ``TimeSignature.style`` having asked; None to print as the score asks
+    (:attr:`Score.numeric_time`)."""
 
     def __post_init__(self) -> None:
         if not self.clefs or self.clefs[0].position != 0:
@@ -617,7 +952,7 @@ class StaffGroup:
 
 @dataclass(frozen=True, slots=True)
 class Bar:
-    """One bar of the score.
+    r"""One bar of the score.
 
     Attributes:
         index: Its place in the score, from 0.
@@ -625,6 +960,9 @@ class Bar:
         start: The written position where it begins.
         length: Its length in whole notes. Pickup and final bars may be short.
         barline: The line at its end.
+        lead: How much of the bar has gone by where it begins: more than nothing after a
+            ``\partial`` written later than the start of the piece.
+        goes_on: Whether it is the rest of the bar before it, which a line break cut in two.
     """
 
     index: int
@@ -632,6 +970,8 @@ class Bar:
     start: Fraction
     length: Fraction
     barline: Barline = Barline.NORMAL
+    lead: Fraction = Fraction(0)
+    goes_on: bool = False
 
     @property
     def end(self) -> Fraction:
@@ -706,6 +1046,14 @@ class Score:
     voltas: tuple[Volta, ...] = ()
     inner_signs: tuple[tuple[Fraction, Barline], ...] = ()
     header: tuple[tuple[str, str], ...] = ()
+    header_looks: tuple[tuple[str, FieldLook], ...] = ()
+    """How the file sets the header fields it does not leave as LilyPond sets them, by name."""
+    title_top: float | None = None
+    r"""How far under the top margin the titles begin (``top-markup-spacing.basic-distance``),
+    in staff spaces; None for the reader's choice."""
+    title_padding: float | None = None
+    r"""The least room between the page's header and the titles (``top-markup-spacing.padding``),
+    in staff spaces, less than none where they stand beside it; None for LilyPond's own."""
     lyrics: tuple[LyricLine, ...] = ()
     paragraphs: tuple[Paragraph, ...] = ()
     """Words set apart from the music, in text order: above it those written before it."""
@@ -723,12 +1071,31 @@ class Score:
     bar_numbers: bool = True
     r"""Whether each line after the first starts with its bar number; ``\omit BarNumber``
     takes them away."""
+    bar_number_look: BarNumberLook = BarNumberLook()
+    r"""How those numbers are set (``\override Score.BarNumber.font-size = #0``)."""
+    key_room: float | None = None
+    r"""How far after the clef that opens a line its key signature begins, in staff spaces
+    (``\override Score.Clef.space-alist.key-signature = #'(minimum-space . 4)``); None for
+    LilyPond's own."""
+    lyric_look: LyricLook = LyricLook()
+    r"""How the lyrics are set (``\context { \Lyrics \override LyricText.font-size = #0 }``)."""
     bar_lines: bool = True
     r"""Whether bar lines are drawn; ``\hide BarLine`` or ``\remove "Bar_engraver"`` takes them
     away, as in music written without bars."""
     time_signatures: bool = True
     r"""Whether time signatures are drawn; ``\omit TimeSignature`` or ``\remove
     "Time_signature_engraver"`` takes them away."""
+    lines_at: frozenset[Fraction] = frozenset()
+    r"""Where a bar line or a repeat sign was asked for, those that print nothing (``\bar ""``)
+    included: the metre's beams end there, even in the middle of a bar."""
+    untimed: tuple[tuple[Fraction, Fraction], ...] = ()
+    r"""The stretches between ``\cadenzaOn`` and ``\cadenzaOff``, in order: no time of the bar
+    passes there."""
+    beats: tuple[tuple[Fraction, BeatSettings], ...] = ()
+    r"""The beats set for the whole score (``\set Timing.beatStructure``), by where each begins:
+    a time signature puts the metre's own back."""
+    opens_with_repeat: bool = False
+    r"""Whether a start repeat sign (``\bar ".|:"``) is written at the very beginning."""
     repeat_passes: tuple[tuple[Fraction, int], ...] = ()
     """For repeats without endings played more than twice: where each ends, and how often."""
     breaks: tuple[Fraction, ...] = ()
@@ -738,12 +1105,24 @@ class Score:
     r"""Where a new page must begin (``\pageBreak``), in order; each is among :attr:`breaks`."""
     held: tuple[Fraction, ...] = ()
     r"""Where no line may begin (``\noBreak``), in order: the bars there stay on the line."""
+    fixed_lines: tuple[tuple[Fraction, Fraction], ...] = ()
+    r"""The stretches where a line begins only where the file breaks it (``\autoBreaksOff``,
+    ``\autoLineBreaksOff``), in order."""
+    fixed_pages: tuple[tuple[Fraction, Fraction], ...] = ()
+    r"""The stretches where a page begins only where the file says (``\autoBreaksOff``,
+    ``\autoPageBreaksOff``), in order."""
+    joined: tuple[tuple[int, int], ...] = ()
+    r"""The rests of several bars that are printed as one with their number
+    (``\compressMMRests``): the index of the first bar of each, and how many bars it is long."""
     paper_mm: tuple[float, float] | None = None
     r"""The sheet the file asks to be printed on (``\paper`` sizes, ``set-paper-size``), width
     and height in millimetres; None for the reader's choice."""
     staff_size: float | None = None
     """The staff height the file sets (``set-global-staff-size``), in points, as LilyPond
     measures it; None for the size the program picks."""
+    page_staff_size: float | None = None
+    r"""The page's own staff height where ``\magnifyStaff`` or ``layout-set-staff-size`` made
+    this score's smaller or larger: the words of the page keep to it."""
     system_spacing: tuple[float, float] | None = None
     r"""How far apart lines of music stand, as ``system-system-spacing`` in ``\paper`` sets it:
     the distance from the middle of one line's last staff to the middle of the next one's
@@ -754,10 +1133,17 @@ class Score:
     ``StaffGrouper.staff-staff-spacing`` sets it, in staff spaces; None for the program's own."""
     system_places: tuple[SystemPlace, ...] = ()
     """Where lines beginning at given positions stand, as the file sets them, in order."""
+    blank_gaps: bool = False
+    """Whether a silence no rest was written for is left blank when the score is written,
+    as a scan's page leaves it: a printed rest is a rest of its own."""
     page_number_place: str | None = None
     r"""Where the file's page headers or footers put the page number (``oddHeaderMarkup``):
     ``top`` or ``bottom``, a hyphen, and ``left``, ``center``, ``right`` or ``outer`` (right on
     odd pages, left on even ones); None for the reader's choice."""
+    page_number_drop: float = 0.0
+    """How far the header markup lowers the page number (``\\lower``), in staff spaces."""
+    head: tuple[FooterLine, ...] = ()
+    """The lines the file's page header prints, top down, the page number left out."""
     footer: tuple[FooterLine, ...] = ()
     """The lines the file's page footer prints, top down; empty for the reader's choice."""
     first_page: int | None = None
@@ -772,6 +1158,9 @@ class Score:
     indents_mm: tuple[float | None, float | None] = (None, None)
     r"""How far the first line of music and the others start in from the left margin, in mm
     (``indent``, ``short-indent``); None for one the file does not set: room for the names."""
+    line_width_mm: float | None = None
+    r"""The ``line-width`` of the file's ``\paper`` or ``\layout`` in mm; None for the sheet's
+    width less its margins. ``margins_mm`` already holds the right margin it leaves."""
     part: int = 0
     r"""Which ``\bookpart`` of the file holds the score, counted from 1; 0 for none."""
     opens_page: bool = False
@@ -788,6 +1177,11 @@ class Score:
         return self.bars[-1].end if self.bars else Fraction(0)
 
     @property
+    def places_lines(self) -> bool:
+        """Whether the file says where on the page its lines of music stand."""
+        return any(place.y_offset is not None for place in self.system_places)
+
+    @property
     def title(self) -> str:
         """The title from the header, or an empty string."""
         return self.header_field("title")
@@ -799,6 +1193,11 @@ class Score:
     def header_field(self, name: str) -> str:
         """A header field by name, or an empty string when it is absent."""
         return next((value for key, value in self.header if key == name), "")
+
+    def header_look(self, name: str) -> FieldLook:
+        """How a header field is set: as the file asks, or as LilyPond sets that field."""
+        usual = USUAL_LOOKS.get(name, FieldLook())
+        return next((look for key, look in self.header_looks if key == name), usual)
 
     def events(self) -> Iterator[Event]:
         """Every event of every voice, staff by staff. Not sorted across voices."""

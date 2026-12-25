@@ -88,11 +88,11 @@ GLYPHS = (
         for side in ("Above", "Below")
     ),
     "fermataAbove",
-    "fermataBelow",
-    "fermataShortAbove",
-    "fermataLongAbove",
-    "fermataVeryLongAbove",
-    "fermataVeryShortAbove",
+    *(
+        f"fermata{length}{side}"
+        for length in ("", "Short", "Long", "VeryLong", "VeryShort")
+        for side in ("Above", "Below")
+    ),
     "articTenutoStaccatoAbove",
     "articTenutoStaccatoBelow",
     "ornamentTrill",
@@ -106,7 +106,9 @@ GLYPHS = (
     "ornamentHaydn",
     # Bowings, harmonics, mutes and snaps.
     "stringsUpBow",
+    "stringsUpBowTurned",
     "stringsDownBow",
+    "stringsDownBowTurned",
     "stringsHarmonic",
     "stringsThumbPosition",
     "brassMuteOpen",
@@ -136,6 +138,10 @@ GLYPHS = (
     "dynamicSforzando1",
     "dynamicSforzato",
     "dynamicFortePiano",
+    "dynamicForzando",
+    "dynamicRinforzando2",
+    "dynamicSforzando",
+    "dynamicSforzandoPiano",
     # Tuplet numbers.
     *(f"tuplet{digit}" for digit in range(10)),
     "tupletColon",

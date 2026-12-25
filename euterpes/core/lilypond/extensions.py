@@ -45,12 +45,41 @@ begins, in staff spaces from the left end of the line's staff lines (after the i
 there are as many numbers as the line has bars. The line's notes are spaced to those widths.
 """
 
+PLACES = "euterpes-places"
+r"""``\euterpes-places "x1 x2 | x3 … xn"``: where the notes of the line beginning here stand.
+
+It is written beside ``\euterpes-bars``, whose bars it fills: ``|`` parts them. ``x_k`` is the
+middle of the note heads that begin together, or of the rest, in staff spaces from the left end
+of the line's staff lines, one number for each moment of the bar at which something begins on
+any staff. A bar with other than that many numbers is spaced as if none were given.
+"""
+
+SPACE = "euterpes-space"
+r"""``\euterpes-space "n"``: ``n`` staff spaces more between two blocks of a page, or fewer.
+
+It is written at the top level, between scores and markups, where Euterpes' page and LilyPond's
+need different room: ``\vspace`` moves both, this moves Euterpes' alone. ``n`` may be negative.
+"""
+
 COMMANDS: Mapping[str, SilentCommand] = {
     BARS: SilentCommand(
         BARS,
         "edges",
         "1.3.0",
         "where the bar lines of the line beginning here stand, in staff spaces from its left end",
+    ),
+    PLACES: SilentCommand(
+        PLACES,
+        "places",
+        "1.3.0",
+        "where the notes of the line beginning here stand, bar by bar, in staff spaces from its"
+        " left end",
+    ),
+    SPACE: SilentCommand(
+        SPACE,
+        "room",
+        "1.3.0",
+        "staff spaces added here between two blocks of the page, or taken if negative",
     ),
 }
 """Every silent command Euterpes reads, by name."""
@@ -93,6 +122,12 @@ def defined_in(text: str) -> set[str]:
     """The commands a text's block defines; none without a block."""
     found = BLOCK.search(text)
     return set() if found is None else set(DEFINED.findall(found.group("body")))
+
+
+def numbers_by_bar(argument: str) -> tuple[tuple[float, ...], ...] | None:
+    """The numbers of each bar in an argument, ``|`` between bars; None when it holds more."""
+    bars = [numbers(part) for part in argument.split("|")]
+    return None if None in bars else tuple(bar for bar in bars if bar is not None)
 
 
 def numbers(argument: str) -> tuple[float, ...] | None:

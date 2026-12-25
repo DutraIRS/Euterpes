@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from euterpes.core.engraving import Curve, LayoutOptions, Line, layout_score
-from euterpes.core.engraving.canvas import Drawn
+from euterpes.core.engraving.canvas import Drawn, text_width
 from euterpes.core.engraving.layout import _clear_words
 from euterpes.core.engraving.primitives import Polygon, Text
 from euterpes.core.lilypond import parse
@@ -81,3 +81,40 @@ def test_octave_sign_dashes_follow_their_label_in_real_scores(name):
             assert hook.x1 == hook.x2
             assert hook.y1 == pytest.approx(item.y - 0.4)
     assert signs
+
+
+def _hairpin_drawn(asked):
+    r"""The words of a crescendo set as words, and how many dashes follow them."""
+    words = r"\set crescendoText = \markup { \italic molto } \set crescendoSpanner = #'text "
+    page = layout_score(parse("{ " + asked + words + r"c'1\< d'1 e'1\! }").score, LayoutOptions())
+    items = [item for system in page.systems for item in system.items]
+    dashes = [i for i in items if isinstance(i, Line) and i.event_id == 0 and i.y1 == i.y2]
+    return [i.text for i in items if isinstance(i, Text)], len(dashes)
+
+
+def test_a_hairpin_is_drawn_with_the_words_the_file_gives_it():
+    texts, dashes = _hairpin_drawn("")
+    assert "molto" in texts and dashes > 3
+
+
+def test_a_hairpin_of_words_alone_is_drawn_without_dashes():
+    texts, dashes = _hairpin_drawn(r"\override DynamicTextSpanner.style = #'none ")
+    assert "molto" in texts and dashes <= 1
+
+
+def test_a_hairpin_of_words_alone_stands_clear_of_the_notes():
+    """It goes as low as it must, rather than back up among them."""
+    name = "rachmaninoff-prelude-op-3-no-2"
+    path = Path(resource_path("library_seed")) / name / f"{name}.ly"
+    page = layout_score(parse(path.read_text(encoding="utf-8")).score, LayoutOptions(width=90))
+    found = 0
+    for system in page.systems:
+        stems = [i for i in system.items if isinstance(i, Line) and i.x1 == i.x2]
+        for words in system.items:
+            if isinstance(words, Text) and words.text in ("cresc.", "dim."):
+                found += 1
+                right = words.x + text_width(words.text)
+                beside = [stem for stem in stems if words.x < stem.x1 < right]
+                ends = [sorted((stem.y1, stem.y2)) for stem in beside]
+                assert not [end for end in ends if end[0] < words.y and end[1] > words.y - 1]
+    assert found >= 9

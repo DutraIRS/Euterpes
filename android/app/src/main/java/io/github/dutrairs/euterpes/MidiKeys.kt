@@ -11,10 +11,18 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 
+/** The pitch the sustain pedal has among the notes, as in the core (euterpes/services/practice.py). */
+const val PEDAL = -1
+
+/** The controller number of the sustain pedal, and the value from which it counts as pressed. */
+private const val SUSTAIN = 64
+private const val SUSTAIN_DOWN = 64
+
 /**
  * The notes in a stretch of MIDI bytes: pitch and velocity, 0 for a release, which a note-on of
- * velocity 0 is too. Running status is followed; every other message is passed over. [status] is
- * the status in force before the bytes; the one in force after them is returned with the notes.
+ * velocity 0 is too. The sustain pedal is [PEDAL] with 1 for down and 0 for up. Running status is
+ * followed; every other message is passed over. [status] is the status in force before the bytes;
+ * the one in force after them is returned with the notes.
  */
 fun midiNotes(bytes: ByteArray, offset: Int, count: Int, status: Int): Pair<List<Pair<Int, Int>>, Int> {
     val notes = mutableListOf<Pair<Int, Int>>()
@@ -37,6 +45,7 @@ fun midiNotes(bytes: ByteArray, offset: Int, count: Int, status: Int): Pair<List
         held = 0
         if (kind == 0x90) notes += data[0] to data[1]
         if (kind == 0x80) notes += data[0] to 0
+        if (kind == 0xB0 && data[0] == SUSTAIN) notes += PEDAL to (if (data[1] >= SUSTAIN_DOWN) 1 else 0)
     }
     return notes to running
 }
@@ -74,9 +83,15 @@ class MidiKeys(context: Context) {
 
     /**
      * Open the keyboard of this name and give its notes to [note] (pitch, velocity, and when, on
-     * the clock of [SystemClock.elapsedRealtimeNanos]); [failed] when it cannot be opened.
+     * the clock of [SystemClock.elapsedRealtimeNanos]); [pedal] is told as its sustain pedal goes
+     * down or up, once each way, and [failed] when it cannot be opened.
      */
-    fun open(name: String, note: (Int, Int, Long) -> Unit, failed: () -> Unit) {
+    fun open(
+        name: String,
+        note: (Int, Int, Long) -> Unit,
+        pedal: (Boolean, Long) -> Unit = { _, _ -> },
+        failed: () -> Unit,
+    ) {
         // Asked again while it still opens, a second receiver would give every note twice.
         if (name == wanted && (port != null || opening)) return
         close()
@@ -104,11 +119,19 @@ class MidiKeys(context: Context) {
             port = out
             out.connect(object : MidiReceiver() {
                 private var status = 0
+                private var pressed = 0 // a pedal that sends every depth in between is told no more
                 override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
                     val at = SystemClock.elapsedRealtimeNanos()
                     val (notes, after) = midiNotes(msg, offset, count, status)
                     status = after
-                    for ((pitch, velocity) in notes) main.post { if (wanted == name) note(pitch, velocity, at) }
+                    for ((pitch, velocity) in notes) {
+                        if (pitch != PEDAL) {
+                            main.post { if (wanted == name) note(pitch, velocity, at) }
+                        } else if (velocity != pressed) {
+                            pressed = velocity
+                            main.post { if (wanted == name) pedal(velocity > 0, at) }
+                        }
+                    }
                 }
             })
         }, main)

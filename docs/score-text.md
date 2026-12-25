@@ -27,7 +27,8 @@ Euterpes reads the common part of LilyPond, including the ten pieces of the libr
 - clefs, keys, metres, tempo marks and repeats,
 - files beside the score brought in with `\include`, shown and played; their notes are changed
   in their own file,
-- `\break` and `\pageBreak`,
+- `\break`, `\pageBreak` and `\noBreak`, and `\autoBreaksOff` (also `\autoLineBreaksOff` and
+  `\autoPageBreaksOff`), after which lines and pages break only where the file says,
 - the size, colour and style markup asks for, and markup commands a file makes for itself
   without Scheme,
 - the sheet, staff size, spacing, page numbers and footer that `\paper` sets, and where each
@@ -48,8 +49,33 @@ Euterpes reads the common part of LilyPond, including the ten pieces of the libr
   line; LilyPond does not), `\wordwrap-string` sets it ragged, `\fill-line` centers one line,
   `\center-column { ... }` centers several lines kept together, each in its own `\italic`
   or `\bold`; `\with-url` makes a link that opens with a click,
+
+- a preface: a `\bookpart` holding only markups takes pages of its own, `\pageBreak`
+  starting the next, with `\box \column` framed and `\justify-line` spread over its
+  `line-width`,
 - staves hidden while empty, also on the first line, with
-  `\with { \override VerticalAxisGroup.remove-first = ##t }`.
+  `\with { \override VerticalAxisGroup.remove-first = ##t }`,
+- how the bar numbers at the beginnings of the lines look, in `\context { \Score … }`:
+  `\omit BarNumber`, and `\override BarNumber` with `font-size`, `font-series`, `font-shape`,
+  `self-alignment-X` and `padding`,
+- a bar's number where it is not the next in the count: `\set Score.currentBarNumber = #20`,
+- a name in the `\header` on several lines: `composer = \markup \right-column { "Franz Schubert"
+  "(1797-1828)" }`, or `\column` or `\center-column`,
+- the pages' headers and footers (`oddHeaderMarkup`, `oddFooterMarkup`): lines in a `\column` as
+  far apart as its `baseline-skip` says, `\pad-markup` for the room around them, `\hspace` before
+  a line, and `\if \on-first-page`, `\unless \on-first-page` or `\if \on-last-page`,
+- how the lyrics look, in `\context { \Lyrics … }`: `\override LyricText` with `font-size`,
+  `font-series` and `font-shape`, and `\override VerticalAxisGroup` with
+  `nonstaff-relatedstaff-spacing.basic-distance` (from the staff to the first verse),
+  `nonstaff-unrelatedstaff-spacing.padding` (the room to the staff below the words) and
+  `nonstaff-nonstaff-spacing.minimum-distance` (from verse to verse),
+- where a line of dynamics and hairpins stands, from the middle of the staff:
+  `\once \override DynamicLineSpanner.Y-offset = #-6`, and a dynamic moved from its note:
+  `-\tweak extra-offset #'(1.5 . 0)\f`,
+- how large a tempo mark is and where it stands: `\once \override Score.MetronomeMark.font-size`
+  and `extra-offset`,
+- how far from the clef the key signatures stand, for the whole score:
+  `\override Score.Clef.space-alist.key-signature = #'(minimum-space . 3.5)`.
 
 Slurs, ties, articulations, fermatas, trills and dynamics are drawn on the staff.
 
@@ -80,6 +106,8 @@ Without the block LilyPond could not run the file, so `check` reports a warning.
 | Command | Says |
 |---|---|
 | `\euterpes-bars "e1 e2 … en"` | Written where a line's first bar begins, like `line-break-system-details`: where the bar line ending each of the line's bars begins, in staff spaces from the left end of its staff lines (after the indent), one number per bar. Each bar's notes are spaced to its width, and the line ends at the last number. |
+| `\euterpes-places "x1 x2 \| x3 … xn"` | Written beside `\euterpes-bars`: where the notes of the line stand, bar by bar, with a bar sign between bars. One number for each moment of the bar at which something begins on any staff: the middle of the note heads, or of the rest, in the same staff spaces. A bar with none, or with another count than its moments (one a note was added to), is spaced by Euterpes. |
+| `\euterpes-space "n"` | Written at the top level, between scores and markups: `n` staff spaces more room there on Euterpes' page, or less if negative. LilyPond's page does not move; `\vspace` moves both. |
 
 ## Two engravers
 

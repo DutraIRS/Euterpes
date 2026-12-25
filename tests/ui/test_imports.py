@@ -4,9 +4,9 @@ from pathlib import Path
 
 from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PySide6.QtGui import QDragEnterEvent, QDropEvent
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QInputDialog, QMessageBox
 
-from euterpes.services.importing import Importer
+from euterpes.services.importing import Imported, Importer
 from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.imports import Imports
@@ -99,3 +99,36 @@ def test_a_file_dropped_on_the_window_is_imported_or_opened(qt, tmp_path, monkey
     finally:
         window._session.set_text(window._session._saved)
         window.close()
+
+
+def test_the_doubtful_bars_of_a_scan_are_told_after_it_opens(qt):
+    window = MainWindow(Session(), Player(FakeClock(10.0), RecordingSynth()), load_music_font())
+    try:
+        read = Imported(("{ c'1 d'1 e'1 }",), "page", doubtful=(2, 3), unread=(4,))
+        window.files._parts.imports._done(read, to_library=False)
+        assert "bars 2, 3" in window._bar._message.text()
+        assert "from page 4 of page" in window._bar._message.text()
+        assert "c'1 d'1" in window._session.text
+    finally:
+        window._session.set_text(window._session._saved)
+
+
+def test_the_pieces_of_a_file_are_offered_by_their_names(qt, monkeypatch):
+    texts = tuple(
+        f'\\header {{ title = "{title}" instrument = "{part}" }} {{ c\'4 }}'
+        for title, part in (("Bee", "Flute 1"), ("Bee", "Flute 2"), ("", ""))
+    )
+    offered = []
+
+    def pick(_parent, _title, question, labels, *_more):
+        offered.append((question, list(labels)))
+        return labels[1], True
+
+    monkeypatch.setattr(QInputDialog, "getItem", pick)
+    imports, opened = Imports(None, Importer()), []
+    imports.opened.connect(lambda text, _name: opened.append(text))
+    imports._done(Imported(texts, "parts"), False)
+    ((question, labels),) = offered
+    assert "3 pieces" in question
+    assert labels == ["1. Bee – Flute 1", "2. Bee – Flute 2", "Piece 3"]
+    assert opened == [texts[1]]

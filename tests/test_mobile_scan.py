@@ -14,7 +14,8 @@ from tests.builders import minuet
 def models(tmp_path):
     folder = tmp_path / "homr"
     folder.mkdir()
-    for name in ("segnet_1.onnx", "encoder_1.onnx", "decoder_1.onnx"):
+    for pattern in omr_worker.MODEL_PATTERNS:
+        name = pattern.replace("*", "1")
         (folder / name).write_bytes(b"model")
     return folder
 
@@ -38,10 +39,12 @@ def homr_reads(monkeypatch):
 
 
 def test_a_photographed_page_is_read_as_an_import_is(tmp_path, models, homr_reads, monkeypatch):
-    from homr import staff_parsing_tromr
+    from homr import number_recognition, staff_parsing_tromr, staff_relations
     from homr.segmentation import inference_segnet
 
     monkeypatch.setattr(inference_segnet, "_segnet_inference", object())  # loaded by the reading
+    monkeypatch.setattr(number_recognition, "_reader", object())
+    monkeypatch.setattr(staff_relations, "_models", {"staff_relations": object()})
     monkeypatch.setattr(staff_parsing_tromr, "inference", object())
     photo = tmp_path / "photo.jpg"
     photo.write_bytes(b"picture")
@@ -54,6 +57,8 @@ def test_a_photographed_page_is_read_as_an_import_is(tmp_path, models, homr_read
     assert homr_reads[0].endswith("page.jpg"), "a copy is read: homr writes beside it"
     assert inference_segnet._segnet_inference is None, "the models are let go of after a page"
     assert staff_parsing_tromr.inference is None
+    assert number_recognition._reader is None
+    assert staff_relations._models == {}
 
 
 def test_only_a_picture_is_read(tmp_path, models, homr_reads):

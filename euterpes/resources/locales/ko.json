@@ -86,7 +86,9 @@
   "A tuplet needs a fraction such as 3/2": "잇단음표에는 3/2 같은 분수가 필요합니다",
   "A voice is added to a bar that holds notes or rests": "성부는 음표나 쉼표가 있는 마디에 더합니다",
   "A word, such as Allegro, or none": "Allegro 같은 단어, 또는 없음",
+  "baritone clef": "바리톤 음자리표",
   "Check what was read, and correct it:": "읽은 내용을 확인하고 고치세요:",
+  "mezzo-soprano clef": "메조소프라노 음자리표",
   "No words could be read there": "거기에서 읽을 수 있는 단어가 없습니다",
   "Reading the handwriting…": "손글씨를 읽는 중…",
   "Repeat full instrument names when there is no short name": "짧은 이름이 없으면 악기 전체 이름 반복하기",
@@ -858,6 +860,7 @@
   ],
   "Playing sound: click to mute": "소리 재생 중: 클릭하여 음소거",
   "Polonaise in F major": "바장조 폴로네즈",
+  "Polygon": "다각형",
   "Portato": "포르타토",
   "Practice": "연습",
   "Practice is in the bar along the bottom. Play on the keys on screen, a MIDI keyboard or into the microphone.": "연습은 아래 막대에 있습니다. 화면의 건반, MIDI 키보드, 또는 마이크로 연주하세요.",
@@ -1024,6 +1027,7 @@
   "Some lie out of place. “Lift one,” says Euterpe, “and set it where it sings.”": "몇몇은 제자리에 있지 않습니다. 에우테르페가 말합니다. “하나를 들어 올려 노래하는 곳에 놓아라.”",
   "Something opened in this LaTeX block is not closed: {opened}": "이 LaTeX 블록에서 열린 것이 닫히지 않았습니다: {opened}",
   "Something went wrong": "문제가 발생했습니다",
+  "soprano clef": "소프라노 음자리표",
   "Sound": "소리",
   "Sound is analysed on this computer while the tuner listens, and never stored.": "튜너가 듣는 동안 소리를 이 컴퓨터에서 분석하며, 저장하지는 않습니다.",
   "Sound muted: click to hear it again": "소리 음소거됨: 클릭하여 다시 듣기",
@@ -1203,7 +1207,6 @@
   "The page be&fore": "이전 페이지(&F)",
   "The page before (Ctrl+Left)": "이전 페이지(Ctrl+왼쪽 화살표)",
   "The paper the score's pages and a PDF export are laid out on. A file that sets its own paper or margins keeps them.": "총보 페이지와 PDF 내보내기에 사용할 용지입니다. 파일에서 용지나 여백을 직접 지정하면 그 설정이 유지됩니다.",
-  "the PDF could not be drawn: {error}": "PDF를 그릴 수 없습니다: {error}",
   "the pedal marks": "페달 기호",
   "The phone cannot draw \\{command} in a LaTeX block.": "휴대전화에서는 LaTeX 블록의 \\{command}을(를) 그릴 수 없습니다.",
   "The phone cannot draw the {name} environment in a LaTeX block.": "휴대전화에서는 LaTeX 블록의 {name} 환경을 그릴 수 없습니다.",
@@ -1330,7 +1333,7 @@
   "Titles": "제목 정보",
   "to": "~",
   "To a key": "조성으로",
-  "To text": "텍스트로",
+  "Ink to text": "필기를 텍스트로",
   "Too far from the staff to read; move it in two steps": "보표에서 너무 멀어 읽을 수 없습니다. 두 단계로 이동하세요",
   "Too few taps were counted.": "탭 횟수가 너무 적게 감지되었습니다.",
   "Took the staff out.": "보표를 삭제했습니다.",
@@ -1357,7 +1360,8 @@
   "Tuning evolution": "음정 변화",
   "Tuning for": "조율 대상",
   "Turn": "회전음",
-  "Turn handwriting into text: click a word drawn with the pen": "손글씨를 텍스트로 바꿉니다. 펜으로 쓴 단어를 클릭하세요",
+  "Turn everything written with the pen since it was armed into text": "펜을 선택한 뒤에 쓴 모든 것을 텍스트로 바꿉니다",
+  "Write something with the pen first": "먼저 펜으로 무언가를 쓰세요",
   "Turn into text": "텍스트로 바꾸기",
   "Turn on Edit, then tap a note in the score to choose it.": "편집을 켜고 악보의 음표를 눌러 선택하세요.",
   "Turn on the metronome.": "메트로놈을 켜세요.",
@@ -1523,6 +1527,7 @@
   "{name} was deleted.": "{name}을(를) 삭제했습니다.",
   "{name} {version} is available": "{name} {version} 업데이트가 있습니다",
   "{name} needs one number for each bar line, growing from left to right": "{name}에는 마디줄마다 숫자 하나가 필요하며, 왼쪽에서 오른쪽으로 커져야 합니다",
+  "{name} needs numbers growing from left to right, with | between bars": "{name}에는 왼쪽에서 오른쪽으로 커지는 숫자가 필요하며, 마디 사이에는 |를 넣습니다",
   "{name} {version} is ready to download.": "{name} {version} 다운로드 준비가 완료되었습니다.",
   "{name}: bar lines given: {given}; bars on the line: {bars}": "{name}: 지정된 마디줄: {given}, 이 줄의 마디: {bars}",
   "{name}: {reason}": "{name}: {reason}",
@@ -1555,5 +1560,16 @@
   "“One true note,” says Euterpe. “Hear it, then match it.”": "“정확한 음 하나다.” 에우테르페가 말합니다. “듣고, 그 음에 맞춰라.”",
   "“Only a listener can wake them,” Euterpe whispers.": "“그들을 깨울 수 있는 건 듣는 이뿐이다.” 에우테르페가 속삭입니다.",
   "“Point at a note with your eye,” Euterpe murmurs, “and the page will answer.”": "“눈으로 음표를 가리키면,” 에우테르페가 나직이 말합니다. “페이지가 응답할 것이다.”",
-  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "“노래해라, 그러면 그녀가 따라올 것이다.” 에우테르페가 말합니다. “하지만 둘 다 빛 속에 들 때까지는 뒤돌아보지 마라.”"
+  "“Sing, and she will follow,” says Euterpe. “But do not look back until you are both in the light.”": "“노래해라, 그러면 그녀가 따라올 것이다.” 에우테르페가 말합니다. “하지만 둘 다 빛 속에 들 때까지는 뒤돌아보지 마라.”",
+  "Imported {name}. Compare bar {bars} with the page: something in it may be misread.": [
+    "{name}을(를) 가져왔습니다. 마디 {bars}을(를) 페이지와 비교해 보세요. 잘못 읽은 곳이 있을 수 있습니다."
+  ],
+  "No music was read from page {pages} of {name}.": [
+    "{name}의 {pages}쪽에서는 음악을 읽지 못했습니다."
+  ],
+  "Show it behind the score": "악보 뒤에 표시",
+  "Show the metronome behind the score while it ticks": "메트로놈이 울리는 동안 악보 뒤에 표시",
+  "Size of the metronome behind the score": "악보 뒤 메트로놈의 크기",
+  "100 % fills the window from top to bottom.": "100 %이면 창의 위에서 아래까지 가득 찹니다.",
+  "Size": "크기"
 }

@@ -20,7 +20,9 @@ from euterpes import (
     __version__,
     i18n,
 )
+from euterpes.core.anchors import renumbered
 from euterpes.core.annotations import (
+    Annotation,
     parse_annotations,
     read_annotations,
     write_annotations,
@@ -41,7 +43,7 @@ from euterpes.core.lilypond.document import include_from
 from euterpes.core.midifile import write_midi
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
-from euterpes.i18n import N_, _, explained
+from euterpes.i18n import N_, _, explained, n_
 from euterpes.mobile_runtime import state
 from euterpes.mobile_score import Measurer, Paper, _engraved, _Open
 from euterpes.paths import (
@@ -50,7 +52,15 @@ from euterpes.paths import (
     resource_path,
     set_android_home,
 )
-from euterpes.services.importing import FileKind, Importer, ImportFailedError, kind_of
+from euterpes.services.importing import (
+    LOOK_AT,
+    FileKind,
+    Importer,
+    ImportFailedError,
+    bar_list,
+    kind_of,
+)
+from euterpes.services.includes import included_files, with_includes
 from euterpes.services.library import METADATA_FILE, Library, file_in
 
 READ_HERE = frozenset(
@@ -251,7 +261,8 @@ def preview_piece(key: str, measurer: Measurer | None = None) -> str:
     nothing they change may be changed here.
     """
     path = _score_of(Library(default_library_dir()), key)  # listed, so the library is seeded
-    text = path.read_text(encoding="utf-8")
+    # The reader looks for included files beside the open score, which this is not.
+    text = with_includes(path.read_text(encoding="utf-8"), path.parent)
     score = parse(text).score
     opened = _Open(text, score, Timeline(score), path.parent)
     return _engraved(opened, Paper(), measurer, cached_views=False)[0]
@@ -314,13 +325,9 @@ def _followed(old: tuple[str, ...], new: tuple[str, ...] | None) -> None:
     if new is None:
         mobile.owner = None
         return
-    shelf = library()
-    if len(own) == len(old) and old[-1] != new[-1]:  # a renamed piece
-        mobile.owner = "/".join(new)
-    else:
-        mobile.owner = "/".join((*new, *own[len(old) :]))
+    mobile.owner = "/".join((*new, *own[len(old) :]))
     if mobile.opened is not None:
-        mobile.opened = replace(mobile.opened, folder=shelf.root / mobile.owner)
+        mobile.opened = replace(mobile.opened, folder=library().root / mobile.owner)
 
 
 def read_import(path: str) -> str:
@@ -354,8 +361,9 @@ def scan_picture(path: str, models: str) -> str:
     """Read the music of a photographed or scanned page, with homr's models in ``models``.
 
     Returns the same JSON as :func:`read_import`: the ``text`` read and a first guess at its
-    ``title`` and ``composer``, or an ``error``. It takes a while (tens of seconds on a phone):
-    call it away from the screen's thread.
+    ``title`` and ``composer``, or an ``error``; and a ``note`` for the player that names the
+    bars to compare with the page, empty when there are none. It takes a while (tens of
+    seconds on a phone): call it away from the screen's thread.
     """
     from euterpes.mobile_scan import PICTURES, PhoneHomr
 
@@ -367,11 +375,13 @@ def scan_picture(path: str, models: str) -> str:
         return json.dumps({"error": _("The models that read music are missing.")})
     _scratch_room()
     try:
-        texts = Importer(engine=engine).read(file).texts
+        read = Importer(engine=engine).read(file)
     except (ImportFailedError, OSError) as error:
         return json.dumps({"error": explained(error)})
-    pieces = [_piece_read(text, file.stem) for text in texts]
-    return json.dumps({"error": "", **pieces[0], "pieces": pieces})
+    pieces = [_piece_read(text, file.stem) for text in read.texts]
+    note = n_(*LOOK_AT, len(read.doubtful)) if read.doubtful else ""
+    note = note.format(name=pieces[0]["title"], bars=bar_list(read.doubtful))
+    return json.dumps({"error": "", "note": note, **pieces[0], "pieces": pieces})
 
 
 def _scratch_room() -> None:
@@ -435,8 +445,13 @@ def new_score() -> str:
     return open_text(BLANK_SCORE)
 
 
-def save_score(text: str, annotations_json: str | None = None) -> str:
+def save_score(
+    text: str, annotations_json: str | None = None, counted_in: str | None = None
+) -> str:
     """Save the text over the library piece that is open. Returns JSON with its slug.
+
+    ``counted_in`` is the text the annotations count their notes in, where that is an older one
+    (see :func:`_marks_to_keep`).
 
     The file is written whole or not at all, as the desktop writes it. A PDF of the piece shows
     it as it was, so it goes; the preview engraves the score instead.
@@ -451,7 +466,7 @@ def save_score(text: str, annotations_json: str | None = None) -> str:
     path = file_in(folder, SCORE_SUFFIX.lstrip(".")) if folder and folder.is_dir() else None
     if folder is None or path is None:
         raise RuntimeError("the score is not in the library yet")
-    annotations = parse_annotations(annotations_json) if annotations_json is not None else None
+    annotations = _marks_to_keep(annotations_json, counted_in, text)
     annotations_changed = annotations is not None and annotations != read_annotations(path)
     changed = path.read_text(encoding="utf-8") != text or annotations_changed
     write_safely(path, text)
@@ -462,16 +477,46 @@ def save_score(text: str, annotations_json: str | None = None) -> str:
     return json.dumps({"slug": folder.name})
 
 
-def save_new(text: str, title: str, folder: str = "", annotations_json: str | None = None) -> str:
+def _marks_to_keep(
+    annotations_json: str | None, counted_in: str | None, text: str
+) -> list[Annotation] | None:
+    """The annotations to keep beside ``text``, each on the note it was put on.
+
+    They may still count the notes of an older text, ``counted_in``: what was typed since is not
+    read yet, or has errors that the app waits to see mended before the marks follow.
+    """
+    if annotations_json is None:
+        return None
+    annotations = parse_annotations(annotations_json)
+    if counted_in is None or counted_in == text or not annotations:
+        return annotations
+    numbers = renumbered(
+        [item.anchor for item in annotations],
+        counted_in,
+        parse(counted_in).score,
+        text,
+        parse(text).score,
+    )
+    return [replace(item, anchor=n) for item, n in zip(annotations, numbers, strict=True)]
+
+
+def save_new(
+    text: str,
+    title: str,
+    folder: str = "",
+    annotations_json: str | None = None,
+    counted_in: str | None = None,
+) -> str:
     """Save the text as a new piece of the library, in ``folder`` or at its top.
 
     ``folder`` is a path of the library's folders, as the desktop's "add to library" asks for it
-    (``romantic/chopin``); each part is made kebab-case. Pictures beside the score come too.
-    Later saves go to the new piece. Returns JSON with its slug and title, and its ``owner``:
-    its path from the library's root.
+    (``romantic/chopin``); each part is made kebab-case. Pictures beside the score come too, and
+    the files it includes. Later saves go to the new piece. ``counted_in`` is as in
+    :func:`save_score`. Returns JSON with its slug and title, and its ``owner``: its path from
+    the library's root.
     """
     shelf = library()
-    annotations = parse_annotations(annotations_json) if annotations_json is not None else None
+    annotations = _marks_to_keep(annotations_json, counted_in, text)
     name = title.strip() or "Score"
     piece = LibraryPiece(
         slug=shelf.unique_slug(slugify(name) or "score"),
@@ -487,6 +532,8 @@ def save_new(text: str, title: str, folder: str = "", annotations_json: str | No
         written = Path(scratch) / f"{piece.slug}{SCORE_SUFFIX}"
         written.write_text(text, encoding="utf-8")
         shelf.add_piece(piece, {SCORE_SUFFIX.lstrip("."): written}, under, pictures)
+    if beside is not None:
+        _bring_includes(text, beside, shelf.root / under / piece.slug)
     if annotations is not None:
         write_annotations(shelf.root / under / piece.slug / written.name, annotations)
     owner = f"{under}/{piece.slug}" if under else piece.slug
@@ -494,6 +541,15 @@ def save_new(text: str, title: str, folder: str = "", annotations_json: str | No
     if opened is not None:  # its pictures are now looked for in the new piece's folder
         state().opened = replace(opened, folder=shelf.root / owner)
     return json.dumps({"slug": piece.slug, "title": name, "owner": owner})
+
+
+def _bring_includes(text: str, source: Path, target: Path) -> None:
+    """Copy the files a score includes from its folder to the one it is now kept in."""
+    for file in included_files(text, source):
+        place = target / file.relative_to(source.resolve())
+        if not place.exists():  # the score's own file, above all
+            place.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(file, place)
 
 
 def open_text(text: str, folder: str = "") -> str:

@@ -11,7 +11,7 @@ other file does.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 
 from PySide6.QtCore import QFile, QFileSystemWatcher, QPoint, Qt, QTimer, QUrl, Signal
@@ -36,6 +36,7 @@ from euterpes import APP_NAME
 from euterpes.core.library import LibraryNode, LibraryPiece, display_name, group_tree, matches
 from euterpes.core.ports import PdfPages
 from euterpes.i18n import _
+from euterpes.services.includes import with_includes
 from euterpes.services.library import METADATA_FILE, Library, file_in
 from euterpes.ui import icons
 from euterpes.ui.file_errors import plain_reason
@@ -184,6 +185,7 @@ class LibraryPage(QWidget):
         items = self._tree.selectedItems()
         chosen = items[0].data(0, PARTS_ROLE) if items and library is self._library else None
         self._library = library
+        folders: list[tuple[str, ...]] = []
         self._tree.clear()
         self._empty.setVisible(library is None)
         self._hint.setVisible(library is not None)
@@ -192,11 +194,12 @@ class LibraryPage(QWidget):
             widget.setVisible(library is not None)
         if library is not None:
             self._entries = library.entries()
-            tree = group_tree(self._entries, folders=library.folders())
+            folders = library.folders()
+            tree = group_tree(self._entries, folders=folders)
             self._fill(self._tree.invisibleRootItem(), tree, ())
             self._tree.expandAll()
         self._show_details(None)
-        self._watch(library)
+        self._watch(library, folders)
         self._filter()
         again = self.find_item(chosen) if chosen else None
         if again is not None:
@@ -223,17 +226,24 @@ class LibraryPage(QWidget):
         """Draw the tree again from the folders on disk."""
         self.set_library(self._library)
 
-    def _watch(self, library: Library | None) -> None:
-        """Follow the library's folders and pieces' metadata, and nothing else."""
-        if watched := self._watcher.directories() + self._watcher.files():
-            self._watcher.removePaths(watched)
-        if library is None or not library.root.is_dir():
-            return
-        folders = [library.root.joinpath(*parts) for parts in library.folders()]
-        pieces = [library.root.joinpath(*parts, piece.slug) for parts, piece in self._entries]
-        paths = [library.root, *folders, *pieces]
-        self._watcher.addPaths([str(path) for path in paths])
-        self._watcher.addPaths([str(path / METADATA_FILE) for path in pieces])
+    def _watch(self, library: Library | None, folders: Iterable[Sequence[str]]) -> None:
+        """Follow the library's folders and pieces' metadata, and nothing else.
+
+        Those followed already are left alone: letting thousands go and taking them again takes
+        seconds.
+        """
+        paths: list[Path] = []
+        if library is not None and library.root.is_dir():
+            paths += [library.root, *(library.root.joinpath(*parts) for parts in folders)]
+            for parts, piece in self._entries:
+                folder = library.root.joinpath(*parts, piece.slug)
+                paths += [folder, folder / METADATA_FILE]
+        wanted = [str(path) for path in paths]
+        watched = {*self._watcher.directories(), *self._watcher.files()}
+        if gone := watched.difference(wanted):
+            self._watcher.removePaths(list(gone))
+        if new := [path for path in wanted if path not in watched]:
+            self._watcher.addPaths(new)
 
     def set_busy(self, text: str) -> None:
         """Say what the library is doing, such as rendering audio, or nothing for an empty text."""
@@ -417,7 +427,8 @@ class LibraryPage(QWidget):
         try:
             if path is None:
                 raise OSError(_("its folder holds no LilyPond file"))
-            text = path.read_text(encoding="utf-8")
+            # What is opened is a copy that stands in no folder: it takes its includes along.
+            text = with_includes(path.read_text(encoding="utf-8"), path.parent)
         except (OSError, UnicodeDecodeError) as error:
             QMessageBox.warning(
                 self,

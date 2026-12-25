@@ -14,7 +14,7 @@ The user needs four things from one score window: **(a)** just check the score; 
 middle and play from there; **(c)** annotate, edit notes, put marks, comments and chord symbols above the
 staff; **(d)** edit bars (add, copy, move, delete). The old Select and Write modes did not differ (every tool
 worked in both), and it was unclear whether to click the staff or the symbol first. Euterpes is for a music
-student who imports, annotates and practises a piece.
+student who imports, annotates and practices a piece.
 
 ## Decision
 
@@ -162,7 +162,7 @@ returned as data ([ADR 11](011-one-core-every-platform.md)); Qt and Compose only
 
 ## Consequences
 
-- The student's common path (open, mark up, practise) is safe: Read cannot damage a score, and in Edit nothing moves a
+- The student's common path (open, mark up, practice) is safe: Read cannot damage a score, and in Edit nothing moves a
   note except the Move tool.
 - The old click order (A25), bar tools (A6), the mid-drag stems and the empty-space dragging follow from this ADR.
   The old Select and Write modes are removed.

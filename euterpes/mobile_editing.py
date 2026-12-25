@@ -740,38 +740,6 @@ def _transpose(interval: Interval, chosen: list[int]) -> str:
     return _edited(opened, change.apply(opened.text), "")
 
 
-def transpose_score(interval: str) -> str:
-    """Transpose the open score by a written interval, such as ``+M3`` or ``down P5``."""
-    opened = _current()
-    try:
-        change = transpose_notes(parse(opened.text), _parse_interval(interval))
-    except (ValueError, KeyError, EditError) as error:
-        return json.dumps({"error": _(str(error))}, ensure_ascii=False)
-    return _edited(opened, change.apply(opened.text), "")
-
-
-def _parse_interval(written: str) -> Interval:
-    """Read the compact interval form used by the desktop transpose dialog."""
-    qualities = {"P": 0, "M": 0, "m": -1, "A": 1, "d": -1}
-    spoken = written.strip()
-    for word, sign in (("up ", "+"), ("down ", "-")):
-        if spoken.lower().startswith(word):
-            spoken = sign + spoken[len(word) :].strip()
-    found = re.fullmatch(r"([+-]?)([PMmAd])(\d{1,2})", spoken)
-    if found is None:
-        raise ValueError(f"{written!r} is not an interval such as +M3, -P5 or m2")
-    sign, quality, number_text = found.groups()
-    number = int(number_text)
-    steps = number - 1
-    perfect = steps % 7 in {0, 3, 4}
-    if number < 1 or (quality in "Mm" and perfect) or (quality == "P" and not perfect):
-        raise ValueError(f"{written!r} is not a valid interval")
-    base = (0, 2, 4, 5, 7, 9, 11)[steps % 7] + 12 * (steps // 7)
-    shift = qualities[quality] + (-1 if quality == "d" and not perfect else 0)
-    direction = -1 if sign == "-" else 1
-    return Interval(direction * steps, direction * (base + shift))
-
-
 def _edited(opened: _Open, text: str, message: str) -> str:
     """Show a changed text, with nothing chosen, and say what was done."""
     changed = text != opened.text

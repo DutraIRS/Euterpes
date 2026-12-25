@@ -18,6 +18,8 @@ import java.util.concurrent.atomic.AtomicLong
  * @property owner the library piece Save writes to, its path from the library's root, or "".
  * @property file the address of the LilyPond file opened in place, which Save writes to, or "".
  * @property included the folder of the copies of the files the score includes, or "".
+ * @property countedIn the text whose notes the annotations count, where the latest typing has not
+ *   moved them yet, or "".
  */
 data class Draft(
     val title: String,
@@ -28,6 +30,7 @@ data class Draft(
     val owner: String,
     val file: String,
     val included: String = "",
+    val countedIn: String = "",
 )
 
 /**
@@ -46,8 +49,12 @@ fun unsavedChanges(
     savedAnnotations: List<String>,
 ): Boolean = text != savedText || annotations != savedAnnotations
 
-/** What a draft's file begins with: "Eu", and the number of its layout; the first had no includes. */
-private const val DRAFT_LAYOUT = 0x45750002
+/**
+ * What a draft's file begins with: "Eu", and the number of its layout. Each layout is the one
+ * before with a text more at its end: the second brought [Draft.included], the third
+ * [Draft.countedIn].
+ */
+private const val DRAFT_LAYOUT = 0x45750003
 private const val FIRST_DRAFT_LAYOUT = 0x45750001
 
 /** A draft as the bytes of its file: each text as its length and its UTF-8. */
@@ -72,6 +79,7 @@ fun encodeDraft(draft: Draft): ByteArray {
         text(draft.owner)
         text(draft.file)
         text(draft.included)
+        text(draft.countedIn)
     }
     return bytes.toByteArray()
 }
@@ -92,12 +100,13 @@ fun decodeDraft(bytes: ByteArray): Draft? = try {
     }
     fun list(): List<String> = List(count()) { text() }
     val layout = input.readInt()
-    if (layout != DRAFT_LAYOUT && layout != FIRST_DRAFT_LAYOUT) {
+    if (layout !in FIRST_DRAFT_LAYOUT..DRAFT_LAYOUT) {
         null
     } else {
-        val draft = Draft(text(), text(), text(), list(), list(), text(), text())
-        val whole = if (layout == DRAFT_LAYOUT) draft.copy(included = text()) else draft
-        whole.takeIf { input.available() == 0 }
+        var draft = Draft(text(), text(), text(), list(), list(), text(), text())
+        if (layout > FIRST_DRAFT_LAYOUT) draft = draft.copy(included = text())
+        if (layout == DRAFT_LAYOUT) draft = draft.copy(countedIn = text())
+        draft.takeIf { input.available() == 0 }
     }
 } catch (_: IOException) {
     null

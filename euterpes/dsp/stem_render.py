@@ -585,6 +585,10 @@ class StemRenderer:
             return work
         return str(path)
 
+    def busy(self) -> bool:
+        """Whether a worker process is still rendering."""
+        return any(worker.is_alive() for worker in self._workers)
+
     def stop(self) -> None:
         """Stop the worker processes that are rendering."""
         workers, self._workers = self._workers, []

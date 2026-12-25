@@ -8,10 +8,10 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-import pypdfium2 as pdfium
 from PySide6.QtCore import QBuffer, QByteArray, QIODevice
 from PySide6.QtGui import QImage
 
+from euterpes.adapters.pdf_open import opened
 from euterpes.ui.latex_compiler import find_compiler
 
 
@@ -50,18 +50,11 @@ def render_latex(text: str) -> str:
             message = next((line for line in lines if line.startswith("!")), output[-500:])
             raise ValueError(f"LaTeX could not render this block: {message}")
         try:
-            document = pdfium.PdfDocument(root / "block.pdf")
-            try:
+            with opened(root / "block.pdf") as document:
                 if len(document) != 1:
                     raise ValueError("A LaTeX annotation must fit on one page.")
-                page = document[0]
-                try:
-                    pixels = page.render(scale=2, rev_byteorder=True).to_numpy().copy()
-                finally:
-                    page.close()
-            finally:
-                document.close()
-        except pdfium.PdfiumError as error:
+                pixels = document[0].render(scale=2, rev_byteorder=True).to_numpy().copy()
+        except OSError as error:
             raise ValueError(f"Could not read the LaTeX output: {error}") from error
     alpha = 255 - pixels[:, :, :3].min(axis=2)
     rows, columns = np.nonzero(alpha)

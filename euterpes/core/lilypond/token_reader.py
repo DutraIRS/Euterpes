@@ -11,7 +11,14 @@ from dataclasses import dataclass, field
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.names import DUTCH
 from euterpes.core.lilypond.syntax import Diagnostic, Node, Severity
-from euterpes.core.model import FooterLine, Paragraph, Span
+from euterpes.core.model import (
+    BarNumberLook,
+    FieldLook,
+    FooterLine,
+    LyricLook,
+    Paragraph,
+    Span,
+)
 from euterpes.core.text import N_
 
 
@@ -27,6 +34,12 @@ class ParsedFile:
 
     music: Node | None = None
     header: dict[str, str] = field(default_factory=dict)
+    header_looks: dict[str, FieldLook] = field(default_factory=dict)
+    r"""How the ``\markup`` of each header field sets it, by name; every field read is here."""
+    title_top: float | None = None
+    r"""The ``top-markup-spacing.basic-distance`` of the file's ``\paper``, in staff spaces."""
+    title_padding: float | None = None
+    r"""Its ``top-markup-spacing.padding``, in staff spaces."""
     diagnostics: list[Diagnostic] = field(default_factory=list)
     paragraphs: list[Paragraph] = field(default_factory=list)
     r"""The ``\markup`` blocks written outside the music, as words set under or over it."""
@@ -42,6 +55,14 @@ class ParsedFile:
     """Whether 4/4 and 2/2 print as numbers; see :attr:`Score.numeric_time`."""
     bar_numbers: bool = True
     """Whether lines start with their bar numbers; see :attr:`Score.bar_numbers`."""
+    bar_number_look: BarNumberLook = field(default_factory=BarNumberLook)
+    """How they are set; see :attr:`Score.bar_number_look`."""
+    key_room: float | None = None
+    """How far after a clef a key signature begins; see :attr:`Score.key_room`."""
+    lyric_look: LyricLook = field(default_factory=LyricLook)
+    """How the lyrics are set; see :attr:`Score.lyric_look`."""
+    arpeggios_joined: bool = False
+    r"""Whether a ``\layout`` joins the arpeggios of a brace's staves (``connectArpeggios``)."""
     bar_lines: bool = True
     """Whether bar lines are drawn; see :attr:`Score.bar_lines`."""
     time_signatures: bool = True
@@ -50,12 +71,23 @@ class ParsedFile:
     """The sheet the file asks for; see :attr:`Score.paper_mm`."""
     staff_size: float | None = None
     """The staff height the file sets, in points; see :attr:`Score.staff_size`."""
+    page_staff_size: float | None = None
+    """See :attr:`Score.page_staff_size`."""
     system_spacing: tuple[float, float] | None = None
     """See :attr:`Score.system_spacing`."""
     staff_spacing: float | None = None
     """See :attr:`Score.staff_spacing`."""
     page_number_place: str | None = None
     """See :attr:`Score.page_number_place`."""
+    pages_numbered: bool = True
+    r"""False where ``print-page-number`` is off: no page number, whatever the headers."""
+    page_number_drop: float = 0.0
+    long_rests: bool = False
+    r"""Whether a ``\layout`` prints rests of several bars as one; see :attr:`Score.joined`."""
+    mark_formatter: str = ""
+    r"""How a ``\layout`` prints the marks that are counted (``rehearsalMarkFormatter``)."""
+    head: tuple[FooterLine, ...] = ()
+    """See :attr:`Score.head`."""
     footer: tuple[FooterLine, ...] = ()
     """See :attr:`Score.footer`."""
     first_page: int | None = None
@@ -70,6 +102,8 @@ class ParsedFile:
     """How ``set-paper-size`` scales LilyPond's usual margins; see :func:`.paper.margin_scale`."""
     indents_mm: tuple[float | None, float | None] = (None, None)
     """See :attr:`Score.indents_mm`."""
+    line_width_mm: float | None = None
+    """See :attr:`Score.line_width_mm`."""
     part: int = 0
     """See :attr:`Score.part`."""
     opens_page: bool = False
@@ -133,11 +167,15 @@ def on_network(name: str) -> bool:
     return name.replace("\\", "/").startswith("//")
 
 
+ONCE = ("\\once", "\\single")
+"""What makes the setting after it hold for one moment, or for one note, alone."""
+
+
 class TokenReader:
     """A place in the tokens of one file, and what is found wrong or kept on the way."""
 
     def __init__(self, tokens: Sequence[Token]) -> None:
-        self._tokens = tuple(tokens)
+        self._tokens = list(tokens)
         self._index = 0
         self._variables: dict[str, Node | None] = {}
         """What the file's assignments hold, by name; None for what is not music."""
@@ -184,23 +222,30 @@ class TokenReader:
         return Span(start, max(start, last))
 
     def _joined_word(self) -> str | None:
-        r"""A word with its hyphenated parts joined: ``euterpes-source``; None without a word."""
-        token = self._accept(TokenKind.WORD)
-        if token is None:
+        r"""A word with the parts joined to it: ``euterpes-source``; None without a word."""
+        if not self._at(TokenKind.WORD):
             return None
-        parts = [token.text]
-        end = token.end
-        while True:
-            dash, word = self._peek(), self._peek(1)
-            if dash is None or word is None or dash.start != end or dash.text != "-":
-                break
-            if word.kind is not TokenKind.WORD or word.start != dash.end:
-                break
-            self._take()
-            self._take()
-            parts.append(word.text)
-            end = word.end
-        return "-".join(parts)
+        return "".join(self._take().text for _part in range(self._name_length()))
+
+    def _name_length(self) -> int:
+        r"""How many tokens the name ahead is written with: 3 for ``euterpes-source``.
+
+        Its parts are joined by hyphens, or by dots (``violin.first``, ``violin.2``).
+        """
+        length = 1
+        while self._joins(length):
+            length += 2
+        return length
+
+    def _joins(self, ahead: int) -> bool:
+        """Whether a hyphen or a dot ahead, touching both, joins two parts of a name."""
+        before, joint, after = (self._peek(ahead + way) for way in (-1, 0, 1))
+        if before is None or joint is None or after is None or joint.text not in ("-", "."):
+            return False
+        numbered = joint.text == "." and after.kind is TokenKind.NUMBER
+        if after.kind is not TokenKind.WORD and not numbered:
+            return False
+        return before.end == joint.start and joint.end == after.start
 
     # Reporting ----------------------------------------------------------------------------
 

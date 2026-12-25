@@ -18,8 +18,14 @@ class MidiNotesTest {
 
     @Test
     fun otherMessagesAndClocksArePassedOver() {
-        val (notes, _) = read(0xB0, 64, 127, 0x91, 60, 0xF8, 100, 0xC0, 5, 0xF0, 1, 2, 0xF7, 3, 4)
+        val (notes, _) = read(0xB0, 1, 127, 0x91, 60, 0xF8, 100, 0xC0, 5, 0xF0, 1, 2, 0xF7, 3, 4)
         assertEquals(listOf(60 to 100), notes)
+    }
+
+    @Test
+    fun theSustainPedalIsReadAmongTheNotes() {
+        val (notes, _) = read(0xB0, 64, 127, 64, 20, 0x90, 60, 100)
+        assertEquals(listOf(PEDAL to 1, PEDAL to 0, 60 to 100), notes)
     }
 
     @Test

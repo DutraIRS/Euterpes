@@ -31,8 +31,9 @@ dependencies = [
     "soundfile>=0.13",
     "miniaudio>=1.60",
     "pypdfium2>=4.30",
-    "homr[cpu]==0.7.1",
-    "rapidocr==3.10.0",
+    "fonttools>=4.50",
+    "homr[cpu]==1.0.0",
+    "rapidocr==3.10.1",
 ]
 
 [project.optional-dependencies]
@@ -44,7 +45,7 @@ dev = [
     "mypy>=2",
     "pyinstaller>=6.10",
     "pip-audit>=2.10",
-    "rational==0.5.1a1",
+    "rational==0.7.0a1",
     "markdown-it-py>=4",
     "latex2mathml==3.81.1",  # the phone's LaTeX blocks (euterpes/core/latex_page.py)
 ]
@@ -119,7 +120,12 @@ max-complexity = 10
 # A test is documented by its name and its module docstring.
 "tests/**" = ["D", "N802", "N806"]
 "tools/accuracy/check_accuracy.py" = ["D", "N802", "N806"]
+"tools/accuracy/check_scan_damage.py" = ["D", "N802", "N806"]
+"tools/accuracy/check_scoreboard.py" = ["D", "N802", "N806"]
+"tools/accuracy/check_clean_notes.py" = ["D", "N802", "N806"]
+"tools/census/check_constructs.py" = ["D", "N802", "N806"]
 "tools/fidelity/check_fidelity.py" = ["D", "N802", "N806"]
+"tools/fidelity/check_page_quality.py" = ["D", "N802", "N806"]
 "packaging/*.spec" = ["D", "F821", "N"]
 # The Android app's stand-ins for OpenCV and ONNX Runtime: their own names and arguments,
 # documented by theirs.
