@@ -172,3 +172,9 @@ def test_a_string_can_have_another_text_over_it():
         ("b", 9, "left"),
         ("c", 0, "center"),
     ]
+
+
+@pytest.mark.parametrize("blank", [r'\column { " " }', r'\line { " " }', '" "'])
+def test_a_page_head_of_nothing_but_a_space_prints_nothing(blank):
+    text = rf"\paper {{ oddHeaderMarkup = \markup \fill-line {{ {blank} }} }} {{ c'1 }}"
+    assert not "".join(line.text for line in parse(text).score.head).strip()
