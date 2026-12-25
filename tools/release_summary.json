@@ -4,12 +4,12 @@
     "ar": "تُقرأ ملفات PDF التي صنعتها برامج التدوين مباشرةً وفي ثوانٍ، وتُقرأ الصفحات الممسوحة بصورة أوفى: الأقواس وكلمات الغناء والدواسة والسكتات، ويدقّ المسرع خلف المدوّنة، وتُرسم العوارض كما يرسمها LilyPond.",
     "de": "PDFs aus Notensatzprogrammen werden direkt und in Sekunden gelesen, Scans viel vollständiger: Bögen, Liedtext, Pedal und Pausen. Das Metronom tickt hinter den Noten, und Balken stehen wie in LilyPond.",
     "en": "PDFs made by notation programs are read directly, in seconds, and scans far more fully: slurs, lyrics, pedal and rests. The metronome can tick behind the score, and beams stand as LilyPond sets them.",
-    "es": "Los PDF hechos con programas de notación se leen directamente, en segundos, y los escaneos mucho más completos: ligaduras, letra, pedal y silencios. El metrónomo puede verse detrás de la partitura y las barras quedan como en LilyPond.",
-    "fr": "Les PDF issus de logiciels de notation sont lus directement, en quelques secondes, et les numérisations bien plus complètement : liaisons, paroles, pédale et silences. Le métronome peut battre derrière la partition, et les ligatures se placent comme dans LilyPond.",
-    "it": "I PDF creati dai programmi di notazione vengono letti direttamente, in pochi secondi, e le scansioni in modo molto più completo: legature, testo cantato, pedale e pause. Il metronomo può battere dietro la partitura e le travi stanno come in LilyPond.",
+    "es": "Los PDF de programas de notación se leen directamente, en segundos, y los escaneos mucho más completos: ligaduras, letra, pedal y silencios. El metrónomo puede verse detrás de la partitura.",
+    "fr": "Les PDF de logiciels de notation sont lus directement, en quelques secondes, et les numérisations bien plus complètement : liaisons, paroles, pédale, silences. Le métronome peut s'afficher derrière la partition.",
+    "it": "I PDF dei programmi di notazione vengono letti direttamente, in pochi secondi, e le scansioni in modo molto più completo: legature, testo cantato, pedale e pause. Il metronomo può comparire dietro la partitura.",
     "ja": "楽譜作成ソフトで作られた PDF を直接、数秒で読み取り、スキャンもスラー、歌詞、ペダル、休符まで、はるかに詳しく読み取ります。メトロノームを楽譜の背景に表示でき、連桁は LilyPond と同じ位置に描かれます。",
     "ko": "악보 프로그램으로 만든 PDF를 몇 초 만에 직접 읽고, 스캔도 이음줄, 가사, 페달, 쉼표까지 훨씬 충실하게 읽습니다. 메트로놈을 악보 뒤에 띄울 수 있고, 빔은 LilyPond와 같은 자리에 놓입니다.",
-    "pt_BR": "PDFs feitos em programas de notação são lidos diretamente, em segundos, e as digitalizações de forma muito mais completa: ligaduras, letra, pedal e pausas. O metrônomo pode aparecer atrás da partitura, e as barras ficam como no LilyPond.",
+    "pt_BR": "PDFs de programas de notação são lidos diretamente, em segundos, e as digitalizações de forma muito mais completa: ligaduras, letra, pedal e pausas. O metrônomo pode aparecer atrás da partitura.",
     "ru": "PDF из нотных программ читаются напрямую, за секунды, а сканы — гораздо полнее: лиги, слова песен, педаль и паузы. Метроном может идти позади партитуры, а рёбра стоят так, как их ставит LilyPond.",
     "zh_CN": "由制谱软件生成的 PDF 可直接读取，只需几秒；扫描页也读得更完整，包括连线、歌词、踏板和休止符。节拍器可以显示在乐谱背后，符杠的位置与 LilyPond 一致。"
   }
