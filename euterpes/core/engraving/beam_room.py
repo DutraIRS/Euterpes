@@ -30,6 +30,9 @@ _SIZES = {
 }
 """The width of an accidental, its top and its bottom, as LilyPond counts them: Bravura's are a
 little shorter, and the beam would come a whole step nearer."""
+_FLAG_BEYOND = 0.025
+"""How far a flag reaches beyond the end of its stem, as LilyPond counts it: Bravura's reaches
+further, and a beam over a grace note would go a step higher than LilyPond's."""
 _COLLIDING = ("accidental", "notehead", "flag", "gClef", "fClef", "cClef", "keySig", "timeSig")
 
 
@@ -38,13 +41,16 @@ class Obstacle:
     """A sign standing between the stems, in staff spaces.
 
     As a beam sees it, ``left`` and ``right`` are counted from the beam's left end, ``top`` and
-    ``bottom`` from the middle line of the staff the beam begins on, up positive.
+    ``bottom`` from the middle line of the staff the beam begins on, up positive. ``stem`` is 1
+    for the stem of another voice's note that points up, -1 for one that points down, with the
+    note's heads within its bounds, and 0 for any other sign.
     """
 
     left: float
     right: float
     top: float
     bottom: float
+    stem: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,7 +81,20 @@ class BeamRoom:
                 low, high = min(y, inner) - self.half, max(y, inner) + self.half
                 gap = max(0.0, low - sign.top, sign.bottom - high)
                 total += width * max(0.0, 1.0 - gap / PADDING) ** 3
+            if sign.stem and self._on_stem_side(sign, left_y, right_y):
+                total += 1.0
         return PENALTY * total
+
+    def _on_stem_side(self, sign: Obstacle, left_y: float, right_y: float) -> bool:
+        """Whether the beam runs on the side of another voice's note that its stem leaves it by.
+
+        LilyPond charges such a place its whole penalty wherever the beam then runs, through the
+        stem or beyond its end: so a beam goes between the note and its own notes where its
+        stems can be that short, and past the end of the stem otherwise.
+        """
+        x = min(max((sign.left + sign.right) / 2, 0.0), self.span)
+        y = left_y + (right_y - left_y) * x / self.span if self.span else left_y
+        return y > sign.bottom + 0.5 if sign.stem > 0 else y < sign.top - 0.5
 
     def reach(self, left_y: float, right_y: float) -> int:
         """How many spaces further out than there the beam may have to go to clear them all."""
@@ -112,7 +131,8 @@ def _box(item: Glyph | Line | Polygon) -> Obstacle:
     """The bounds of a sign on the page, y down."""
     if isinstance(item, Line):
         side = item.width / 2
-        return Obstacle(item.x1 - side, item.x1 + side, *sorted((item.y1, item.y2)))
+        top, bottom = sorted((item.y1, item.y2))
+        return Obstacle(item.x1 - side, item.x1 + side, top, bottom)
     if isinstance(item, Polygon):
         along, down = zip(*item.points, strict=True)
         return Obstacle(min(along), max(along), min(down), max(down))
@@ -122,9 +142,14 @@ def _box(item: Glyph | Line | Polygon) -> Obstacle:
         width, over, under = _SIZES[item.name]
         left, top, bottom = right - width, -over, -under
     size = item.scale
-    return Obstacle(
-        item.x + left * size, item.x + right * size, item.y + top * size, item.y + bottom * size
-    )
+    over, under = item.y + top * size, item.y + bottom * size
+    if item.name.startswith("flag"):
+        up = item.name.endswith("Up")
+        end = item.y + metrics.anchor(item.name, "stemUpNW" if up else "stemDownSW")[1]
+        over, under = (
+            (end - _FLAG_BEYOND * size, under) if up else (over, end + _FLAG_BEYOND * size)
+        )
+    return Obstacle(item.x + left * size, item.x + right * size, over, under)
 
 
 def _is_stem(line: Line) -> bool:
@@ -148,7 +173,7 @@ class _Sign:
     staff: int | None
     event: int | None
     before_note: bool
-    stem: bool
+    stem: int
 
 
 class Signs:
@@ -182,7 +207,7 @@ class Signs:
                     canvas.staff_of(item),
                     item.event_id,
                     before_note=name.startswith("accidental"),
-                    stem=isinstance(item, Line),
+                    stem=(1 if item.y2 < item.y1 else -1) if isinstance(item, Line) else 0,
                 )
             )
 
@@ -209,7 +234,11 @@ class Signs:
             ):
                 found.append(
                     Obstacle(
-                        box.left - left, box.right - left, middle - box.top, middle - box.bottom
+                        box.left - left,
+                        box.right - left,
+                        middle - box.top,
+                        middle - box.bottom,
+                        sign.stem,
                     )
                 )
         return found

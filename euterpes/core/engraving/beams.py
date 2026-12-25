@@ -30,7 +30,8 @@ BEAM_THICKNESS = metrics.default("beamThickness")
 """How thick a beam is drawn, in staff spaces: Bravura's."""
 QUANT_BEAM = 0.48
 QUANT_LINE = 0.1
-"""The beam and staff-line thicknesses LilyPond's beam rules count with, in staff spaces.
+QUANT_STEM = 0.13
+"""The beam, staff-line and stem thicknesses LilyPond's beam rules count with, in staff spaces.
 
 Its quant grid (a beam sitting on a line, hanging from one) and the distance between beams
 are written in terms of them. Bravura's beams and lines are a little thicker; a beam quanted
@@ -234,14 +235,19 @@ class BeamDrawer:
         first, last = stems[0], stems[-1]
         left = first.x - STEM_THICKNESS / 2
         span = last.x + STEM_THICKNESS / 2 - left
+        start = first.x - QUANT_STEM / 2
         beamed = [  # a staff lower on the page has its middle line below the beam's staff
-            BeamedStem(stem.x - left, stem.heads, stem.beams, up, first.top - stem.top)
+            BeamedStem(stem.x - start, stem.heads, stem.beams, up, first.top - stem.top)
             for stem in stems
         ]
         middle = y_of(0, first.top)
         given = group[0].place("Beam.positions")  # by hand, in the same frame
         left_y, right_y = given or beam_positions(
-            beamed, span, QUANT_BEAM, QUANT_LINE, self._room(staff, group, stems, up)
+            beamed,
+            last.x - first.x + QUANT_STEM,
+            QUANT_BEAM,
+            QUANT_LINE,
+            self._room(staff, group, stems, up),
         )
 
         def beam_y(x: float) -> float:

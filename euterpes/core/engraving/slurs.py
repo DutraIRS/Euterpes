@@ -15,7 +15,7 @@ from euterpes.core.engraving.analysis import Analysis
 from euterpes.core.engraving.arcs import bulge
 from euterpes.core.engraving.beams import BEAM_THICKNESS
 from euterpes.core.engraving.canvas import STEM_THICKNESS, Drawn, Head, ink_box
-from euterpes.core.engraving.grace_beams import GRACE_SCALE, are_beamed
+from euterpes.core.engraving.grace_beams import are_beamed
 from euterpes.core.engraving.primitives import Curve, Glyph, Line, Primitive
 from euterpes.core.engraving.slur_shapes import (
     PHRASE_RATIO,
@@ -37,6 +37,10 @@ THICKNESS = 0.17
 
 _HEAD_HALF = 0.545
 """How far a head reaches over its middle, in staff spaces."""
+_GRACE_HEAD_HALF = 0.394
+"""How far the head of a grace note does, as LilyPond counts it: its small heads are a little
+larger than the ones drawn here, and a slur that starts by the top of a grace note's stem
+clears it or not by that hair."""
 _SHORTEST_PIECE = 1.5
 """The least length of the piece of a slur on a line that it does not start on."""
 _ROUND_SLUR = 0.8
@@ -329,7 +333,7 @@ class _Piece:
     def _outermost(self, event: int) -> tuple[Head, float]:
         """The head of a note that is nearest the slur, and the height of its far edge."""
         head = max(self._ink.heads[event], key=lambda each: self._up(each.y))
-        half = _HEAD_HALF * (GRACE_SCALE if event in self._ink.notes.grace else 1.0)
+        half = _GRACE_HEAD_HALF if event in self._ink.notes.grace else _HEAD_HALF
         return head, self._up(head.y) + half
 
     def _sided(self, event: int) -> bool:

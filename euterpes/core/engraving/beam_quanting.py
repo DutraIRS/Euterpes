@@ -1,122 +1,285 @@
-"""Where a beam runs and how long a stem is, decided as LilyPond decides them.
+"""Where a beam lies and where a stem ends, as LilyPond has them.
 
-A port of LilyPond's rules (``lily/stem.cc``, ``lily/beam.cc`` and ``lily/beam-quanting.cc``,
-release 2.26): each beamed stem has an ideal length and a shortest one; a beam is first fitted
-through the ideal ends by least squares, its slope damped, then every quantised position near
-it is scored (stems stretched or squeezed, the slope lost, a staff line falling in the gap
-between two beams) and the cheapest taken. The functions work in staff spaces and in staff
-positions (half spaces from the middle line, up positive), knowing nothing of the canvas.
+The rules and the numbers here were found from outside: LilyPond 2.26.0 was run on thousands of
+small scores (``tools/probes/beam_probe.py``, ``tools/probes/beam_heights.py``), was asked where it
+laid each beam and what its documented settings hold, and the rules were fitted to its answers.
+None of its source was read for this module. Its answers to 900 random beams are kept in
+``tests/fixtures/lilypond/beam_heights.json``.
+
+Known to differ: of beams of five strokes and more, about one in forty lies a place away.
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from euterpes.core.engraving.beam_room import BeamRoom
 
-BEAMED_LENGTHS = (3.26, 3.5, 3.6)
-"""The ideal length of a beamed stem, by its beam count, head to the outer edge of the beam."""
-BEAMED_MINIMUM_FREE_LENGTHS = (1.83, 1.5, 1.25)
-BEAMED_EXTREME_MINIMUM_FREE_LENGTHS = (2.0, 1.25)
-BEAMED_STEM_SHORTEN = (1.0, 0.5, 0.25)
-"""How much shorter the stems of a beam are when they point the way their notes would not."""
-LENGTHS = (3.5, 3.5, 3.5, 4.25, 5.0, 6.0, 7.0, 8.0, 9.0)
-"""The length of an unbeamed stem by its flag count, from the head nearest its end."""
-STEM_SHORTEN = (1.0, 0.5, 0.25)
 GRACE_STEM_SIZE = 0.8
-STAFF_RADIUS = 2.0
+"""How large the stems and beams of grace notes are beside those of the other notes."""
 
-REGION_SIZE = 2
-SECONDARY_BEAM_DEMERIT = 10.0
-STEM_LENGTH_DEMERIT_FACTOR = 5.0
-HORIZONTAL_INTER_QUANT_PENALTY = 500.0
-STEM_LENGTH_LIMIT_PENALTY = 5000.0
-DAMPING_DIRECTION_PENALTY = 800.0
-HINT_DIRECTION_PENALTY = 20.0
-MUSICAL_DIRECTION_FACTOR = 400.0
-IDEAL_SLOPE_FACTOR = 10.0
-ROUND_TO_ZERO_SLOPE = 0.02
-BEAM_EPS = 1e-3
-DAMPING = 1.0
-CONCAVE = 10000.0
+_STEM_LENGTHS = (3.5, 3.5, 3.5, 4.25, 5.0, 6.0, 7.0, 8.0, 9.0)
+"""How long a stem with no beam is, by its flags, in staff spaces."""
 
-_INF = math.inf
+_WRONG_WAY = ((1 / 6, 1.0), (1 / 8, 0.5), (1 / 8, 0.25))
+"""A stem that points away from the middle line is shortened: by so much for each staff position
+its note lies beyond the line, and by so much at most; without a flag, with one, with more."""
+
+_BEAMED_LENGTHS = (3.26, 3.5, 3.6)
+"""How long a stem under one, two, three or more beams wishes to be, to the beam's far edge."""
+
+_FREE_LENGTHS = (1.83, 1.5, 1.25)
+"""How much of such a stem should show between its note and the nearest beam."""
+
+_LEAST_FREE_LENGTHS = (2.0, 1.25)
+"""How much of it must show, under one beam and under more."""
+
+_BEAM_SHORTENING = (1.0, 0.5, 0.25)
+"""How much shorter the stems of a beam are when all point away from the middle line."""
 
 
 @dataclass(frozen=True, slots=True)
 class BeamedStem:
-    """One stem of a beam, as the quanting sees it."""
+    """A stem under a beam.
+
+    Attributes:
+        x: Where it stands, counted from the beam's left end, in staff spaces.
+        heads: The lowest and the highest of its notes, in staff positions (half spaces from the
+            middle line of its staff, up positive).
+        beams: How many beams its value asks for.
+        up: Whether it points up.
+        staff_offset: How far the middle line of its staff lies above that of the staff the beam
+            begins on, in staff spaces.
+    """
 
     x: float
-    """How far right of the beam's left end the stem stands, in staff spaces."""
     heads: tuple[int, int]
-    """The lowest and the highest head, in staff positions of the stem's own staff."""
     beams: int
-    """How many beams reach this stem."""
     up: bool
     staff_offset: float = 0.0
-    """How far above the beam's staff the middle line of this stem's staff lies, in spaces.
-
-    Zero unless the beam crosses to another staff.
-    """
 
 
 def beam_translation(count: int, thickness: float, line: float) -> float:
-    """The distance from one beam's centre to the next, for a beam of ``count`` beams.
+    """How far apart the middles of two beams of a group lie.
 
-    Two beams and their gap fill two staff spaces less a beam; four or more are set closer.
+    Up to three beams fill two staff spaces, from the top of the first to the foot of the last
+    with a staff line's thickness to spare; four or more spread over three spaces.
     """
-    if count < 4:
-        return (2.0 + line - thickness) / 2.0
-    return (3.0 + line - thickness) / 3.0
+    spaces = 2 if count <= 3 else 3
+    return (spaces + line - thickness) / spaces
 
 
 def natural_up(heads: tuple[int, int]) -> bool | None:
-    """Which way a note's stem would point on its own: down from above the middle line.
+    """Which way a stem points by its notes alone: away from the one further from the middle line.
 
-    None for a note (or a chord balanced) on the middle line, which has no way of its own.
+    None where the lowest and the highest are as far from it: the notes around then decide.
     """
-    low, high = heads
-    away = -(low + high)
-    return None if away == 0 else away > 0
+    balance = heads[0] + heads[1]
+    return None if balance == 0 else balance < 0
 
 
 def unbeamed_stem_end(heads: tuple[int, int], up: bool, flags: int) -> float:
-    """Where an unbeamed stem ends, in staff positions.
+    """Where the stem of a note with no beam ends, in staff positions.
 
-    Its length comes from its flag count; a stem pointing away from the middle line while
-    its note stands on the far side of it is shortened, more the farther the note is; and a
-    stem that would not reach the middle line is lengthened to it.
+    Its length is counted from the note nearest its end. A stem that points away from the
+    middle line is the shorter the further out its note lies; one that would not reach the
+    middle line is drawn as far as it.
     """
-    sign = 1 if up else -1
-    head = heads[1] if up else heads[0]
-    end = head + sign * _unbeamed_length(head, up, flags)
-    return 0.0 if sign * end < 0 else end
-
-
-def _unbeamed_length(head: int, up: bool, flags: int) -> float:
-    """How far an unbeamed stem goes from the head nearest its end, in staff positions."""
-    length = 2.0 * _ref(LENGTHS, flags)
-    if head >= 0 if up else head <= 0:
-        limit = 2.0 * _ref(STEM_SHORTEN, flags)
-        step = min(max(0.25, limit / 6.0), 0.5)
-        which = min(1.0, 2.0 * LENGTHS[0] - 2.0 * STAFF_RADIUS - 2.0) + abs(head)
-        length -= min(max(0.0, step * which), limit)
-    return length
+    end = _stem_end(heads, up, flags, 1.0)
+    return end if (end > 0) == up else 0.0
 
 
 def grace_stem_end(heads: tuple[int, int], up: bool, flags: int) -> float:
-    """Where the stem of a lone grace note ends, in staff positions.
+    """Where the stem of a grace note with no beam ends, in staff positions.
 
-    Four fifths as far from its head as a full-sized note's, but never lengthened to reach the
-    middle line: measured on LilyPond's output for flags of every number and at every height.
+    As that of another note at the size of grace notes, but never drawn out to the middle line.
     """
-    head = heads[1] if up else heads[0]
-    return head + (1 if up else -1) * (GRACE_STEM_SIZE * _unbeamed_length(head, up, flags) - 0.08)
+    return _stem_end(heads, up, flags, GRACE_STEM_SIZE)
+
+
+def _stem_end(heads: tuple[int, int], up: bool, flags: int, size: float) -> float:
+    """Where a stem with no beam ends by its length alone, in staff positions."""
+    way = 1 if up else -1
+    tip = way * (heads[1] if up else heads[0])
+    length = _STEM_LENGTHS[min(flags, len(_STEM_LENGTHS) - 1)]
+    if tip >= 0:
+        step, most = _WRONG_WAY[min(flags, 2)]
+        length -= min(most, (tip + 1) * step)
+    return way * (tip + 2 * length * size)
+
+
+@dataclass(frozen=True, slots=True)
+class _Wish:
+    """What a stem asks of its beam.
+
+    Heights are counted towards the beam from the middle line of the staff the beam begins
+    on: the notes in staff positions, the wishes in staff spaces.
+
+    Attributes:
+        x: Where the stem stands, from the beam's left end.
+        note: Its note nearest the beam.
+        far: Its note furthest from the beam.
+        top: The higher of the two on the page.
+        ideal: Where it wishes the middle of the outermost beam.
+        least: The nearest to its note that it bears it.
+    """
+
+    x: float
+    note: float
+    far: float
+    top: float
+    ideal: float
+    least: float
+
+
+def _wishes(
+    stems: Sequence[BeamedStem], thickness: float, line: float, size: float = 1.0
+) -> list[_Wish]:
+    """What each stem of a beam asks of it; ``size`` is that of its notes beside full ones.
+
+    Every stem asks as one with all the strokes of the beam. The stems are the shorter the
+    more of them point the way their notes alone would not have them point.
+    """
+    strokes = max(stem.beams for stem in stems)
+    forced = sum(1 for stem in stems if natural_up(stem.heads) not in (None, stem.up))
+    shortening = _BEAM_SHORTENING[min(strokes, 3) - 1] * forced / len(stems)
+    return [_wish(stem, strokes, thickness, line, shortening, size) for stem in stems]
+
+
+def _towards(stem: BeamedStem) -> int:
+    """The note of a stem nearest the beam, in staff positions counted towards the beam."""
+    return stem.heads[1] if stem.up else -stem.heads[0]
+
+
+def _wish(
+    stem: BeamedStem, strokes: int, thickness: float, line: float, shortening: float, size: float
+) -> _Wish:
+    """What one stem asks of a beam of so many strokes.
+
+    Small notes have all their lengths smaller by their size, but not the shortening, and
+    their stems are not drawn out to the middle line.
+    """
+    stack = (strokes - 1) * beam_translation(strokes, thickness / size, line) * size
+    note = _towards(stem)
+    length = max(
+        _BEAMED_LENGTHS[min(strokes, 3) - 1] * size - thickness / 2,
+        _FREE_LENGTHS[min(strokes, 3) - 1] * size + stack + thickness / 2,
+    )
+    ideal = note / 2 + length
+    if size == 1.0:
+        ideal = max(ideal, stack - 1.0, 0.0)
+    least = note / 2 + _LEAST_FREE_LENGTHS[min(strokes, 2) - 1] * size + stack + thickness / 2
+    far = stem.heads[0] if stem.up else -stem.heads[1]
+    lift = stem.staff_offset if stem.up else -stem.staff_offset  # of a stem on another staff
+    near, away = note + 2 * lift, far + 2 * lift
+    return _Wish(
+        stem.x, near, away, near if stem.up else away, ideal - shortening + lift, least + lift
+    )
+
+
+_KEPT_SLANT = 0.6
+"""How much of the slant of the line through its stems' wishes a beam keeps."""
+
+_REGION = 2
+"""How many staff spaces either way from that line the places of a beam's end are looked for."""
+
+_LENGTH_COST = 5.0
+"""What a stem longer than it wishes costs, for each staff space, shared among the stems."""
+
+_SHORTER_COST = 1.5
+"""How many times dearer a stem shorter than it wishes is."""
+
+_TOO_SHORT_COST = 5000.0
+"""What a stem shorter than it bears costs, for each staff space, shared among the stems."""
+
+_SLANT_COST = 10.0
+"""What a beam flatter than its line costs, for each staff space of rise."""
+
+_STEEPER_COST = 1.5
+"""How many times dearer a beam steeper than its line is."""
+
+_OVERSLANT_COST = 400.0
+"""What a beam steeper than the line through its stems' wishes costs, for each staff space."""
+
+_WRONG_SLANT_COST = 800.0
+"""What a beam costs that does not slant the way its line does."""
+
+_CROSSING_SLANT = 10.0
+"""How many times dearer its slant is to a beam over notes of two staves."""
+
+_FORBIDDEN = 255.0
+"""What an end between two staff lines costs a level beam inside the staff."""
+
+_TIE = 1e-4
+"""Among places that cost the same, the nearest to the whole staff space of the line wins."""
+
+_LINE, _SIT, _BETWEEN, _HANG = range(4)
+
+_Prices = Mapping[int, Sequence[tuple[int, int, float, float]]]
+"""What the strokes of a beam pay by the place of the outermost: which stroke, the lowest of the
+five staff spaces where it pays, and how much under a falling and under a rising beam."""
+
+_THREE: _Prices = {
+    _LINE: ((3, 0, 19.28, 9.27),),
+    _SIT: ((2, -1, 19.28, 9.27), (3, 0, 5.22, 5.22)),
+    _BETWEEN: ((1, -2, 7.245, 7.245),),
+}
+_MORE: _Prices = {
+    _LINE: ((3, 0, 15.38, 5.38), (4, 1, 8.57, 8.57)),
+    _SIT: ((2, -1, 16.97, 6.98), (3, 0, 9.84, 9.84), (4, 1, 6.64, 6.64)),
+    _BETWEEN: ((1, -2, 8.41, 8.41), (2, -1, 5.215, 5.215)),
+}
+_SMALL_THREE: _Prices = {
+    _LINE: ((2, -1, 1.82, 1.82), (3, -1, 2.01, 0.0)),
+    _SIT: ((2, -1, 2.86, 0.835),),
+    _BETWEEN: ((1, -2, 0.79, 0.79), (3, -1, 1.185, 1.185)),
+    _HANG: ((2, -2, 1.225, 1.225),),
+}
+_SMALL_MORE: _Prices = {
+    _LINE: ((2, -1, 1.72, 1.72), (3, -1, 2.02, 0.0)),
+    _SIT: ((2, -1, 3.464, 1.442),),
+    _BETWEEN: ((1, -2, 1.10, 1.10), (4, 0, 1.685, 1.685)),
+    _HANG: ((2, -2, 0.8625, 0.8625), (3, -1, 1.343, 1.343)),
+}
+"""The prices, measured at level beams in LilyPond over their notes and under them: of up to three
+strokes and of more, which lie further apart, at full size and at that of grace notes."""
+
+
+@dataclass(frozen=True, slots=True)
+class _Place:
+    """A place for one end of a beam, as its stems see it.
+
+    Attributes:
+        height: Where the middle of the outermost stroke lies, towards the beam.
+        space: The staff line that the stroke taking the place is counted from, towards the
+            beam: the outermost, or the fourth from the notes where there are more.
+        kind: Whether that stroke straddles the line, sits on it, lies between it and the
+            next or hangs from the next.
+    """
+
+    height: float
+    space: int
+    kind: int
+
+
+@dataclass(frozen=True, slots=True)
+class _Plain:
+    """The line a beam would take were there no staff lines.
+
+    Attributes:
+        left: Its height at the beam's left end, towards the beam.
+        right: Its height at the right end.
+        rise: How much the line through the stems' wishes rises from end to end.
+    """
+
+    left: float
+    right: float
+    rise: float
 
 
 def beam_positions(
@@ -127,414 +290,229 @@ def beam_positions(
     room: BeamRoom | None = None,
     size: float = 1.0,
 ) -> tuple[float, float]:
-    """Where the centre of a beam's outermost beam runs at its left and right ends.
+    """Where the middle of the outermost beam lies at its left and right ends.
 
-    In staff spaces above the middle line of the staff the beam begins on; ``span`` is the
-    beam's width, and the stems stand at their ``x`` from its left end. The stems must all
-    point one way: a kneed beam is not placed here. ``room`` tells what stands between the stems,
-    which the beam gives way to. ``size`` is that of the stems beside a full-sized note's:
-    grace notes have :data:`GRACE_STEM_SIZE`, and need not reach the middle line.
+    In staff spaces above the middle line of the staff the beam begins on. The stems wish a
+    length each; the line through their wishes, slanted less than they ask, is moved clear of
+    the notes; then, of the places near it where a stroke straddles a staff line, sits on one,
+    hangs from one or lies between two, the cheapest is taken: what the stems lose or gain in
+    length, how far the slant is from the line's, and what the place itself costs.
     """
-    problem = _Problem(stems, span, thickness, line, size)
-    return problem.solve(room if room is not None and room.obstacles else None)
-
-
-def _ref(values: Sequence[float], index: int) -> float:
-    """An element of a LilyPond list, the last standing in for any beyond it."""
-    return values[min(index, len(values) - 1)]
-
-
-def _shrink_extra_weight(x: float, factor: float) -> float:
-    """``x`` if positive, else ``|x|`` weighted by ``factor``: squeezing costs more."""
-    return abs(x) * (factor if x < 0 else 1.0)
-
-
-def _sign(x: float) -> int:
-    return (x > 0) - (x < 0)
-
-
-def _least_squares(points: Sequence[tuple[float, float]]) -> tuple[float, float]:
-    """The slope and the value at x = 0 of the line nearest the points."""
-    count = len(points)
-    sx = sum(x for x, _ in points)
-    sy = sum(y for _, y in points)
-    sxx = sum(x * x for x, _ in points)
-    sxy = sum(x * y for x, y in points)
-    den = count * sxx - sx * sx
-    if not count or not den:
-        return 0.0, (sy / count if count else 0.0)
-    slope = (count * sxy - sx * sy) / den
-    return slope, (sy - slope * sx) / count
-
-
-def _is_concave(positions: Sequence[int], beam_dir: int) -> bool:
-    """Whether the middle notes come nearer the beam than both ends, in LilyPond's sense."""
-    cover_low = min(positions[0], positions[-1])
-    cover_high = max(positions[0], positions[-1])
-    above = any(p > cover_high for p in positions[1:-1])
-    below = any(p < cover_low for p in positions[1:-1])
-    concave = above and below
-    dy = positions[-1] - positions[0]
-    closest = max(beam_dir * positions[-1], beam_dir * positions[0])
-    i = 2
-    while not concave and i + 1 < len(positions):
-        inner_dy = positions[i] - positions[i - 1]
-        if _sign(inner_dy) != _sign(dy) and (
-            beam_dir * positions[i] >= closest or beam_dir * positions[i - 1] >= closest
-        ):
-            concave = True
-        i += 1
-    all_closer = all(beam_dir * p > closest for p in positions[1:-1])
-    return concave or all_closer
-
-
-def _concaveness_of(positions: Sequence[int], beam_dir: int) -> float:
-    """How far the middle notes bulge towards the beam from the line joining the ends."""
-    dy = float(positions[-1] - positions[0])
-    slope = dy / (len(positions) - 1)
-    bulge = 0.0
-    for i in range(1, len(positions) - 1):
-        line_y = slope * i + positions[0]
-        bulge += max(beam_dir * (positions[i] - line_y), 0.0)
-    bulge /= len(positions)
-    if dy:
-        bulge /= abs(dy)
-    return bulge
-
-
-class _Problem:
-    """One beam's placement: LilyPond's ``Beam_scoring_problem`` for stems that point one way."""
-
-    def __init__(
-        self,
-        stems: Sequence[BeamedStem],
-        span: float,
-        thickness: float,
-        line: float,
-        size: float = 1.0,
-    ) -> None:
-        if not stems:
-            raise ValueError("a beam needs stems")
-        ups = {stem.up for stem in stems}
-        if len(ups) > 1:
-            raise ValueError("a kneed beam is not placed by this quanting")
-        self.stems = stems
-        self.span = span
-        self.thickness = thickness
-        self.line = line
-        self.size = size
-        self.up = stems[0].up
-        self.dir = 1 if self.up else -1
-        self.xstaff = len({stem.staff_offset for stem in stems}) > 1
-        self.max_beams = max(stem.beams for stem in stems)
-        self.translation = size * beam_translation(self.max_beams, thickness / size, line)
-        self.edge_beams = (stems[0].beams, stems[-1].beams)
-        shorten = self._shorten()
-        self.ideal = [self._stem_info(stem, shorten)[0] + stem.staff_offset for stem in stems]
-        self.shortest = [self._stem_info(stem, shorten)[1] + stem.staff_offset for stem in stems]
-        self.chord_start = [(stem.heads[1] if self.up else stem.heads[0]) / 2.0 for stem in stems]
-        self.unquanted: tuple[float, float] = (0.0, 0.0)
-        self._slope_penalty = IDEAL_SLOPE_FACTOR * (10.0 if self.xstaff else 1.0)
-        self._gap_cache: dict[tuple[float, int], float] = {}
-        self._stem_terms = tuple(
-            (stem.x, ideal, shortest)
-            for stem, ideal, shortest in zip(stems, self.ideal, self.shortest, strict=True)
-        )
-        self._stem_count = len(stems)
-        self.musical_dy = 0.0
-        self._least_squares_positions()
-        self._slope_damping()
-        self._shift_region_to_valid()
-
-    # The stems ------------------------------------------------------------------------------
-
-    def _shorten(self) -> float:
-        """How much shorter every stem's ideal is, for the stems that point the wrong way."""
-        forced = 0
-        for stem in self.stems:
-            natural = natural_up(stem.heads)
-            start = (stem.heads[1] if stem.up else stem.heads[0]) / 2.0
-            if abs(start) > 0.1 and natural is not None and natural != stem.up:
-                forced += 1
-        fraction = forced / len(self.stems)
-        return self.size * _ref(BEAMED_STEM_SHORTEN, self.max_beams - 1) * fraction
-
-    def _stem_info(self, stem: BeamedStem, shorten: float) -> tuple[float, float]:
-        """A stem's ideal end and its shortest allowed, in spaces above its staff's middle."""
-        count = self.max_beams  # every stem points one way, so the direction's count is this
-        ideal_length = self.size * _ref(BEAMED_LENGTHS, count - 1) - 0.5 * self.thickness
-        height_of_beams = self.thickness + (count - 1) * self.translation
-        ideal_minimum = (
-            self.size * _ref(BEAMED_MINIMUM_FREE_LENGTHS, count - 1)
-            + height_of_beams
-            - 0.5 * self.thickness
-        )
-        ideal_length = max(ideal_length, ideal_minimum)
-        head = stem.heads[1] if stem.up else stem.heads[0]
-        note_start = head * 0.5 * self.dir
-        ideal_y = note_start + ideal_length
-        if self.size == 1.0:
-            ideal_y = max(ideal_y, 0.0)  # the outermost beam never below the middle line
-            ideal_y = max(ideal_y, -1.0 - self.thickness + height_of_beams)  # nor the innermost
-        ideal_y -= shorten
-        minimum_length = (
-            self.size * _ref(BEAMED_EXTREME_MINIMUM_FREE_LENGTHS, count - 1)
-            + height_of_beams
-            - 0.5 * self.thickness
-        )
-        return ideal_y * self.dir, (note_start + minimum_length) * self.dir
-
-    # The unquantised beam -------------------------------------------------------------------
-
-    def _least_squares_positions(self) -> None:
-        ends = (self.ideal[0], self.ideal[-1])
-        if ends[0] == ends[1]:
-            chord = (self.chord_start[0], self.chord_start[-1])
-            if ends[0] == 0.0 and chord[0] != chord[1] and len(self.stems) == 2:
-                # Two notes reaching the middle line from either side: a hint of a slope.
-                d = _sign(chord[1] - chord[0])
-                self.unquanted = (-d * self.thickness / 2.0, d * self.thickness / 2.0)
-            else:
-                self.unquanted = ends
-            self.musical_dy = self.unquanted[1] - self.unquanted[0]
-            return
-        slope, y = _least_squares(
-            [(stem.x, ideal) for stem, ideal in zip(self.stems, self.ideal, strict=True)]
-        )
-        dy = self._minimum_dy(slope * self.span)
-        self.unquanted = (y, y + dy)
-        self.musical_dy = dy
-
-    def _minimum_dy(self, dy: float) -> float:
-        """A slope, if there is one, of at least the smallest quant: never a hairline."""
-        if not dy:
-            return dy
-        sit = (self.thickness - self.line) / 2.0
-        return _sign(dy) * max(abs(dy), min(sit, 0.5, 1.0 - sit))
-
-    def _concaveness(self) -> float:
-        if self.xstaff or len(self.stems) <= 2:
-            return 0.0
-        close = [stem.heads[1] if self.up else stem.heads[0] for stem in self.stems]
-        far = [stem.heads[0] if self.up else stem.heads[1] for stem in self.stems]
-        if _is_concave(close if self.up else far, self.dir):
-            return CONCAVE
-        return (_concaveness_of(far, self.dir) + _concaveness_of(close, self.dir)) / 2.0
-
-    def _slope_damping(self) -> None:
-        if len(self.stems) <= 1:
-            return
-        damping = DAMPING
-        concaveness = self._concaveness()
-        left, right = self.unquanted
-        if concaveness >= CONCAVE:
-            left = right
-            self.musical_dy = 0.0
-            damping = 0.0
-        if damping and damping + concaveness:
-            dy = right - left
-            slope = dy / self.span if dy and self.span else 0.0
-            slope = 0.6 * math.tanh(slope) / (damping + concaveness)
-            damped_dy = self._minimum_dy(slope * self.span)
-            left += (dy - damped_dy) / 2.0
-            right -= (dy - damped_dy) / 2.0
-        self.unquanted = (left, right)
-
-    def _shift_region_to_valid(self) -> None:
-        """Move the beam where every stem can be at least its shortest, if it is not."""
-        left, right = self.unquanted
-        dy = right - left
-        slope = dy / self.span if self.span else 0.0
-        low, high = -_INF, _INF
-        for stem, shortest in zip(self.stems, self.shortest, strict=True):
-            left_y = shortest - slope * stem.x
-            if stem.up:
-                low = max(low, left_y)
-            else:
-                high = min(high, left_y)
-        if low <= high and not low <= left <= high:
-            if low == -_INF:
-                left = high - 2.0
-            elif high == _INF:
-                left = low + 2.0
-            else:
-                left = (low + high) / 2.0
-        self.unquanted = (left, left + dy)
-
-    # The quantised beams and their scores ---------------------------------------------------
-
-    def solve(self, room: BeamRoom | None = None) -> tuple[float, float]:
-        best: tuple[float, float] | None = None
-        best_score = _INF
-        step = room.inward(*self.unquanted) if room else 0.0
-        if step and self._can_go_inward(step):
-            places = self._configurations(tuple(y - self.dir * step for y in self.unquanted))
-        else:
-            further = max(0, room.reach(*self.unquanted)) if room else 0
-            places = self._configurations(self.unquanted, further)
-        for config, start in places:
-            in_the_way = room.cost(*config) if room else 0.0
-            score = self._score_below(config, start + in_the_way, best_score)
-            if score < best_score:
-                best, best_score = config, score
-        return best if best is not None else self.unquanted
-
-    def _can_go_inward(self, step: float) -> bool:
-        """Whether the ideal beam may go so far towards the notes: no stem would be too short."""
-        left, right = self.unquanted
-        slope = (right - left) / self.span if self.span else 0.0
-        return all(
-            self.dir * (left + slope * stem.x - shortest) >= step
-            for stem, shortest in zip(self.stems, self.shortest, strict=True)
-        )
-
-    def _score_below(self, config: tuple[float, float], start: float, bound: float) -> float:
-        """``start`` plus the score of ``config``, or infinity once it cannot beat ``bound``.
-
-        Every term is a penalty, never negative, so the partial sums only grow: the cheap terms
-        are added first and the dearer ones skipped when the candidate has already lost. The
-        terms are added in the order the full score would, so a winner's value is unchanged.
-        """
-        score = self._score_slopes(config)
-        if start + score >= bound:
-            return _INF
-        lengths = self._score_stem_lengths(config)
-        if start + (score + lengths) >= bound:
-            return _INF
-        forbidden = self._score_forbidden_quants(config)
-        return start + (
-            ((score + forbidden) + lengths) + self._score_horizontal_inter_quants(config)
-        )
-
-    def _configurations(
-        self, around: tuple[float, ...], further: int = 0
-    ) -> list[tuple[tuple[float, float], float]]:
-        """The quantised places near one, and ``further`` spaces out from the notes."""
-        sit = (self.thickness - self.line) / 2.0
-        base = (0.0, sit, 0.5, 1.0 - sit)
-        below, above = (0, further) if self.up else (further, 0)
-        quants = [i + q for i in range(-REGION_SIZE - below, REGION_SIZE + above) for q in base]
-        grid_shift = 0.0
-        if self.max_beams > 4:
-            grid_shift = (self.max_beams - 4) * (1.0 - self.translation)
-        starts = (int(around[0]), int(around[1]))
-        ranges = (self._quant_range(0), self._quant_range(-1))
-        ends = []
-        for d, (lo, hi) in enumerate(ranges):
-            valid = []
-            for q in quants:
-                corr = 0.0
-                if grid_shift and (around[d] + q) * self.dir > 2.5:
-                    corr = grid_shift * self.dir
-                y = starts[d] + q - corr
-                if lo <= y <= hi:
-                    valid.append((q, y))
-            ends.append(valid)
-        return [
-            ((y0, y1), (abs(q0) + abs(q1)) / 1000.0) for q0, y0 in ends[0] for q1, y1 in ends[1]
-        ]
-
-    def _quant_range(self, index: int) -> tuple[float, float]:
-        """The side of an edge stem's heads a beam may stand on, leaving them room."""
-        stem = self.stems[index]
-        widen = 0.5 + (stem.beams - 1) * self.translation + self.thickness * 0.5
-        if self.up:
-            return (stem.heads[1] / 2.0 + widen + stem.staff_offset, _INF)
-        return (-_INF, stem.heads[0] / 2.0 - widen + stem.staff_offset)
-
-    def _score_slopes(self, config: tuple[float, float]) -> float:
-        """The cost of the slope: lost against the ideal, turned wrong, steeper than the notes."""
-        dy = config[1] - config[0]
-        damped_dy = self.unquanted[1] - self.unquanted[0]
-        lost = abs(damped_dy) - abs(dy)
-        score = abs(lost) * (1.5 if lost < 0 else 1.0) * self._slope_penalty
-        if _sign(damped_dy) != _sign(dy):
-            score += self._wrong_way(dy, damped_dy)
-        return score + MUSICAL_DIRECTION_FACTOR * max(0.0, abs(dy) - abs(self.musical_dy))
-
-    def _wrong_way(self, dy: float, damped_dy: float) -> float:
-        if dy == 0.0 and not (self.span and abs(damped_dy / self.span) > ROUND_TO_ZERO_SLOPE):
-            return HINT_DIRECTION_PENALTY
-        return DAMPING_DIRECTION_PENALTY
-
-    def _score_forbidden_quants(self, config: tuple[float, float]) -> float:
-        """Staff lines in the gap below a beam, and inner beams set where lines show through."""
-        extra = SECONDARY_BEAM_DEMERIT / max(self.edge_beams)
-        demerit = 0.0
-        for y, count in zip(config, self.edge_beams, strict=True):
-            demerit += self._line_gaps(y, count, extra)
-        if max(self.edge_beams) >= 2:
-            dy = config[1] - config[0]
-            for y, count in zip(config, self.edge_beams, strict=True):
-                demerit += self._score_inner_beams(y, count, dy, extra)
-        return demerit
-
-    def _line_gaps(self, y: float, count: int, extra: float) -> float:
-        """``_score_line_gaps``, remembered: the same few heights recur across candidates."""
-        key = (y, count)
-        found = self._gap_cache.get(key)
-        if found is None:
-            found = self._gap_cache[key] = self._score_line_gaps(y, count, extra)
-        return found
-
-    def _score_line_gaps(self, y: float, count: int, extra: float) -> float:
-        """A staff line in the gap between one beam and the next, at this end of the beam."""
-        demerit = 0.0
-        edge = self.size * self.line / 2.2  # a little leniency for borderline cases
-        for j in range(1, count + 1):
-            gap1 = y - self.dir * ((j - 1) * self.translation + self.thickness / 2 - edge)
-            gap2 = y - self.dir * (j * self.translation - self.thickness / 2 + edge)
-            low, high = min(gap1, gap2), max(gap1, gap2)
-            k = -STAFF_RADIUS
-            while k <= STAFF_RADIUS + BEAM_EPS:
-                if low <= k <= high:
-                    dist = min(abs(high - k), abs(low - k))
-                    fixed = 0.39
-                    demerit += extra * (fixed + (1 - fixed) * (dist / (high - low)) * 2)
-                k += 1.0
-        return demerit
-
-    def _score_inner_beams(self, y: float, count: int, dy: float, extra: float) -> float:
-        """A level outer beam sitting on a line when its inner beams would then hang badly."""
-        demerit = 0.0
-        sit = (self.thickness - self.line) / 2.0
-        frac = y - math.floor(y)
-        level = dy <= BEAM_EPS if self.up else dy >= BEAM_EPS
-        if count >= 2 and abs(y - self.dir * self.translation) < STAFF_RADIUS + 0.5:
-            wrong = sit if self.up else 1.0 - sit
-            if level and abs(frac - wrong) < BEAM_EPS:
-                demerit += extra
-        if (
-            count >= 3
-            and abs(y - 2 * self.dir * self.translation) < STAFF_RADIUS + 0.5
-            and level
-            and abs(frac) < BEAM_EPS
-        ):
-            demerit += extra
-        return demerit
-
-    def _score_stem_lengths(self, config: tuple[float, float]) -> float:
-        score = 0.0
-        left, right = config
-        direction = self.dir
-        span = self.span
-        for x, ideal, shortest in self._stem_terms:
-            if span:
-                weight = x / span
-                beam_y = right * weight + left * (1.0 - weight)
-            else:
-                beam_y = (left + right) / 2.0
-            score += STEM_LENGTH_LIMIT_PENALTY * max(0.0, direction * (shortest - beam_y))
-            ideal_diff = direction * (beam_y - ideal)
-            score += STEM_LENGTH_DEMERIT_FACTOR * (
-                abs(ideal_diff) * (1.5 if ideal_diff < 0 else 1.0)
+    way = 1 if stems[0].up else -1
+    wishes = _wishes(stems, thickness, line, size)
+    crossing = any(stem.staff_offset != stems[0].staff_offset for stem in stems)
+    plain = _cleared(wishes, span, _plain(wishes, span, (thickness - line) / 2, crossing))
+    strokes = (stems[0].beams, stems[-1].beams)
+    sit = (thickness - line) / 2
+    best, least = (plain.left, plain.right), math.inf
+    held = _CROSSING_SLANT if crossing else 1.0
+    nearer = further = 0
+    if room is not None:  # as far as passes between the signs and the notes, or beyond them
+        nearer = math.ceil(room.inward(way * plain.left, way * plain.right))
+        further = max(0, room.reach(way * plain.left, way * plain.right))
+    most = max(stem.beams for stem in stems)
+    few, more = (_THREE, _MORE) if size == 1.0 else (_SMALL_THREE, _SMALL_MORE)
+    prices = few if most <= 3 else more
+    beyond = max(0, most - 4) * beam_translation(most, thickness / size, line) * size
+    for left in _places(plain.left, way, sit, nearer, further, beyond):
+        for right in _places(plain.right, way, sit, nearer, further, beyond):
+            cost = (
+                _stems_cost(wishes, span, left.height, right.height)
+                + held * _slant_cost(plain, right.height - left.height)
+                + _places_cost(left, right, strokes, way, prices)
+                + _TIE * _distance(plain, left.height, right.height)
             )
-        return score / self._stem_count
+            if room is not None:
+                cost += room.cost(way * left.height, way * right.height)
+            if cost < least:
+                best, least = (left.height, right.height), cost
+    return way * best[0], way * best[1]
 
-    def _score_horizontal_inter_quants(self, config: tuple[float, float]) -> float:
-        """A level beam between two lines inside the staff: the gaps either side too thin."""
-        if config[1] - config[0] == 0.0 and abs(config[0]) < STAFF_RADIUS:
-            shift = config[0] - 0.5
-            if abs(math.floor(shift + 0.5) - shift) < 0.01:
-                return HORIZONTAL_INTER_QUANT_PENALTY
+
+def _plain(
+    wishes: Sequence[_Wish], span: float, least_slant: float, crossing: bool = False
+) -> _Plain:
+    """The line of a beam before it is moved clear of its notes and onto the staff lines.
+
+    One over notes of two staves (``crossing``) slants as its stems ask, whatever the notes
+    between its ends.
+    """
+    first, last = wishes[0], wishes[-1]
+    at_left, slope = _fitted(wishes)
+    if abs(first.ideal - last.ideal) < 1e-9:
+        if len(wishes) == 2 and first.note != last.note and abs(first.ideal) < 1e-9:
+            rise = math.copysign(0.48, last.note - first.note)  # both drawn out to the middle line
+            slant = _KEPT_SLANT * math.tanh(rise / span) * span
+            return _Plain(first.ideal - slant / 2, first.ideal + slant / 2, rise)
+        return _Plain(first.ideal, first.ideal, 0.0)
+    rise = slope * span
+    if abs(rise) < 1e-9:  # LilyPond's own sum comes out nought or a hair off it: level, or not
+        return _Plain(at_left, at_left, 0.0)
+    if abs(rise) < least_slant:
+        rise = math.copysign(least_slant, rise)
+    if not crossing and _level_outright([wish.top for wish in wishes]):
+        return _Plain(at_left + rise, at_left + rise, rise)
+    near, far = [wish.note for wish in wishes], [wish.far for wish in wishes]
+    hollow = 0.0 if crossing else (_hollowness(near) + _hollowness(far)) / 2
+    slant = _KEPT_SLANT * math.tanh(rise / span) / (1 + hollow) * span
+    if abs(slant) < least_slant:
+        slant = math.copysign(least_slant, slant)
+    left = at_left + (rise - slant) / 2
+    return _Plain(left, left + slant, rise)
+
+
+def _fitted(wishes: Sequence[_Wish]) -> tuple[float, float]:
+    """The straight line nearest the stems' wishes: its height at the left end and its slope."""
+    count = len(wishes)
+    along = sum(wish.x for wish in wishes) / count
+    high = sum(wish.ideal for wish in wishes) / count
+    spread = sum((wish.x - along) ** 2 for wish in wishes)
+    slope = sum((wish.x - along) * (wish.ideal - high) for wish in wishes) / spread
+    return high - slope * along, slope
+
+
+def _level_outright(notes: Sequence[float]) -> bool:
+    """Whether the notes between the first and the last keep a beam level whatever its ends.
+
+    They are the highest of each stem on the page, counted towards the beam and read from the
+    end nearer the notes' side to the other (either way where the two ends are alike).
+    """
+    if len(notes) < 3:
+        return False
+    if notes[0] == notes[-1]:
+        return _keeps_level(notes) or _keeps_level(notes[::-1])
+    return _keeps_level(notes if notes[0] < notes[-1] else notes[::-1])
+
+
+def _keeps_level(notes: Sequence[float]) -> bool:
+    """The same, of notes read from the lower end to the higher.
+
+    The inner ones all lie beyond the higher end; or one as far out as the higher end is
+    followed at once by one no further out; or one nearer than the lower end is followed, at
+    once or later, by one beyond the higher end (or level with it, if that is not the last of
+    them).
+    """
+    low, high, inner = notes[0], notes[-1], notes[1:-1]
+    if all(note > high for note in inner):
+        return True
+    if any(a >= high and b <= a for a, b in pairwise(inner)):
+        return True
+    return any(
+        note < low and any(b > high or (b == high and j < len(inner) - 1) for j, b in later)
+        for note, later in ((note, list(enumerate(inner))[i + 1 :]) for i, note in enumerate(inner))
+    )
+
+
+def _hollowness(notes: Sequence[float]) -> float:
+    """How far the inner notes lie beyond the straight line from the first to the last.
+
+    The sum of what each lies beyond it, over the rise of that line (if it rises) and the
+    number of notes; a beam slants the less the greater it is.
+    """
+    count, first, last = len(notes), notes[0], notes[-1]
+    if count < 3:
         return 0.0
+    beyond = sum(
+        max(0.0, note - (first + (last - first) * place / (count - 1)))
+        for place, note in enumerate(notes[1:-1], 1)
+    )
+    return beyond / max(abs(last - first), 1) / count
+
+
+def _cleared(wishes: Sequence[_Wish], span: float, plain: _Plain) -> _Plain:
+    """The line moved away from the notes where a stem would be shorter than it bears.
+
+    The stem with the least to spare then has the whole region of places to spare.
+    """
+    slope = (plain.right - plain.left) / span
+    spare = min(plain.left + slope * wish.x - wish.least for wish in wishes)
+    if spare >= -1e-9:
+        return plain
+    return _Plain(plain.left + _REGION - spare, plain.right + _REGION - spare, plain.rise)
+
+
+def _places(
+    end: float, way: int, sit: float, nearer: int = 0, further: int = 0, beyond: float = 0.0
+) -> list[_Place]:
+    """The places tried for a beam's end whose line is at ``end``, towards the beam.
+
+    The four of each staff space, from as many spaces below the one the line lies in (cut
+    towards the middle line) as the region has, to as many above it less one, as the page has
+    them; and ``nearer`` spaces more towards the notes, ``further`` more away from them. Of
+    five strokes and more it is the fourth from the notes that takes a place, and the
+    outermost lies ``beyond`` it.
+    """
+    base = math.trunc(way * (end - beyond))
+    kinds = (_LINE, _SIT, _BETWEEN, _HANG) if way > 0 else (_LINE, _HANG, _BETWEEN, _SIT)
+    below, above = (nearer, further) if way > 0 else (further, nearer)
+    found = []
+    for space in range(base - _REGION - below, base + _REGION + above):
+        for part, kind in zip((0.0, sit, 0.5, 1.0 - sit), kinds, strict=True):
+            seen = space if way > 0 else -space - (kind != _LINE)
+            found.append(_Place(way * (space + part) + beyond, seen, kind))
+    return found
+
+
+def _stems_cost(wishes: Sequence[_Wish], span: float, left: float, right: float) -> float:
+    """What the stems pay for a beam from ``left`` to ``right``.
+
+    For being longer than they wish, more for being shorter, and far more for being shorter
+    than they bear.
+    """
+    slope = (right - left) / span
+    longer = shorter = short = 0.0
+    for wish in wishes:
+        height = left + slope * wish.x
+        longer += max(0.0, height - wish.ideal)
+        shorter += max(0.0, wish.ideal - height)
+        short += max(0.0, wish.least - height)
+    cost = _LENGTH_COST * (longer + _SHORTER_COST * shorter) + _TOO_SHORT_COST * short
+    return cost / len(wishes)
+
+
+def _slant_cost(plain: _Plain, slant: float) -> float:
+    """What a beam pays for rising by ``slant`` where its line rises otherwise."""
+    wished = plain.right - plain.left
+    steeper = abs(slant) - abs(wished)
+    cost = _SLANT_COST * (_STEEPER_COST * steeper if steeper > 0 else -steeper)
+    if _sign(slant) != _sign(wished):  # level where the line slants, or slanting where it is level
+        cost += _WRONG_SLANT_COST
+    if abs(slant) > abs(plain.rise) + 1e-9:
+        cost += _OVERSLANT_COST * (abs(slant) - abs(plain.rise))
+    return cost
+
+
+def _sign(slant: float) -> int:
+    return 0 if abs(slant) < 1e-9 else 1 if slant > 0 else -1
+
+
+def _places_cost(
+    left: _Place, right: _Place, strokes: tuple[int, int], way: int, prices: _Prices = _THREE
+) -> float:
+    """What the two ends pay for where their strokes lie among the staff lines.
+
+    Each end pays for the strokes its own stem has, and every price is shared over the
+    strokes of whichever end stem has more. A level beam counts as rising under its notes and
+    as falling over them.
+    """
+    slant = right.height - left.height
+    level = abs(slant) < 1e-9
+    rising = slant > 1e-9 or (level and way < 0)
+    ends = zip((left, right), strokes, strict=True)
+    if level and left.kind == _BETWEEN and -2 <= left.space <= 1:
+        return 2 * _FORBIDDEN
+    return sum(_place_cost(place, own, rising, prices) for place, own in ends) / max(strokes)
+
+
+def _place_cost(place: _Place, strokes: int, rising: bool, prices: _Prices) -> float:
+    """What an end of so many strokes pays for its place."""
+    return sum(
+        risen if rising else falling
+        for stroke, lowest, falling, risen in prices.get(place.kind, ())
+        if stroke <= strokes and lowest <= place.space <= lowest + 4
+    )
+
+
+def _distance(plain: _Plain, left: float, right: float) -> float:
+    """How far two ends lie from the whole staff spaces their line is cut down to."""
+    return abs(left - math.trunc(plain.left)) + abs(right - math.trunc(plain.right))

@@ -104,6 +104,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The rules of **where a beam lies, how long a stem is and which notes the metre joins** are written
+  anew, from what LilyPond 2.26 does with thousands of small test scores and not from its source,
+  which the two files before them followed. Beams of like and mixed values, of chords, of grace
+  notes and over two staves lie where LilyPond lays them; a beam also keeps off the notes of
+  another voice whose stems go through it. In the reference pieces three beams move, by half a
+  staff space at the most.
 - The reference drawings of the five test pieces, and the minuet's constant-speed reference, are
   today's: tenuto lines, dots and accents on LilyPond's side of the note, ties and slurs as they
   are now shaped, a clef change before its bar line, the larger tempo mark, and no bar number

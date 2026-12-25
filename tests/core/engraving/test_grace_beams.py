@@ -1,6 +1,8 @@
 r"""The stems and beams of grace notes, in a file that places its own lines, as LilyPond has them.
 
-Every number is LilyPond 2.26's, read from its PDF of the same bar, in staff spaces.
+Every number is LilyPond 2.26's, in staff spaces: the beams read from its PDF of the same bar,
+the ends of the lone stems as LilyPond itself gives them (``tools/probes/beam_probe.py``), which
+is where their ink ends; the outline in the PDF stops 0.04 short of it.
 """
 
 import pytest
@@ -31,17 +33,17 @@ def _stem_end(music, up=True, place=PLACE):
 @pytest.mark.parametrize(
     ("note", "end"),
     [
-        ("f8", 4.24),
-        ("a'8", -0.26),
-        ("b'8", -0.66),
-        ("d''8", -1.46),
-        ("c'''8", -4.36),
-        ("d''16", -1.56),
-        ("c'''16", -4.56),
-        ("a'32", -0.86),
-        ("f''32", -3.16),
-        ("a'4", -0.26),
-        ("c'''4", -3.96),
+        ("f8", 4.20),
+        ("a'8", -0.30),
+        ("b'8", -0.70),
+        ("d''8", -1.50),
+        ("c'''8", -4.40),
+        ("d''16", -1.60),
+        ("c'''16", -4.60),
+        ("a'32", -0.90),
+        ("f''32", -3.20),
+        ("a'4", -0.30),
+        ("c'''4", -4.00),
     ],
 )
 def test_the_stem_of_a_lone_grace_note_is_four_fifths_of_a_full_one(note, end):
@@ -77,7 +79,7 @@ def test_those_of_a_lower_voice_are_joined_under_them(notes, left, right):
 
 @pytest.mark.parametrize("notes", ["a'4 g'8", "a'8 g'4"])
 def test_no_beam_joins_them_where_one_has_no_flag(notes):
-    assert _stem_end(rf"\grace {{ {notes} }} b'1") == pytest.approx(-0.26, abs=0.03)
+    assert _stem_end(rf"\grace {{ {notes} }} b'1") == pytest.approx(-0.30, abs=0.03)
 
 
 def test_the_house_manner_has_them_level():

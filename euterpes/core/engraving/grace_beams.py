@@ -17,8 +17,13 @@ from euterpes.core.engraving.beam_quanting import (
     beam_translation,
 )
 from euterpes.core.engraving.beamlets import Beamlets, stretches
-from euterpes.core.engraving.beams import BEAM_STEP, BEAM_THICKNESS, QUANT_BEAM, QUANT_LINE
-from euterpes.core.engraving.canvas import STEM_THICKNESS
+from euterpes.core.engraving.beams import (
+    BEAM_STEP,
+    BEAM_THICKNESS,
+    QUANT_BEAM,
+    QUANT_LINE,
+    QUANT_STEM,
+)
 from euterpes.core.engraving.notation import beam_count, y_of
 from euterpes.core.engraving.primitives import Polygon
 from euterpes.core.model import Event
@@ -67,7 +72,7 @@ class GraceBeam:
         levels = max(self._beams)
         if near and levels and len(notes) > 1:
             size = GRACE_STEM_SIZE
-            left, half = stems[0], STEM_THICKNESS / 2
+            left, half = stems[0], QUANT_STEM / 2
             beamed = [
                 BeamedStem(x - left + half, (min(places), max(places)), beams, up)
                 for x, (_, places), beams in zip(stems, notes, self._beams, strict=True)
