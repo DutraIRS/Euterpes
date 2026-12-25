@@ -64,6 +64,11 @@
     <keyword>lilypond</keyword>
   </keywords>
   <releases>
+    <release version="1.4.0" date="2026-12-25" type="stable">
+      <description>
+        <p>PDFs made by notation programs are read directly, in seconds, and scans far more fully: slurs, lyrics, pedal and rests. The metronome can tick behind the score, and beams stand as LilyPond sets them.</p>
+      </description>
+    </release>
     <release version="1.3.0" date="2026-12-15" type="stable">
       <description>
         <p>Scanned pages are read far more fully, with their fingerings, words, bar lines and layout, and a score's own page is set as LilyPond sets it: margins, line breaks, footers, words and beams.</p>

@@ -6,6 +6,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-25
+
 ### Added
 
 - A fifth **view of the beat**, the **polygon**: a figure with a side for each beat of the bar. A

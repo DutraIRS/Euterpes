@@ -156,7 +156,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   leaves the phone: the picture is deleted once read, and the app itself never opens the camera,
   so it asks for no permission. homr's models and the text reader's come with the app from
   Google Play, in an asset pack; each scan copies them into the app's storage (about
-  190 MB) and removes the copies when it ends, and their memory is given back too.
+  205 MB) and removes the copies when it ends, and their memory is given back too.
 - **Library**, as the desktop's: a search box (title, composer, number or folder), the folder
   tree, the chosen piece's details with *Open this piece*, and its pages (up to twelve, from its
   PDF, or engraved by the core without one). A long press makes, renames, moves (*Move to…*, in
