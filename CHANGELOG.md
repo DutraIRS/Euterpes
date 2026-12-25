@@ -101,6 +101,38 @@ All notable changes to Euterpes are documented here. The format follows
 - A PDF's **own symbols are read**: the music characters of its embedded fonts (named by fitting
   each character's box to its font's glyphs), its words with their faces, and its lines, boxes
   and curves, into a page of symbols. First step of reading born-digital PDFs without a picture.
+- A **preface** set as a `\bookpart` of words alone takes pages of its own, a `\pageBreak`
+  between its markups starting the next one, and the scores after it form the next part.
+  A boxed column (`\box \column`) is framed, its `\justify-line` lines are spread over the
+  `line-width` set for them, horizontal `\draw-line` rules are drawn, and
+  `\unless \on-first-page-of-part` keeps footer text off a part's first page.
+- A **picture** in a markup under or between the music (`\image #Y #16 "file.png"`) is drawn.
+- `\omit TupletNumber` and `TupletBracket` hide them; `\tupletUp`, `\tupletDown` and their
+  `direction` overrides put them above or below.
+- `\once \stemUp` and `\once \stemDown` set the stem of the next note alone.
+- A single note draws every fingering written after it (`c4-1-3`), not only the first.
+- `\dynamicUp`, `\dynamicDown`, `^\<` and `_\<` put hairpins (and marks under `\dynamicUp`) where asked.
+- `^(` and `_(` put their slur over or under the notes.
+- An articulation written with `^` or `_` stands over or under its note whichever way the stem goes.
+- `\tweak duration-log` before a note of a chord gives it an open head, as on the held notes of a tremolo.
+- A start repeat sign written at the very beginning of a score (`\bar ".|:"`) is drawn; it was dropped when no repeat started later in the music. A score's own `\layout { indent = … short-indent = … }` sets that score's indents, and the old bar names `"|:"`, `":|"` and `":|:"` read as repeat signs.
+- A file's own **footer** sets the items of one `\fill-line` level with one another, in bold or
+  italic where it asks, keeps a block to every page but the first (`\unless \on-first-page`),
+  and is raised as a whole by `\raise`.
+- A file that **places its own lines of music** (`line-break-system-details` with a `Y-offset`)
+  is set as LilyPond sets it: the header hangs from the top margin, lowered as `\lower` asks,
+  the footer stands on the bottom margin, and words at notes take LilyPond's text size.
+- `\tweak extra-offset` moves a **dynamic** from where it would stand.
+- A line of words opening with `\hspace` is **indented** that much.
+- **Words side by side** are set as they are written: a `\fill-line` or `\line` of columns,
+  rules (`\draw-line`), `\hspace`, `\raise`, bow signs (`\musicglyph`) and words, such as a
+  heading in two languages with a legend of signs under each. `\fill-line { \null "…" }` sets
+  its words flush right. A lone `\vspace` moves what follows, up or down.
+- The silent command `\euterpes-space "n"`, written between scores and markups, adds `n` staff
+  spaces there, or takes them if negative, on Euterpes' page only; LilyPond's page does not move.
+- `\laissezVibrer` and `\repeatTie` are drawn, as short ties after and before their notes.
+- A score of one staff written `\with { \magnifyStaff #5/7 }` is set that much smaller than the
+  other scores of its file, as a book's bowing exercises over an étude are.
 
 ### Changed
 
@@ -1000,6 +1032,52 @@ All notable changes to Euterpes are documented here. The format follows
   reads and their seconds in a folder (`--reads`), writes every number as JSON (`--json`), counts
   bars wholly right, precision and edits per hundred bars, counts slurs, ties, tuplets, clefs, keys,
   times, lyrics, octave signs and beams, and counts notes right in place in their bar.
+- A beam written by hand runs on over a rest or a grace note, as in LilyPond; the Chopin nocturne's display-list hashes change for two such beams.
+- A scan's empty staff and the gaps between its notes are left blank: no rest is printed where the
+  page shows none.
+- A scan's double beam or the next note head is no longer read as a tremolo slash.
+- A scan's fingering 2 is no longer taken for a double sharp.
+- A scan's **fingerings** come out better: more of them are read, the digits of notes played
+  together go to them by pitch, and the two hands' rows no longer disturb each other. A stem, a
+  dash of a broken line, half a hollow note head, a rest, a natural and the digits of a metronome
+  mark are no longer read as fingerings, and a figure is not counted twice.
+- A scan's **metronome mark** (♩ = 120) is read, with the note drawn in it (half, quarter, eighth
+  or sixteenth, dotted or not), so the piece plays at that speed. It was left out.
+- A scan's bar that a repeat sign divides, where a section ends and the next begins with a pickup,
+  is one bar again, and the piece's short last bar stays short: no silent beat is added, and bar
+  numbers agree with the page.
+- A line can be broken at a repeat sign or `\bar` inside a bar (`\break`), as in LilyPond; it was
+  broken at the next bar line instead.
+- A scan's **double sharps** are read: they were taken for a single sharp or a natural, so the
+  notes sounded too low.
+- A slanted scanned page takes its staff space from the staff lines the recogniser traced, so
+  its signs are not looked for at the wrong size.
+- A coarse scan's staff lines are no longer read as tremolo slashes: a slash is at least 0.36 of a staff space thick.
+- A scan's **bare 8 over a dashed line** is read as 8va, so the notes under it sound an octave up. Many old editions write it so.
+- A scan's **chords over a held bass** are no longer lost: the recogniser could file them with the bass note, start them after it and push them past the end of the bar. Only a bar that ran longer than the part's other bars is timed anew, so bars already right keep their lengths.
+- A scan's **slashed stems** (a note or chord repeated, written as one) are now read: they were held for their whole length instead of struck again.
+- A scan's **octave signs** (`8va`, `15ma` and their dashed lines) are now read: the notes under them came out an octave off.
+- The OMR accuracy tool scores a file with several printed scores against all of them, not the first alone.
+- A scan's **treble clef with a small 8 under it** (tenor and guitar parts) is now read as such: its notes came out an octave too high.
+- A `\new Dynamics` line, between or beside the staves, is now read: its dynamics, hairpins, words and pedal marks are shown and played at the staff it stands under, where the whole line was left out before.
+- The OMR accuracy corpus is 20 training and 20 held-out Mutopia pieces (was 10 and 5), with each new piece's source folder listed in the split file.
+- A scan's italic **tuplet figures** (the 3 or 5 over a triplet or quintuplet) are no longer
+  read as fingerings, nor is an open note head read as a 0.
+- A scan's **pickup** is kept as one (`\partial`), at the start and after a repeat sign, where it was
+  filled out with rests; the empty measure read at a repeat sign is no bar of rest.
+- A scan of a piece that runs in **quintuplets** is read as five notes to four, with the figure printed
+  over some groups or none; a gap no plain note values make up is written whole, as `s1*1/5`.
+- An upbeat written as a **cadenza** shorter than its bar (`\cadenzaOn fis4 \cadenzaOff \bar "|"`) ends
+  at that bar line, and a whole bar follows, as in LilyPond; every bar line after it was drawn early.
+- Long scores in **follow mode** move smoothly (the cursor no longer lists every note each frame), its held
+  clefs follow a change of spacing, a piano score's lines are laid out once, not twice, and many hairpins
+  no longer slow layout.
+- A recorded **practice take** no longer holds your muted part or a metronome that is off, and keeps every
+  pass of a loop. Playing no longer hangs when sound cannot be rendered or a loop speeds up while it is
+  being rendered; a take with many mistakes opens at once.
+- A **tie** is held only where playing goes straight on: a note tied into a repeat or an ending is struck
+  again when a jump reaches it. Long scores with many hairpins or a `rit.` are prepared far faster.
+- Reading a scan no longer takes ordinary **triplets** for quintuplets, nor an upright 3 for a tuplet's figure.
 
 ### Fixed
 
@@ -1135,91 +1213,6 @@ All notable changes to Euterpes are documented here. The format follows
   such a column may have moved.
 - A magnified score in a book of scores has its indent and line width scaled with it, and a
   magnified score standing alone no longer shrinks the page's own words.
-
-### Added
-
-- A **preface** set as a `\bookpart` of words alone takes pages of its own, a `\pageBreak`
-  between its markups starting the next one, and the scores after it form the next part.
-  A boxed column (`\box \column`) is framed, its `\justify-line` lines are spread over the
-  `line-width` set for them, horizontal `\draw-line` rules are drawn, and
-  `\unless \on-first-page-of-part` keeps footer text off a part's first page.
-- A **picture** in a markup under or between the music (`\image #Y #16 "file.png"`) is drawn.
-- `\omit TupletNumber` and `TupletBracket` hide them; `\tupletUp`, `\tupletDown` and their
-  `direction` overrides put them above or below.
-- `\once \stemUp` and `\once \stemDown` set the stem of the next note alone.
-- A single note draws every fingering written after it (`c4-1-3`), not only the first.
-- `\dynamicUp`, `\dynamicDown`, `^\<` and `_\<` put hairpins (and marks under `\dynamicUp`) where asked.
-- `^(` and `_(` put their slur over or under the notes.
-- An articulation written with `^` or `_` stands over or under its note whichever way the stem goes.
-- `\tweak duration-log` before a note of a chord gives it an open head, as on the held notes of a tremolo.
-- A start repeat sign written at the very beginning of a score (`\bar ".|:"`) is drawn; it was dropped when no repeat started later in the music. A score's own `\layout { indent = … short-indent = … }` sets that score's indents, and the old bar names `"|:"`, `":|"` and `":|:"` read as repeat signs.
-
-- A file's own **footer** sets the items of one `\fill-line` level with one another, in bold or
-  italic where it asks, keeps a block to every page but the first (`\unless \on-first-page`),
-  and is raised as a whole by `\raise`.
-- A file that **places its own lines of music** (`line-break-system-details` with a `Y-offset`)
-  is set as LilyPond sets it: the header hangs from the top margin, lowered as `\lower` asks,
-  the footer stands on the bottom margin, and words at notes take LilyPond's text size.
-- `\tweak extra-offset` moves a **dynamic** from where it would stand.
-- A line of words opening with `\hspace` is **indented** that much.
-- **Words side by side** are set as they are written: a `\fill-line` or `\line` of columns,
-  rules (`\draw-line`), `\hspace`, `\raise`, bow signs (`\musicglyph`) and words, such as a
-  heading in two languages with a legend of signs under each. `\fill-line { \null "…" }` sets
-  its words flush right. A lone `\vspace` moves what follows, up or down.
-- The silent command `\euterpes-space "n"`, written between scores and markups, adds `n` staff
-  spaces there, or takes them if negative, on Euterpes' page only; LilyPond's page does not move.
-- `\laissezVibrer` and `\repeatTie` are drawn, as short ties after and before their notes.
-- A score of one staff written `\with { \magnifyStaff #5/7 }` is set that much smaller than the
-  other scores of its file, as a book's bowing exercises over an étude are.
-
-### Changed
-
-- A beam written by hand runs on over a rest or a grace note, as in LilyPond; the Chopin nocturne's display-list hashes change for two such beams.
-- A scan's empty staff and the gaps between its notes are left blank: no rest is printed where the
-  page shows none.
-- A scan's double beam or the next note head is no longer read as a tremolo slash.
-- A scan's fingering 2 is no longer taken for a double sharp.
-- A scan's **fingerings** come out better: more of them are read, the digits of notes played
-  together go to them by pitch, and the two hands' rows no longer disturb each other. A stem, a
-  dash of a broken line, half a hollow note head, a rest, a natural and the digits of a metronome
-  mark are no longer read as fingerings, and a figure is not counted twice.
-- A scan's **metronome mark** (♩ = 120) is read, with the note drawn in it (half, quarter, eighth
-  or sixteenth, dotted or not), so the piece plays at that speed. It was left out.
-- A scan's bar that a repeat sign divides, where a section ends and the next begins with a pickup,
-  is one bar again, and the piece's short last bar stays short: no silent beat is added, and bar
-  numbers agree with the page.
-- A line can be broken at a repeat sign or `\bar` inside a bar (`\break`), as in LilyPond; it was
-  broken at the next bar line instead.
-- A scan's **double sharps** are read: they were taken for a single sharp or a natural, so the
-  notes sounded too low.
-- A slanted scanned page takes its staff space from the staff lines the recogniser traced, so
-  its signs are not looked for at the wrong size.
-- A coarse scan's staff lines are no longer read as tremolo slashes: a slash is at least 0.36 of a staff space thick.
-- A scan's **bare 8 over a dashed line** is read as 8va, so the notes under it sound an octave up. Many old editions write it so.
-- A scan's **chords over a held bass** are no longer lost: the recogniser could file them with the bass note, start them after it and push them past the end of the bar. Only a bar that ran longer than the part's other bars is timed anew, so bars already right keep their lengths.
-- A scan's **slashed stems** (a note or chord repeated, written as one) are now read: they were held for their whole length instead of struck again.
-- A scan's **octave signs** (`8va`, `15ma` and their dashed lines) are now read: the notes under them came out an octave off.
-- The OMR accuracy tool scores a file with several printed scores against all of them, not the first alone.
-- A scan's **treble clef with a small 8 under it** (tenor and guitar parts) is now read as such: its notes came out an octave too high.
-- A `\new Dynamics` line, between or beside the staves, is now read: its dynamics, hairpins, words and pedal marks are shown and played at the staff it stands under, where the whole line was left out before.
-- The OMR accuracy corpus is 20 training and 20 held-out Mutopia pieces (was 10 and 5), with each new piece's source folder listed in the split file.
-- A scan's italic **tuplet figures** (the 3 or 5 over a triplet or quintuplet) are no longer
-  read as fingerings, nor is an open note head read as a 0.
-- A scan's **pickup** is kept as one (`\partial`), at the start and after a repeat sign, where it was
-  filled out with rests; the empty measure read at a repeat sign is no bar of rest.
-- A scan of a piece that runs in **quintuplets** is read as five notes to four, with the figure printed
-  over some groups or none; a gap no plain note values make up is written whole, as `s1*1/5`.
-- An upbeat written as a **cadenza** shorter than its bar (`\cadenzaOn fis4 \cadenzaOff \bar "|"`) ends
-  at that bar line, and a whole bar follows, as in LilyPond; every bar line after it was drawn early.
-- Long scores in **follow mode** move smoothly (the cursor no longer lists every note each frame), its held
-  clefs follow a change of spacing, a piano score's lines are laid out once, not twice, and many hairpins
-  no longer slow layout.
-- A recorded **practice take** no longer holds your muted part or a metronome that is off, and keeps every
-  pass of a loop. Playing no longer hangs when sound cannot be rendered or a loop speeds up while it is
-  being rendered; a take with many mistakes opens at once.
-- A **tie** is held only where playing goes straight on: a note tied into a repeat or an ending is struck
-  again when a jump reaches it. Long scores with many hairpins or a `rit.` are prepared far faster.
-- Reading a scan no longer takes ordinary **triplets** for quintuplets, nor an upright 3 for a tuplet's figure.
 
 ## [1.3.0] - 2026-12-15
 
