@@ -8,10 +8,19 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.delay
 import java.io.File
 
 /** This copy of the app came without the models that read music: said as it is, not as a fault. */
@@ -87,7 +96,7 @@ fun ScanningDialog(state: AppState) {
         title = { Text(stringResource(title), color = palette.text) },
         text = {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(color = palette.accent)
+                CalmProgress(palette.accent)
                 Text(stringResource(wait), color = palette.textSecondary)
             }
         },
@@ -97,4 +106,20 @@ fun ScanningDialog(state: AppState) {
             }
         },
     )
+}
+
+/**
+ * A ring that turns by steps, four times a second. The usual one is drawn anew for every frame
+ * of the screen, for minutes, and takes from the page being read the processors it needs.
+ */
+@Composable
+private fun CalmProgress(color: Color) {
+    var turn by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(250)
+            turn = (turn + 30f) % 360f
+        }
+    }
+    CircularProgressIndicator(progress = { 0.3f }, modifier = Modifier.rotate(turn), color = color)
 }

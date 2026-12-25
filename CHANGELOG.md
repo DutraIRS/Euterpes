@@ -144,13 +144,15 @@ All notable changes to Euterpes are documented here. The format follows
   nobody had tuned anything to (3,606 notes), 99.7 % of the notes have the right pitch, 99.5 %
   the right length too and 99.3 % the right place, where version 1.3.0 had 93.3, 80.1 and 78.3 %.
   On twenty clean scans (12,495 notes) it is 97.8, 96.9 and 96.1 %, where 1.3.0 had 89.8, 87.7 and
-  85.7 %. The About window says that the program uses homr, as its licence asks. A new homr is
+  85.7 %; on 24 pieces kept aside and read once (19,598 notes), 92.1, 91.5 and 90.4 %, where 1.3.0
+  had 83.2, 76.6 and 75.0 %. The About window says that the program uses homr, as its licence asks. A new homr is
   taken in by hand, after measuring, so Dependabot leaves it alone.
 - **A scanned page is read in about two thirds of the time**, and on Android in half: a page of
   thirteen lines took 205 s on the emulator and takes 94 s. A staff's lines are measured once and
   not for each reader anew, a page's ink is looked at once for all its fingerings, and the
   triangles a bent staff is straightened by are asked all at once. Not a letter of what is read
-  changes.
+  changes. The ring that turns while a page is read on Android turns by steps: drawn anew for each
+  frame, it took from the reading the processors it needed.
 - Android: **a scanned score is readable on a phone**. Its lines, measured for a sheet of paper,
   were squeezed into the phone's narrow strip until notes stood on their clef; there they are
   now broken and spaced for the strip. On a tablet, and on paper, they stand as the page has them.
