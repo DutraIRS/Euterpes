@@ -340,6 +340,17 @@ def test_a_bar_that_stays_is_spelt_in_the_clef_and_key_the_mending_settled():
     assert [key.findtext("fifths") for key in mended.iter("key")] == ["1"]
 
 
+def test_the_signs_of_a_bar_that_stays_come_before_the_wait_of_a_voice_that_begins_late():
+    mended, as_read = _signed(_page(FULL, FULL), "F", 4, 1), _page("DEF", FULL)
+    bar = as_read.find("part/measure")
+    bar.insert(1, ElementTree.fromstring(ON.format(1)))
+    put_back(mended, as_read, [0, 1])
+    kept = mended.find("part/measure")
+    order = [child.tag for child in kept]
+    assert order.index("forward") > max(at for at, tag in enumerate(order) if tag == "attributes")
+    assert kept.find("attributes/key") is not None
+
+
 def test_a_sharp_written_at_a_note_stays_with_it_and_holds_to_the_end_of_its_bar():
     mended, as_read = _signed(_page(SHORT, SHORT), "F", 4, 0), _page("DDDD", "DDDD")
     second = as_read.findall("part/measure")[0].findall("note")[1]

@@ -4,6 +4,7 @@ from xml.etree import ElementTree
 
 import pytest
 
+from euterpes import omr_worker
 from euterpes.core.importers import read_musicxml_book
 from euterpes.omr_joining import joined_pages
 
@@ -171,3 +172,29 @@ def test_a_page_of_which_something_was_not_read_is_joined_all_the_same(missing):
 def test_a_page_without_bars_or_parts_adds_nothing():
     joined = joined_pages([_page(_first()), _page(), ElementTree.Element("score-partwise")])
     assert len(joined.findall("part/measure")) == 1
+
+
+def _short_of_a_bar(bars: int = 4, line: int = 2) -> ElementTree.Element:
+    """A page of two parts and two lines of music; the first part lacks its second bar."""
+    page = _page(_first(), *(_bar(at) for at in range(2, bars + 1)), parts=2)
+    for part in page.findall("part"):
+        measures = part.findall("measure")
+        measures[line].insert(0, ElementTree.Element("print", {"new-system": "yes"}))
+    part.remove(measures[1])
+    return page
+
+
+def _numbers(score: ElementTree.Element) -> list[list[str | None]]:
+    return [[bar.get("number") for bar in part.iter("measure")] for part in score.iter("part")]
+
+
+def test_a_part_short_of_a_bar_is_with_the_others_again_on_the_next_line():
+    joined = joined_pages([_short_of_a_bar(), _page(_first(), parts=2)])
+    assert _numbers(joined) == [["1", "2", "3", "4", "5"], ["1", "3", "4", "5"]]
+
+
+def test_the_lines_of_a_score_of_one_page_begin_together_too(tmp_path):
+    page, output = tmp_path / "page.xml", tmp_path / "score.xml"
+    ElementTree.ElementTree(_short_of_a_bar()).write(page)
+    omr_worker._join([str(page)], output)
+    assert _numbers(ElementTree.parse(output).getroot()) == [["1", "2", "3", "4"], ["1", "3", "4"]]

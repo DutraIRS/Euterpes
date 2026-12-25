@@ -59,10 +59,11 @@ def clefs_by_shape(
 
     @cache
     def shape(at: int) -> str | None:
-        return _shape_on(ink, staves[at])
+        clef = clef_on(ink, staves[at])
+        return clef[0] if clef else None
 
     def of_part(voice: Sequence[Any]) -> Callable[[int, str], Shown | None]:
-        places = _places(voice, staves)
+        places = places_of(voice, staves)
 
         def shown(line: int, hand: str) -> Shown | None:
             place = places.get(hand, -1)
@@ -77,7 +78,7 @@ def clefs_by_shape(
     return of_part
 
 
-def _places(voice: Sequence[Any], staves: Sequence[Lines]) -> dict[str, int]:
+def places_of(voice: Sequence[Any], staves: Sequence[Lines]) -> dict[str, int]:
     """The staff that each hand of a part has in the first line of music, by its first clef."""
     places: dict[str, int] = {}
     for symbol in voice:
@@ -88,8 +89,8 @@ def _places(voice: Sequence[Any], staves: Sequence[Lines]) -> dict[str, int]:
     return places
 
 
-def _shape_on(ink: Any, staff: Lines) -> str | None:
-    """The clef that a staff begins with."""
+def clef_on(ink: Any, staff: Lines) -> tuple[str, int] | None:
+    """The clef that a staff begins with, and where it ends."""
     import cv2
 
     space, box = staff.space, staff.staff
@@ -109,7 +110,8 @@ def _shape_on(ink: Any, staff: Lines) -> str | None:
     if not shapes:
         return None
     x, y, wide, tall = min(shapes)
-    return named(tall / space, staff.down(left + x + wide / 2, top + y + tall / 2))
+    name = named(tall / space, staff.down(left + x + wide / 2, top + y + tall / 2))
+    return (name, left + x + wide) if name else None
 
 
 def named(tall: float, down: float) -> str | None:

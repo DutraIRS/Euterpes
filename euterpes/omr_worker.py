@@ -135,7 +135,8 @@ from euterpes.omr_guard import put_back, staying
 from euterpes.omr_guard_signs import at_heads
 from euterpes.omr_headers import header_by_place
 from euterpes.omr_heads import at_their_heads, centre, columns_of, line_of
-from euterpes.omr_joining import joined_pages
+from euterpes.omr_joining import is_even, joined_pages
+from euterpes.omr_key_shapes import keys_by_shape, with_keys_as_printed
 from euterpes.omr_left_over import REACH, is_music, is_past_the_clef, with_heads_left_over
 from euterpes.omr_letter_places import figure_beside, read_along
 from euterpes.omr_letters import letters_clear, number_boxes
@@ -2524,6 +2525,7 @@ def _as_printed(
     slashed: list[Slashed] = []
     signs: dict[tuple[float, float], str | None] = {}
     over: dict[tuple[float, float], str] = {}
+    altering: list[Accidental] = []
     rests: list[Rest] = []
     staves = lines_of(ink, [staff for line in lines for staff in line], space)
     ink = with_thin_lines(ink, staves)
@@ -2546,7 +2548,7 @@ def _as_printed(
             and not is_of_a_beam(rest, ink, size)
             and not any(sign.has(centre(rest.box)) for sign in again)
         ]
-        page.altering += [(sign.box[0], sign.y) for sign in found if sign.kind in ("#", "b")]
+        altering += [sign for sign in found if sign.kind in ("#", "b")]
         bare = rubbed_out(ink, found)
         own_heads, own_white = (
             [head for head in each if any(a < head[1] < b for a, b in near)]
@@ -2575,9 +2577,13 @@ def _as_printed(
     black, hollow = ({centre(head): head for head in each} for each in (heads, white))
     all_heads = black | hollow
     mended, printed = [], (heads, white)
-    clefs = clefs_by_shape(ink, staves, [len(line) for line in lines])
+    page.altering = [(sign.box[0], sign.y) for sign in altering]
+    sizes = [len(line) for line in lines]
+    clefs = clefs_by_shape(ink, staves, sizes)
     middles = [centre(head) for head in (*heads, *white)]
     staffs = [with_clefs_as_printed(voice, clefs(voice), middles) for voice in staffs]
+    keys = keys_by_shape(ink, staves, sizes, altering, [*heads, *white])
+    staffs = [with_keys_as_printed(voice, keys(voice)) for voice in staffs]
     page.as_read = _as_read(staffs, [*heads, *white], of_marks, grey, lines, space)
     for voice in staffs:
         voice = from_the_clef(without_shifts_read(voice))  # the page says how far a sign reaches
@@ -2645,13 +2651,17 @@ def _as_read(
     """The symbols as homr read them, but for what the page says of octave signs and metres.
 
     A copy: the bars that hold so stay so (:mod:`euterpes.omr_guard`), whatever is mended after.
+    Long notes may fill a bar over which plain ones were read as triplets, so that it holds;
+    those are plain here too.
     """
     read = []
     for voice in copy.deepcopy(staffs):
         voice = without_notes_of(without_shifts_read(voice), heads, of_marks)
         voice = without_made_up_metres(without_endings_read(voice), space, by_rests=False)
         voice = without_made_up_metres(with_metres_passed_over(voice, grey, lines, space), space)
-        metres = metres_seen(voice, grey, lines, space)
+        chords, metres = _chords(voice), metres_seen(voice, grey, lines, space)
+        drawn = lengths_as_drawn(chords, metres)
+        voice = without_made_up_triplets(voice, chords, printed=drawn)
         read.append(with_units_as_printed(voice, _chords(voice), metres))
     return read
 
@@ -2817,6 +2827,7 @@ def _join(written: list[str], output: Path) -> None:
     stretches = open_stretches(pages)
     changed = write_margins(pages)
     join_curves(pages)
+    changed |= len(written) == 1 and not is_even(pages[0])
     if not join_hairpins(pages) and len(written) == 1 and not (stretches or changed):
         Path(written[0]).replace(output)
     else:

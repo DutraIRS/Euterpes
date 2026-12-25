@@ -9,6 +9,9 @@ importer makes one note of the two (:mod:`euterpes.core.importers.musicxml`).
 Each staff is one voice whose notes follow one another. A bar line that a note of every staff
 rings over may not be drawn at all: a measure that is two bars on every staff is parted.
 
+A staff that has not as many bars on a line of music as most is left out there: which of its bars
+sounds with which of theirs is not known. The others hold their notes all the same.
+
 A note may ring on from one page to the next. So a page says what it is, :func:`say_open`, and
 its notes are written once the pages are joined, :func:`write_ringing`.
 """
@@ -16,6 +19,7 @@ its notes are written once the pages are joined, :func:`write_ringing`.
 from __future__ import annotations
 
 import copy
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -24,6 +28,7 @@ from xml.etree import ElementTree
 
 from euterpes.core.duration import Duration
 from euterpes.core.musicxml_names import NOTE_TYPES
+from euterpes.omr_joining import Line, bars_of, lines_of_music, number_by_lines
 
 Chord = list[ElementTree.Element]
 """A note or a rest, or the notes of a chord."""
@@ -98,7 +103,7 @@ def open_stretches(pages: Sequence[ElementTree.Element]) -> list[range]:
     stretches: list[range] = []
     first = 1
     for page in pages:
-        after = first + max((len(part.findall("measure")) for part in page.iter("part")), default=0)
+        after = first + bars_of(page)
         if page.findtext("part-list/part-group/group-barline") == _OPEN:
             joins = stretches and stretches[-1].stop == first
             begin = stretches.pop().start if joins else first
@@ -110,23 +115,50 @@ def open_stretches(pages: Sequence[ElementTree.Element]) -> list[range]:
 def write_ringing(score: ElementTree.Element, stretches: Sequence[range]) -> None:
     """Have the notes of the bars with these numbers ring on over the bar lines."""
     parts = score.findall("part")
+    lines = lines_of_music(score)
     for stretch in stretches:
-        _ring([_bars_of(part, stretch) for part in parts], parts)
+        _ring(_beside_one_another([_bars_of(part, stretch) for part in parts], lines), parts)
     if stretches:  # bars were added
-        _share_widths(parts)
-        for part in parts:
-            for number, measure in enumerate(part.findall("measure"), 1):
-                measure.set("number", str(number))
+        for line in lines_of_music(score):
+            _share_widths(line)
+        number_by_lines(score)
 
 
-def _share_widths(parts: Sequence[ElementTree.Element]) -> None:
+def _beside_one_another(staves: list[list[_Bar]], lines: Sequence[Line]) -> list[list[_Bar]]:
+    """The bars of each staff so that those that sound together have one place in all of them.
+
+    On a line of music where a staff has not as many bars as most, bars that do not come out stand
+    for its own.
+    """
+    own = [{id(bar.measure): bar for bar in staff} for staff in staves]
+    out: list[list[_Bar]] = [[] for _staff in staves]
+    for line in lines:
+        found = [
+            [bars[id(measure)] for measure in measures if id(measure) in bars]
+            for bars, measures in zip(own, line, strict=True)
+        ]
+        count, staffs = Counter(map(len, found)).most_common(1)[0]
+        for staff, bars in zip(out, found, strict=True):
+            agrees = len(bars) == count and 2 * staffs > len(found)
+            staff += bars if agrees else [_unknown() for _ in range(count)]
+    return out
+
+
+def _unknown() -> _Bar:
+    """A bar of which nothing is known but that it is not empty."""
+    measure = ElementTree.Element("measure")
+    ElementTree.SubElement(measure, "note")
+    return _Bar(measure, 1)
+
+
+def _share_widths(line: Line) -> None:
     """Give the bars that a measure was parted into their shares of its width.
 
     No line is drawn between them: the first ends a little before what is printed next on any
     staff. The places of the notes of the others are from the left of the whole measure still.
     """
     left: float | None = None  # of the bar before, in the measure it was parted from
-    for column in zip(*(part.findall("measure") for part in parts), strict=False):
+    for column in zip(*line, strict=False):
         if any(bar.get("width") for bar in column):
             left, before = 0.0, column
             continue
@@ -160,7 +192,7 @@ def _places(bar: ElementTree.Element) -> list[float]:
 def _ring(staves: list[list[_Bar]], parts: Sequence[ElementTree.Element]) -> None:
     """Have the notes of some bars, by staff, ring on over the bar lines."""
     lengths = [bar.length for staff in staves for bar in staff if bar.chords]
-    if not lengths or len({len(staff) for staff in staves}) > 1:
+    if not lengths:
         return
     measure = max(multimode(lengths))
     counts = [_count(column, measure) for column in zip(*staves, strict=True)]

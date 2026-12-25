@@ -182,11 +182,15 @@ def settle(measure: ElementTree.Element, signs: Signs, read: dict[int, Clef]) ->
 
 
 def _write(measure: ElementTree.Element, x: float | None, sign: ElementTree.Element) -> None:
-    """Write a sign into a measure before the first note that stands at ``x`` or after it."""
+    """Write a sign into a measure before the first note that stands at ``x`` or after it.
+
+    One before every note stands before the wait of a voice that begins late, too.
+    """
     at = len(measure)
     for index, child in enumerate(measure):
         place = where(child) if child.tag == "note" else None
-        if child.tag == "note" and (x is None or (place is not None and place[0] >= x)):
+        is_after = place is not None and x is not None and place[0] >= x
+        if is_after or (x is None and child.tag in ("note", "forward")):
             at = index
             break
     before = measure[at - 1] if at else None

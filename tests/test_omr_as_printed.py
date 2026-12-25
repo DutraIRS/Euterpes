@@ -507,3 +507,18 @@ def test_a_line_has_the_clef_that_is_printed_in_both_readings(tmp_path):
     mend = omr_worker._mending({"page": 0}, {0: found}, [picture], io.StringIO())
     for (read,) in (mend([voice]), found.as_read):
         assert [each.rhythm for each in read if each.rhythm.startswith("clef")] == ["clef_C4"]
+
+
+def test_plain_notes_read_as_triplets_are_plain_in_a_bar_as_homr_read_it_too():
+    """Under long notes that fill the bar nothing else would tell, and it would stay so."""
+    voice = []
+    for bar in range(4):
+        for at in range(16):
+            held = [vocabulary.EncodedSymbol("note_2", "C4", position="upper2")]
+            joined = [*held, vocabulary.EncodedSymbol("chord")] if at % 8 == 0 else []
+            short = "note_24" if bar == 2 else "note_16"
+            voice += [*joined, vocabulary.EncodedSymbol(short, "F4", position="upper")]
+        voice.append(vocabulary.EncodedSymbol("barline"))
+    blank = numpy.full((420, 2000), 255, numpy.uint8)
+    (read,) = omr_worker._as_read([voice], [], lambda _place: False, blank, [[STAFF]], SPACE)
+    assert {note.rhythm for note in _notes(read)} == {"note_2", "note_16"}

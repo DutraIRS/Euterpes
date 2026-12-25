@@ -35,7 +35,8 @@ CLEF = re.compile(r"clef_([GFC])([1-5])")
 """A clef as homr writes it: its sign and the line it is on, counted from below."""
 _CLEF_NOTE = {"G": 7 * 4 + 4, "F": 7 * 3 + 3, "C": 7 * 4}
 """The note each clef names, on its own line, in steps of the scale from the lowest C."""
-_KEY = re.compile(r"keySignature_(-?\d)")
+KEY = re.compile(r"keySignature_(-?\d)")
+"""A key as homr writes it: its sharps, or its flats under 0."""
 _SHARPS = (3, 0, 4, 1, 5, 2, 6)
 """The letters that a key's sharps raise, in their order; its flats lower the same from the end."""
 
@@ -58,7 +59,7 @@ class Reading:
 
     def take(self, symbol: Any) -> None:
         """Take a clef, a key or the end of a bar into account."""
-        clef, key = CLEF.match(symbol.rhythm), _KEY.match(symbol.rhythm)
+        clef, key = CLEF.match(symbol.rhythm), KEY.match(symbol.rhythm)
         if clef:
             self.middle[hand_of(symbol)] = _CLEF_NOTE[clef[1]] - 2 * (int(clef[2]) - 3)
         elif key:

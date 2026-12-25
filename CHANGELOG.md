@@ -15,6 +15,16 @@ All notable changes to Euterpes are documented here. The format follows
   staves together, they are no longer read as one, with half of the bars lost.
 - Scans: **a line begins with the clef that is printed**, told by its shape: a tenor clef was now
   and then taken for an alto, or a treble for a bass, and the notes after it with it.
+- Scans: **a line begins with the key that is printed**, told by its sharps or flats and how long a
+  row they make: five flats were now and then read as three, and that line's notes with them.
+- Scans: **plain notes over a long one are no longer triplets**. Bars that long notes filled passed
+  for well read, whatever was read over them. In a guitar study all of the 646 notes are in their
+  place, where 452 were.
+- Scans: the clef and key of a bar whose upper hand begins late stand at its beginning, not after
+  the wait.
+- Scans: **a staff that lost a bar puts only its own line out**. The staves begin each line of music
+  together, where one short of a bar was ahead of the others to the end of the page. In old music
+  whose notes ring over the bar lines, such a staff no longer undoes that for the whole piece.
 
 ## [1.4.0] - 2026-12-25
 
