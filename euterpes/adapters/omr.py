@@ -1,7 +1,7 @@
 """homr, the free engine that reads printed music, run in a process of its own on this computer.
 
 homr is not part of Euterpes: it is a separate program, under its own licence (AGPL 3), that
-Euterpes' packages carry beside it, with the three models it reads with
+Euterpes' packages carry beside it, with the models it reads with
 (``tools/fetch_engines.py``). Euterpes runs :mod:`euterpes.omr_worker` beside itself, without a
 shell, follows the file it writes how far it is in, and reads the MusicXML it writes. A process
 of its own gives back the memory the models take when it ends, and can be ended to stop it.

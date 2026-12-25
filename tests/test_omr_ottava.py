@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ElementTree
 
 import pytest
 
-from euterpes.omr_ottava import Shift, find_shifts, write_shifts
+from euterpes.omr_ottava import Shift, find_shifts, without_shifts_read, write_shifts
 from euterpes.omr_words import Line, Staff
 
 SPACE = 20
@@ -65,6 +65,22 @@ def test_the_notes_under_a_sign_sound_an_octave_higher() -> None:
         "note",
     ]
     assert [shift.get("type") for shift in score.iter("octave-shift")] == ["down", "stop"]
+
+
+def test_a_sign_homr_read_is_left_to_the_page_which_shows_where_it_ends() -> None:
+    """homr says where a sign begins and often not where it ends: the line's other notes go
+    up an octave with it. Without its signs the notes are written where they stand."""
+    generator = pytest.importorskip("homr.music_xml_generator")
+    vocabulary = pytest.importorskip("homr.transformer.vocabulary")
+    read = ["clef_G2", "timeSignature/4", "octaveShift_8va", *["note_4", "note_4", "barline"] * 2]
+    voice = [vocabulary.EncodedSymbol(each, "C5", "_", "_", position="upper") for each in read]
+    as_read = generator.generate_xml(generator.XmlGeneratorArguments(), [voice], "")
+    assert [octave.text for octave in as_read.iter("octave")] == ["6"] * 4
+    left = without_shifts_read(voice)
+    assert [each.rhythm for each in left] == [each for each in read if "octaveShift" not in each]
+    as_printed = generator.generate_xml(generator.XmlGeneratorArguments(), [left], "")
+    assert [octave.text for octave in as_printed.iter("octave")] == ["5"] * 4
+    assert as_printed.find(".//octave-shift") is None
 
 
 def _dotted(row: int = 60, hook: int = 0, worn: bool = False, word: bool = False, dots: int = 30):

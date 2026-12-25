@@ -34,7 +34,9 @@ rm -rf dist build
 "$python" tools/fetch_engines.py
 cp -a engines dist/Euterpes/engines
 for file in homr/LICENSE.txt homr/OCR-LICENSE.txt homr/SOURCE.txt 'homr/segnet_*.onnx' \
-    'homr/encoder_*.onnx' 'homr/decoder_*.onnx' 'homr/PP-OCRv6_*.onnx' 'homr/ch_ppocr_*.onnx'; do
+    'homr/encoder_*.onnx' 'homr/decoder_*.onnx' 'homr/staff_relations_*.onnx' \
+    'homr/staff_pieces_*.onnx' 'homr/numbers_*.onnx' 'homr/PP-OCRv6_*.onnx' \
+    'homr/ch_ppocr_*.onnx'; do
     compgen -G "dist/Euterpes/engines/$file" >/dev/null ||
         { echo "the package lacks engines/$file"; exit 1; }
 done

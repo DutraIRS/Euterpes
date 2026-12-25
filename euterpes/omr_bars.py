@@ -15,7 +15,7 @@ The strokes also say where each bar line stands on the line, which a scan's layo
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from statistics import median
 from typing import Any
@@ -431,20 +431,6 @@ def write_bar_lines(
             continue
         if following.find("barline[@location='left']") is None:
             following.insert(0, _barline("left", *_STYLES[".|:"]))
-
-
-def beginning_at_the_left(build: Callable[[Any, Any], None]) -> Callable[[Any, Any], None]:
-    """The writer of repeats in homr, ``build``, with a repeat's start at the left of its measure.
-
-    homr has it at the right. There it is none, and the end of the repeat is not written.
-    """
-
-    def built(symbol: Any, barline: Any) -> None:
-        if symbol.rhythm == "repeatStart":
-            barline.set("location", "left")
-        build(symbol, barline)
-
-    return built
 
 
 def _end_at(measure: ElementTree.Element, sign: ElementTree.Element) -> None:

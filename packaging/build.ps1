@@ -38,8 +38,9 @@ if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 if ($LASTEXITCODE -ne 0) { throw "fetching homr's models failed" }
 Copy-Item -Recurse -Force "engines" "dist\Euterpes\engines"
 foreach ($file in "homr\LICENSE.txt", "homr\OCR-LICENSE.txt", "homr\SOURCE.txt",
-    "homr\segnet_*.onnx", "homr\encoder_*.onnx", "homr\decoder_*.onnx", "homr\PP-OCRv6_*.onnx",
-    "homr\ch_ppocr_*.onnx") {
+    "homr\segnet_*.onnx", "homr\encoder_*.onnx", "homr\decoder_*.onnx",
+    "homr\staff_relations_*.onnx", "homr\staff_pieces_*.onnx", "homr\numbers_*.onnx",
+    "homr\PP-OCRv6_*.onnx", "homr\ch_ppocr_*.onnx") {
     if (-not (Test-Path "dist\Euterpes\engines\$file")) { throw "the package lacks engines\$file" }
 }
 

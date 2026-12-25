@@ -59,5 +59,6 @@ def _seen_across(anchor: Any, others: Sequence[Any]) -> bool:
 
 
 def _middle(anchor: Any) -> float:
-    top, bottom = anchor.y_range.start, anchor.y_range.stop
-    return float(top + bottom) / 2
+    at = anchor.symbol.center[0]
+    rows = [line.staff_fragments[0].get_center_extrapolated(at) for line in anchor.staff_lines]
+    return float(int(min(rows)) + int(max(rows))) / 2

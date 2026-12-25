@@ -545,7 +545,7 @@
  "About {name}": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:224"
+   "euterpes/ui/window_dialogs.py:227"
   ]
  },
  "Accelerando: speeding up": {
@@ -1963,7 +1963,7 @@
  "Donate on Ko-fi": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:232"
+   "euterpes/ui/window_dialogs.py:237"
   ]
  },
  "Dot (.)": {
@@ -2712,7 +2712,7 @@
  "Free and public domain (Unlicense). Your music stays on this computer.": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:230"
+   "euterpes/ui/window_dialogs.py:233"
   ]
  },
  "Free General MIDI soundfonts, for a fuller sound than the built-in one. They are downloaded only when you ask, and checked before they are kept.": {
@@ -2963,7 +2963,7 @@
  "homr found no music ({detail})": {
   "plural": null,
   "where": [
-   "euterpes/omr_worker.py:383"
+   "euterpes/omr_worker.py:393"
   ]
  },
  "homr's models are missing": {
@@ -7235,13 +7235,13 @@
  "The new language is used from the next start. Start Euterpes again now?": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:122"
+   "euterpes/ui/window_dialogs.py:125"
   ]
  },
  "The new size is used from the next start. Start Euterpes again now?": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:144"
+   "euterpes/ui/window_dialogs.py:147"
   ]
  },
  "The next page (Ctrl+Right)": {
@@ -8687,7 +8687,7 @@
  "Write, hear and practice music.": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:228"
+   "euterpes/ui/window_dialogs.py:231"
   ]
  },
  "Writing {name}…": {

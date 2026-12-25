@@ -300,7 +300,7 @@ The Gradle project lives in `android/`.
 - The camera scan's wheels (numpy and Pillow, with the libraries they link) come from
   Chaquopy's package index, pinned by hash and checked for 16 KB alignment:
   `python android/fetch_wheels.py`, once, before the first build.
-- homr's three models and the text reader's three ship in an install-time asset pack
+- homr's six models and the text reader's three ship in an install-time asset pack
   (`android/models`), which Google Play installs with the app: `python tools/fetch_engines.py`
   puts them in `engines/homr`, and the build links them into the pack (hard links, or copies
   where the disk allows none). An APK carries no asset pack, so an APK from `assembleDebug`

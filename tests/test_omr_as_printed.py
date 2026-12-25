@@ -407,7 +407,7 @@ def test_what_looks_like_a_sign_in_a_time_signature_is_none(tmp_path, monkeypatc
     staff = Staff(20.0, STAFF.top, 2140.0, STAFF.bottom)
     mended, said = _mended(_with_a_c(tmp_path), voice, lines=[[staff]], space=float(SPACE))
     assert said == ""
-    assert [each.rhythm for each in mended[:3]] == ["clef_G2", "timeSignature/4", "note_12"]
+    assert [each.rhythm for each in mended[:3]] == ["clef_G2", "timeSignature4/4", "note_12"]
     assert len(_notes(mended)) == BARS * NOTES
 
 
@@ -431,7 +431,8 @@ def test_a_printed_metre_stays_though_homr_saw_the_rest_after_it_upon_it(tmp_pat
     voice = [clef, sign, _rest(180.0), *voice]
     mended, said = _mended(_with_a_c(tmp_path), voice, **known)
     assert said == ""
-    assert [each.rhythm.split("_")[0] for each in mended[:3]] == ["clef", "timeSignature/4", "rest"]
+    kinds = [each.rhythm.split("_")[0] for each in mended[:3]]
+    assert kinds == ["clef", "timeSignature4/4", "rest"]
 
 
 def test_a_metre_read_where_a_rest_stands_is_none(tmp_path, monkeypatch):
@@ -446,7 +447,7 @@ def test_a_metre_read_where_a_rest_stands_is_none(tmp_path, monkeypatch):
     voice[at:at] = [sign, _rest(x)]
     mended, said = _mended(_page(tmp_path), voice, lines=[[STAFF]], space=float(SPACE))
     assert said == ""
-    assert [each.rhythm for each in mended].count("timeSignature/4") == 1
+    assert len([each for each in mended if each.rhythm.startswith("timeSignature")]) == 1
     assert any(each.rhythm.startswith("rest") for each in mended)
 
 

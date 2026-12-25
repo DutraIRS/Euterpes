@@ -9,7 +9,7 @@ py -3.12 -m venv .venv
 
 (On Linux and macOS: `.venv/bin/python`.) Python 3.12 or later. Everything installs inside `.venv`; nothing goes into the system Python.
 
-To import scans from the source tree, run `.venv\Scripts\python tools\fetch_engines.py` once: it fetches the three models homr reads music with and the three RapidOCR reads words with into `engines/homr`, each refused unless its SHA-256 matches. The packaging scripts run it before they build.
+To import scans from the source tree, run `.venv\Scripts\python tools\fetch_engines.py` once: it fetches the six models homr reads music with and the three RapidOCR reads words with into `engines/homr`, each refused unless its SHA-256 matches. The packaging scripts run it before they build.
 
 On Linux, two system packages come first: the ALSA headers, because `python-rtmidi` has no Linux
 wheel and is compiled during the install, and PortAudio for sound (Debian and Ubuntu:

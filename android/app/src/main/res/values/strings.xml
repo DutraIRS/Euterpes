@@ -349,6 +349,8 @@
     <string name="try_metronome">Start the metronome to try it</string>
     <string name="stop_trying">Stop the metronome</string>
     <string name="donate_why">Write, hear and practice music. Free and public domain (Unlicense). Your music stays on this device.</string>
+    <!-- The words homr's licence asks for, so not translated. -->
+    <string name="homr_notice" translatable="false">Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0</string>
     <string name="donate_kofi">Donate on Ko-fi</string>
     <string name="something_wrong">Something went wrong: %1$s</string>
 

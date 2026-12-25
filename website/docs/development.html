@@ -4,7 +4,7 @@
 .venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
 <p>(On Linux and macOS: <code>.venv/bin/python</code>.) Python 3.12 or later. Everything installs inside <code>.venv</code>; nothing goes into the system Python.</p>
-<p>To import scans from the source tree, run <code>.venv\Scripts\python tools\fetch_engines.py</code> once: it fetches the three models homr reads music with and the three RapidOCR reads words with into <code>engines/homr</code>, each refused unless its SHA-256 matches. The packaging scripts run it before they build.</p>
+<p>To import scans from the source tree, run <code>.venv\Scripts\python tools\fetch_engines.py</code> once: it fetches the six models homr reads music with and the three RapidOCR reads words with into <code>engines/homr</code>, each refused unless its SHA-256 matches. The packaging scripts run it before they build.</p>
 <p>On Linux, two system packages come first: the ALSA headers, because <code>python-rtmidi</code> has no Linux
 wheel and is compiled during the install, and PortAudio for sound (Debian and Ubuntu:
 <code>sudo apt install libasound2-dev libportaudio2</code>). <code>bash packaging/build-linux.sh</code> builds the app

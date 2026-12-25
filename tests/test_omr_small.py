@@ -7,11 +7,18 @@ from types import SimpleNamespace
 from euterpes.omr_small import with_small_staves
 
 
+def _line(row: float) -> SimpleNamespace:
+    """A staff line as homr has it: pieces, the first of which says its height at any place."""
+    return SimpleNamespace(
+        staff_fragments=[SimpleNamespace(get_center_extrapolated=lambda _x: row)]
+    )
+
+
 def _anchor(x: float, top: int, space: float) -> SimpleNamespace:
     return SimpleNamespace(
         symbol=SimpleNamespace(center=(x, top + 2 * space)),
         average_unit_size=space,
-        y_range=range(top, round(top + 4 * space)),
+        staff_lines=[_line(top + k * space) for k in range(5)],
     )
 
 

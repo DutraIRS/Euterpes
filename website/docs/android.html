@@ -295,7 +295,7 @@ another, set <code>euterpes.buildPython=&lt;path to a python&gt;</code> in <code
 <li>The camera scan's wheels (numpy and Pillow, with the libraries they link) come from
 Chaquopy's package index, pinned by hash and checked for 16 KB alignment:
 <code>python android/fetch_wheels.py</code>, once, before the first build.</li>
-<li>homr's three models and the text reader's three ship in an install-time asset pack
+<li>homr's six models and the text reader's three ship in an install-time asset pack
 (<code>android/models</code>), which Google Play installs with the app: <code>python tools/fetch_engines.py</code>
 puts them in <code>engines/homr</code>, and the build links them into the pack (hard links, or copies
 where the disk allows none). An APK carries no asset pack, so an APK from <code>assembleDebug</code>

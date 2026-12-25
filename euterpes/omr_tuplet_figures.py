@@ -7,6 +7,7 @@ most do after the first few. :mod:`euterpes.omr_tuplets` tells which notes each 
 
 from __future__ import annotations
 
+import math
 import xml.etree.ElementTree as ElementTree
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
@@ -47,6 +48,73 @@ def write_tuplets(score: ElementTree.Element, figured: Sequence[Figured], seen: 
         for run in runs:
             shown = run.figure is not None and longest.get(run.figure) is run
             _mark(run, figured[run.figure] if shown and run.figure is not None else None)
+
+
+BY_ITS_NOTES = 6.0
+"""How far over or under its notes a tuplet's figure stands at most, in staff spaces: beyond
+their stems and beams, and no farther."""
+
+
+def write_tuplets_read(
+    score: ElementTree.Element,
+    figured: Sequence[Figured],
+    digits: Sequence[Line],
+    space: float,
+    seen: Seen,
+) -> None:
+    """Write the tuplets of a page whose notes are as homr read them the way the page shows them.
+
+    The notes under a figure are one tuplet of its number, as :func:`write_tuplets` writes them:
+    ``figured`` says them by the heads, and homr sees a note a little beside its head, so a note
+    is the head within a staff space of it. Of the others, a tuplet that has a digit of its
+    number over or under its notes, among ``digits``, keeps the figure homr gave it; the rest
+    have nothing to be seen: the page leaves them to be understood. The notes stay as read.
+    """
+    heads = [place for group in figured for place in group.places]
+
+    def by_heads(score: ElementTree.Element) -> list[tuple[ElementTree.Element, Place]]:
+        return [(note, _head_at(place, heads, space)) for note, place in seen(score)]
+
+    write_tuplets(score, figured, by_heads)
+    places = {id(note): place for note, place in seen(score)}
+    for measure in score.iter("measure"):
+        for run in _tuplet_runs(measure, {}):
+            notes = [note for chord in run.chords for note in chord]
+            begin = next(
+                (m for m in notes[0].iterfind("notations/tuplet") if m.get("type") == "start"),
+                None,
+            )
+            if begin is None or begin.get("show-number") != "none":
+                continue
+            at = [places[id(note)] for note in notes if id(note) in places]
+            number = notes[0].findtext("time-modification/actual-notes", "")
+            if any(_stands_by(digit, number, at, space) for digit in digits):
+                del begin.attrib["show-number"]
+                begin.attrib.pop("bracket", None)
+
+
+Place = tuple[float, float]
+"""Where a note or a head is on the picture."""
+
+
+def _head_at(place: Place, heads: Sequence[tuple[int, int]], space: float) -> Place:
+    """The head a note seen at a place is: the nearest within a staff space, else its own place."""
+    near = min(heads, key=lambda head: math.dist(head, place), default=None)
+    return near if near is not None and math.dist(near, place) <= space else place
+
+
+def _stands_by(
+    digit: Line, number: str, notes: Sequence[tuple[float, float]], space: float
+) -> bool:
+    """Whether a digit is a tuplet's number and stands over or under its notes."""
+    if not notes or digit.text.strip() != number:
+        return False
+    across, down = digit.middle
+    xs, ys = [x for x, _y in notes], [y for _x, y in notes]
+    reach = BY_ITS_NOTES * space
+    return min(xs) - space <= across <= max(xs) + space and (
+        min(ys) - reach <= down <= max(ys) + reach
+    )
 
 
 def without_tuplet_figures(

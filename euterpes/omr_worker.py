@@ -5,7 +5,7 @@ is given back when it ends and a reading can be stopped by ending the process:
 
     python -m euterpes.omr_worker MODELS PROGRESS OUTPUT PICTURE...
 
-``MODELS`` is the folder of homr's three models and the three that read words
+``MODELS`` is the folder of homr's six models and the three that read words
 (``tools/fetch_engines.py``); ``PROGRESS`` a file
 it appends what share of the work is done to, a line at a time, and why a page could not be read;
 ``OUTPUT`` the MusicXML file it writes, the pages that could be read joined one after the other.
@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import io
 import json
 import math
 import os
@@ -45,7 +46,7 @@ from fractions import Fraction
 from functools import cache, partial
 from itertools import accumulate, zip_longest
 from pathlib import Path
-from statistics import median, multimode
+from statistics import median
 from typing import Any, TextIO
 
 from euterpes.core.importers.key_rooms import say_key_left
@@ -71,7 +72,6 @@ from euterpes.omr_articulations import (
 from euterpes.omr_bar_numbers import read_bar_numbers
 from euterpes.omr_bars import (
     BarLine,
-    beginning_at_the_left,
     find_bar_lines,
     place_bar_lines,
     write_bar_lines,
@@ -79,7 +79,6 @@ from euterpes.omr_bars import (
 from euterpes.omr_beams import Head as NoteHead
 from euterpes.omr_beams import beamed_together, heads_told_apart, write_beams
 from euterpes.omr_beside import in_reading_order, regions_of
-from euterpes.omr_boxes import may_touch, merged_boxes
 from euterpes.omr_breaths import find_breaths, write_breaths
 from euterpes.omr_clefs import clefs_printed, eights_below, lower_an_octave
 from euterpes.omr_dynamics import (
@@ -131,6 +130,8 @@ from euterpes.omr_geometry import (
     write_layout,
 )
 from euterpes.omr_graces import with_graces_passed_over
+from euterpes.omr_guard import put_back, staying
+from euterpes.omr_guard_signs import at_heads
 from euterpes.omr_headers import header_by_place
 from euterpes.omr_heads import at_their_heads, centre, columns_of, line_of
 from euterpes.omr_joining import joined_pages
@@ -161,11 +162,11 @@ from euterpes.omr_margins import are_alike, say_lines, write_margins
 from euterpes.omr_mark_heights import dynamic_place
 from euterpes.omr_metre import (
     lengths_as_drawn,
-    lengths_printed,
     metre_left,
     metres_at,
+    metres_at_the_end,
     metres_seen,
-    with_its_sign,
+    say_signs,
     with_metres_passed_over,
     with_units_as_printed,
     without_made_up_metres,
@@ -173,7 +174,7 @@ from euterpes.omr_metre import (
 )
 from euterpes.omr_moments import with_moments_as_printed
 from euterpes.omr_ornaments import Ornament, find_ornaments, has_ornaments, write_ornaments
-from euterpes.omr_ottava import Shift, find_shifts, write_shifts
+from euterpes.omr_ottava import Shift, find_shifts, without_shifts_read, write_shifts
 from euterpes.omr_page import PrintedPage, printed_page, without_signs
 from euterpes.omr_passed_over import with_notes_passed_over
 from euterpes.omr_pedal import (
@@ -231,6 +232,7 @@ from euterpes.omr_steps import (
     with_the_clef_in_force,
 )
 from euterpes.omr_sung_lines import with_lines_between
+from euterpes.omr_systems import whole_systems
 from euterpes.omr_tempo import drawn_in, outside_marks, spelled_marks, without_notes_of
 from euterpes.omr_threes import Beams, with_triplets_beamed
 from euterpes.omr_ties import pairs_among, tie_together, tied, untie, write_ties
@@ -248,7 +250,11 @@ from euterpes.omr_tremolo import (
     write_tremolos,
 )
 from euterpes.omr_trills import is_trill, trills_read, without_digits_as_trills
-from euterpes.omr_tuplet_figures import without_tuplet_figures, write_tuplets
+from euterpes.omr_tuplet_figures import (
+    without_tuplet_figures,
+    write_tuplets,
+    write_tuplets_read,
+)
 from euterpes.omr_tuplets import (
     Figured,
     drawn_on,
@@ -350,8 +356,12 @@ staff spaces."""
 NOTHING_READ = 3
 """The exit code when no page could be read: not 1, which Python gives a worker that broke."""
 
-MODEL_PATTERNS = ("segnet_*.onnx", "encoder_*.onnx", "decoder_*.onnx")
-"""The models homr reads with: one finds the staves and symbols, two read each staff."""
+SMALL_MODEL_PATTERNS = ("staff_relations_*.onnx", "staff_pieces_*.onnx", "numbers_*.onnx")
+"""homr's small models: which staves are one system, which pieces one staff, a metre's figures."""
+
+MODEL_PATTERNS = ("segnet_*.onnx", "encoder_*.onnx", "decoder_*.onnx", *SMALL_MODEL_PATTERNS)
+"""The models homr reads with: one finds the staves and symbols, two read each staff, and three
+small ones (:data:`SMALL_MODEL_PATTERNS`)."""
 
 SCRATCH_PATTERNS = ("euterpes-scan-*", "euterpes-self-test-*")
 """The temporary folders readings work in (``services/importing.py``, ``app.py``)."""
@@ -368,7 +378,7 @@ _words: Callable[..., Any] | None = None
 
 
 def has_models(folder: Path) -> bool:
-    """Whether homr's three models are in ``folder``."""
+    """Whether homr's six models are in ``folder``."""
     return all(any(folder.glob(pattern)) for pattern in MODEL_PATTERNS)
 
 
@@ -470,6 +480,25 @@ def point_homr_at(models: Path) -> None:
 
     configs.FilePaths.__init__ = paths  # type: ignore[method-assign]
     configs.default_config = configs.Config()
+    _point_small_models_at(models)
+
+
+def _point_small_models_at(models: Path) -> None:
+    """Make homr take its three small models from ``models`` too.
+
+    One tells which staves of a page are one system, one which pieces are one staff, one reads the
+    figures of a time signature. homr keeps the path of each as the default of the function that
+    loads it, set when the module is read: both are put right here.
+    """
+    from homr import number_recognition, staff_relations
+
+    relations, pieces, numbers = (_one(models, pattern) for pattern in SMALL_MODEL_PATTERNS)
+    staff_relations.model_path = relations
+    staff_relations.horizontal_model_path = pieces
+    staff_relations.get_model.__defaults__ = (relations,)
+    staff_relations.StaffRelationModel.__init__.__defaults__ = (relations,)
+    number_recognition.model_path = numbers
+    number_recognition.NumberReader.__init__.__defaults__ = (numbers,)
 
 
 def _over_the_first_staff(reader: Callable[..., Any], image: Any, staff_top: int) -> list[Line]:
@@ -920,6 +949,10 @@ class PageFound:
         figured: The notes found under each of those; None where they were not looked for.
         timed: The bars that come out full as their columns time them.
         metre: How long the bars at its end are, by the metre printed last; None where not plain.
+        times: The two figures each part ends in as homr wrote it, for the next page to go on in.
+        began_in: Those the page before ended in, which this one goes on in.
+        as_read: homr's own symbols with what the page says of octave signs and time signatures
+            alone, then the page written from them (:mod:`euterpes.omr_guard`); None once used.
         shifts: The reach of each octave sign.
         slashed: The staff space and the stems slashed for a note repeated.
         trembled: The tremolos between two notes.
@@ -962,6 +995,9 @@ class PageFound:
     figured: list[Figured] | None = None
     timed: list[TimedBar] | None = None
     metre: Fraction | None = None
+    times: list[tuple[str, str] | None] | None = None
+    began_in: list[tuple[str, str] | None] | None = None
+    as_read: Any = None
     shifts: list[Shift] | None = None
     slashed: tuple[float, list[Slashed]] | None = None
     ornaments: tuple[float, list[Ornament]] | None = None
@@ -1956,8 +1992,48 @@ def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
         found.header = header
     except Exception as error:  # it stays as its words tell it
         progress.write(f"titles not placed: {error}\n")
+    score, changed = _with_found(score, found, progress)
+    try:
+        stay = _staying_as_read(score, found)
+    except Exception as error:  # whatever went wrong, the bars are as they were mended
+        progress.write(f"bars not kept as read: {error}\n")
+        stay = 0
+    if changed or stay:
+        ElementTree.ElementTree(score).write(musicxml, encoding="UTF-8", xml_declaration=True)
+        _dump_copy("written", musicxml)
+
+
+MENDING = frozenset(
+    {
+        "tremolos",
+        "tremolo pairs",
+        "beams",
+        "articulations",
+        "staccato",
+        "ends of slurs",
+        "ties",
+        "slurs",
+        "clefs",
+        "tuplets",
+        "bars as timed",
+        "open staves",
+        "repeats",
+    }
+)
+"""The changes that mend what homr read. The others add what it does not read at all."""
+
+
+def _with_found(
+    score: ElementTree.Element, found: PageFound, progress: TextIO, mending: bool = True
+) -> tuple[ElementTree.Element, bool]:
+    """A score with what was found beside homr written into it, and whether anything was.
+
+    Without ``mending``, only what homr does not read is: its own notes are not touched.
+    """
     changed = False
     for what, change in _changes_in(score, found):
+        if what in MENDING and not mending:
+            continue
         trial = copy.deepcopy(score)
         try:
             change(trial)
@@ -1965,9 +2041,35 @@ def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
             progress.write(f"{what} not written: {error}\n")
         else:
             score, changed = trial, True
-    if changed:
-        ElementTree.ElementTree(score).write(musicxml, encoding="UTF-8", xml_declaration=True)
-        _dump_copy("written", musicxml)
+    return score, changed
+
+
+def _staying_as_read(score: ElementTree.Element, found: PageFound) -> int:
+    """Put homr's own reading back in the bars of a mended page that hold as it read them.
+
+    How many stay (:mod:`euterpes.omr_guard`). What homr does not read is written onto its own
+    reading as it was onto the mended one, so a bar that stays keeps its words, marks and
+    fingerings. A page whose notes ring over its bar lines is left as mended: there no bar holds
+    by itself.
+    """
+    as_read, found.as_read = found.as_read, None  # a page is asked once, and the copy let go
+    if not isinstance(as_read, ElementTree.Element) or found.open:
+        return 0
+    comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
+    as_read = ElementTree.fromstring(ElementTree.tostring(as_read), comments)  # as from its file
+    digits, space = found.figures, found.space or 0.0
+    at_heads(as_read, score, space)  # what is added is placed by the heads, as on the mended page
+    as_read, _changed = _with_found(as_read, replace(found), io.StringIO(), mending=False)
+    if digits is not None:
+        marked = copy.deepcopy(as_read)
+        with contextlib.suppress(Exception):  # its tuplets stay marked as homr marked them
+            write_tuplets_read(marked, found.figured or [], digits, space, _notes_seen)
+            as_read = marked
+    _dump("as-read", ElementTree.tostring(as_read, encoding="unicode"))
+    which = staying(score, as_read, found.began_in)
+    put_back(score, as_read, which)
+    _dump("kept", which)
+    return len(which)
 
 
 class StoppedError(Exception):
@@ -2021,8 +2123,8 @@ def printed_on(picture: Path, number: int = 0) -> PrintedPage:
     Raises:
         Exception: What homr raises where it finds no staff on the page.
     """
-    from homr import bounding_boxes, staff_detection
     from homr import main as homr
+    from homr import staff_detection
     from homr.music_xml_generator import XmlGeneratorArguments
 
     seen: list[tuple[list[Line], list[Any]]] = []
@@ -2047,7 +2149,6 @@ def printed_on(picture: Path, number: int = 0) -> PrintedPage:
             *_opening_patches(),
             *_segmenting_patches(homr),
             *_detecting_patches(staff_detection),
-            *_comparing_patches(bounding_boxes),
         ),
         contextlib.suppress(_AllSeenError),
     ):
@@ -2112,14 +2213,8 @@ def read_pages(
         StoppedError: If ``stopped`` said so.
     """
     import onnxruntime
-    from homr import (
-        bounding_boxes,
-        music_xml_generator,
-        staff_detection,
-        staff_parsing,
-        staff_parsing_tromr,
-    )
     from homr import main as homr
+    from homr import staff_detection, staff_parsing, staff_parsing_tromr
     from homr.music_xml_generator import XmlGeneratorArguments
 
     onnxruntime.set_default_logger_severity(3)
@@ -2150,6 +2245,7 @@ def read_pages(
     def counted_staves(debug: Any, staffs: list, *args: Any, **kwargs: Any) -> Any:
         state["staff"], state["staves"] = 0, max(sum(len(row.staffs) for row in staffs), 1)
         tell(SEGMENTATION_SHARE)
+        staffs = whole_systems(staffs)
         _follow_staves(debug, staffs, progress)
         staffs = in_reading_order(staffs)
         _without_preface(debug, staffs[:1] if state["page"] == 0 else [], progress)
@@ -2168,8 +2264,7 @@ def read_pages(
         *_segmenting_patches(homr),
         *_opening_patches(),
         *_detecting_patches(staff_detection),
-        *_comparing_patches(bounding_boxes),
-        *_writing_patches(homr, music_xml_generator, _mending(state, found, pictures, progress)),
+        *_writing_patches(homr, _mending(state, found, pictures, progress), state, found),
     ):
         for page in which:
             picture = pictures[page]
@@ -2223,18 +2318,6 @@ def _detecting_patches(detection: Any) -> list[tuple[Any, str, Any]]:
     """Have homr keep a staff printed smaller than the others of its page."""
     usual = getattr(detection, "filter_unusual_anchors", None)
     return [(detection, "filter_unusual_anchors", with_small_staves(usual))] if usual else []
-
-
-def _comparing_patches(boxes: Any) -> list[tuple[Any, str, Any]]:
-    """Have homr find sooner which of a page's boxes touch."""
-    merge = getattr(boxes, "_merge_groups_optimized", None)
-    turned = getattr(boxes, "AngledBoundingBox", None)
-    if merge is None or not hasattr(turned, "_can_shapes_possibly_touch"):
-        return []
-    return [
-        (boxes, "_merge_groups_optimized", merged_boxes(merge, boxes.UnionFind)),
-        (turned, "_can_shapes_possibly_touch", may_touch(boxes.BoundingBox)),
-    ]
 
 
 def _cropping_patches(parsing: Any, staffs: list[Any]) -> list[tuple[Any, str, Any]]:
@@ -2464,8 +2547,10 @@ def _as_printed(
     black, hollow = ({centre(head): head for head in each} for each in (heads, white))
     all_heads = black | hollow
     mended, printed = [], (heads, white)
+    page.as_read = _as_read(staffs, [*heads, *white], of_marks, grey, lines, space)
     for voice in staffs:
-        voice = without_what_was_made_of_them(from_the_clef(voice), again)
+        voice = from_the_clef(without_shifts_read(voice))  # the page says how far a sign reaches
+        voice = without_what_was_made_of_them(voice, again)
         voice = with_bars_ended_once(without_endings_read(voice))
         voice = with_the_clef_in_force(voice, is_printed, partial(is_at_one_of, again))
         voice = as_high_as_written(voice, staves, space)
@@ -2516,6 +2601,28 @@ def _as_printed(
         mended, chords, figures, drawn, staves, figured, timed, goes_on
     )
     return [as_long_as_their_bars(voice, goes_on) for voice in mended]
+
+
+def _as_read(
+    staffs: Any,
+    heads: list[NoteHead],
+    of_marks: Any,
+    grey: Any,
+    lines: list[list[Staff]],
+    space: float,
+) -> Any:
+    """The symbols as homr read them, but for what the page says of octave signs and metres.
+
+    A copy: the bars that hold so stay so (:mod:`euterpes.omr_guard`), whatever is mended after.
+    """
+    read = []
+    for voice in copy.deepcopy(staffs):
+        voice = without_notes_of(without_shifts_read(voice), heads, of_marks)
+        voice = without_made_up_metres(without_endings_read(voice), space, by_rests=False)
+        voice = without_made_up_metres(with_metres_passed_over(voice, grey, lines, space), space)
+        metres = metres_seen(voice, grey, lines, space)
+        read.append(with_units_as_printed(voice, _chords(voice), metres))
+    return read
 
 
 def _is_in_one(boxes: Sequence[Box], place: tuple[float, float]) -> bool:
@@ -2610,106 +2717,40 @@ def _opening_patches() -> list[tuple[Any, str, Any]]:
 
 
 def _writing_patches(
-    homr: Any, generator: Any, mend: Callable[[Any], Any]
+    homr: Any, mend: Callable[[Any], Any], state: dict[str, int], found: Found
 ) -> list[tuple[Any, str, Any]]:
-    """Have homr write its bars from mended symbols, and again where its clock ran past one's end.
+    """Have homr write its bars from mended symbols, in the metre the page before ended in.
 
-    ``mend`` gives the symbols to write from those homr read.
+    ``mend`` gives the symbols to write from those homr read. homr goes on in the metre of the
+    page before only when it reads the pages of a file itself; here it is given one page at a
+    time, so each page is told what the one before it (``found[state["page"] - 1]``) ended in.
     """
-    clock = getattr(generator, "GroupClock", None)
     write = getattr(homr, "generate_xml", None)
     if write is None:
         return []
 
-    def mended(args: Any, staffs: Any, title: str) -> Any:
+    def mended(args: Any, staffs: Any, title: str, *more: Any) -> Any:
         staffs = mend(staffs)
-        if clock is None:
-            return write(args, staffs, title)
-        score = write(args, copy.deepcopy(staffs), title)  # writing marks what it is given
-        written = []
-        for wait in (_wait_for_the_first_free, _wait_for_none):
-            with _patched((clock, "wait_for_voices", wait)):
-                written.append(write(args, copy.deepcopy(staffs), title))
-        _take_mended_bars(score, *written)
-        without_unprinted_metres(score, staffs)
+        page, before = found[state["page"]], found.get(state["page"] - 1)
+        if not more and before is not None and before.times:
+            more = (before.times,)
+        score = write(args, staffs, title, *more)
+        page.times, page.began_in = metres_at_the_end(score), before.times if before else None
+        _finish(score, staffs)
+        read, page.as_read = page.as_read, None
+        try:
+            if read is not None:
+                page.as_read = _finish(write(args, read, title, *more), read)
+        except Exception:  # whatever goes wrong, the page is as it was mended
+            page.as_read = None
         return score
 
-    patches: list[tuple[Any, str, Any]] = [(homr, "generate_xml", mended)]
-    timed = getattr(generator, "find_division_and_time_signature_nominators", None)
-    if timed is not None:
+    def _finish(score: Any, staffs: Any) -> Any:
+        without_unprinted_metres(score, staffs)
+        say_signs(score, [_chords(voice) for voice in staffs])
+        return score
 
-        def as_printed(chords: Any) -> tuple[int, list[Fraction]]:
-            division, lengths = timed(chords)
-            return division, lengths_printed(lengths, chords)
-
-        patches.append((generator, timed.__name__, as_printed))
-    build = getattr(generator, "build_time_signature", None)
-    if build is not None:
-        patches.append((generator, build.__name__, with_its_sign(build)))
-    repeat = getattr(generator, "build_repeat", None)
-    if repeat is not None:
-        patches.append((generator, repeat.__name__, beginning_at_the_left(repeat)))
-    return patches
-
-
-def _take_mended_bars(score: Any, *mended: Any) -> None:
-    """Put a mended writing in place of each bar that ran longer than the part's bars do.
-
-    How long they do is read off the bars themselves, the length most of the first mended ones
-    come to: the time signature homr writes is its own guess, and wrong on a page that prints
-    none. A later writing is taken where the bar is still too long, and shorter in that one.
-    """
-    for part, *others in zip(
-        score.findall("part"), *(each.findall("part") for each in mended), strict=True
-    ):
-        bars = part.findall("measure")
-        if not bars:
-            continue
-        usual = max(multimode(_reach(better) for better in others[0].findall("measure")))
-        for other in others:
-            for bar, better in zip(bars, other.findall("measure"), strict=True):
-                if _reach(bar) > usual and _reach(better) < _reach(bar):
-                    bar[:] = list(better)
-
-
-def _reach(measure: Any) -> int:
-    """How far into its bar a measure's furthest voice goes, in its divisions."""
-    at = reach = 0
-    for child in measure:
-        if child.tag not in ("note", "forward", "backup") or child.find("chord") is not None:
-            continue
-        duration = int(child.findtext("duration", "0"))
-        at += -duration if child.tag == "backup" else duration
-        reach = max(reach, at)
-    return reach
-
-
-def _wait_for_the_first_free(clock: Any, group: Any) -> Fraction:
-    """How long homr waits before notes printed together, and move its time there.
-
-    homr waits until every layer of the group has ended its last note. A layer it has mistaken,
-    most often moving chords filed with a bar-long bass, then holds the others back past the end
-    of the bar, where they are lost. Notes printed together begin together: as soon as the first
-    of their layers is free.
-    """
-    ends = [
-        clock.voice_free[symbol.position]
-        for symbol in clock._timed(group)
-        if symbol.position in clock.voice_free
-    ]
-    gap = max(min(ends, default=Fraction(0)) - clock.time, Fraction(0))
-    clock.time += gap
-    clock.sounding = [end for end in clock.sounding if end > clock.time]
-    return gap
-
-
-def _wait_for_none(clock: Any, group: Any) -> Fraction:
-    """No waiting in homr's clock: the next notes come where the first of those sounding ends.
-
-    For a bar still too long when they wait for the first free layer: the inner chords alone,
-    filed with the bass held under them, begin when the melody's rest is over.
-    """
-    return Fraction(0)
+    return [(homr, "generate_xml", mended)]
 
 
 _MISSING = object()

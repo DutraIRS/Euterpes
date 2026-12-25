@@ -54,7 +54,7 @@ class PhoneHomr:
         self._models = models
 
     def available(self) -> bool:
-        """Whether homr's three models are in the folder."""
+        """Whether homr's models are in the folder."""
         return omr_worker.has_models(self._models)
 
     def recognise(self, page: Path, out_dir: Path, watch: Watch | None = None) -> Path:
@@ -138,7 +138,7 @@ def _homr_as_it_was(models: Path) -> Iterator[None]:
     built from ``models`` for the page, is let go of too: kept, it held some 550 MB after each
     page, and a second page outgrew a phone of 2.5 GB.
     """
-    from homr import staff_parsing_tromr
+    from homr import number_recognition, staff_parsing_tromr, staff_relations
     from homr.segmentation import inference_segnet
 
     if omr_worker._words is None:
@@ -148,5 +148,7 @@ def _homr_as_it_was(models: Path) -> Iterator[None]:
     finally:
         inference_segnet._segnet_inference = None
         staff_parsing_tromr.inference = None
+        number_recognition._reader = None
+        staff_relations._models.clear()
         omr_worker._words = None
         gc.collect()

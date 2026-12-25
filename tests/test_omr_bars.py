@@ -1,6 +1,5 @@
 """Bar lines found on a scanned page, told apart by kind and written into homr's MusicXML."""
 
-from dataclasses import dataclass
 from xml.etree import ElementTree
 
 import cv2
@@ -9,7 +8,6 @@ import pytest
 
 from euterpes.omr_bars import (
     BarLine,
-    beginning_at_the_left,
     find_bar_lines,
     place_bar_lines,
     write_bar_lines,
@@ -376,33 +374,6 @@ def test_the_kinds_are_written_as_bar_styles_and_repeats_and_homrs_own_are_kept(
         [("left", "heavy-light", "forward"), ("right", "light-heavy", "backward")],
     ]
     assert [child.tag for child in measures[2]] == ["barline", "barline"]
-
-
-def test_a_measure_homr_has_between_two_repeats_has_both():
-    """homr's writer has a repeat's start at the right, where its end then finds no place."""
-
-    @dataclass
-    class Symbol:
-        rhythm: str
-
-    def right(measure):
-        sign = measure.find("barline[@location='right']")
-        if sign is None:
-            sign = ElementTree.SubElement(measure, "barline", location="right")
-        return sign
-
-    def homrs(symbol, line):
-        if line.find("repeat") is None:
-            way = "forward" if symbol.rhythm == "repeatStart" else "backward"
-            ElementTree.SubElement(line, "repeat", direction=way)
-
-    (measure,) = _measures(1)
-    for rhythm in ("repeatStart", "repeatEnd"):
-        beginning_at_the_left(homrs)(Symbol(rhythm), right(measure))
-    assert [
-        (line.get("location"), line.find("repeat").get("direction"))
-        for line in measure.findall("barline")
-    ] == [("left", "forward"), ("right", "backward")]
 
 
 def test_a_repeat_that_begins_a_page_is_written_into_its_first_measure():

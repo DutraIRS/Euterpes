@@ -296,9 +296,9 @@ def test_a_name_that_moved_away_is_caught(tmp_path):
 def test_the_program_gives_no_file_to_pillow():
     """In the program's own code Pillow only draws our digits with our font, and opens no file.
 
-    It comes with homr, in a version whose known faults are mended only in a later one that
-    homr 0.7.1 does not accept: the audit of ``.github/workflows/ci.yml`` passes them over on
-    the ground that no file of the user's reaches Pillow. A picture's resolution is read by
+    It comes with homr, and faults in how it opens files are found in it again and again: the
+    audit of ``.github/workflows/ci.yml`` may pass one over that no version mends yet, since no
+    file of the user's reaches Pillow. A picture's resolution is read by
     ``core/picture_dpi.py`` and a TIFF file's pages are parted by OpenCV, in the worker. (The
     word reader opens with it the lines of handwriting that the program has drawn itself.)
     """

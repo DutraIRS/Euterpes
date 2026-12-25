@@ -105,8 +105,27 @@ def homr(monkeypatch):
     configs.default_config = Config()
     staff_parsing = _module(monkeypatch, "homr.staff_parsing", parse_staff_image=lambda: ["a"])
     _module(monkeypatch, "homr.staff_parsing_tromr", Staff2Score=None)
-    _module(monkeypatch, "homr.bounding_boxes")
     _module(monkeypatch, "homr.staff_detection", filter_unusual_anchors=lambda anchors: [])
+
+    def get_model(path="own relations"):
+        return path
+
+    class Loaded:
+        """A small model of homr's: where it is loaded from is the default of its maker."""
+
+        def __init__(self, path="own"):
+            self.path = path
+
+    _module(
+        monkeypatch,
+        "homr.staff_relations",
+        model_path="own relations",
+        horizontal_model_path="own pieces",
+        get_model=get_model,
+        StaffRelationModel=Loaded,
+    )
+    numbers = type("NumberReader", (), {"__init__": lambda self, path="own": None})
+    _module(monkeypatch, "homr.number_recognition", model_path="own numbers", NumberReader=numbers)
     main = _module(
         monkeypatch,
         "homr.main",
@@ -123,9 +142,13 @@ def homr(monkeypatch):
 def models(tmp_path):
     folder = tmp_path / "models"
     folder.mkdir()
-    for name in ("segnet_1.onnx", "encoder_2.onnx", "decoder_2.onnx"):
+    for name in ("segnet_1.onnx", "encoder_2.onnx", "decoder_2.onnx", *SMALL_MODELS):
         (folder / name).write_bytes(b"model")
     return folder
+
+
+SMALL_MODELS = ("staff_relations_3.onnx", "staff_pieces_4.onnx", "numbers_5.onnx")
+"""The models that tell a page's systems, a staff's pieces and a time signature's figures."""
 
 
 @pytest.fixture(autouse=True)
@@ -147,8 +170,23 @@ def test_homr_is_pointed_at_the_shipped_models_and_never_loads_its_title_reader(
         stand_in()
 
 
-def test_without_a_model_homr_is_not_pointed_anywhere(homr, models):
-    (models / "segnet_1.onnx").unlink()
+def test_homr_takes_its_three_small_models_from_the_shipped_ones_too(homr, models):
+    """Each is loaded from the default of a function, set when homr was read: none is fetched."""
+    omr_worker.point_homr_at(models)
+    relations = sys.modules["homr.staff_relations"]
+    numbers = sys.modules["homr.number_recognition"]
+    shipped = [str(models / name) for name in SMALL_MODELS]
+    assert [relations.model_path, relations.horizontal_model_path, numbers.model_path] == shipped
+    assert relations.get_model() == shipped[0]
+    assert relations.StaffRelationModel().path == shipped[0]
+    assert numbers.NumberReader.__init__.__defaults__ == (shipped[2],)
+    assert omr_worker.has_models(models)
+
+
+@pytest.mark.parametrize("name", ["segnet_1.onnx", *SMALL_MODELS])
+def test_without_a_model_homr_is_not_pointed_anywhere(homr, models, name):
+    (models / name).unlink()
+    assert not omr_worker.has_models(models)
     with pytest.raises(FileNotFoundError):
         omr_worker.point_homr_at(models)
 
@@ -222,11 +260,17 @@ def test_homr_keeps_a_small_staff_while_a_page_is_read(homr, tmp_path, monkeypat
     import homr.staff_detection as staff_detection
 
     usual, process, kept = staff_detection.filter_unusual_anchors, homr.process_image, []
+    lines = [
+        types.SimpleNamespace(
+            staff_fragments=[types.SimpleNamespace(get_center_extrapolated=lambda _x, y=y: y)]
+        )
+        for y in (100.0, 115.0, 130.0, 145.0, 160.0)
+    ]
     small = [
         types.SimpleNamespace(
             symbol=types.SimpleNamespace(center=(x, 130.0)),
             average_unit_size=15.0,
-            y_range=range(100, 160),
+            staff_lines=lines,
         )
         for x in (50.0, 400.0, 900.0)
     ]

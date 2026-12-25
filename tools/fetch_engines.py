@@ -1,6 +1,6 @@
 """Fetch what Euterpes' packages carry beside the program, into ``engines/``.
 
-The three models homr reads printed music with, and the three RapidOCR reads a page's words
+The six models homr reads printed music with, and the three RapidOCR reads a page's words
 with (``engines/homr``). Each file is one fixed version, refused unless its SHA-256 matches.
 The packaging scripts run this before they build; run it once to import scans from the source
 tree.
@@ -26,11 +26,11 @@ ENGINES = ROOT / "engines"
 DOWNLOADS = ROOT / ".downloads"
 """Kept apart from ``build``, which the packaging scripts empty."""
 
-HOMR = "0.7.1"
+HOMR = "1.0.0"
 """The version of homr the models go with, which ``requirements.txt`` pins."""
 
 _MODELS = "https://github.com/liebharc/homr/releases/download/onnx_checkpoints/"
-_TRANSFORMER = "pytorch_model_509-2293bba14bfea47d9d28411339362af15fce4c31"
+_TRANSFORMER = "pytorch_model_617-b37c78a93962ecd3b4d64c17c1e4e9452e695497"
 
 RAPIDOCR = "3.10.1"
 """The version of RapidOCR the word models go with: the one homr's requirements bring."""
@@ -56,16 +56,32 @@ MODELS = (
     Fetched(
         f"encoder_{_TRANSFORMER}.zip",
         _MODELS + f"encoder_{_TRANSFORMER}.zip",
-        "d1c89a93a83a85a7a6980da624b60eb58c18ad453e7d72714b87d1265ea17d5b",
+        "788a5a12836a4ec650ce1003f804ca9bcedfef748a2731bae403fd7be950cf89",
     ),
     Fetched(
         f"decoder_{_TRANSFORMER}.zip",
         _MODELS + f"decoder_{_TRANSFORMER}.zip",
-        "3875da31b68c8f4a8a0c875760a6476bf96a7b5bc25d3c020a05610c709dcf64",
+        "92de68e9e5c83164e23c65b8e07f6ace3cc8df86eac26635bceeed7e6a33c978",
+    ),
+    Fetched(
+        "staff_relations_pdmx2-cc40992a36690003f7ed2bebe197016f19242fa6.zip",
+        _MODELS + "staff_relations_pdmx2-cc40992a36690003f7ed2bebe197016f19242fa6.zip",
+        "d661c4c5b01d59e5a7a62d5d2f6e85ca59f511f752803fccbb71ec1fdc637034",
+    ),
+    Fetched(
+        "staff_pieces_h1-165e413e0edb2d8d2486e2bface8f345e6641ec9.zip",
+        _MODELS + "staff_pieces_h1-165e413e0edb2d8d2486e2bface8f345e6641ec9.zip",
+        "fab3364f98cb161ca7bbbd4ad71f0770b038b92a319a9fdd4604c3c745e34eb3",
+    ),
+    Fetched(
+        "numbers_v1.zip",
+        _MODELS + "numbers_v1.zip",
+        "9e110413494360be33db1653a403df90085f2cf3e73e6b34cfa7519fdd027473",
     ),
 )
-"""What finds the staves and symbols on a page, and the two halves of what reads each staff:
-about 157 MB unpacked."""
+"""What finds the staves and symbols on a page, the two halves of what reads each staff, and three
+small ones: which staves go together, which are pieces of one, and the figures of a metre and of a
+bar's number. About 175 MB unpacked."""
 
 OCR_MODELS = (
     Fetched(
@@ -104,6 +120,8 @@ homr is free software under the GNU Affero General Public License, version 3 (LI
 
 Its source code: https://github.com/liebharc/homr/tree/v{HOMR}
 The models: {_MODELS}
+homr model weights by the homr contributors, https://github.com/liebharc/homr, licensed under
+CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/legalcode).
 
 The three PP-OCR models, unmodified, that read the words of a page (OCR-LICENSE.txt, Apache
 License 2.0), as RapidOCR {RAPIDOCR} releases them.

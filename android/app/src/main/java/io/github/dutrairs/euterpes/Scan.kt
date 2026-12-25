@@ -21,11 +21,11 @@ class NoScanModels(message: String) : Exception(message)
  * homr's models, which read a photographed page, and RapidOCR's, which read its words. Google
  * Play installs them with the app, in an install-time asset pack (`android/models`), where they
  * are assets under `homr/`. Both open each as a file, so each reading copies them into the app's
- * own storage and removes them when it ends: kept, they were a second copy of some 190 MB.
+ * own storage and removes them when it ends: kept, they were a second copy of some 205 MB.
  */
 object ScanModels {
     private const val FOLDER = "homr"
-    private val MODELS = listOf("segnet_", "encoder_", "decoder_")
+    private val MODELS = listOf("segnet_", "encoder_", "decoder_", "staff_relations_", "staff_pieces_", "numbers_")
 
     /**
      * The models' names among the app's assets, homr's and any others (the words' readers), or

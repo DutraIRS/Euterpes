@@ -28,6 +28,9 @@ from euterpes.ui.window_parts import Host, Outside, Parts
 if TYPE_CHECKING:
     from euterpes.ui.main_window import MainWindow
 
+HOMR_NOTICE = "Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0"
+"""The words homr's licence asks a program that uses it to show, so not translated."""
+
 
 class Dialogs(QObject):
     """Opens the window's dialogs and does what is chosen in them."""
@@ -228,6 +231,8 @@ class Dialogs(QObject):
             _("Write, hear and practice music.")
             + "\n"
             + _("Free and public domain (Unlicense). Your music stays on this computer.")
+            + "\n\n"
+            + HOMR_NOTICE
         )
         donate = box.addButton(_("Donate on Ko-fi"), QMessageBox.ButtonRole.ActionRole)
         box.addButton(QMessageBox.StandardButton.Close)

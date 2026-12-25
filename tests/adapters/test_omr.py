@@ -11,6 +11,7 @@ import pytest
 from euterpes.adapters import omr
 from euterpes.adapters.omr import HomrEngine
 from euterpes.core.ports import Watch
+from euterpes.omr_worker import MODEL_PATTERNS
 
 
 @pytest.fixture(autouse=True)
@@ -30,11 +31,11 @@ def one_worker(monkeypatch):
 
 @pytest.fixture
 def shipped(tmp_path):
-    """A folder of what comes with Euterpes, homr's three models in it."""
+    """A folder of what comes with Euterpes, homr's models in it."""
     folder = tmp_path / "engines"
     (folder / "homr").mkdir(parents=True)
-    for name in ("segnet_1.onnx", "encoder_2.onnx", "decoder_2.onnx"):
-        (folder / "homr" / name).write_bytes(b"model")
+    for pattern in MODEL_PATTERNS:
+        (folder / "homr" / pattern.replace("*", "2")).write_bytes(b"model")
     return folder
 
 

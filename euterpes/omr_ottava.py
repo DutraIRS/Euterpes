@@ -1,7 +1,9 @@
-"""Octave signs, ``8va`` with its dashed line, which the recogniser does not read.
+"""Octave signs, ``8va`` with its dashed line, whose reach the recogniser does not read.
 
 The notes under one sound, and are written in MusicXML and LilyPond, an octave from where they
-stand. homr reads where they stand, so they would all come out an octave off. The word reader
+stand. homr reads where the notes stand and where a sign begins, but often not where it ends, and
+then moves every note to the end of the line. So its own signs are taken out
+(:func:`without_shifts_read`) and the page is asked. The word reader
 reads the sign; how far its line reaches is followed here, dash by dash. An ``8`` alone it often
 misses: old prints draw a row of dots after it, and such a row is looked for on the page itself.
 The row may slope with the notes under it, and a beam or a staff line may cover a few of its dots.
@@ -13,13 +15,14 @@ import math
 import re
 import xml.etree.ElementTree as ElementTree
 from bisect import bisect_left
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 from statistics import median
 from typing import Any
 
 from euterpes.omr_clefs import staves_of_score
+from euterpes.omr_made_up import without
 from euterpes.omr_picture import grey_picture, ink_of
 from euterpes.omr_words import Line, Staff
 
@@ -73,6 +76,17 @@ class Shift:
     left: float
     right: float
     octaves: int
+
+
+def without_shifts_read(voice: Sequence[Any]) -> list[Any]:
+    """The symbols homr read of a part without its octave signs.
+
+    homr says where one begins and often not where it ends, and then every note to the end of the
+    line comes out an octave off. The notes stay where they stand; how far each sign reaches is
+    followed on the page itself (:func:`find_shifts`), and they are moved by that.
+    """
+    signs = {at for at, symbol in enumerate(voice) if symbol.rhythm.startswith("octaveShift")}
+    return without(voice, signs)
 
 
 def find_shifts(

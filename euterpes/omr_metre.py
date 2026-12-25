@@ -1,12 +1,12 @@
 """The metre a page prints, read off its own figures.
 
-homr says where a time signature stands, and what its lower figure is. The upper one it works out
-from the bars as it timed them: where it takes every semiquaver of a 3/4 bar for a triplet's, the
-page comes out in 2/4, and nothing in the bars says otherwise. The figures on the page do. They
-are compared, the staff lines left out, with those of the app's own music font: old plates and
-new fonts draw them much alike. A sign that is plain to read is the metre. Of one that is
-not, only metres that the bars come to are asked about, as they were read or as they are drawn, so
-that a figure read wrong changes no bar.
+homr says where a time signature stands, and what its lower figure is. The upper one it reads
+too where it can, and such a sign is kept as it read it. Where it cannot, the bars do not say it:
+with every semiquaver of a 3/4 bar taken for a triplet's they come to 2/4. The figures on the
+page do. They are compared, the staff lines left out, with those of the app's own music font:
+old plates and new fonts draw them much alike. A sign that is plain to read is the metre. Of one
+that is not, only metres that the bars come to are asked about, as they were read or as they are
+drawn, so that a figure read wrong changes no bar.
 
 A page that begins without a time signature goes on in the metre of the page before, whatever homr
 works out from its bars.
@@ -22,11 +22,10 @@ from __future__ import annotations
 import copy
 import itertools
 from collections import Counter
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
-from itertools import zip_longest
 from typing import Any
 from xml.etree import ElementTree
 
@@ -245,8 +244,9 @@ def with_units_as_printed(
     """A page's symbols of one part, each time signature over the note value the page prints.
 
     homr says 8 for the 4 of some, and 3/4 comes out as 6/8. The bars have to be mended by then.
-    One that is plain to read is given the length it prints too (:func:`lengths_printed`), and a C
-    is told from the figures it stands for (:func:`with_its_sign`).
+    One that is plain to read is spelled with both its figures, which homr then writes as they
+    are; one that is not keeps the figures homr read, if it read both. A C is told from the
+    figures it stands for (:func:`say_signs`).
     """
     bars, signs = bars_of(chords), metres_over(chords)
     new: dict[int, Any] = {}
@@ -255,13 +255,28 @@ def with_units_as_printed(
         length = _usual(own)
         likeness, unit = seen[id(sign)], int(sign.rhythm.split("/")[1])
         plain = _plain(likeness) or _told_by(own, likeness)
+        if plain is None and _has_figures(sign):
+            continue  # homr read its figures, and the page says no others plainly
         metre = plain or _of_bars_so_long(likeness, length, unit)
         if metre is not None:
             new[id(sign)] = copy.copy(sign)
-            new[id(sign)].rhythm = f"timeSignature/{metre.unit}"
+            new[id(sign)].rhythm = _spelled(metre, plain is not None)
             new[id(sign)].drawn = metre
             new[id(sign)].printed = plain.length if plain else None
     return [new.get(id(symbol), symbol) for symbol in voice]
+
+
+def _has_figures(sign: Any) -> bool:
+    """Whether homr read a time signature's upper figure too, and not its note value alone."""
+    return bool(sign.rhythm.removeprefix("timeSignature").split("/")[0])
+
+
+def _spelled(metre: Metre, whole: bool) -> str:
+    """A metre as homr spells a time signature: with both figures, or the note value alone.
+
+    With the note value alone homr works the upper figure out from the bars.
+    """
+    return f"timeSignature{metre.beats if whole else ''}/{metre.unit}"
 
 
 def metre_left(voice: Sequence[Any], before: Fraction | None) -> Fraction | None:
@@ -289,17 +304,43 @@ def _of_bars_so_long(likeness: Likeness, length: Fraction, unit: int) -> Metre |
     return best if surely and likeness[best] >= SURE else own
 
 
-def with_its_sign(build: Callable[..., None]) -> Callable[..., None]:
-    """The writer of time signatures in homr, made to say which are drawn as a C."""
+def say_signs(score: ElementTree.Element, voices: Sequence[Sequence[Chord]]) -> None:
+    """Say which of the time signatures homr wrote are drawn as a C, or as one with a stroke.
 
-    def built(symbol: Any, attributes: ElementTree.Element, *others: Any) -> None:
-        build(symbol, attributes, *others)
-        drawn, time = getattr(symbol, "drawn", None), attributes.findall("time")[-1]
-        figures = time.findtext("beats"), time.findtext("beat-type")
-        if drawn and drawn.sign and figures == (str(drawn.beats), str(drawn.unit)):
-            time.set("symbol", drawn.sign)
+    homr writes one for each it read, in their order; a page that begins without one is given
+    another, which :func:`without_unprinted_metres` has told apart by then. A part with another
+    number of them than it has signs is left as it is.
 
-    return built
+    Args:
+        score: What homr wrote of a page.
+        voices: The symbols each of its parts was written from, those that begin together in one
+            list, as :func:`with_units_as_printed` left them.
+    """
+    for part, chords in zip(score.findall("part"), voices, strict=False):
+        signs = [chord[0] for chord in chords if chord and is_metre(chord[0])]
+        times = [time for time in part.iter("time") if time.get("print-object") != "no"]
+        if len(signs) != len(times):
+            continue
+        for sign, time in zip(signs, times, strict=True):
+            drawn = getattr(sign, "drawn", None)
+            figures = time.findtext("beats"), time.findtext("beat-type")
+            if drawn and drawn.sign and figures == (str(drawn.beats), str(drawn.unit)):
+                time.set("symbol", drawn.sign)
+
+
+def metres_at_the_end(score: ElementTree.Element) -> list[tuple[str, str] | None]:
+    """The two figures each part of a page ends in, for the page after it to go on in.
+
+    None for a part that homr wrote no time signature for.
+    """
+    said: list[tuple[str, str] | None] = []
+    for part in score.findall("part"):
+        times = part.findall("measure/attributes/time")
+        last = times[-1] if times else None
+        said.append(
+            None if last is None else (last.findtext("beats", ""), last.findtext("beat-type", ""))
+        )
+    return said
 
 
 def _plain(likeness: Likeness) -> Metre | None:
@@ -394,7 +435,7 @@ def _metre_before(
             metre = _one_of_all(seen)
     if metre is None:
         return []
-    sign = type(first)(f"timeSignature/{metre.unit}", position=first.position)
+    sign = type(first)(_spelled(metre, True), position=first.position)
     along = seen[metre][1] / piece.shape[1]
     place = columns[0] + along * (columns[1] - columns[0]), (staff.top + staff.bottom) / 2
     sign.image_coordinates = place
@@ -413,19 +454,6 @@ def _one_of_all(seen: Mapping[Metre, tuple[float, float]]) -> Metre | None:
     best = max(seen, key=lambda metre: seen[metre][0])
     is_figures = best.beats > 1 and not best.sign
     return best if seen[best][0] >= TOGETHER and is_figures else None
-
-
-def lengths_printed(lengths: Sequence[Fraction], chords: Sequence[Any]) -> list[Fraction]:
-    """How long the bars are under each time signature of a part: as it says where it is plain.
-
-    Args:
-        lengths: What homr works out from the bars, one for each time signature.
-        chords: homr's symbols, those that begin together in one ``SymbolChord``.
-    """
-    first = [chord.symbols[0] for chord in chords if chord.symbols]
-    signs = [symbol for symbol in first if is_metre(symbol)]
-    said = [getattr(sign, "printed", None) for sign in signs]
-    return [own or length for length, own in zip_longest(lengths, said[: len(lengths)])]
 
 
 def _usual(bars: Sequence[Sequence[Chord]], plain: bool = False) -> Fraction:

@@ -182,6 +182,8 @@ private fun GeneralOptions(state: AppState) {
         )
         Spacer(Modifier.height(6.dp))
         Hint(R.string.keeps_on_device)
+        Spacer(Modifier.height(6.dp))
+        Hint(R.string.homr_notice)
     }
 }
 

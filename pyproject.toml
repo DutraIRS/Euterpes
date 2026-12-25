@@ -32,7 +32,7 @@ dependencies = [
     "miniaudio>=1.60",
     "pypdfium2>=4.30",
     "fonttools>=4.50",
-    "homr[cpu]==0.7.1",
+    "homr[cpu]==1.0.0",
     "rapidocr==3.10.1",
 ]
 
