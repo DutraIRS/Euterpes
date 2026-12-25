@@ -1081,6 +1081,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A PDF whose text font is there whole, with its `{` and `}`, **keeps its words**: the font was
+  taken for one of music, whose braces have like names, and every word in it was lost.
+- The metronome behind the score: as the cursor passed, half of a note at the edge of what was
+  drawn again could stand a dot beside its other half.
 - Command line on Windows: what it writes to a file or a pipe is UTF-8, where a title with letters
   or signs beyond Western Europe's ended the command with an error; and `check *.ly` works from
   Command Prompt and PowerShell too. A score that is not in UTF-8, a folder that is not there and a
