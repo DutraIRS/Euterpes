@@ -27,10 +27,11 @@ from euterpes.core.engraving import (
     layout_score,
 )
 from euterpes.core.engraving.pages import page_breaks
+from euterpes.core.lilypond.extensions import BARS, block_text
 from euterpes.core.model import Section
 from euterpes.core.take import PlayedKey, SoundEvent, Take, sounded_notes
 from euterpes.core.timing import Timeline
-from euterpes.mobile_runtime import _translated_tools
+from euterpes.mobile_runtime import _translated_tools, state
 from euterpes.services import app_practice
 from tests.builders import minuet, simple_score
 
@@ -1592,3 +1593,20 @@ def test_mei_and_abc_are_read_on_the_phone_too(home, tmp_path):
     tune.write_text("X:1\nT:Jig\nM:6/8\nK:G\nGAB cde|\n", encoding="utf-8")
     read = json.loads(mobile.read_import(str(tune)))
     assert (read["error"], read["title"]) == ("", "Jig")
+
+
+def test_a_page_measured_for_paper_is_set_afresh_on_a_phone(home):
+    r"""A scan says where its bars stand on its sheet: a phone's strip is far narrower."""
+    bar = "c''4 d'' e'' f'' | "
+    music = (r'\autoBreaksOff \euterpes-bars "30 60 90 110" ' + bar * 4 + r"\break ") * 2
+    text = '\\version "2.26.0"\n' + block_text([BARS]) + "\n{ " + music + "}\n"
+    mobile.open_text(text)
+
+    def lines(phone):
+        mobile.engrave(100.0, 170.0, 6.0, phone=phone)
+        layout, _sheets = state().laid
+        return [len(system.bars) for system in layout.systems]
+
+    assert lines(phone=False) == [4, 4]
+    assert sum(lines(phone=True)) == 8
+    assert max(lines(phone=True)) < 4

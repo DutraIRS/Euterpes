@@ -226,7 +226,14 @@ def engrave(
     if view == PAGES and not phone:
         paper = paper.of_file(opened.score)
     shown, laid = _engraved(
-        opened, paper, measurer, view, line, constant, parse_annotations(annotations_json)
+        opened,
+        paper,
+        measurer,
+        view,
+        line,
+        constant,
+        parse_annotations(annotations_json),
+        phone=phone,
     )
     if keep:
         state().laid = laid
@@ -243,12 +250,13 @@ def _engraved(
     annotations: Sequence[Annotation] = (),
     cached_views: bool = True,
     lines: tuple[int, ...] = (),
+    phone: bool = False,
 ) -> tuple[str, tuple[Layout, Sheets]]:
     """A score engraved for a view, as JSON, with the layout and sheets it was made of.
 
     ``cached_views`` is false for a score that is not the one shown, whose engraving neither
     takes from the shown score's views kept nor adds to them. ``lines`` counts the bars of each
-    line, as :class:`LayoutOptions` takes it.
+    line, as :class:`LayoutOptions` takes it. On a ``phone`` the paper is not the file's own.
     """
     if view not in VIEWS:
         raise ValueError(f"no such view: {view}")
@@ -264,6 +272,7 @@ def _engraved(
         line,
         constant,
         lines,
+        phone,
         state().look,
         _Identity(measurer),
         opened.folder,
@@ -291,6 +300,7 @@ def _engraved(
             text_width=text_width,
             picture_ratio=lambda written: _picture_ratio(opened, written),
             lines=lines,
+            reflows=phone,
         )
         return layout_score(opened.score, options, opened.timeline.written_seconds)
 

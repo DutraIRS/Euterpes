@@ -44,7 +44,7 @@ from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field, replace
 from fractions import Fraction
 from functools import cache, partial
-from itertools import accumulate, zip_longest
+from itertools import accumulate, chain, zip_longest
 from pathlib import Path
 from statistics import median
 from typing import Any, TextIO
@@ -225,7 +225,13 @@ from euterpes.omr_slurs import (
 from euterpes.omr_small import with_small_staves
 from euterpes.omr_staccato import staccato_chords, without_slur_ends_as_dots
 from euterpes.omr_staff_names import write_names
-from euterpes.omr_staves import SideBySide, share_processors, shared, side_by_side
+from euterpes.omr_staves import (
+    SideBySide,
+    share_processors,
+    shared,
+    side_by_side,
+    triangles_of,
+)
 from euterpes.omr_steps import (
     as_high_as_written,
     with_steps_as_printed,
@@ -773,8 +779,8 @@ def _page_words(
         boxes = digit_boxes(image, staves_seen, space, read, staff_lines)
         _dump("digit-boxes", {"space": space, "boxes": boxes})
         clean = without_staff_lines(image, staff_lines, space)  # a digit on a line, whole
-        for digit in side_by_side(partial(_read_digit, reader, image, clean), boxes):
-            fingers += apart(digit, clean, staves_seen)
+        found = side_by_side(partial(_read_digit, reader, image, clean), boxes)
+        fingers = apart(chain.from_iterable(found), clean, staves_seen)
         figures = outside_marks(tuplet_figures(fingers, leans(fingers, clean), staves_seen), marks)
         fingers = outside_marks(without_look_alikes(fingers, clean, staves_seen), marks)
     staves = [
@@ -2214,7 +2220,7 @@ def read_pages(
     """
     import onnxruntime
     from homr import main as homr
-    from homr import staff_detection, staff_parsing, staff_parsing_tromr
+    from homr import staff_detection, staff_dewarping, staff_parsing, staff_parsing_tromr
     from homr.music_xml_generator import XmlGeneratorArguments
 
     onnxruntime.set_default_logger_severity(3)
@@ -2261,6 +2267,7 @@ def read_pages(
         (homr, "detect_title", read_words),
         (staff_parsing, "parse_staff_image", read_staff),
         (staff_parsing_tromr, "Staff2Score", shared(staff_parsing_tromr.Staff2Score)),
+        (staff_dewarping.DelaunayTriangulation, "find_simplex", triangles_of),
         *_segmenting_patches(homr),
         *_opening_patches(),
         *_detecting_patches(staff_detection),

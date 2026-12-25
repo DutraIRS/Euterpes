@@ -144,6 +144,14 @@ All notable changes to Euterpes are documented here. The format follows
   On twenty clean scans (12,495 notes) it is 97.8, 96.9 and 96.1 %, where 1.3.0 had 89.8, 87.7 and
   85.7 %. The About window says that the program uses homr, as its licence asks. A new homr is
   taken in by hand, after measuring, so Dependabot leaves it alone.
+- **A scanned page is read in about two thirds of the time**, and on Android in half: a page of
+  thirteen lines took 205 s on the emulator and takes 94 s. A staff's lines are measured once and
+  not for each reader anew, a page's ink is looked at once for all its fingerings, and the
+  triangles a bent staff is straightened by are asked all at once. Not a letter of what is read
+  changes.
+- Android: **a scanned score is readable on a phone**. Its lines, measured for a sheet of paper,
+  were squeezed into the phone's narrow strip until notes stood on their clef; there they are
+  now broken and spaced for the strip. On a tablet, and on paper, they stand as the page has them.
 - The rules of **where a beam lies, how long a stem is and which notes the metre joins** are written
   anew, from what LilyPond 2.26 does with thousands of small test scores and not from its source,
   which the two files before them followed. Beams of like and mixed values, of chords, of grace

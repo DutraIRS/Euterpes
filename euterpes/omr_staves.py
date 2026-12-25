@@ -23,6 +23,9 @@ THREADS_VARIABLE = "EUTERPES_OMR_THREADS"
 MOST_AT_ONCE = 4
 """The most that is read at once: past it they wait for the memory, not for a processor."""
 
+NO_ROOM = 1e-10
+"""homr's own bound for a triangle without an inside, and for a point on a triangle's edge."""
+
 
 def at_once() -> int:
     """How many staves or boxes to read at once.
@@ -103,6 +106,34 @@ class SideBySide:
             self._done()
         self._answers = answers
         return parse_staffs(*args, **kwargs)
+
+
+def triangles_of(triangulation: Any, points: Any) -> Any:
+    """The first triangle each point is in, by its number; -1 for a point in none.
+
+    What homr's own ``DelaunayTriangulation.find_simplex`` finds, by the same sums: it asks one
+    triangle after the other, over a million times for a page, and holds up the staves read beside
+    this one meanwhile. Here all the triangles are asked at once.
+    """
+    import numpy as np
+
+    points = np.atleast_2d(points)
+    if triangulation.simplices is None or not len(triangulation.simplices):
+        return np.full(len(points), -1, dtype=np.int32)
+    corners = triangulation.points[triangulation.simplices]
+    (x0, y0), (x1, y1), (x2, y2) = (corners[:, corner].T for corner in range(3))
+    size = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+    flat = np.abs(size) < NO_ROOM
+    size = np.where(flat, np.float32(1), size)
+    found = np.full(len(points), -1, dtype=np.int32)
+    for index, (x, y) in enumerate(points):
+        a = ((y1 - y2) * (x - x2) + (x2 - x1) * (y - y2)) / size
+        b = ((y2 - y0) * (x - x2) + (x0 - x2) * (y - y2)) / size
+        inside = ~flat & (a >= -NO_ROOM) & (b >= -NO_ROOM) & (1 - a - b >= -NO_ROOM)
+        first = int(inside.argmax())
+        if inside[first]:
+            found[index] = first
+    return found
 
 
 def shared(make: Callable[..., Any]) -> Callable[..., Any]:

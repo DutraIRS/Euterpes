@@ -15,6 +15,7 @@ import itertools
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from hashlib import blake2b
 from typing import Any
 
 from euterpes.omr_words import Staff
@@ -35,6 +36,8 @@ SPREAD = 0.4
 """How thick a line whose ink has spread is at most, in the staff's spaces: a beam is thicker."""
 OFF = 0.15
 """How far from where a line is measured to be its ink is at most, in the staff's spaces."""
+KEPT = 64
+"""How many staves' lines are kept: more than a page has, and next to nothing of memory."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,6 +126,10 @@ def _thin(thin: Any, ink: Any, lines: Lines, down: int) -> None:
     thin[rows[more], numpy.broadcast_to(across, rows.shape)[more]] = False
 
 
+_kept: dict[tuple[object, ...], Lines | None] = {}
+"""The lines last measured, by what they were measured in: a page's readers all ask for them."""
+
+
 def _in_the_box(staff: Staff, space: float) -> Lines:
     """The lines a staff would have in the middle of its box."""
     own = min(space, staff.height / 4)
@@ -138,8 +145,30 @@ def _measured(ink: Any, staff: Staff, space: float) -> Lines | None:
     count = max(round((right - left) / (SLICE * space)), 1)
     if last - first < 4 * space or right - left < count:
         return None
-    edges = numpy.linspace(left, right, count + 1).astype(int)
     page = ink[first:last]
+    strip = blake2b(page[:, left:right].tobytes(), digest_size=16).digest()
+    asked = (strip, page.dtype.str, page.shape, staff, space)
+    if asked in _kept:
+        return _kept[asked]
+    edges = numpy.linspace(left, right, count + 1).astype(int)
+    found = _in_slices(page, edges, space)
+    middles = (edges[:-1] + edges[1:]) / 2
+    lines = found and Lines(
+        staff, tuple(map(float, middles)), tuple(first + top for top in found[0]), found[1]
+    )
+    while len(_kept) >= KEPT:
+        _kept.pop(next(iter(_kept)), None)
+    _kept[asked] = lines
+    return lines
+
+
+def _in_slices(page: Any, edges: Any, space: float) -> tuple[list[float], float] | None:
+    """How high the top line is in each slice of a strip of the page, and the staff's own space.
+
+    None where five lines are not to be seen. ``edges`` are where the slices begin and end.
+    """
+    import numpy
+
     rows = numpy.stack(
         [page[:, start:end].mean(axis=1) for start, end in itertools.pairwise(edges)]
     )
@@ -152,10 +181,9 @@ def _measured(ink: Any, staff: Staff, space: float) -> Lines | None:
     alike = numpy.flatnonzero(full >= ALIKE * full.max())  # as thick lines let more than one be
     size, fits = combs[alike[len(alike) // 2]]
     at = _way(fits, LEAP / (2 * size))
-    if numpy.median(fits[numpy.arange(count), at]) < CLEAR:
+    if numpy.median(fits[numpy.arange(len(fits)), at]) < CLEAR:
         return None
-    middles = (edges[:-1] + edges[1:]) / 2
-    return Lines(staff, tuple(map(float, middles)), tuple(map(float, first + at / 2)), float(size))
+    return [float(top) for top in at / 2], float(size)
 
 
 def _under_the_comb(rows: Any, size: float) -> Any:

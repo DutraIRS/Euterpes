@@ -3,6 +3,7 @@
 import numpy
 import pytest
 
+from euterpes import omr_lines
 from euterpes.omr_lines import lines_of, nearest_height, with_thin_lines
 from euterpes.omr_words import Staff
 
@@ -102,3 +103,29 @@ def test_the_staff_a_step_is_nearest_on_is_the_one_whose_own_is():
     assert nearest_height(staves, (300, 250), 10) == (240, 0)  # low under the upper staff
     assert nearest_height(staves, (300, 310), -6) == (320, 1)
     assert nearest_height(staves, (980, 310), -6)[0] == float("inf")  # beside both
+
+
+def test_a_staff_is_measured_once_until_its_ink_changes(monkeypatch):
+    """Each reader of a page asks for the lines of its staves: they are looked for once."""
+    searched = []
+    search = omr_lines._in_slices
+    monkeypatch.setattr(omr_lines, "_kept", {})
+    monkeypatch.setattr(
+        omr_lines, "_in_slices", lambda *asked: searched.append(1) or search(*asked)
+    )
+    page, moved = _page(), _page(top=206)
+    staff = Staff(100, 195, 900, 290)
+    first = lines_of(page, [staff], SPACE)
+    assert lines_of(page.copy(), [staff], SPACE) == first
+    assert len(searched) == 1
+    assert lines_of(moved, [staff], SPACE)[0].tops[0] == pytest.approx(first[0].tops[0] + 6, abs=1)
+    assert len(searched) == 2
+
+
+def test_only_so_many_staves_are_kept(monkeypatch):
+    monkeypatch.setattr(omr_lines, "_kept", {})
+    monkeypatch.setattr(omr_lines, "KEPT", 2)
+    page = _page()
+    for left in range(100, 140, 10):
+        lines_of(page, [Staff(left, 195, 900, 290)], SPACE)
+    assert len(omr_lines._kept) == 2

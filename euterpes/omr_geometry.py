@@ -16,6 +16,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from itertools import pairwise
 from pathlib import Path
 from statistics import fmean, median
@@ -213,12 +214,34 @@ def settled(
         lines: The staves of each line of music, as the finder has them.
         space: The staff space, in pixels.
     """
+    asked = tuple(map(tuple, lines))
+    if isinstance(page, str | Path):
+        staves, exact = _settled_in(str(page), Path(page).stat().st_mtime_ns, asked, space)
+    else:
+        staves, exact = _settled_on(page, asked, space)
+    return [list(line) for line in staves], exact
+
+
+type _Staves = tuple[tuple[Staff, ...], ...]
+"""The staves of each line of music of a page."""
+
+
+@lru_cache(maxsize=1)
+def _settled_in(path: str, _changed: int, lines: _Staves, space: float) -> tuple[_Staves, float]:
+    """:func:`settled` for a file, known by when it was changed: a page asks it again and again."""
+    return _settled_on(path, lines, space)
+
+
+def _settled_on(page: Any, lines: _Staves, space: float) -> tuple[_Staves, float]:
+    """What :func:`settled` tells, measured on the page."""
     grey = grey_picture(page)
     drawn = _Drawn(ink_of(grey) > 0, grey)
     seen: list[float] = []
     staves = [[_settled(drawn, staff, space, seen) for staff in line] for line in lines]
     exact = median(seen) if seen else space
-    return [[replace(s, bottom=s.top + 4 * exact) for s in line] for line in staves], exact
+    return tuple(
+        tuple(replace(s, bottom=s.top + 4 * exact) for s in line) for line in staves
+    ), exact
 
 
 def _settled(drawn: _Drawn, staff: Staff, space: float, seen: list[float]) -> Staff:

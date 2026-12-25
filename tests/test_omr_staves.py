@@ -14,6 +14,7 @@ from euterpes.omr_staves import (
     share_processors,
     shared,
     side_by_side,
+    triangles_of,
 )
 
 
@@ -152,3 +153,30 @@ def test_a_model_that_waits_leaves_the_processors_to_the_others(monkeypatch, tol
     assert made[0][1] is own and own.intra_op_num_threads == threads
     for _path, options, _providers in made:
         assert options.entries == {"session.intra_op.allow_spinning": "0"}
+
+
+def test_a_point_is_in_the_triangle_homr_finds():
+    """All triangles asked at once say what homr's own search, one after the other, says."""
+    np = pytest.importorskip("numpy")
+    homr = pytest.importorskip("homr.staff_dewarping")
+    drawn = np.random.default_rng(7)
+    grid = [(x * 40, y * 12) for x in range(12) for y in range(7)]
+    bent = np.array(grid, dtype=np.float32) + drawn.uniform(-3, 3, (len(grid), 2))
+    triangles = homr.DelaunayTriangulation(bent)
+    among = drawn.uniform((-20, -20), (480, 100), (300, 2)).astype(np.float32)
+    points = np.concatenate([among, triangles.points])  # a corner is in several triangles
+    found = triangles_of(triangles, points)
+    assert found.tolist() == triangles.find_simplex(points).tolist()
+    assert -1 in found
+    assert len(set(found.tolist())) > 50
+
+
+def test_a_flat_triangle_holds_no_point():
+    np = pytest.importorskip("numpy")
+    flat = types.SimpleNamespace(
+        points=np.array([(0, 0), (1, 1), (2, 2), (0, 2)], dtype=np.float32),
+        simplices=np.array([(0, 1, 2), (0, 2, 3)]),
+    )
+    assert triangles_of(flat, np.array([(0.5, 0.5), (1, 1.5), (5, 0)])).tolist() == [1, 1, -1]
+    flat.simplices = None
+    assert triangles_of(flat, np.array([(0.5, 0.5)])).tolist() == [-1]

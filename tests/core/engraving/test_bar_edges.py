@@ -28,8 +28,9 @@ def _plans(music: str, width: float = WIDTH, warned: bool = False) -> tuple[Anal
     return analysis, Planner(analysis, LayoutOptions(width=width), None).plans()
 
 
-def _lines(music: str, width: float = WIDTH) -> list[list[int]]:
-    layout = layout_score(_document(music).score, LayoutOptions(width=width, title=False), None)
+def _lines(music: str, width: float = WIDTH, reflows: bool = False) -> list[list[int]]:
+    options = LayoutOptions(width=width, title=False, reflows=reflows)
+    layout = layout_score(_document(music).score, options, None)
     return [list(system.bars) for system in layout.systems]
 
 
@@ -166,3 +167,18 @@ def test_the_notes_of_a_bar_stand_where_the_file_puts_them():
     ratio = narrow[0][0] / 9.0
     assert 0.6 < ratio < 0.7
     assert narrow == [pytest.approx([x * ratio for x in bar]) for bar in given]
+
+
+def test_a_page_far_narrower_than_the_file_s_own_is_set_afresh():
+    """On a phone's strip, lines measured for paper would shrink until their notes met."""
+    music = (r'\autoBreaksOff \euterpes-bars "40 80 120 160" ' + BAR * 4 + r"\break ") * 2
+    own = [[0, 1, 2, 3], [4, 5, 6, 7]]
+    assert _lines(music, 200, reflows=True) == own
+    assert _lines(music, 130, reflows=True) == own  # scaled a little: still its own
+    assert _lines(music, 45) == own  # on its own paper a file is followed, whatever it asks
+    narrow = _lines(music, 45, reflows=True)
+    assert [bar for line in narrow for bar in line] == list(range(8))
+    assert max(map(len, narrow)) < 4
+    plain = _document(BAR * 8).score
+    strip = layout_score(plain, LayoutOptions(width=45, title=False), None)
+    assert narrow == [list(system.bars) for system in strip.systems]

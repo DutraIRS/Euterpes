@@ -75,6 +75,8 @@ _INSIDE_SLUR = {  # by whether the slur is below: the marks by the head it goes 
     below: frozenset(ARTICULATION_SIDES[side][name] for name in INSIDE_STAFF)
     for below, side in ((False, "above"), (True, "below"))
 }
+LEAST_SCALE = 0.75
+"""How small the lines a file sets may be scaled to fit a page narrower than their own."""
 LEFT_MARGIN = 1.0
 GROUP_MARGIN = 2.2
 """The left margin when braces or brackets stand before the lines."""
@@ -472,6 +474,7 @@ def layout_score(
     by_time = options.spacing is Spacing.CONSTANT_SPEED
     if by_time and seconds_at is None:
         raise ValueError("constant-speed spacing needs the seconds of each position")
+    score = _set_afresh_if_narrow(score, options)
     manner = _manner(score, options)
     header = _header(score, options, manner) if options.title else []
     printed = None
@@ -559,6 +562,34 @@ def layout_score(
         targets=tuple(targets),
         boxes=boxes,
         stems=tuple(stem for system in systems for stem in _stems(system)),
+    )
+
+
+def _set_afresh_if_narrow(score: Score, options: LayoutOptions) -> Score:
+    r"""The score without its file's own lines, where these are far too long for the page.
+
+    A file that says where its bar lines stand (``\euterpes-bars``) was measured for its own
+    paper, and a line a little too long is scaled into the page. On a phone's narrow strip it
+    would shrink until notes stood on their clef: there the music is broken and spaced for the
+    page it is on, where the caller asks for it (``reflows``): on its own paper a file is
+    followed. One endless line, and lines at constant speed, are the program's already.
+    """
+    longest = max(
+        (place.bar_edges[-1] for place in score.system_places if place.bar_edges), default=0.0
+    )
+    by_time = options.spacing is Spacing.CONSTANT_SPEED
+    own = by_time or options.single_line or not options.reflows
+    if own or options.width >= LEAST_SCALE * longest:
+        return score
+    return replace(
+        score,
+        breaks=(),
+        page_breaks=(),
+        held=(),
+        fixed_lines=(),
+        fixed_pages=(),
+        system_places=(),
+        indents_mm=(None, None),
     )
 
 
