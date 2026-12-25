@@ -80,7 +80,7 @@ from euterpes.omr_beams import Head as NoteHead
 from euterpes.omr_beams import beamed_together, heads_told_apart, write_beams
 from euterpes.omr_beside import in_reading_order, regions_of
 from euterpes.omr_breaths import find_breaths, write_breaths
-from euterpes.omr_clef_shapes import clefs_by_shape, with_clefs_as_printed
+from euterpes.omr_clef_shapes import clef_on, clefs_by_shape, with_clefs_as_printed
 from euterpes.omr_clefs import clefs_printed, eights_below, lower_an_octave
 from euterpes.omr_dynamics import (
     dynamics_among,
@@ -135,6 +135,7 @@ from euterpes.omr_guard import put_back, staying
 from euterpes.omr_guard_signs import at_heads
 from euterpes.omr_headers import header_by_place
 from euterpes.omr_heads import at_their_heads, centre, columns_of, line_of
+from euterpes.omr_held import with_voices_held
 from euterpes.omr_joining import is_even, joined_pages
 from euterpes.omr_key_shapes import keys_by_shape, with_keys_as_printed
 from euterpes.omr_left_over import REACH, is_music, is_past_the_clef, with_heads_left_over
@@ -171,6 +172,7 @@ from euterpes.omr_metre import (
     say_signs,
     with_metres_passed_over,
     with_units_as_printed,
+    without_lone_metres,
     without_made_up_metres,
     without_unprinted_metres,
 )
@@ -178,6 +180,7 @@ from euterpes.omr_moments import with_moments_as_printed
 from euterpes.omr_ornaments import Ornament, find_ornaments, has_ornaments, write_ornaments
 from euterpes.omr_ottava import Shift, find_shifts, without_shifts_read, write_shifts
 from euterpes.omr_page import PrintedPage, printed_page, without_signs
+from euterpes.omr_parts import Look, slots_of_lines, with_the_same_parts
 from euterpes.omr_passed_over import with_notes_passed_over
 from euterpes.omr_pedal import (
     find_stars,
@@ -211,7 +214,7 @@ from euterpes.omr_rests import (
     write_heights,
 )
 from euterpes.omr_ringing import open_stretches, say_open, write_ringing
-from euterpes.omr_seams import parted_systems
+from euterpes.omr_seams import parted_again, parted_systems
 from euterpes.omr_sides import say_sides, say_where
 from euterpes.omr_slurs import (
     find_curves,
@@ -2263,7 +2266,8 @@ def read_pages(
         read_between(debug, staffs, kwargs)
         find_hairpins(debug, staffs, kwargs)
         find_bar_lines_on(debug, staffs, kwargs)
-        with _patched(*_cropping_patches(staff_parsing, staffs)):
+        hiding = _hiding_patches(staff_parsing, debug, progress)
+        with _patched(*_cropping_patches(staff_parsing, staffs), *hiding):
             return read_staff.all_of(parse_staffs, debug, staffs, *args, **kwargs)
 
     written: list[str] = []
@@ -2334,15 +2338,21 @@ def _detecting_patches(detection: Any) -> list[tuple[Any, str, Any]]:
 
 
 def _grouping_patches(homr: Any) -> list[tuple[Any, str, Any]]:
-    """Have homr mend the systems of a page once those that no line holds together are parted."""
+    """Have homr mend the systems of a page once those that no line holds together are parted.
+
+    And not put together again those that stand on a page whose lines are drawn.
+    """
     usual = getattr(homr, "repair_systems", None)
     if usual is None:
         return []
 
     def repair_systems(debug: Any, systems: list[Any]) -> Any:
-        with contextlib.suppress(Exception):  # whatever goes wrong, they are as homr has them
-            systems = parted_systems(systems, ink_of(grey_picture(debug.original_image)) > 0)
-        return usual(debug, systems)
+        try:
+            ink = ink_of(grey_picture(debug.original_image)) > 0
+            systems = parted_systems(systems, ink)
+        except Exception:  # whatever goes wrong, they are as homr has them
+            return usual(debug, systems)
+        return parted_again(usual(debug, systems), ink)
 
     return [(homr, "repair_systems", repair_systems)]
 
@@ -2353,6 +2363,43 @@ def _cropping_patches(parsing: Any, staffs: list[Any]) -> list[tuple[Any, str, A
     if region is None:
         return []
     return [(parsing, "_calculate_region", regions_of(staffs, region, parsing.StaffRegions))]
+
+
+def _hiding_patches(parsing: Any, debug: Any, progress: TextIO) -> list[tuple[Any, str, Any]]:
+    """Have homr told whose the staves of each line are, where not every line has all of them."""
+    usual = getattr(parsing, "_assign_parts", None)
+    if usual is None:
+        return []
+
+    def assigned(systems: list[Any]) -> Any:
+        try:
+            return slots_of_lines(_looks_of(debug, systems)) or usual(systems)
+        except Exception as error:  # whatever goes wrong, they are whose homr takes them for
+            progress.write(f"parts not told: {error}\n")
+            return usual(systems)
+
+    return [(parsing, "_assign_parts", assigned)]
+
+
+def _looks_of(debug: Any, systems: list[Any]) -> list[list[Look]]:
+    """What is seen of each part on each line of a page: a pair of staves or one, and its clef."""
+    grey = grey_picture(debug.original_image)
+    ink = ink_of(grey) > 0
+    looks = []
+
+    def clef_of(staff: Staff, space: float) -> str | None:
+        clef = clef_on(ink, lines_of(ink, [staff], space)[0])
+        is_low = eights_below(grey, [[staff]], space)[0][0]
+        return clef and clef[0] + ("_8" if is_low else "")
+
+    for system in systems:
+        clefs = [clef_of(staff, space) for staff, space in _staves_of(system)]
+        own, line = iter(clefs), []
+        for staff in system.staffs:
+            first, *_others = [next(own, None) for _ in range(len(staff.grid[0].y) // 5)]
+            line.append(Look(bool(staff.is_grandstaff), first))
+        looks.append(line)
+    return looks
 
 
 def _mending(
@@ -2776,19 +2823,22 @@ def _writing_patches(
         if not more and before is not None and before.times:
             more = (before.times,)
         score = write(args, staffs, title, *more)
-        page.times, page.began_in = metres_at_the_end(score), before.times if before else None
-        _finish(score, staffs)
+        page.began_in = before.times if before else None
+        goes_on = any(page.began_in or [])
+        _finish(score, staffs, goes_on)
+        page.times = metres_at_the_end(score, page.began_in)
         read, page.as_read = page.as_read, None
         try:
             if read is not None:
-                page.as_read = _finish(write(args, read, title, *more), read)
+                page.as_read = _finish(write(args, read, title, *more), read, goes_on)
         except Exception:  # whatever goes wrong, the page is as it was mended
             page.as_read = None
         return score
 
-    def _finish(score: Any, staffs: Any) -> Any:
+    def _finish(score: Any, staffs: Any, goes_on: bool) -> Any:
         without_unprinted_metres(score, staffs)
         say_signs(score, [_chords(voice) for voice in staffs])
+        without_lone_metres(score, goes_on)
         return score
 
     return [(homr, "generate_xml", mended)]
@@ -2824,15 +2874,18 @@ def _join(written: list[str], output: Path) -> None:
     music, are carried over here.
     """
     pages = [ElementTree.parse(page).getroot() for page in written]
+    changed = with_the_same_parts(pages)
     stretches = open_stretches(pages)
-    changed = write_margins(pages)
+    changed |= write_margins(pages)
     join_curves(pages)
-    changed |= len(written) == 1 and not is_even(pages[0])
+    if len(written) == 1:
+        changed |= with_voices_held(pages[0]) or not is_even(pages[0])
     if not join_hairpins(pages) and len(written) == 1 and not (stretches or changed):
         Path(written[0]).replace(output)
     else:
         joined = joined_pages(pages)
         _carry_credits(joined, written[1:])
+        with_voices_held(joined)
         write_ringing(joined, stretches)
         ElementTree.ElementTree(joined).write(output, encoding="UTF-8", xml_declaration=True)
 

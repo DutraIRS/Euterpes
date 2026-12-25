@@ -5,6 +5,10 @@ bracket, or the bar lines. Whatever else is printed between them, one of these r
 staff to the next, and between two systems none does. homr judges two staves by how they look
 together, and where systems stand close it may take two for one; what mends the systems then has
 the page's others follow. So each two staves it joined are looked at for a line that joins them.
+
+What mends them also joins two that together have as many staves as most, as it must where the
+line is worn away. A page may leave out the staves that rest, and then two lines of music of two
+staves are no line of four. They are parted again, where another as large has its line.
 """
 
 from __future__ import annotations
@@ -45,6 +49,26 @@ def parted_systems(systems: Sequence[Any], ink: Any) -> list[Any]:
         else:
             out += [type(system)(part, [], certain=len(part) > 1) for part in parts]
     return out
+
+
+def parted_again(systems: Sequence[Any], ink: Any) -> list[Any]:
+    """The mended systems of a page, those put together that no line holds in parts again.
+
+    Only on a page that has another built like it, all of whose staves a line does hold.
+    """
+    parted = [parted_systems([system], ink) for system in systems]
+    held = {
+        _build(system) for system, parts in zip(systems, parted, strict=True) if len(parts) == 1
+    }
+    return [
+        each
+        for system, parts in zip(systems, parted, strict=True)
+        for each in (parts if _build(system) in held else [system])
+    ]
+
+
+def _build(system: Any) -> tuple[bool, ...]:
+    return tuple(bool(getattr(staff, "is_grandstaff", False)) for staff in system.staffs)
 
 
 def is_joined(upper: Any, lower: Any, ink: Any) -> bool:

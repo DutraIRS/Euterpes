@@ -25,6 +25,16 @@ All notable changes to Euterpes are documented here. The format follows
 - Scans: **a staff that lost a bar puts only its own line out**. The staves begin each line of music
   together, where one short of a bar was ahead of the others to the end of the page. In old music
   whose notes ring over the bar lines, such a staff no longer undoes that for the whole piece.
+- Scans: **staves left out while they rest are told apart**. Many scores for voices or orchestra
+  print only the staves that play. Each is given to its own part now, by its order, its brace and
+  its clef, and the others rest. Two short lines are no longer taken for one of many staves. In a
+  *Magnificat* for choir and organ 1,314 of 1,315 notes are in their place, where 1,189 were.
+- Scans: **ties are ties again** in the bars that were read whole. The ones found on the page were
+  dropped there, and many were written as slurs. A fugue has 100 of its 106 ties, where 78 were.
+  A note tied over a bar line stays in its voice, so that the tie is drawn.
+- Scans: on pages after the first, a metre that only the recognition worked out no longer says
+  which bars are right, and the figure of a tuplet on one staff is no time signature.
+- A score whose page head holds nothing but a space opens; it stopped with an error before.
 
 ## [1.4.0] - 2026-12-25
 

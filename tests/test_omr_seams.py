@@ -8,7 +8,7 @@ import numpy
 import pytest
 
 from euterpes import omr_worker
-from euterpes.omr_seams import parted_systems
+from euterpes.omr_seams import parted_again, parted_systems
 
 SPACE = 10
 LEFT, RIGHT = 60, 560
@@ -85,9 +85,30 @@ def test_a_part_of_several_staves_is_a_system_for_certain():
     assert [each.certain for each in parted_systems([system], ink)] == [True, False]
 
 
+def test_two_short_lines_put_together_for_one_are_parted_again():
+    """The page's first line has four staves; two are left out of each line after it."""
+    tops = [50, 150, 250, 350, 450, 550, 650, 750]
+    ink = _page(*tops)
+    ink[50:391, LEFT] = ink[450:591, LEFT] = ink[650:791, LEFT] = True
+    lines = [System([_staff(top) for top in each], []) for each in (tops[:4], tops[4:])]
+    assert [len(each.staffs) for each in parted_again(lines, ink)] == [4, 2, 2]
+
+
+def test_systems_put_together_stay_so_where_the_page_shows_no_line_of_any():
+    tops = [50, 150, 250, 350]
+    ink = _page(*tops)
+    lines = [System([_staff(top) for top in each], []) for each in (tops[:2], tops[2:])]
+    assert [len(each.staffs) for each in parted_again(lines, ink)] == [2, 2]
+
+
 def test_homr_mends_the_systems_once_they_are_parted():
     tops, seen = [50, 150], []
-    homr = SimpleNamespace(repair_systems=lambda _debug, systems: seen.append(len(systems)))
+
+    def mended(_debug, systems: list) -> list:
+        seen.append(len(systems))
+        return systems
+
+    homr = SimpleNamespace(repair_systems=mended)
     ((_homr, _name, repair_systems),) = omr_worker._grouping_patches(homr)
     page = numpy.where(_page(*tops), 0, 255).astype("uint8")
     system = System([_staff(top) for top in tops], [])

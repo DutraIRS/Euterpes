@@ -689,7 +689,7 @@ def write_ties(
             for first, second in new:
                 _write_tie(first, "start")
                 _write_tie(second, "stop")
-                _alter_as(first, second)
+                alter_as(first, second)
             for notations, slur in () if homrs else curves:
                 notations.remove(slur)
     _write_across([two for two, tie in arcs.items() if tie], _across(voices, times_of(score)))
@@ -745,7 +745,7 @@ def tie_together(
     if first is not None and below is not None:
         _say_side(first, below)
     if first is not None and second is not None:
-        _alter_as(first, second)
+        alter_as(first, second)
 
 
 def untie(first: ElementTree.Element | None, second: ElementTree.Element | None) -> None:
@@ -772,7 +772,7 @@ def _write_tie(note: ElementTree.Element, kind: str) -> None:
     notations_of(note).insert(0, ElementTree.Element("tied", type=kind))
 
 
-def _alter_as(first: ElementTree.Element, second: ElementTree.Element) -> None:
+def alter_as(first: ElementTree.Element, second: ElementTree.Element) -> None:
     """Give the second of two tied notes the sharp or flat of the first."""
     pitch = second.find("pitch")
     assert pitch is not None

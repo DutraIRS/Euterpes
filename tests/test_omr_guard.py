@@ -427,6 +427,15 @@ def test_a_page_written_goes_on_in_the_metre_of_the_page_before(tmp_path):
     assert _steps(ElementTree.parse(file).getroot()) == [SHORT, "GAB", "GAB", SHORT]
 
 
+def test_a_metre_homr_worked_out_from_a_bar_does_not_say_that_it_holds(tmp_path):
+    worked_out = '<time print-object="no"><beats>{}</beats><beat-type>4</beat-type></time>'
+    file = _written(_page(SHORT, SHORT, SHORT, time=worked_out.format(3)), tmp_path)
+    as_read = _page("GABC", SHORT, SHORT, time=worked_out.format(4))
+    found = omr_worker.PageFound(as_read=as_read, began_in=[("3", "4")])
+    omr_worker._write_found(found, file, io.StringIO())
+    assert _steps(ElementTree.parse(file).getroot()) == [SHORT, SHORT, SHORT]
+
+
 def test_without_the_page_as_read_the_bars_stay_as_mended(tmp_path):
     file = _written(_page(FULL, SHORT, FULL), tmp_path)
     omr_worker._write_found(omr_worker.PageFound(), file, io.StringIO())
@@ -501,12 +510,32 @@ def _curved(page: ElementTree.Element, kind: str, *ends: tuple[int, int]) -> Ele
     return page
 
 
-def test_the_curves_homr_read_in_a_bar_that_stays_stand_whatever_the_mending_has_there():
+def test_a_tie_found_on_the_page_is_written_in_a_bar_that_stays_for_the_slur_homr_read():
     mended = _curved(_page("CCEF", FULL), "tied", (0, 0), (0, 1))
     as_read = _curved(_page("CCEF", FULL), "slur", (0, 0), (0, 1))
     put_back(mended, as_read, [0, 1])
-    assert _marks(mended, "slur") == [(0, 0, "start"), (0, 1, "stop")]
-    assert _marks(mended, "tied") == [], "and a tie homr did not read is not added"
+    assert _marks(mended, "slur") == []
+    assert _marks(mended, "tied") == [(0, 0, "start"), (0, 1, "stop")]
+
+
+def test_a_slur_that_goes_on_from_two_tied_notes_stays_beside_their_tie():
+    mended = _curved(_page("CCEF", FULL), "tied", (0, 0), (0, 1))
+    as_read = _curved(_page("CCEF", FULL), "slur", (0, 0), (0, 3))
+    put_back(mended, as_read, [0, 1])
+    assert _marks(mended, "slur") == [(0, 0, "start"), (0, 3, "stop")]
+    assert _marks(mended, "tied") == [(0, 0, "start"), (0, 1, "stop")]
+
+
+@pytest.mark.parametrize("stay", [[0], [1], [0, 1]])
+def test_a_tie_found_over_a_bar_line_is_written_whichever_of_its_bars_stay(stay):
+    """The note tied to sounds as the first: its sharp is not printed again."""
+    mended, as_read = (_page("CDEF", "FDEC") for _ in range(2))
+    for page in (mended, as_read):
+        ElementTree.SubElement(page.findall(".//pitch")[3], "alter").text = "1"
+    ElementTree.SubElement(mended.findall(".//pitch")[4], "alter").text = "1"
+    put_back(_curved(mended, "tied", (0, 3), (1, 0)), as_read, stay)
+    assert _marks(mended, "tied") == [(0, 3, "start"), (1, 0, "stop")]
+    assert [pitch.findtext("alter") for pitch in mended.iter("pitch")][3:5] == ["1", "1"]
 
 
 def test_a_slur_followed_on_the_page_where_homr_read_none_is_drawn_in_a_bar_that_stays():

@@ -106,6 +106,8 @@ def homr(monkeypatch):
     staff_parsing = _module(monkeypatch, "homr.staff_parsing", parse_staff_image=lambda: ["a"])
     _module(monkeypatch, "homr.staff_parsing_tromr", Staff2Score=None)
     _module(monkeypatch, "homr.staff_detection", filter_unusual_anchors=lambda anchors: [])
+    triangulation = type("DelaunayTriangulation", (), {"find_simplex": lambda self, points: None})
+    _module(monkeypatch, "homr.staff_dewarping", DelaunayTriangulation=triangulation)
 
     def get_model(path="own relations"):
         return path

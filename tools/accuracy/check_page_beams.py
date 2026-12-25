@@ -72,7 +72,12 @@ def test_the_settings_of_an_old_file_are_heard():
 
 @pytest.mark.parametrize(
     ("version", "source"),
-    [((2, 13, 10), ""), ((2, 4, 0), ""), ((2, 12, 3), r"\set beatGrouping = #'(2 3)")],
+    [
+        ((2, 13, 10), ""),
+        ((2, 4, 0), ""),
+        ((2, 12, 3), r"\set beatGrouping = #'(2 3)"),
+        ((2, 10, 33), "#(override-auto-beam-setting '(end 1 8 * *) 1 4)"),  # for any metre
+    ],
 )
 def test_a_rule_that_is_not_known_is_said_so(version, source):
     """A version or a setting that is not known gives a reason, not a guess."""
