@@ -6,8 +6,11 @@ tool brings it in so both projects quote one. It scores saved readings only, nev
 
 Usage::
 
-    python tools/accuracy/clean_notes.py [FOLDER] [--split train|test|all] [--piece NAME]...
-        [--corpus] [--reads FOLDER]
+    python tools/accuracy/clean_notes.py [FOLDER] [--set train|test] [--kind scans|synthetic|pdf]
+        [--piece NAME]... [--corpus] [--reads FOLDER]
+
+The pieces are those of the benchmark (``omr_accuracy.py``), or with ``--corpus`` any folder of
+pieces. A piece of the test set is shown by its number, never by its name.
 """
 
 from __future__ import annotations
@@ -172,14 +175,15 @@ def _line(name: str, count: int, good: int, wrong: Counter[str]) -> str:
 
 def main(
     folder: Path,
-    split: str,
+    set_name: str,
     selected: list[str] | None,
     corpus: bool,
     reads: Path | None,
+    kind: str = "pdf",
 ) -> int:
     """Score the saved readings of the chosen pieces. Returns the exit code."""
     try:
-        chosen = omr_accuracy._chosen(folder, split, selected, corpus)
+        chosen, shown = omr_accuracy._chosen(folder, set_name, kind, selected, corpus)
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"clean_notes: {error}", file=sys.stderr)
         return 1
@@ -187,17 +191,18 @@ def main(
     total, good_total = 0, 0
     scored = 0
     for piece in chosen:
+        name = shown.get(piece.name, piece.name)
         path = omr_accuracy.read_path(piece, reads)
         if not path.is_file():
-            print(f"{piece.name}: no saved read")
+            print(f"{name}: no saved read")
             continue
         try:
             read = omr_accuracy.parse_read(path.read_text(encoding="utf-8"))
             good, count, wrong = clean(omr_accuracy.truth_of(piece), read)
         except (OSError, ValueError) as error:
-            print(f"{piece.name}: {error}")
+            print(f"{name}: {error}")
             continue
-        print(_line(piece.name, count, good, wrong))
+        print(_line(name, count, good, wrong))
         total += count
         good_total += good
         scored += 1
@@ -208,15 +213,11 @@ def main(
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "folder",
-        type=Path,
-        nargs="?",
-        default=Path(__file__).resolve().parents[2] / "scratch" / "mutopia" / "p",
-    )
-    parser.add_argument("--split", choices=("train", "test", "all"), default="train")
+    parser.add_argument("folder", type=Path, nargs="?", default=omr_accuracy.BENCHMARK)
+    parser.add_argument("--set", choices=omr_accuracy.SETS, default="train", dest="set_name")
+    parser.add_argument("--kind", choices=omr_accuracy.KINDS, default="pdf")
     parser.add_argument("--piece", action="append")
     parser.add_argument("--corpus", action="store_true")
     parser.add_argument("--reads", type=Path)
     args = parser.parse_args()
-    sys.exit(main(args.folder, args.split, args.piece, args.corpus, args.reads))
+    sys.exit(main(args.folder, args.set_name, args.piece, args.corpus, args.reads, args.kind))

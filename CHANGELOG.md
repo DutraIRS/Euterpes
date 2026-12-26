@@ -13,6 +13,24 @@ All notable changes to Euterpes are documented here. The format follows
   should be, but the loss passed unseen. The window, the phone and the command line now name the
   page ("Page 3 of … was read only in part: some of its words or signs may be missing"), in the
   ten languages, and `euterpes-cli --json convert` lists what was left out under `left_out`.
+- **Each release publishes how well it reads printed music.** `ACCURACY.md` shows, for the last
+  release, every column of the benchmark (the train and the test set; scans, synthetic pieces and
+  PDFs; read as scans and from the PDFs' own signs) by every kind of mark, what changed since the
+  release before, and a line for each release. `tools/accuracy/release_record.py` writes it from
+  the records in `tools/accuracy/releases/` and refuses a release in which a number fell, unless
+  the project's owner accepts the loss with a reason that the record shows. The tests ask for the
+  record of the version being released. The first record is that of the release after 1.4.1.
+
+### Changed
+
+- **One benchmark for the import of printed music**: one train set and one test set, each of
+  scans, synthetic pieces and PDFs, defined in `tools/accuracy/benchmark.json`, in place of the
+  many sets drawn one after another. `tools/accuracy/benchmark.py` reads it, each piece in a
+  process of its own, with the files as they are or with the program of a commit, and goes on
+  where a stopped run was; `accuracy_table.py` prints its ten columns. The test set is closed for
+  work on the reader and on the engraver alike: the tools tell only its totals and read it only
+  with the program of a commit. Three pieces of it whose text was in the repository became train
+  pieces. `benchmark_table.py`, `scoreboard.py` and the old lists of sets are gone.
 
 ## [1.4.1] - 2026-12-25
 

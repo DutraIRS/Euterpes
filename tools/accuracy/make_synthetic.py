@@ -1,10 +1,10 @@
-r"""New synthetic pieces for the accuracy table: music composed at random, engraved by LilyPond.
+r"""New synthetic pieces for the benchmark: music composed at random, engraved by LilyPond.
 
-A fixed set of test pieces wears out: once a reader has been mended on it, a full mark there
-says nothing about other music. This tool makes as many new pieces as are wanted, each from a
-seed, so every round of work can begin on music nobody has seen::
+Pieces that have been worked on wear out: once a reader has been mended on them, a full mark
+there says nothing about other music. This tool makes as many new pieces as are wanted, each
+from a seed, for the train set or for the test set, where nobody looks at them::
 
-    python tools/accuracy/make_synthetic.py --seed 1 --count 20 --out scratch/synthetic2
+    python tools/accuracy/make_synthetic.py --seed 6 --count 20 --set train
 
 Every piece draws its players (piano, a song, a choir, a guitar, a duet, a quartet), key,
 metre, rhythms, page and staff size, and how thickly each kind of sign is strewn over it: words,
@@ -12,7 +12,8 @@ dynamics, hairpins, slurs, ties, tuplets, grace notes, pedal, fingerings, lyrics
 repeats, and changes of clef, key and metre. The music makes no sense, the notation does. The
 same seed always makes the same pieces.
 
-The list of the pieces made is written to ``omr_synthetic_split.json`` under ``--split NAME``.
+The pieces are written to the benchmark's folder of that set, ``scratch/benchmark/SET/synthetic``,
+and their names are added to the set's ``synthetic`` pieces in ``benchmark.json``.
 """
 
 from __future__ import annotations
@@ -29,7 +30,9 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 from pathlib import Path
 
-SPLIT_FILE = Path(__file__).with_name("omr_synthetic_split.json")
+BENCHMARK_FILE = Path(__file__).with_name("benchmark.json")
+BENCHMARK = Path(__file__).resolve().parents[2] / "scratch" / "benchmark"
+KIND = "synthetic"
 
 STEPS = "cdefgab"
 SHARPS = "fcgdaeb"
@@ -461,8 +464,7 @@ def main() -> int:
     cli = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     cli.add_argument("--seed", type=int, required=True, help="another seed, other pieces")
     cli.add_argument("--count", type=int, default=20)
-    cli.add_argument("--out", type=Path, required=True, help="the folder to write them in")
-    cli.add_argument("--split", help="list them under this name in omr_synthetic_split.json")
+    cli.add_argument("--set", choices=("train", "test"), required=True, dest="set_name")
     cli.add_argument("--lilypond", default=shutil.which("lilypond"))
     cli.add_argument("--workers", type=int, default=4)
     args = cli.parse_args()
@@ -471,7 +473,7 @@ def main() -> int:
     folders = []
     for number in range(1, args.count + 1):
         name = f"rnd-{args.seed}-{number:02}"
-        folder = args.out / name
+        folder = BENCHMARK / args.set_name / KIND / name
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f"{name}.ly").write_text(Composer(name).piece(), encoding="utf-8", newline="\n")
         folders.append(folder)
@@ -480,11 +482,23 @@ def main() -> int:
             folders, pool.map(lambda f: engrave(f, args.lilypond), folders), strict=True
         ):
             print(folder.name, "ok" if not said else said.splitlines()[0], flush=True)
-    if args.split:
-        listed = json.loads(SPLIT_FILE.read_text(encoding="utf-8"))
-        listed[args.split] = [folder.name for folder in folders]
-        SPLIT_FILE.write_text(json.dumps(listed, indent=2) + "\n", encoding="utf-8", newline="\n")
+    add_to_benchmark(args.set_name, [folder.name for folder in folders])
     return 0
+
+
+def add_to_benchmark(set_name: str, names: list[str], file: Path = BENCHMARK_FILE) -> None:
+    """List the pieces made among the synthetic pieces of a set, beside those it has.
+
+    Raises:
+        ValueError: If one of them is already a piece of the other set.
+    """
+    listed = json.loads(file.read_text(encoding="utf-8"))
+    other = "test" if set_name == "train" else "train"
+    if set(names) & set(listed[other][KIND]):
+        raise ValueError(f"pieces of this seed are in the {other} set already")
+    listed[set_name][KIND] = sorted({*listed[set_name][KIND], *names})
+    text = json.dumps(listed, indent=2, ensure_ascii=False) + "\n"
+    file.write_text(text, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

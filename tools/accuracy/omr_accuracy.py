@@ -1,21 +1,27 @@
-r"""How many notes PDF import reads correctly, against scores whose LilyPond source is known.
+r"""How many notes the import of printed music reads correctly, against pieces whose text is known.
 
-Give a folder with one sub-folder per piece, holding ``NAME.ly`` (the truth) and
-``NAME-a4.pdf``. By default the current importer reads each PDF again without overwriting
-the corpus. ``--cached`` instead scores the existing ``NAME.read.ly`` files.
+The benchmark is one train set and one test set (``tools/accuracy/benchmark.json``), each of
+three kinds of piece: ``scans`` of real printed pages with their reviewed text, ``synthetic``
+pieces composed at random, and ``pdf`` pieces of the Mutopia Project with their source. A piece
+is a folder ``scratch/benchmark/SET/KIND/NAME`` holding ``NAME.ly`` (the truth) and
+``NAME-a4.pdf`` or ``NAME.pdf``. ``--set`` and ``--kind`` choose what is read: the train set's
+PDF pieces unless told otherwise. The train set is open and worked on. The test set is closed:
+only its totals are told, no piece of it is named and its misses are never listed, so that no
+rule can be written to fit it.
 
-``--reads FOLDER`` keeps the reads in a folder of their own, so the corpus is left as it is and
-the reads of two versions can be compared. ``--json FILE`` writes every number to a file.
-A PDF that holds its music as signs of a font is read from those signs; ``--pictures`` reads
-every PDF as a picture instead, as a scan must be read.
+By default the current importer reads each piece again without overwriting the benchmark.
+``--cached`` instead scores the existing ``NAME.read.ly`` files. ``--reads FOLDER`` keeps the
+reads in a folder of their own, so the benchmark is left as it is and the reads of two versions
+can be compared. ``--json FILE`` writes every number to a file. A PDF that holds its music as
+signs of a font is read from those signs; ``--pictures`` reads every PDF as a picture instead,
+as a scan must be read.
 
-The fixed Mutopia split is in ``tools/accuracy/omr_mutopia_split.json``. Development uses the
-training set by default; run ``--split test`` only for held-out evaluation. ``--corpus`` scores
-any other folder of pieces the same way, each ``NAME/NAME.ly`` with ``NAME.pdf``: a library's
-reviewed pages against the scan they were read from. A page that shows the end of one piece and
-the start of the next has, instead of ``NAME.ly``, a ``NAME.truth.json`` listing the scores on
-it in order, each ``{"ly": "../01.ly", "bars": [24, 30]}``: the file, relative to the page's
-folder, and the first and last of its bars shown, all of them when left out.
+``--corpus`` scores any other folder of pieces the same way, each ``NAME/NAME.ly`` with
+``NAME.pdf``: a library's reviewed pages against the scan they were read from. A page that
+shows the end of one piece and the start of the next has, instead of ``NAME.ly``, a
+``NAME.truth.json`` listing the scores on it in order, each ``{"ly": "../01.ly", "bars": [24,
+30]}``: the file, relative to the page's folder, and the first and last of its bars shown, all
+of them when left out.
 
 A note is correct when its bar, as read, holds a note of the same pitch and exact duration
 (including dots and tuplets), whatever the staff, voice or place in the bar. The bars of the
@@ -50,6 +56,7 @@ import argparse
 import functools
 import json
 import logging
+import os
 import re
 import shutil
 import sys
@@ -64,7 +71,8 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+# The program measured: this repository's, or another folder's (``benchmark.py --tree``).
+sys.path.insert(0, os.environ.get("EUTERPES_PROGRAM") or str(Path(__file__).resolve().parents[2]))
 
 from euterpes.core.bars import is_continuation
 from euterpes.core.duration import HALF
@@ -75,13 +83,23 @@ from euterpes.core.lilypond.document import book
 from euterpes.core.model import Bar, Barline, Event, EventKind, Score, grace_slurs
 from euterpes.core.reading import build
 from euterpes.core.repeats import volta_numbers
+
+# The tools are this repository's, whatever program is measured.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 from tools.accuracy.page_beams import as_engraved
 
-SPLIT_FILE = Path(__file__).with_name("omr_mutopia_split.json")
-SPLITS = (
-    *("train", "test", "train2", "test2", "train3", "train4", "train5", "test3", "all"),
-    *("synthetic", "synthetic2", "synthetic3", "synthetic4", "synthetic5"),
-)
+ROOT = Path(__file__).resolve().parents[2]
+LeftOut = tuple[tuple[int, str], ...] | None
+"""What a read was made without, each a page and what; None where the program does not say."""
+BENCHMARK_FILE = Path(__file__).with_name("benchmark.json")
+"""The one definition of the benchmark: the names of the pieces of each set and kind."""
+BENCHMARK = ROOT / "scratch" / "benchmark"
+"""Where the pieces are, ``SET/KIND/NAME``: not in the repository."""
+SETS = ("train", "test")
+KINDS = ("scans", "synthetic", "pdf")
+CLOSED = "test"
+"""The set no piece of which is looked at: only its totals are told."""
 
 
 def parse_score(text: str, source: str) -> Score:
@@ -899,35 +917,60 @@ def bars_scored(truth: Truth, read: Read) -> BarScore:
     return BarScore(bars, right_notes, right, edits)
 
 
-def pieces(folder: Path, split: str, selected: list[str] | None = None) -> list[Path]:
-    """Return the requested pieces from the fixed, disjoint Mutopia split."""
-    data = json.loads(SPLIT_FILE.read_text(encoding="utf-8"))
-    train, test = data["train"], data["test"]
-    if (
-        not isinstance(train, list)
-        or not isinstance(test, list)
-        or not all(isinstance(name, str) and name for name in [*train, *test])
-        or len(set(train + test)) != len(train) + len(test)
-    ):
-        raise ValueError("the split must contain distinct nonempty piece names")
-    expected = {name for key, names in data.items() if key != "sources" for name in names}
-    actual = {path.name for path in folder.iterdir() if path.is_dir()}
-    if expected != actual:
+def listed(set_name: str, kind: str) -> list[str]:
+    """The names of the pieces of one set and kind, as the benchmark's definition lists them.
+
+    Raises:
+        ValueError: If the definition names a piece twice, in one set or in both: a piece of
+            the test set that is worked on in the train set would make the test worthless.
+    """
+    data = json.loads(BENCHMARK_FILE.read_text(encoding="utf-8"))
+    every = [name for each in SETS for names in data[each].values() for name in names]
+    if not all(isinstance(name, str) and name for name in every) or len(set(every)) != len(every):
+        raise ValueError("the benchmark must list distinct nonempty piece names")
+    return sorted(data[set_name][kind])
+
+
+def pieces(
+    folder: Path, set_name: str, kind: str = "pdf", selected: list[str] | None = None
+) -> list[Path]:
+    """The folders of the pieces asked for, of one set and kind of the benchmark.
+
+    Raises:
+        ValueError: If the folder of that set and kind does not hold just the pieces listed,
+            or a piece asked for is not among them.
+    """
+    names = listed(set_name, kind)
+    home = folder / set_name / kind
+    actual = {path.name for path in home.iterdir() if path.is_dir()} if home.is_dir() else set()
+    if set(names) != actual:
+        missing, unlisted = sorted(set(names) - actual), sorted(actual - set(names))
+        closed = set_name == CLOSED  # not a name of it is told
+        told = (len(missing), len(unlisted)) if closed else (missing, unlisted)
         raise ValueError(
-            f"corpus does not match the split: missing {sorted(expected - actual)}, "
-            f"unlisted {sorted(actual - expected)}"
+            f"{home} does not match the benchmark: missing {told[0]}, unlisted {told[1]}"
         )
-    names = train + test if split == "all" else data[split]  # "all" is the original 40 pieces
     if selected:
         unknown = set(selected) - set(names)
         if unknown:
-            raise ValueError(f"pieces not in the {split} split: {sorted(unknown)}")
+            raise ValueError(f"pieces not in the {set_name} set's {kind}: {sorted(unknown)}")
         names = [name for name in names if name in selected]
-    return [folder / name for name in sorted(names)]
+    return [home / name for name in names]
+
+
+def shown_names(set_name: str, kind: str) -> dict[str, str]:
+    """What each piece of a set and kind is called in what is printed and written.
+
+    Its own name in the train set; in the closed set a number, the same at every run.
+    """
+    names = listed(set_name, kind)
+    if set_name != CLOSED:
+        return {name: name for name in names}
+    return {name: f"{CLOSED} {kind} {number:03}" for number, name in enumerate(names, 1)}
 
 
 def corpus_pieces(folder: Path, selected: list[str] | None = None) -> list[Path]:
-    """Every piece of a corpus folder, outside the Mutopia split: a library's reviewed pages.
+    """Every piece of a corpus folder, outside the benchmark: a library's reviewed pages.
 
     A piece is a folder holding its own ``.ly``, or the ``.truth.json`` that lists the scores
     its pages show; any other folder beside them is passed by.
@@ -959,6 +1002,8 @@ class _Route:
         self.importer = importer
         self.route: str | None = None
         self.reason = ""
+        self.left_out: LeftOut = None
+        """What the last read was made without: a page, from 1, and the reader that broke down."""
         self._said: list[str] = []
         original = getattr(importer, "_from_signs", None)
         if original is not None:
@@ -1015,8 +1060,11 @@ def _read_afresh(importer: Any, piece: Path, route: _Route | None = None) -> str
     if not pdf.exists():
         pdf = piece / f"{piece.name}.pdf"
     if route is not None:
-        route.route, route.reason = None, ""
+        route.route, route.reason, route.left_out = None, "", None
     imported = importer.read(pdf)
+    told = getattr(imported, "left_out", None)  # an older program, measured here, has none
+    if route is not None and told is not None:
+        route.left_out = tuple(told)
     if route is not None and route.route is None:
         route.route, route.reason = "picture", route._why_picture(pdf)
     if imported.exact:
@@ -1042,6 +1090,10 @@ class _Scored:
     """How the PDF was read: ``signs`` or ``picture``; None when the read was saved unlabelled."""
     reason: str = ""
     """Why a PDF was read as a picture."""
+    left_out: LeftOut = None
+    """What a page was read without, because a reader of its words or signs broke down: the
+    page, from 1, and what. A read made so is a fault of the reader that no count would show.
+    None where the program that made the read does not say."""
 
 
 def _saved_route(read_file: Path, piece: Path) -> tuple[str | None, str]:
@@ -1074,16 +1126,18 @@ def _score_piece(
         if seconds_file.exists():
             seconds = float(seconds_file.read_text(encoding="utf-8").strip())
         how, why = _saved_route(read_file, piece)
+        left = _saved_left_out(read_file, piece)
     else:
         assert importer is not None
         started = time.perf_counter()
         text = _read_afresh(importer, piece, route)
         seconds = time.perf_counter() - started
-        how, why = (route.route, route.reason) if route else (None, "")
+        how, why, left = (route.route, route.reason, route.left_out) if route else (None, "", None)
         if save:  # for --cached, to score again without reading again
             read_file.write_text(text, encoding="utf-8")
             seconds_file = read_file.parent / f"{piece.name}.seconds.txt"
             seconds_file.write_text(f"{seconds:.1f}\n", encoding="utf-8")
+            _keep_left_out(read_file, piece, left)
             if how:
                 route_file = read_file.parent / f"{piece.name}.route.txt"
                 route_file.write_text(f"{how}\n{why}\n", encoding="utf-8")
@@ -1104,7 +1158,29 @@ def _score_piece(
         bars_scored(truth, read),
         how,
         why,
+        left,
     )
+
+
+def _saved_left_out(read_file: Path, piece: Path) -> LeftOut:
+    """What a saved read was made without: a line each in ``NAME.left-out.txt`` beside it.
+
+    An empty file: nothing. No file: the program that made the read did not say.
+    """
+    file = read_file.parent / f"{piece.name}.left-out.txt"
+    if not file.exists():
+        return None
+    lines = (line.partition("\t") for line in file.read_text(encoding="utf-8").splitlines())
+    return tuple((int(page), what) for page, _tab, what in lines if page.isdecimal())
+
+
+def _keep_left_out(read_file: Path, piece: Path, left_out: LeftOut) -> None:
+    """Save what a read was made without beside it, in place of what an older read said."""
+    file = read_file.parent / f"{piece.name}.left-out.txt"
+    if left_out is None:
+        file.unlink(missing_ok=True)
+    else:
+        file.write_text("".join(f"{page}\t{what}\n" for page, what in left_out), encoding="utf-8")
 
 
 def _piece_line(scored: _Scored) -> str:
@@ -1143,6 +1219,7 @@ def _as_json(scored: _Scored) -> dict[str, Any]:
         "seconds": scored.seconds,
         "route": scored.route,
         "route_reason": scored.reason,
+        "left_out": None if scored.left_out is None else [list(one) for one in scored.left_out],
         "marks": {
             kind: [found, written, invented]
             for kind, (found, written, invented) in scored.marks.items()
@@ -1201,7 +1278,7 @@ def cleaning_up[**P](run: Callable[P, int]) -> Callable[P, int]:
 @cleaning_up
 def main(
     folder: Path,
-    split: str = "train",
+    set_name: str = "train",
     cached: bool = False,
     selected: list[str] | None = None,
     save: bool = False,
@@ -1210,21 +1287,20 @@ def main(
     reads: Path | None = None,
     as_json: Path | None = None,
     pictures: bool = False,
+    kind: str = "pdf",
 ) -> int:
-    """Measure recognition on a split, returning nonzero if any input cannot be scored.
+    """Measure the reading of one set and kind, returning nonzero if any piece cannot be scored.
 
-    With ``corpus``, the folder is not the Mutopia split but any folder of pieces, each a
+    With ``corpus``, the folder is not the benchmark but any folder of pieces, each a
     sub-folder holding ``NAME.ly`` and ``NAME.pdf`` (or ``NAME-a4.pdf``): a library's reviewed
     pages against their scans.
     """
     from euterpes import cli_tools
     from euterpes.services.importing import ImportFailedError
 
-    if misses_of not in (None, "all", *MISS_KINDS):
-        print(f"accuracy: unknown kind for --misses: {misses_of}", file=sys.stderr)
-        return 1
     try:
-        chosen = _chosen(folder, split, selected, corpus)
+        _refuse_misses(misses_of, closed=set_name == CLOSED and not corpus)
+        chosen, shown = _chosen(folder, set_name, kind, selected, corpus)
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"accuracy: {error}", file=sys.stderr)
         return 1
@@ -1238,16 +1314,18 @@ def main(
     found_marks: list[tuple[str, dict[str, tuple[int, int, int]]]] = []
     found_misses: list[Miss] = []
     source = _source(cached, pictures)
-    print(f"{f'corpus: {folder}' if corpus else f'split: {split}'}; source: {source}", flush=True)
+    what = f"corpus: {folder}" if corpus else f"set: {set_name}; kind: {kind}"
+    print(f"{what}; source: {source}", flush=True)
     print(
         f"{'piece':32} {'staves':>7} {'notes':>6} {'pitch':>7} "
         f"{'+length':>8} {'+place':>8} {'precis.':>8} {'extra':>6} {'seconds':>8}"
     )
     for piece in chosen:
+        name = shown.get(piece.name, piece.name)
         try:
-            scored = _score_piece(piece, importer, cached, save, reads, route)
+            scored = replace(_score_piece(piece, importer, cached, save, reads, route), name=name)
         except (OSError, ValueError, ImportFailedError) as error:
-            print(f"accuracy: {piece.name}: {error}", file=sys.stderr)
+            print(f"accuracy: {name}: {error}", file=sys.stderr)
             return 1
         scored_pieces.append(scored)
         totals = [
@@ -1262,25 +1340,36 @@ def main(
             found_misses.extend(misses(scored.truth, scored.read, scored.name, _kinds(misses_of)))
         print(_piece_line(scored), flush=True)
     if totals[2]:
-        read_notes = totals[1] + totals[3]
-        precision = f", note precision {totals[1] / read_notes:.1%}" if read_notes else ""
-        print(
-            f"all: pitch recall {totals[0] / totals[2]:.1%}, "
-            f"pitch and length recall {totals[1] / totals[2]:.1%}, "
-            f"in place {totals[4] / totals[2]:.1%}, "
-            f"unmatched read notes {totals[3]}"
-            f"{precision}"
-        )
-        _print_seconds(scored_pieces)
-        _print_marks(found_marks)
-        _print_bars(scored_pieces)
-        _print_routes(scored_pieces)
+        _print_all(totals, scored_pieces, found_marks)
         if misses_of is not None:
             print()
             _print_misses(found_misses, bar_by_bar=len(chosen) == 1)
     if as_json is not None:
-        _write_json(as_json, source, folder, split, corpus, scored_pieces, totals)
+        where = (str(folder), None, None) if corpus else (None, set_name, kind)
+        _write_json(as_json, source, where, scored_pieces, totals)
     return 0 if totals[2] else 1
+
+
+def _print_all(
+    totals: list[int],
+    scored_pieces: list[_Scored],
+    found_marks: list[tuple[str, dict[str, tuple[int, int, int]]]],
+) -> None:
+    """The line of the totals, and under it every table of the pieces scored."""
+    read_notes = totals[1] + totals[3]
+    precision = f", note precision {totals[1] / read_notes:.1%}" if read_notes else ""
+    print(
+        f"all: pitch recall {totals[0] / totals[2]:.1%}, "
+        f"pitch and length recall {totals[1] / totals[2]:.1%}, "
+        f"in place {totals[4] / totals[2]:.1%}, "
+        f"unmatched read notes {totals[3]}"
+        f"{precision}"
+    )
+    _print_seconds(scored_pieces)
+    _print_marks(found_marks)
+    _print_bars(scored_pieces)
+    _print_routes(scored_pieces)
+    _print_left_out(scored_pieces)
 
 
 def _scored(truth: Truth, read: Read, of: Callable[[Score], list[Counter]]) -> tuple[int, int]:
@@ -1311,14 +1400,25 @@ def _marks_scored(truth: Truth, read: Read) -> dict[str, tuple[int, int, int]]:
     return out
 
 
-def _chosen(folder: Path, split: str, selected: list[str] | None, corpus: bool) -> list[Path]:
-    """The pieces to score: a corpus folder's, or the split's."""
-    if split.startswith("synthetic"):
-        names = json.loads(SPLIT_FILE.with_name("omr_synthetic_split.json").read_text("utf-8"))
-        return [folder / name for name in names[split] if not selected or name in selected]
+def _refuse_misses(misses_of: str | None, closed: bool) -> None:
+    """Refuse a kind of miss that there is not, and any list of the misses of the closed set.
+
+    Raises:
+        ValueError: With the reason.
+    """
+    if misses_of not in (None, "all", *MISS_KINDS):
+        raise ValueError(f"unknown kind for --misses: {misses_of}")
+    if misses_of is not None and closed:
+        raise ValueError("the test set is closed: only its totals are told")
+
+
+def _chosen(
+    folder: Path, set_name: str, kind: str, selected: list[str] | None, corpus: bool
+) -> tuple[list[Path], dict[str, str]]:
+    """The pieces to score and what each is called: a corpus folder's, or the benchmark's."""
     if corpus:
-        return corpus_pieces(folder, selected)
-    return pieces(folder, split, selected)
+        return corpus_pieces(folder, selected), {}
+    return pieces(folder, set_name, kind, selected), shown_names(set_name, kind)
 
 
 def _kinds(misses_of: str) -> Sequence[str]:
@@ -1388,6 +1488,17 @@ def _print_routes(scored_pieces: list[_Scored]) -> None:
         print(f"  {scored.name}: {scored.reason}")
 
 
+def _print_left_out(scored_pieces: list[_Scored]) -> None:
+    """The pieces a reader broke down on, with the page and what it was read without."""
+    partly = [scored for scored in scored_pieces if scored.left_out]
+    if not partly:
+        return
+    print(f"\nread without a part: {len(partly)} of {len(scored_pieces)}")
+    for scored in partly:
+        for page, what in scored.left_out or ():
+            print(f"  {scored.name}, page {page}: {what}")
+
+
 def _print_bars(scored_pieces: list[_Scored]) -> None:
     """The bars table: how many bars are wholly right, and the edits every hundred bars need."""
     print(
@@ -1435,17 +1546,19 @@ def _print_misses(found: list[Miss], bar_by_bar: bool) -> None:
 def _write_json(
     as_json: Path,
     source: str,
-    folder: Path,
-    split: str,
-    corpus: bool,
+    where: tuple[str | None, str | None, str | None],
     scored_pieces: list[_Scored],
     totals: list[int],
 ) -> None:
-    """Every number of the run, as JSON: the pieces in order, then the totals."""
+    """Every number of the run, as JSON: the pieces in order, then the totals.
+
+    ``where`` is the corpus folder, or else the set and the kind that were read.
+    """
     document = {
         "source": source,
-        "corpus": str(folder) if corpus else None,
-        "split": None if corpus else split,
+        "corpus": where[0],
+        "set": where[1],
+        "kind": where[2],
         "pieces": [_as_json(scored) for scored in scored_pieces],
         "all": {
             "notes": totals[2],
@@ -1476,17 +1589,18 @@ if __name__ == "__main__":
         "folder",
         type=Path,
         nargs="?",
-        default=Path(__file__).resolve().parents[2] / "scratch" / "mutopia" / "p",
-        help="folder containing the Mutopia pieces (default: scratch/mutopia/p)",
+        default=BENCHMARK,
+        help="the folder of the benchmark, SET/KIND/NAME (default: scratch/benchmark)",
     )
-    parser.add_argument("--split", choices=SPLITS, default="train")
+    parser.add_argument("--set", choices=SETS, default="train", dest="set_name")
+    parser.add_argument("--kind", choices=KINDS, default="pdf")
     parser.add_argument("--cached", action="store_true", help="score saved .read.ly files instead")
-    parser.add_argument("--piece", action="append", help="limit to a piece in the selected split")
+    parser.add_argument("--piece", action="append", help="limit to a piece of the set and kind")
     parser.add_argument("--save", action="store_true", help="keep each read as NAME.read.ly")
     parser.add_argument(
         "--corpus",
         action="store_true",
-        help="the folder holds any pieces, each NAME/NAME.ly with NAME.pdf, not the Mutopia split",
+        help="the folder holds any pieces, each NAME/NAME.ly with NAME.pdf, not the benchmark",
     )
     parser.add_argument(
         "--misses",
@@ -1513,7 +1627,7 @@ if __name__ == "__main__":
     sys.exit(
         main(
             args.folder,
-            args.split,
+            args.set_name,
             args.cached,
             args.piece,
             args.save,
@@ -1522,5 +1636,6 @@ if __name__ == "__main__":
             args.reads,
             args.json,
             args.pictures,
+            args.kind,
         )
     )

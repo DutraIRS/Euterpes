@@ -1,10 +1,21 @@
 # Release checklist
 
-1. Update `CHANGELOG.md` and the version in `euterpes/__init__.py`.
-2. `powershell -ExecutionPolicy Bypass -File packaging\build.ps1` — runs tests, builds the
+1. Read the whole benchmark with the program to be released, the last commit that changes it
+   (`CONTRIBUTING.md`, "Import accuracy"; it takes many hours, and a run that was stopped goes
+   on where it was):
+   `python tools/accuracy/benchmark.py train --at COMMIT`, then the same with `test`.
+2. Publish the numbers: `python tools/accuracy/release_record.py X.Y.Z RUN`, where `RUN` is
+   `scratch/benchmark/runs/` followed by the commit's short hash. It writes
+   `tools/accuracy/releases/X.Y.Z.json` and `ACCURACY.md`, and refuses when a number fell since
+   the release before. A loss on the train set is mended; the cause of a loss on the test set
+   is sought on the train set or on fresh pieces, never on the test pieces. Only the project's
+   owner lets a release out with a loss (`--accept "why"`, which the record then shows).
+3. Update `CHANGELOG.md` and the version in `euterpes/__init__.py`, and commit them with the
+   record: the tests fail for a version that has none.
+4. `powershell -ExecutionPolicy Bypass -File packaging\build.ps1` — runs tests, builds the
    folder, the portable zip and the installer, each self-tested.
-3. Install `dist\Euterpes-Setup.exe` on a clean machine (or a VM) and open a `.ly` file.
-4. Tag `vX.Y.Z` and push; `release.yml` builds again on the runner and publishes the
+5. Install `dist\Euterpes-Setup.exe` on a clean machine (or a VM) and open a `.ly` file.
+6. Tag `vX.Y.Z` and push; `release.yml` builds again on the runner and publishes the
    artefacts with their checksums.
 
 ## Snap Store

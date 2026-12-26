@@ -1,7 +1,8 @@
-"""The Mutopia benchmark's split, recognition and note comparisons."""
+"""The benchmark's two sets, their reading and the comparisons of notes and marks."""
 
 import json
 from collections import Counter
+from types import SimpleNamespace
 
 import pytest
 
@@ -9,18 +10,27 @@ from euterpes.core.lilypond import parse
 from euterpes.services.importing import Imported
 from tools.accuracy import omr_accuracy
 
+TRAINING = "train/pdf/training"
+HELD_OUT = "test/pdf/held-out"
+"""The two pieces of the small benchmark of these tests, each in the folder of its set and kind."""
+
+
+def _define(tmp_path, monkeypatch, train=("training",), test=("held-out",)):
+    """Make the benchmark's definition the one of these tests: PDF pieces only."""
+    sets = {"train": {"pdf": list(train)}, "test": {"pdf": list(test)}}
+    file = tmp_path / "benchmark.json"
+    file.write_text(json.dumps(sets), encoding="utf-8")
+    monkeypatch.setattr(omr_accuracy, "BENCHMARK_FILE", file)
+
 
 def _corpus(tmp_path, monkeypatch):
     root = tmp_path / "corpus"
-    root.mkdir()
-    for name in ("training", "held-out"):
-        folder = root / name
-        folder.mkdir()
-        (folder / f"{name}.ly").write_text(r"{ c'4 d'4 }", encoding="utf-8")
-        (folder / f"{name}-a4.pdf").write_bytes(b"PDF")
-    split = tmp_path / "split.json"
-    split.write_text(json.dumps({"train": ["training"], "test": ["held-out"]}), encoding="utf-8")
-    monkeypatch.setattr(omr_accuracy, "SPLIT_FILE", split)
+    for piece in (TRAINING, HELD_OUT):
+        folder = root / piece
+        folder.mkdir(parents=True)
+        (folder / f"{folder.name}.ly").write_text(r"{ c'4 d'4 }", encoding="utf-8")
+        (folder / f"{folder.name}-a4.pdf").write_bytes(b"PDF")
+    _define(tmp_path, monkeypatch)
     return root
 
 
@@ -83,27 +93,66 @@ def test_default_recognises_only_training_pdfs(tmp_path, monkeypatch, capsys):
     assert "training" in report and "held-out" not in report
     assert "pitch and length recall 50.0%" in report
     assert "unmatched read notes 1" in report
-    assert not (root / "training" / "training.read.ly").exists()
+    assert not (root / TRAINING / "training.read.ly").exists()
 
 
 def test_cached_read_and_missing_files_are_explicit(tmp_path, monkeypatch, capsys):
     root = _corpus(tmp_path, monkeypatch)
-    assert omr_accuracy.main(root, split="test", cached=True) == 1
-    assert "held-out" in capsys.readouterr().err
-    (root / "held-out" / "held-out.read.ly").write_text(r"{ c'4 d'4 }", encoding="utf-8")
-    assert omr_accuracy.main(root, split="test", cached=True) == 0
+    assert omr_accuracy.main(root, set_name="test", cached=True) == 1
+    assert "test pdf 001: " in capsys.readouterr().err
+    (root / HELD_OUT / "held-out.read.ly").write_text(r"{ c'4 d'4 }", encoding="utf-8")
+    assert omr_accuracy.main(root, set_name="test", cached=True) == 0
     assert "100.0%" in capsys.readouterr().out
+
+
+def test_no_piece_of_the_closed_set_is_named_and_its_misses_are_not_listed(
+    tmp_path, monkeypatch, capsys
+):
+    root = _corpus(tmp_path, monkeypatch)
+    (root / HELD_OUT / "held-out.read.ly").write_text(r"{ c'4 e'4 }", encoding="utf-8")
+    as_json = tmp_path / "result.json"
+    assert omr_accuracy.main(root, set_name="test", cached=True, as_json=as_json) == 0
+    said = capsys.readouterr()
+    assert "held-out" not in said.out + said.err + as_json.read_text(encoding="utf-8")
+    assert "test pdf 001" in said.out
+    assert omr_accuracy.main(root, set_name="test", cached=True, misses_of="note") == 1
+    said = capsys.readouterr()
+    assert "closed" in said.err and "held-out" not in said.out + said.err
+    (root / "test" / "pdf" / "stray").mkdir()
+    assert omr_accuracy.main(root, set_name="test", cached=True) == 1
+    said = capsys.readouterr()
+    assert "unlisted 1" in said.err and "stray" not in said.err
+
+
+def test_each_kind_of_a_set_is_read_from_its_own_folder(tmp_path, monkeypatch, capsys):
+    root = tmp_path / "benchmark"
+    for kind, name in (("scans", "page"), ("synthetic", "made"), ("pdf", "printed")):
+        folder = root / "train" / kind / name
+        folder.mkdir(parents=True)
+        (folder / f"{name}.ly").write_text(r"{ c'4 d'4 }", encoding="utf-8")
+        (folder / f"{name}.read.ly").write_text(r"{ c'4 d'4 }", encoding="utf-8")
+    sets = {
+        "train": {"scans": ["page"], "synthetic": ["made"], "pdf": ["printed"]},
+        "test": {"scans": [], "synthetic": [], "pdf": []},
+    }
+    file = tmp_path / "benchmark.json"
+    file.write_text(json.dumps(sets), encoding="utf-8")
+    monkeypatch.setattr(omr_accuracy, "BENCHMARK_FILE", file)
+    for kind, name in (("scans", "page"), ("synthetic", "made"), ("pdf", "printed")):
+        assert omr_accuracy.main(root, cached=True, kind=kind) == 0
+        report = capsys.readouterr().out
+        assert f"kind: {kind}" in report and name in report
 
 
 def test_rejects_malformed_scores_instead_of_scoring_recovery(tmp_path, monkeypatch, capsys):
     root = _corpus(tmp_path, monkeypatch)
-    read_file = root / "training" / "training.read.ly"
+    read_file = root / TRAINING / "training.read.ly"
     read_file.write_text(r"{ c'4 d'4", encoding="utf-8")
     assert omr_accuracy.main(root, cached=True) == 1
     assert "recognised score: A brace is not closed" in capsys.readouterr().err
 
     read_file.write_text(r"{ c'4 d'4 }", encoding="utf-8")
-    (root / "training" / "training.ly").write_text(r"{ c'4 d'4", encoding="utf-8")
+    (root / TRAINING / "training.ly").write_text(r"{ c'4 d'4", encoding="utf-8")
     assert omr_accuracy.main(root, cached=True) == 1
     assert "reference: A brace is not closed" in capsys.readouterr().err
 
@@ -148,19 +197,19 @@ def test_a_page_may_show_the_end_of_one_score_and_the_start_of_the_next(tmp_path
     assert "must name its 'ly' file" in capsys.readouterr().err
 
 
-def test_rejects_corpus_not_matching_split(tmp_path, monkeypatch, capsys):
+def test_rejects_a_folder_that_does_not_hold_just_the_pieces_listed(tmp_path, monkeypatch, capsys):
     root = _corpus(tmp_path, monkeypatch)
-    (root / "unlisted").mkdir()
+    (root / "train" / "pdf" / "unlisted").mkdir()
     assert omr_accuracy.main(root, cached=True) == 1
     assert "unlisted ['unlisted']" in capsys.readouterr().err
 
 
-def test_rejects_split_leakage_and_embedded_scores(tmp_path, monkeypatch, capsys):
+def test_rejects_a_piece_in_both_sets_and_embedded_scores(tmp_path, monkeypatch, capsys):
     from euterpes import cli_tools
 
     root = _corpus(tmp_path, monkeypatch)
     assert omr_accuracy.main(root, selected=["held-out"]) == 1
-    assert "not in the train split" in capsys.readouterr().err
+    assert "not in the train set's pdf" in capsys.readouterr().err
 
     class Engine:
         def read(self, path):
@@ -170,9 +219,7 @@ def test_rejects_split_leakage_and_embedded_scores(tmp_path, monkeypatch, capsys
     assert omr_accuracy.main(root) == 1
     assert "recognition was bypassed" in capsys.readouterr().err
 
-    omr_accuracy.SPLIT_FILE.write_text(
-        json.dumps({"train": ["training"], "test": ["training", "held-out"]}), encoding="utf-8"
-    )
+    _define(tmp_path, monkeypatch, test=("training", "held-out"))
     assert omr_accuracy.main(root, cached=True) == 1
     assert "distinct" in capsys.readouterr().err
 
@@ -243,7 +290,7 @@ def test_a_read_bar_matched_with_no_true_bar_is_all_invented():
 
 def test_misses_of_one_saved_read_are_printed_bar_by_bar(tmp_path, monkeypatch, capsys):
     root = _corpus(tmp_path, monkeypatch)
-    (root / "training" / "training.read.ly").write_text(r"{ c'4-. d'4 }", encoding="utf-8")
+    (root / TRAINING / "training.read.ly").write_text(r"{ c'4-. d'4 }", encoding="utf-8")
     assert omr_accuracy.main(root, "train", cached=True, misses_of="articulation") == 0
     assert "bar 1 articulation invented staccato x1" in capsys.readouterr().out
 
@@ -267,7 +314,7 @@ def test_a_reading_is_kept_in_the_folder_named(tmp_path, monkeypatch):
     assert omr_accuracy.main(root, reads=tmp_path / "kept") == 0
     assert (tmp_path / "kept" / "training.read.ly").read_text(encoding="utf-8") == r"{ c'4 d'4 }"
     assert (tmp_path / "kept" / "training.seconds.txt").exists()
-    assert not (root / "training" / "training.read.ly").exists()
+    assert not (root / TRAINING / "training.read.ly").exists()
 
 
 def test_kept_readings_are_scored_again_without_an_importer(tmp_path, monkeypatch, capsys):
@@ -304,7 +351,7 @@ def test_results_are_written_as_json(tmp_path, monkeypatch):
     as_json = tmp_path / "out" / "result.json"
     assert omr_accuracy.main(root, "train", cached=True, reads=kept, as_json=as_json) == 0
     data = json.loads(as_json.read_text(encoding="utf-8"))
-    assert data["split"] == "train"
+    assert (data["set"], data["kind"]) == ("train", "pdf")
     assert data["corpus"] is None
     assert data["source"] == "saved reads"
     assert len(data["pieces"]) == 1
@@ -325,7 +372,7 @@ def test_results_are_written_as_json(tmp_path, monkeypatch):
 
 def test_the_seconds_column_shows_a_dash_for_a_read_without_a_time(tmp_path, monkeypatch, capsys):
     root = _corpus(tmp_path, monkeypatch)
-    (root / "training" / "training.read.ly").write_text(r"{ c'4 d'4 }", encoding="utf-8")
+    (root / TRAINING / "training.read.ly").write_text(r"{ c'4 d'4 }", encoding="utf-8")
     assert omr_accuracy.main(root, cached=True) == 0
     out = capsys.readouterr().out
     line = next(line for line in out.splitlines() if line.startswith("training"))
@@ -376,7 +423,7 @@ def test_a_bar_not_read_is_not_right_and_costs_its_notes():
 
 def test_the_bars_table_and_precision_are_printed(tmp_path, monkeypatch, capsys):
     root = _corpus(tmp_path, monkeypatch)
-    (root / "training" / "training.read.ly").write_text(r"{ c'4 e'4 }", encoding="utf-8")
+    (root / TRAINING / "training.read.ly").write_text(r"{ c'4 e'4 }", encoding="utf-8")
     assert omr_accuracy.main(root, "train", cached=True) == 0
     out = capsys.readouterr().out
     assert any(line.startswith("bars") for line in out.splitlines())
@@ -475,7 +522,7 @@ def test_a_beam_over_two_staves_is_counted_once():
 
 def test_the_marks_table_is_printed_in_blocks(tmp_path, monkeypatch, capsys):
     root = _corpus(tmp_path, monkeypatch)
-    (root / "training" / "training.read.ly").write_text(r"{ c'4 d'4 }", encoding="utf-8")
+    (root / TRAINING / "training.read.ly").write_text(r"{ c'4 d'4 }", encoding="utf-8")
     assert omr_accuracy.main(root, "train", cached=True) == 0
     out = capsys.readouterr().out
     lines = out.splitlines()
@@ -515,7 +562,7 @@ def test_two_voices_written_as_chords_are_in_place_and_run_together_are_not():
 
 def test_the_in_place_column_is_printed(tmp_path, monkeypatch, capsys):
     root = _corpus(tmp_path, monkeypatch)
-    (root / "training" / "training.read.ly").write_text(r"{ d'4 c'4 }", encoding="utf-8")
+    (root / TRAINING / "training.read.ly").write_text(r"{ d'4 c'4 }", encoding="utf-8")
     assert omr_accuracy.main(root, "train", cached=True) == 0
     out = capsys.readouterr().out
     assert "+place" in out
@@ -622,6 +669,49 @@ def test_the_route_of_a_pdf_is_told_with_its_reason():
     omr_accuracy._read_afresh(route.importer, __import__("pathlib").Path("x/p"), route)
     assert route.route == "picture"
     assert "pictures" in route.reason
+
+
+def test_what_a_page_was_read_without_is_kept_with_the_read_and_in_the_result(tmp_path, capsys):
+    left_out = ((2, "hairpins not read: no lines"), (3, "ties not written: list index"))
+
+    class Importer:
+        def __init__(self, left_out):
+            self.left_out = left_out
+
+        def read(self, path):
+            return Imported((r"{ c'4 d'4 }",), path.stem, left_out=self.left_out)
+
+    piece = tmp_path / "p"
+    piece.mkdir()
+    (piece / "p.ly").write_text(r"{ c'4 d'4 }", encoding="utf-8")
+    route = omr_accuracy._Route(Importer(left_out))
+    scored = omr_accuracy._score_piece(piece, route.importer, False, True, tmp_path, route)
+    assert scored.left_out == left_out
+    assert omr_accuracy._as_json(scored)["left_out"] == [list(one) for one in left_out]
+    again = omr_accuracy._score_piece(piece, None, True, False, tmp_path)
+    assert again.left_out == left_out, "a saved read says it too"
+    omr_accuracy._print_left_out([scored])
+    assert "p, page 3: ties not written: list index" in capsys.readouterr().out
+    whole = omr_accuracy._Route(Importer(()))
+    afresh = omr_accuracy._score_piece(piece, whole.importer, False, True, tmp_path, whole)
+    assert afresh.left_out == ()
+    assert omr_accuracy._score_piece(piece, None, True, False, tmp_path).left_out == ()
+
+
+def test_a_program_that_does_not_say_what_it_left_out_is_not_taken_to_have_left_nothing(tmp_path):
+    """An older program read every page 'whole' only because it could not say otherwise."""
+
+    class Older:
+        def read(self, path):
+            return SimpleNamespace(texts=(r"{ c'4 d'4 }",), exact=False)
+
+    piece = tmp_path / "p"
+    piece.mkdir()
+    (piece / "p.ly").write_text(r"{ c'4 d'4 }", encoding="utf-8")
+    route = omr_accuracy._Route(Older())
+    scored = omr_accuracy._score_piece(piece, route.importer, False, True, tmp_path, route)
+    assert scored.left_out is None and omr_accuracy._as_json(scored)["left_out"] is None
+    assert omr_accuracy._score_piece(piece, None, True, False, tmp_path).left_out is None
 
 
 def test_every_finger_of_a_stack_and_every_change_of_finger_is_counted():

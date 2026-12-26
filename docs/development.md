@@ -80,9 +80,11 @@ not at all.
 | `tools/screenshots.py <folder>` | Renders every page of the real program, light and dark, to PNG files. |
 | `tools/build_site.py` (`python -m tools.build_site`) | Renders `docs/` and the website to `website/`. |
 | `tools/fetch_engines.py` | The models of homr and of its text reader, pinned by SHA-256, into `engines/`. |
-| `tools/accuracy/make_synthetic.py --seed N --count 20 --out FOLDER [--split NAME]` | New test pieces for the accuracy table: music composed at random from a seed and engraved by LilyPond, so that the reader is tried on pieces it was never mended on. |
-| `tools/accuracy/benchmark_table.py --now [--baseline SHA] [--json OUT]` | The accuracy table: Mutopia train4 down to train, synthetic3 down to synthetic and Kallimacheia by notes and every kind of mark, each cell `before -> now`, and the count of cells at 100 %. The baseline is built from `git archive SHA` in a temporary folder; the Kallimacheia row is read from `--kallimacheia FILE` (schema in the tool's docstring); the held-out splits only with `--held-out`. |
-| `tools/accuracy/accuracy_table.py` | Prints the latest numbers of every set, kept in `ACCURACY-TABLE.csv`: a run of `benchmark_table.py --now` puts each set it measures there. |
+| `tools/accuracy/benchmark.py train` (or `test --at COMMIT`) | Reads the benchmark of the import of printed music: one train set and one test set (`tools/accuracy/benchmark.json`), each of scans of real prints, synthetic pieces and Mutopia PDFs, the last two read both as a scan and from the PDF's own signs. Each piece is read in a process of its own and kept as soon as it is read, so a run that was stopped goes on where it was. `--at COMMIT` reads with the program of a commit, `--compare` sets two columns side by side by the piece. The test set is closed: it is read only for a release, with a committed program, and no piece of it is named. |
+| `tools/accuracy/omr_accuracy.py --piece NAME --misses` | One piece or one kind of piece of the train set, with what the reading missed or invented. |
+| `tools/accuracy/accuracy_table.py` | Prints the latest numbers of every column, kept in `ACCURACY-TABLE.csv`: a run of `benchmark.py` puts each column it reads there. |
+| `tools/accuracy/release_record.py VERSION RUN` | Publishes what a release reads: `tools/accuracy/releases/VERSION.json` and `ACCURACY.md`. It refuses when a number is lower than in the release before. |
+| `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | New pieces for the benchmark: music composed at random from a seed and engraved by LilyPond, so that the reader is tried on pieces it was never mended on. |
 | `tools/i18n.py extract`, `check` | Collects the interface text into `messages.json`, and reports missing, stale and broken translations. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | The icon, and the music font subset. |
 
