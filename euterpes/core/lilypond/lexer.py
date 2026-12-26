@@ -213,9 +213,17 @@ def _datum_end(text: str, offset: int) -> int:
 
 
 def _code_end(text: str, offset: int) -> int:
-    """The end of the LilyPond code of ``#{ ... #}``, from anywhere in it."""
-    close = text.find("#}", offset + 1)
-    return len(text) if close < 0 else close + 2
+    r"""The end of the LilyPond code of ``#{ ... #}``, from its brace.
+
+    Scheme in it may hold such code again (``#{ ... #`(text . ,#{ \markup x #}) ... #}``), which
+    ends before it does.
+    """
+    depth = 1
+    position = offset + 1
+    while depth and (position := text.find("#", position)) >= 0:
+        depth += {"{": 1, "}": -1}.get(text[position + 1 : position + 2], 0)
+        position += 2
+    return len(text) if depth else position
 
 
 def _balanced_end(text: str, offset: int) -> int:

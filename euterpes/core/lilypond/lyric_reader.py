@@ -14,6 +14,7 @@ from euterpes.core.lilypond.syntax import (
     LyricsNode,
     LyricToken,
     Node,
+    SequentialNode,
     Severity,
     SimultaneousNode,
 )
@@ -121,6 +122,13 @@ def _is_timed(tokens: Sequence[LyricToken]) -> bool:
 def _held(lyrics: LyricsNode) -> _Line:
     """Lyrics kept in a variable, to be read again."""
     return _Line(list(lyrics.tokens), [list(words) for words in lyrics.beside])
+
+
+def _lyrics_of(music: object) -> LyricsNode | None:
+    r"""The lyrics a name holds, also in braces: ``{ \set stanza = "1." \lyricmode { ... } }``."""
+    while isinstance(music, SequentialNode) and len(music.items) == 1:
+        music = music.items[0]
+    return music if isinstance(music, LyricsNode) else None
 
 
 class LyricReader(FunctionReader):
@@ -240,8 +248,8 @@ class LyricReader(FunctionReader):
         """The syllables of a lyrics block in braces, or of a variable that holds lyrics."""
         token = self._peek()
         if token is not None and token.kind is TokenKind.COMMAND:
-            held = self._variables.get(token.text[1:])
-            if isinstance(held, LyricsNode):
+            held = _lyrics_of(self._variables.get(token.text[1:]))
+            if held is not None:
                 self._take()
                 return _held(held), held.body
         if not self._at(TokenKind.OPEN_BRACE):

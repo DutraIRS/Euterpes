@@ -88,6 +88,26 @@ words = \lyricmode { Ὅ -- σον ζῇς, }
     assert not parse(text).diagnostics
 
 
+def test_lyrics_kept_in_braces_with_a_setting_before_them_are_lyrics():
+    notes = r"tune = \relative c' { c2 d4 e }" + "\n"
+    score = r"\score { << \new Staff \tune \new Lyrics \words >> }"
+    braced = r'words = { \set stanza = "1. " \lyricmode { Wie2 ein4 stol4 } }' + "\n"
+    plain = r"words = \lyricmode { Wie2 ein4 stol4 }" + "\n"
+    assert _by_note(notes + braced + score) == [("C4", "Wie"), ("D4", "ein"), ("E4", "stol")]
+    assert _sung(notes + braced + score) == _sung(notes + plain + score)
+    said = [d.text() for d in parse(notes + braced + score).diagnostics]
+    assert said == ["Kept as written but not shown: set"]
+
+
+@pytest.mark.parametrize("spelling", ['"tenuto"', "'tenuto"])
+def test_an_articulation_made_in_scheme_is_that_articulation(spelling):
+    made = f"ten = #(let ((m (make-articulation {spelling}))) m)\n"
+    plain = f"plain = #(make-articulation {spelling})\n"
+    events = list(parse(made + plain + r"{ c'4\ten d' e'\plain }").score.events())
+    assert [event.articulations for event in events] == [("tenuto",), (), ("tenuto",)]
+    assert not parse(made + plain + r"{ c'4\ten d' e'\plain }").diagnostics
+
+
 def test_two_verses_stack_and_a_duration_after_a_syllable_is_not_sung():
     text = r"{ c'4 d' } \addlyrics { one4 two } \addlyrics { un deux }"
     sung = _sung(text)

@@ -32,6 +32,7 @@ from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 from euterpes.core.lilypond.lyric_reader import LyricReader
 from euterpes.core.lilypond.mark_names import is_formatter
 from euterpes.core.lilypond.mark_reader import (
+    ARTICULATIONS,
     DYNAMICS,
     MarkCollector,
     MarkReader,
@@ -158,6 +159,7 @@ from euterpes.core.lilypond.token_reader import (
 from euterpes.core.lilypond.value_reader import LONG_DURATIONS, SHORTEST_VALUE, ValueReader
 from euterpes.core.lilypond.written_functions import (
     WrittenFunction,
+    arguments_asked,
     filled,
     function_written,
 )
@@ -254,6 +256,10 @@ _SPAN_COMMANDS = {
     ("Sustain", "STOP"): "sustainOff",
 }
 """The command whose mark each of them is; the others are after a note and show nothing."""
+
+_ARTICULATION = re.compile(r"\(\s*make-articulation\s+['\"]?([A-Za-z]+)\"?\s*\)")
+r"""An articulation made in Scheme, as LilyPond makes its own, also one changed after it is made:
+``#(let ((m (make-articulation "tenuto"))) ... m)``."""
 
 INSTRUMENT_NAME = re.compile(r'instrumentName=#?"((?:[^"\\]|\\.)*)"')
 r"""``instrumentName = "Violin"`` in a ``\with``, as its tokens read joined together."""
@@ -468,6 +474,26 @@ _FILL_LEFT = re.compile(r'\\fill-line\{(?!"").*[^{]""\}$')
 def _name(written: str) -> str:
     r"""The name of a variable as it is assigned or called, in quotes only if it needs them."""
     return unquoted(written) if _PLAIN_NAME.fullmatch(written) else written
+
+
+def _mark_made(token: Token) -> MarkCollector | None:
+    """The mark a Scheme value makes as LilyPond makes its own, or None.
+
+    The end of a line (``#(make-span-event 'SustainEvent STOP)``) or an articulation
+    (``#(make-articulation "tenuto")``).
+    """
+    if token.kind is not TokenKind.SCHEME or FUNCTION_BODY.search(token.text):
+        return None
+    collected = MarkCollector()
+    line, sign = _SPAN_EVENT.match(token.text), _ARTICULATION.search(token.text)
+    if line is not None:
+        if (line[1], line[2]) in _SPAN_COMMANDS:
+            collected.line_mark(_SPAN_COMMANDS[line[1], line[2]])
+    elif sign is not None and sign[1] in ARTICULATIONS:
+        collected.articulated(sign[1])
+    else:
+        return None
+    return collected
 
 
 def _words_of(value: str) -> str:
@@ -703,6 +729,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         r"""What names given to a ``\score``, ``\layout`` or ``\with`` stand for, as written."""
         self._functions: dict[str, WrittenFunction] = {}
         """The music functions the file writes in LilyPond code."""
+        self._asked: dict[str, tuple[Argument, ...]] = {}
+        """What each function the file defines takes, where its definition says so one by one."""
         self._calling: set[str] = set()
         """Those a call of which is being read."""
         self._openings: dict[str, list[Token]] = {}
@@ -861,15 +889,15 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if token is None:
             self._report(Severity.ERROR, N_("{name} is given no value"), start.span, name=name)
             return
-        event = _SPAN_EVENT.match(token.text)
+        made = _mark_made(token)
         if (opening := self._opening_ahead()) is not None:
             self._forget(name)
             self._openings[name] = opening
         elif self._number_ahead():
             self._skip_quantity()
             self._forget(name)
-        elif event or self._marks_ahead(token):
-            marks = self._marks_kept(event)
+        elif made is not None or self._marks_ahead(token):
+            marks = self._marks_kept(made)
             self._forget(name)
             self._variables.pop(name)
             self._mark_variables[name] = marks
@@ -889,7 +917,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _forget(self, name: str) -> None:
         """Let go of what a name stood for, before it is given something else, not music."""
         held: tuple[dict[str, Any], ...] = (self._mark_variables, self._markup_variables)
-        for kind in (*held, self._strings, self._blocks, self._functions, self._openings):
+        kept = (self._strings, self._blocks, self._functions, self._asked, self._openings)
+        for kind in (*held, *kept):
             kind.pop(name, None)
         self._defined.discard(name)
         self._variables[name] = None
@@ -990,6 +1019,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             written = function_written(token)
             if written is not None:
                 self._functions[name] = written
+            asked = arguments_asked(token)
+            if asked is not None:
+                self._asked[name] = asked
         self._variables[name] = self._old_ottava(token)
 
     def _value_music(self) -> Node | None:
@@ -1085,14 +1117,12 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         self._tokens[first : self._index] = opened
         self._index = first
 
-    def _marks_kept(self, event: re.Match[str] | None) -> MarkCollector:
+    def _marks_kept(self, made: MarkCollector | None) -> MarkCollector:
         r"""Marks a variable keeps to put after notes: ``sf = \sustainOff``, or made in Scheme."""
-        collected = MarkCollector()
-        if event is not None:
+        if made is not None:
             self._take()
-            if (event[1], event[2]) in _SPAN_COMMANDS:
-                collected.line_mark(_SPAN_COMMANDS[event[1], event[2]])
-            return collected
+            return made
+        collected = MarkCollector()
         while self._peek() is not None and self._mark(collected):
             pass
         return collected
@@ -1955,8 +1985,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if name in self._openings:
             return self._gone_on_with(name)
         if name in self._defined:
-            self._skip_call(name)
-            return None
+            return self._skip_call(name)
         self._take_command()
         return self._variables[name]
 
@@ -1980,10 +2009,13 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _function(self, name: str) -> Node | None:
         """A music function not followed: its music in its place, all else it takes read past."""
-        start = self._take().start
+        return self._music_given(name, self._take().start, FUNCTIONS[name])
+
+    def _music_given(self, name: str, start: int, asked: Sequence[Argument]) -> Node | None:
+        """The music among what a function takes, its name just taken; the rest is read past."""
         noted = name in SILENT_FUNCTIONS
         kept: list[Node] = []
-        for kind in FUNCTIONS[name]:
+        for kind in asked:
             if self._skip_function_argument(kind):
                 continue
             if not noted:
@@ -2035,15 +2067,22 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._report(Severity.WARNING, message, span, name=f"\\{name}")
         return ExtensionNode(span, name, tuple(arguments))
 
-    def _skip_call(self, name: str) -> None:
-        """A call of a no-op function the file defines for itself (ADR 10): kept, not run."""
+    def _skip_call(self, name: str) -> Node | None:
+        """A call of a function the file defines for itself in Scheme (ADR 10): kept, not run.
+
+        Its definition says what each thing it takes must be: all of it is read past but its
+        music, which stays in its place. Of one that does not say so, the plain strings.
+        """
         token = self._peek()
         assert token is not None
         start = token.start
         self._take_command()
+        if name in self._asked:
+            return self._music_given(name, start, self._asked[name])
         while self._at(TokenKind.STRING):
             self._take()  # the call's plain-string arguments; music reads on
         self._kept(name, start)
+        return None
 
     def _joined_command(self) -> str:
         r"""The name of the command ahead, its hyphenated parts joined: ``euterpes-note``."""
@@ -2621,13 +2660,27 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         return ChosenNode(self._end(token.start), chosen)
 
     def _add_to_tag(self) -> ChosenNode:
-        r"""``\pushToTag #'print { ... } music`` or ``\appendToTag``: more in what has the tag."""
+        r"""``\pushToTag #'print { ... } music`` or ``\appendToTag``: more in what has the tag.
+
+        A sign alone goes on the note that has the tag: ``\pushToTag #'accents -> ...``.
+        """
         token = self._take()
         names = self._names_given()
-        more, body = self._body(), self._body()
+        sign = self._sign_alone()
+        more, body = sign or self._body(), self._body()
         if more is not None and body is not None:
-            body = changed(body, TagAddition(names, more, token.text == "\\appendToTag"))
+            last = token.text == "\\appendToTag"
+            body = changed(body, TagAddition(names, more, last, sign is not None))
         return ChosenNode(self._end(token.start), body)
+
+    def _sign_alone(self) -> MarkNode | None:
+        """The articulations written with their side where music is asked for, or None."""
+        token = self._peek()
+        if token is None or token.kind is not TokenKind.DIRECTION:
+            return None
+        collected = MarkCollector()
+        self._mark(collected)
+        return MarkNode(self._end(token.start), articulations=tuple(collected.articulations))
 
     def _context(self) -> Node | None:
         command = self._take()

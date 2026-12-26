@@ -54,6 +54,19 @@ def test_tags_choose_the_music_a_score_has(music, pitches):
     assert problems(text) == []
 
 
+@pytest.mark.parametrize(
+    ("command", "signs"),
+    [
+        (r"\pushToTag #'a ->", [(), ("accent",), ("accent",), ()]),
+        (r"\appendToTag #'a -.", [(), ("staccato",), (), ()]),  # lost on a chord, as in 2.26
+    ],
+)
+def test_a_sign_alone_goes_on_the_note_that_has_the_tag(command, signs):
+    text = rf"{{ {command} {{ c'4 \tag #'a d' \tag #'a <e' g'> f' }} }}"
+    assert [event.articulations for event in parse(text).score.events()] == signs
+    assert problems(text) == []
+
+
 def test_a_piece_with_two_tags_is_kept_by_either():
     text = r"{ \keepWithTag #'a { c'4 \tag #'(a b) d' \tag #'(b c) e' \tag #'c a' f' } }"
     assert written(text) == [60, 62, 65]

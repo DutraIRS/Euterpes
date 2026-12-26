@@ -2,7 +2,8 @@ r"""Music functions a file writes for itself in LilyPond code: ``#{ \times 2/3 $
 
 One whose body is such code and nothing else stands for it, with what it is given in the places of
 the names of its arguments, so a call of it can be read as if that were written there. One that is
-Scheme is not run.
+Scheme is not run: its definition still says what each thing it takes must be, so a call of it is
+read past, all but its music.
 """
 
 from __future__ import annotations
@@ -14,14 +15,18 @@ from dataclasses import dataclass, replace
 from euterpes.core.lilypond.function_reader import Argument
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 
+_ARGUMENTS = (
+    r"\s*\(([^()]*)\)"  # its arguments
+    r"\s*\(([^()]*)\)"  # what each must be
+)
 _FUNCTION = re.compile(
     r"#\s*\(\s*define-music-function"
-    r"\s*\((?:\s*parser\s+location\b)?([^()]*)\)"  # its arguments; two were written until 2.18
-    r"\s*\(([^()]*)\)"  # what each must be
-    r'(?:\s*"(?:[^"\\]|\\.)*")?'  # what it says of itself
+    + _ARGUMENTS
+    + r'(?:\s*"(?:[^"\\]|\\.)*")?'  # what it says of itself
     r"\s*#\{(.*)#\}\s*\)",
     re.DOTALL,
 )
+_DEFINITION = re.compile(r"#\s*\(\s*define-(?:void|music|scheme)-function" + _ARGUMENTS)
 _PAIR = re.compile(r"\(cons\s+(-?[\d.]+)\s+(-?[\d.]+)\s*\)")
 _KINDS = {"ly:music?": Argument.MUSIC, "ly:pitch?": Argument.PITCH}
 
@@ -46,16 +51,40 @@ def function_written(token: Token) -> WrittenFunction | None:
     match = _FUNCTION.fullmatch(token.text)
     if match is None:
         return None
-    names, asked = tuple(match[1].split()), match[2].split()
-    if len(names) != len(asked) or "." in names:
+    told = _arguments(match)
+    if told is None:
         return None
     at = token.start + match.start(3)
     code = [
         replace(each, start=each.start + at, end=each.end + at)
         for each in significant(tokenize(match[3]))
     ]
-    kinds = tuple(_KINDS.get(each, Argument.VALUE) for each in asked)
-    return WrittenFunction(names, kinds, tuple(code))
+    return WrittenFunction(*told, tuple(code))
+
+
+def arguments_asked(token: Token) -> tuple[Argument, ...] | None:
+    """What a function a file defines takes, by what its definition says each must be.
+
+    None where it does not say so one by one: an argument that may be left out is written with
+    what it then is, in a list of its own.
+    """
+    match = _DEFINITION.match(token.text)
+    told = None if match is None else _arguments(match)
+    return None if told is None else told[1]
+
+
+def _arguments(match: re.Match[str]) -> tuple[tuple[str, ...], tuple[Argument, ...]] | None:
+    """The names of a definition's arguments and what each is; None if not told one by one.
+
+    Until 2.18 two names came before them, whatever they were called: the parser's and that of
+    the place in the file.
+    """
+    names, asked = match[1].split(), match[2].split()
+    if len(names) == len(asked) + 2:
+        names = names[2:]
+    if len(names) != len(asked) or "." in names:
+        return None
+    return tuple(names), tuple(_KINDS.get(each, Argument.VALUE) for each in asked)
 
 
 def filled(function: WrittenFunction, given: Sequence[Sequence[Token]]) -> list[Token]:

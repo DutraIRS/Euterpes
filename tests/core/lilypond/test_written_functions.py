@@ -117,6 +117,39 @@ def test_a_function_in_scheme_is_kept_and_the_music_it_is_given_goes_on():
     assert [each.severity for each in document.diagnostics] == [Severity.INFO]
 
 
+@pytest.mark.parametrize(
+    ("names", "kinds", "gives", "call"),
+    [
+        ("offset whiteout", "number? boolean?", "#{ #}", r"\f 5 ##f \tuplet 3/2 { c'8 d' e' }"),
+        ("parser location offset", "number?", "#{ #}", r"\f -2.5 \tuplet 3/2 { c'8 d' e' }"),
+        ("shown m", "boolean? ly:music?", "m", r"\f ##t \tuplet 3/2 { c'8 d' e' }"),
+        ("barre place str m", "string? ly:music?", "m", r"""\f #"IX" \tuplet 3/2 { c'8 d' e' }"""),
+        ("m n", "ly:music? number?", "m", r"\f \tuplet 3/2 { c'8 d' e' } 3"),
+    ],
+)
+def test_a_function_in_scheme_takes_what_its_definition_says_and_its_music_stays(
+    names, kinds, gives, call
+):
+    text = f"f = #(define-music-function ({names}) ({kinds}) (define pos 1) {gives})\n"
+    text += f"{{ {call} g'4 }}"
+    assert heads(text) == heads(r"{ \tuplet 3/2 { c'8 d' e' } g'4 }")
+    assert {each.severity for each in parse(text).diagnostics} == {Severity.INFO}
+
+
+def test_a_function_with_something_that_may_be_left_out_is_read_as_one_that_says_nothing():
+    text = "f = #(define-music-function (n m) ((number? 1) ly:music?) m)\n"
+    document = parse(text + r"{ \f { c'4 d' } }")
+    assert len(list(document.score.events())) == 2
+    assert [each.severity for each in document.diagnostics] == [Severity.INFO]
+
+
+def test_code_in_scheme_in_the_code_of_a_function_ends_before_it_does():
+    code = r"\once \override TextSpanner.bound-details = #`((left (text . ,#{ \markup x #}))) $m"
+    text = function("m", "ly:music?", code) + r"{ \f { c'4 d' } e'4 }"
+    assert heads(text) == heads("{ c'4 d' e'4 }")
+    assert {each.severity for each in parse(text).diagnostics} == {Severity.INFO}
+
+
 def test_a_function_of_several_notes_is_one_piece_of_music():
     text = function("", "", "c'8 d'", "fig") + r"{ \repeat unfold 2 \fig g'2 }"
     assert heads(text) == heads("{ c'8 d' c' d' g'2 }")

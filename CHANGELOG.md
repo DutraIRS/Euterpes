@@ -41,6 +41,19 @@ All notable changes to Euterpes are documented here. The format follows
   release, and the release runs it once its files are up and the snap is in its store. The
   hourly check of the Microsoft Store, which ran for ever, is turned on by a release and turns
   itself off once the Store offers that release and the website tells Windows copies of it.
+- LilyPond files: **five things that files of the Mutopia Project write no longer stop the
+  reading**. A function the file defines in Scheme takes what its definition says each argument
+  must be: `\moveTuplet 5 ##f \tuplet 6/4 { … }` stopped at its number ("Unexpected 5"), as only
+  plain strings were read past; now all is read past but the music, which stays in its place,
+  and the two names that came first until LilyPond 2.18 are known whatever they are called.
+  LilyPond code inside Scheme inside the code of a function (`#{ … #`(text . ,#{ \markup … #}) …
+  #}`) ends where it should, not at the first `#}`. Lyrics kept in braces with a setting before
+  them (`words = { \set stanza = "1. " \lyricmode { … } }`) are lyrics for `\new Lyrics \words`.
+  An articulation made in Scheme (`#(make-articulation "tenuto")`, also one changed after it is
+  made) is that articulation after a note. `\pushToTag #'name ->` and `\appendToTag` with a sign
+  alone put the sign on the note of that name, as LilyPond 2.26 does (it loses one appended to
+  a chord). All 347 answer files of the train set are now read without an error; the other 344
+  are read as before.
 - LilyPond files: **bars whose length is set apart from the time signature are barred as
   written**. `\set Timing.measureLength` (or `Score.`) makes the bars so long from there on,
   prints no time signature and leaves the beats to the time signature in force. It was ignored,
