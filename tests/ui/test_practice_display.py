@@ -228,3 +228,84 @@ def test_a_key_still_held_charges_its_bar_up_to_where_the_music_is(qt):
         )
 
     assert pixels(Fraction(1, 4)) < pixels(Fraction(1, 2)) < pixels(Fraction(3, 4))
+
+
+def _with_bars(width):
+    """A display with the bars on, and the score laid out for it at a width."""
+    from euterpes.core.engraving import LayoutOptions, layout_score
+
+    display = PracticeDisplay()
+    display.set_score(SCORE, lambda position: float(position))
+    display.bars = True
+    return display, layout_score(SCORE, LayoutOptions(width=width, title=False))
+
+
+def test_the_bars_of_a_layout_are_found_once_however_often_it_is_painted(qt, monkeypatch):
+    from PySide6.QtGui import QImage, QPainter
+
+    from euterpes.ui import practice_display
+
+    asked = []
+    find = practice_display.bar_end
+
+    def counted(layout, event):
+        asked.append(event.id)
+        return find(layout, event)
+
+    monkeypatch.setattr(practice_display, "bar_end", counted)
+    display, layout = _with_bars(40)
+    image = QImage(600, 300, QImage.Format.Format_ARGB32)
+
+    def paint(onto):
+        painter = QPainter(image)
+        display.paint(painter, onto, 9.0, {}, (0, 300))
+        painter.end()
+
+    paint(layout)
+    assert len(asked) == 5  # the end of each of the five notes
+    paint(layout)
+    paint(layout)
+    assert len(asked) == 5  # painted again, not found again
+    _display, wider = _with_bars(60)
+    paint(wider)
+    assert len(asked) == 10  # another layout has its own
+    display.set_score(SCORE, lambda position: float(position))
+    paint(wider)
+    assert len(asked) == 15  # and so has another reading of the score
+    display.bars = False
+    paint(wider)
+    assert display._bars_kept is None  # nothing is kept of bars that do not show
+
+
+def test_only_the_bars_that_show_from_left_to_right_are_painted(qt):
+    from PySide6.QtCore import QRectF
+    from PySide6.QtGui import QColor, QImage, QPainter
+
+    display, layout = _with_bars(60)
+    zoom = 9.0
+    heads = sorted(box.left for box, _event, note in layout.targets if note is not None)
+    across = (heads[1] - 0.5, heads[2] + 0.5)  # from the second note to the third
+    drawn = []
+
+    class Counting(QPainter):
+        def drawRoundedRect(self, *shape):  # Qt's name
+            drawn.append(shape)
+            super().drawRoundedRect(*shape)
+
+    def picture(part):
+        image = QImage(700, 300, QImage.Format.Format_ARGB32)
+        image.fill(QColor("white"))
+        painter = Counting(image)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setClipRect(QRectF(across[0] * zoom, 0, (across[1] - across[0]) * zoom, 300))
+        display.paint(painter, layout, zoom, {}, (0, 300), None, part)
+        painter.end()
+        count = len(drawn)
+        drawn.clear()
+        return image, count
+
+    whole, every = picture(None)
+    part, some = picture(across)
+    assert every == 5
+    assert some == 3  # the bars of the first three notes reach into what shows
+    assert part == whole  # and what shows looks the same

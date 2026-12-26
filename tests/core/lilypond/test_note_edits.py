@@ -207,6 +207,65 @@ def test_clefs_replace_the_one_before_a_note_and_times_go_to_the_bar():
     assert timed.startswith(r"{ \time 3/4 c'4")
 
 
+SIGNED = r"{ \clef treble \key g \major \time 3/4 c'4 d' e' }"
+
+
+@pytest.mark.parametrize(
+    ("text", "index", "command", "written"),
+    [
+        (r"{ \time 4/4 c'4 d' e' f' | g'1 }", 0, r"\time 2/2", r"{ \time 2/2 c'4 d' e' f' | g'1 }"),
+        (r"{ c'4 d' e' f' | \time 4/4 g'1 }", 4, r"\time 2/2", r"{ c'4 d' e' f' | \time 2/2 g'1 }"),
+        (SIGNED, 0, r"\time 6/8", r"{ \clef treble \key g \major \time 6/8 c'4 d' e' }"),
+        # A time signature between the note and its clef or key hides neither of them.
+        (SIGNED, 0, r"\key d \major", r"{ \clef treble \key d \major \time 3/4 c'4 d' e' }"),
+        (SIGNED, 0, r"\clef bass", r"{ \clef bass \key g \major \time 3/4 c'4 d' e' }"),
+        # How the beats are grouped is part of the time signature it stands in.
+        (r"{ \time 2,2,3 7/8 c'8 d' e' f' g' a' b' }", 0, r"\time 7/4", None),
+        (r"{ \time #'(2 2 3) 7/8 c'8 d' e' f' g' a' b' }", 0, r"\time 7/4", None),
+    ],
+)
+def test_a_time_takes_the_place_of_the_one_before_the_note_and_hides_no_clef_or_key(
+    text, index, command, written
+):
+    new = _edit(text, insert_command, index, command)
+    assert new == (written or r"{ \time 7/4 c'8 d' e' f' g' a' b' }")
+
+
+def test_a_fraction_that_is_no_time_signature_is_left_alone():
+    # The length of the note before ends in a fraction too: it is not taken for a time.
+    text = r"{ c'2*3/4 d'4 e'4 | f'1 }"
+    new = _edit(text, insert_command, 1, r"\clef bass")
+    assert new == r"{ c'2*3/4 \clef bass d'4 e'4 | f'1 }"
+
+
+KEYED = r"<< \new Staff { g'2 a' | \key f \major b'1 } \new Staff { g2 a | b1 } >>"
+
+
+@pytest.mark.parametrize(
+    ("text", "index", "command"),
+    [
+        (r"{ c'4 d' e' f' | g'1 }", 1, r"\clef bass"),  # written new
+        (r"{ c'4 \clef treble d' e' f' | g'1 }", 1, r"\clef bass"),  # in place of another
+        (r"{ \clef treble c'4 d' e' f' | g'1 }", 0, r"\clef alto"),
+        (r"{ c'4 d' e' f' | \key g \major g'1 }", 4, r"\key d \major"),
+        (r"{ c'4 d' e' f' | g'1 }", 4, r"\key d \major"),
+        (r"{ \time 4/4 c'4 d' e' f' | g'1 }", 0, r"\time 2/2"),
+        (KEYED, 2, r"\key d \major"),  # on both staves, and the first has one there
+    ],
+)
+def test_the_note_a_clef_key_or_time_is_written_before_stays_the_one_in_focus(text, index, command):
+    document = parse(text)
+    event = _events(text)[index]
+    edit = insert_command(document, event.id, command)
+    after = parse(edit.apply(text))
+    found = after.event_at(edit.focus)
+    assert found is not None
+    assert (found.onset, [note.pitch for note in found.notes]) == (
+        event.onset,
+        [note.pitch for note in event.notes],
+    )
+
+
 PIANO = r"<< \new Staff { g'2 a' | b'1 } \new Staff { \clef bass g2 a | b1 } >>"
 
 

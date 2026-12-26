@@ -15,7 +15,7 @@ import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING:
     from euterpes.core.engraving.beam_room import BeamRoom
@@ -314,15 +314,21 @@ def beam_positions(
     few, more = (_THREE, _MORE) if size == 1.0 else (_SMALL_THREE, _SMALL_MORE)
     prices = few if most <= 3 else more
     beyond = max(0, most - 4) * beam_translation(most, thickness / size, line) * size
-    for left in _places(plain.left, way, sit, nearer, further, beyond):
-        for right in _places(plain.right, way, sit, nearer, further, beyond):
-            cost = (
-                _stems_cost(wishes, span, left.height, right.height)
-                + held * _slant_cost(plain, right.height - left.height)
-                + _places_cost(left, right, strokes, way, prices)
-                + _TIE * _distance(plain, left.height, right.height)
-            )
-            if room is not None:
+    # What a place costs its own end is worked out once, not again for every place of the other.
+    lefts = _places(plain.left, way, sit, nearer, further, beyond)
+    rights = _places(plain.right, way, sit, nearer, further, beyond)
+    left_ends = _ends(lefts, strokes[0], prices, plain.left)
+    right_ends = _ends(rights, strokes[1], prices, plain.right)
+    shared = max(strokes)
+    for left in left_ends:
+        for right in right_ends:
+            slanted = held * _slant_cost(plain, right.height - left.height)
+            placed = _places_cost(left, right, shared, way)
+            off = _TIE * (left.off + right.off)
+            if slanted + placed + off >= least:  # no cost is negative: the stems only add to it
+                continue
+            cost = _stems_cost(wishes, span, left.height, right.height) + slanted + placed + off
+            if room is not None and cost < least:  # nor is what the signs between them add
                 cost += room.cost(way * left.height, way * right.height)
             if cost < least:
                 best, least = (left.height, right.height), cost
@@ -461,11 +467,16 @@ def _stems_cost(wishes: Sequence[_Wish], span: float, left: float, right: float)
     """
     slope = (right - left) / span
     longer = shorter = short = 0.0
-    for wish in wishes:
+    for wish in wishes:  # the innermost loop of a layout: no call is made in it
         height = left + slope * wish.x
-        longer += max(0.0, height - wish.ideal)
-        shorter += max(0.0, wish.ideal - height)
-        short += max(0.0, wish.least - height)
+        over = height - wish.ideal
+        if over > 0.0:
+            longer += over
+        elif over < 0.0:
+            shorter += wish.ideal - height
+        under = wish.least - height
+        if under > 0.0:
+            short += under
     cost = _LENGTH_COST * (longer + _SHORTER_COST * shorter) + _TOO_SHORT_COST * short
     return cost / len(wishes)
 
@@ -486,22 +497,55 @@ def _sign(slant: float) -> int:
     return 0 if abs(slant) < 1e-9 else 1 if slant > 0 else -1
 
 
-def _places_cost(
-    left: _Place, right: _Place, strokes: tuple[int, int], way: int, prices: _Prices = _THREE
-) -> float:
+class _End(NamedTuple):
+    """A place for one end of a beam, with what that end alone pays for it.
+
+    Attributes:
+        height: Where the middle of the outermost stroke lies, towards the beam.
+        barred: Whether no level beam may lie there: between two staff lines, inside the staff.
+        falling: What the end's strokes pay for where they lie under a falling beam.
+        rising: What they pay under a rising one.
+        off: How far the place lies from the whole staff space the beam's line is cut down to.
+    """
+
+    height: float
+    barred: bool
+    falling: float
+    rising: float
+    off: float
+
+
+def _ends(places: Sequence[_Place], strokes: int, prices: _Prices, line: float) -> list[_End]:
+    """The places of one end of a beam whose line is at ``line``, each with what it costs alone.
+
+    ``strokes`` is how many that end's own stem has: an end pays for those.
+    """
+    whole = math.trunc(line)
+    return [
+        _End(
+            place.height,
+            place.kind == _BETWEEN and -2 <= place.space <= 1,
+            _place_cost(place, strokes, False, prices),
+            _place_cost(place, strokes, True, prices),
+            abs(place.height - whole),
+        )
+        for place in places
+    ]
+
+
+def _places_cost(left: _End, right: _End, strokes: int, way: int) -> float:
     """What the two ends pay for where their strokes lie among the staff lines.
 
-    Each end pays for the strokes its own stem has, and every price is shared over the
-    strokes of whichever end stem has more. A level beam counts as rising under its notes and
-    as falling over them.
+    Every price is shared over ``strokes``, those of whichever end stem has more. A level beam
+    counts as rising under its notes and as falling over them.
     """
     slant = right.height - left.height
     level = abs(slant) < 1e-9
-    rising = slant > 1e-9 or (level and way < 0)
-    ends = zip((left, right), strokes, strict=True)
-    if level and left.kind == _BETWEEN and -2 <= left.space <= 1:
+    if level and left.barred:
         return 2 * _FORBIDDEN
-    return sum(_place_cost(place, own, rising, prices) for place, own in ends) / max(strokes)
+    if slant > 1e-9 or (level and way < 0):
+        return (left.rising + right.rising) / strokes
+    return (left.falling + right.falling) / strokes
 
 
 def _place_cost(place: _Place, strokes: int, rising: bool, prices: _Prices) -> float:
@@ -511,8 +555,3 @@ def _place_cost(place: _Place, strokes: int, rising: bool, prices: _Prices) -> f
         for stroke, lowest, falling, risen in prices.get(place.kind, ())
         if stroke <= strokes and lowest <= place.space <= lowest + 4
     )
-
-
-def _distance(plain: _Plain, left: float, right: float) -> float:
-    """How far two ends lie from the whole staff spaces their line is cut down to."""
-    return abs(left - math.trunc(plain.left)) + abs(right - math.trunc(plain.right))

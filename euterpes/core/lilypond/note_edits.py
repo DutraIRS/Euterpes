@@ -515,6 +515,23 @@ def _command_of(words: Sequence[Token], brace: int) -> int | None:
     return index if index >= 0 and words[index].text in _WRAPPERS else None
 
 
+def _taken_from(document: Document, start: int) -> int:
+    r"""Where a command that is to stand before the note at ``start`` may be written.
+
+    That is at the note, unless a tuplet or grace command takes the note alone, without
+    braces: ``\grace b16`` and ``\tuplet 3/2 c8`` take the one piece of music that follows
+    them, so what is written between such a command and its note is taken in the note's place
+    and the note becomes a plain one. Then it is before that command.
+    """
+    words = significant(document.tokens)
+    at = next((index for index, token in enumerate(words) if token.start >= start), len(words))
+    command = _command_of(words, at)
+    while command is not None:
+        at, start = command, words[command].start
+        command = _command_of(words, at)
+    return start
+
+
 # What an edit needs to know about a note ------------------------------------------------
 
 
@@ -1590,8 +1607,8 @@ def set_dynamic(document: Document, event_id: int, dynamic: str) -> TextEdit:
     return _settle(document, [edit], {event_id}, span.start)
 
 
-COMMAND_LENGTHS = {"clef": 2, "key": 3, "time": 2}
-r"""How many words each command the staff can place takes: ``\key g \major`` takes three."""
+COMMAND_LENGTHS = {"clef": 2, "key": 3}
+r"""How many words a clef and a key take: ``\key g \major`` takes three. A time has no count."""
 
 
 def insert_command(document: Document, event_id: int, command: str) -> TextEdit:
@@ -1610,7 +1627,7 @@ def insert_command(document: Document, event_id: int, command: str) -> TextEdit:
     kind = command.split()[0].lstrip("\\")
     if kind not in ("time", "key"):
         edit = _command_edit(document, span.start, kind, command)
-        return _settle(document, [edit], set(), span.start, skip=len(edit[2]))
+        return _settle(document, [edit], set(), span.start, skip=_to_the_note(edit))
     event = _bar_start(document, event, kind)
     assert event.span is not None
     concert = _key_of(command) if kind == "key" else None
@@ -1623,8 +1640,8 @@ def insert_command(document: Document, event_id: int, command: str) -> TextEdit:
             language = syntax.language if syntax else note_language(document.text)
             written = _key_command(command, concert, staff.sounding, language or DUTCH)
         edits.setdefault(first.span.start, _command_edit(document, first.span.start, kind, written))
-    mine = edits[event.span.start]
-    return _settle(document, sorted(edits.values()), set(), event.span.start, skip=len(mine[2]))
+    mine = _to_the_note(edits[event.span.start])
+    return _settle(document, sorted(edits.values()), set(), event.span.start, skip=mine)
 
 
 def _command_edit(document: Document, offset: int, kind: str, command: str) -> _Edit:
@@ -1633,6 +1650,16 @@ def _command_edit(document: Document, offset: int, kind: str, command: str) -> _
     if before is not None:
         return (before[0], before[1], command)
     return (offset, offset, command + " ")
+
+
+def _to_the_note(edit: _Edit) -> int:
+    """How far past its old place a note begins that :func:`_command_edit` wrote before.
+
+    A command written new stands where the note began and pushes it on by its own length. One
+    that takes the place of another ends before the note, as that one did: nothing is added.
+    """
+    start, end, new = edit
+    return len(new) if start == end else 0
 
 
 def _bar_starts(score: Score, event: Event) -> list[tuple[Staff, Event]]:
@@ -1696,19 +1723,45 @@ def _command_before(document: Document, offset: int, kind: str) -> tuple[int, in
     tokens = [t for t in tokens if not t.text.startswith("%")]
     index = len(tokens)
     while index > 0:
-        for name, words in COMMAND_LENGTHS.items():
-            start = index - words
-            if start >= 0 and tokens[start].text == "\\" + name and _plain(tokens[start:index]):
-                if name == kind:
-                    return tokens[start].start, tokens[index - 1].end
-                index = start
-                break
-        else:
+        start = _command_start(tokens, index)
+        if start is None:
             return None
+        if tokens[start].text == "\\" + kind:
+            return tokens[start].start, tokens[index - 1].end
+        index = start
     return None
 
 
-def _plain(tokens: list) -> bool:  # type: ignore[type-arg]
+def _command_start(tokens: Sequence[Token], end: int) -> int | None:
+    r"""Where the ``\clef``, ``\key`` or ``\time`` begins whose last word stands before ``end``."""
+    for name, words in COMMAND_LENGTHS.items():
+        start = end - words
+        if start >= 0 and tokens[start].text == "\\" + name and _plain(tokens[start:end]):
+            return start
+    return _time_start(tokens, end)
+
+
+def _time_start(tokens: Sequence[Token], end: int) -> int | None:
+    r"""Where the ``\time`` begins whose fraction ends before ``end``.
+
+    The fraction is three words as the text is cut, ``3``, ``/`` and ``4``, so no count of words
+    finds it. How the beats are grouped may stand before it: ``\time 2,2,3 8/8``.
+    """
+    start = end - 3
+    if start < 1 or tokens[start + 1].text != "/":
+        return None
+    if not (tokens[start].kind is tokens[end - 1].kind is TokenKind.NUMBER):
+        return None
+    while start > 0 and _groups_beats(tokens[start - 1]):
+        start -= 1
+    return start - 1 if start > 0 and tokens[start - 1].text == "\\time" else None
+
+
+def _groups_beats(token: Token) -> bool:
+    return token.kind in (TokenKind.NUMBER, TokenKind.SCHEME) or token.text == ","
+
+
+def _plain(tokens: Sequence[Token]) -> bool:
     return all(t.text != "{" and t.text != "}" for t in tokens)
 
 
@@ -2524,18 +2577,19 @@ def set_tempo(
 ) -> TextEdit:
     r"""Mark the tempo from a note on: ``\tempo`` before it, replacing one already there.
 
-    With neither a word nor a number, the mark before the note is taken away.
+    With neither a word nor a number, the mark before the note is taken away. Before a grace
+    note or a tuplet written without braces, the mark goes before its command.
 
     Raises:
         EditError: If the note is not written on its own.
     """
     span = _event(document, event_id)[2]
-    found = _TEMPO_BEFORE.search(document.text, 0, span.start)
-    start = found.start() if found else span.start
-    if not word and per_minute is None:
-        return _settle(document, [(start, span.start, "")], {event_id}, start)
-    mark = tempo_text(word, per_minute, beat) + " "
-    return _settle(document, [(start, span.start, mark)], {event_id}, start, len(mark))
+    place = _taken_from(document, span.start)
+    found = _TEMPO_BEFORE.search(document.text, 0, place)
+    start = found.start() if found else place
+    mark = tempo_text(word, per_minute, beat) + " " if word or per_minute is not None else ""
+    to_note = len(mark) + span.start - place  # the note stays the one selected
+    return _settle(document, [(start, place, mark)], {event_id}, start, to_note)
 
 
 # Repeats -----------------------------------------------------------------------------------

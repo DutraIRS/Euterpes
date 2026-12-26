@@ -181,6 +181,28 @@ class Analysis:
     _over: tuple[int, list[tuple[Event, TextMark, OverBar]]] | None = field(
         default=None, repr=False
     )
+    _hairpins: tuple[int, list[tuple[Placed, Placed]]] | None = field(default=None, repr=False)
+
+    def hairpins(self) -> list[tuple[Placed, Placed]]:
+        """Each event that begins a hairpin with the one that closes it, as :attr:`placed` has them.
+
+        A hairpin closes at the first end after it on its staff: its own voice's, another
+        voice's only when its own has none. One that never closes is left out. Found once for
+        the whole score, however many lines ask.
+        """
+        if self._hairpins is None or self._hairpins[0] != len(self.placed):
+            ending: dict[int, list[Placed]] = {}
+            ends = (item for item in self.placed if item.event.hairpin_end)
+            for item in sorted(ends, key=lambda each: each.event.onset):
+                ending.setdefault(item.staff.number, []).append(item)
+            found = [
+                (item, closing)
+                for item in self.placed
+                if item.event.hairpin_start
+                and (closing := _hairpin_close(item, ending.get(item.staff.number, [])))
+            ]
+            self._hairpins = (len(self.placed), found)
+        return self._hairpins[1]
 
     def over_bars(self) -> list[tuple[Event, TextMark, OverBar]]:
         r"""The marks written with ``\mark`` and the event each came with. Found once."""
@@ -268,6 +290,18 @@ class Analysis:
                     grouped.setdefault(index, []).append(item)
             self._by_bar = (len(self.placed), grouped)
         return iter(self._by_bar[1].get(bar.index, ()))
+
+
+def _hairpin_close(item: Placed, ending: list[Placed]) -> Placed | None:
+    """Where a hairpin begun at ``item`` ends, among its staff's ends sorted by onset.
+
+    Its own voice's, the first in time; another voice's only when it has none.
+    """
+    first = bisect_right(ending, item.event.onset, key=lambda each: each.event.onset)
+    later = ending[first:]
+    return next((each for each in later if each.voice is item.voice), None) or next(
+        iter(later), None
+    )
 
 
 def analyse(score: Score, manner: Manner | None = None) -> Analysis:

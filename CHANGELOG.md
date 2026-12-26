@@ -41,6 +41,18 @@ All notable changes to Euterpes are documented here. The format follows
   release, and the release runs it once its files are up and the snap is in its store. The
   hourly check of the Microsoft Store, which ran for ever, is turned on by a release and turns
   itself off once the Store offers that release and the website tells Windows copies of it.
+- Editing: **a tempo set at a grace note no longer turns it into a full note**, which moved
+  the rest of the piece. A clef, key or time signature that replaces one keeps its note
+  selected, and a time signature takes the place of the one before the note instead of being
+  written beside it, hiding no clef or key.
+- Speed: **long scores are laid out in less than half the time**. Hairpins were paired again
+  for the whole score on every line drawn, and each beam priced the same places again for all
+  256 pairs of its ends: both are done once now, with the same drawings (first movement of a
+  piano concerto, 16 809 events, constant speed: 90.9 s before, 15.0 s after; engraved 32.8 s
+  before, 13.6 s after). With the note-length bars on, the cursor repaints its two strips and
+  the bars are found once for a layout, not at every paint (a paint in scroll mode: 64.5 ms
+  before, 3.1 ms after). The metronome page takes its tempo words from the core, which held
+  the same table.
 - PDFs read from their own signs: **a tuplet that begins outside its beam is seen where no
   figure is printed**. A sextuplet of a rest and five beamed notes, or of a note with a flag of
   its own and five beamed ones, was told only where its "6" stood; in the bars after, the

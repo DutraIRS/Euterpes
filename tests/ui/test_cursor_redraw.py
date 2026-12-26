@@ -45,19 +45,23 @@ def _changed_outside(first, second, region):
 
 
 @pytest.mark.parametrize(
-    ("piece", "zoom", "pages", "style", "pulse"),
+    ("piece", "zoom", "pages", "style", "pulse", "bars"),
     [
-        ("petzold-minuet-in-g", 8.0, False, "bar", False),
-        ("petzold-minuet-in-g", 4.0, True, "bounce", True),
-        ("chopin-nocturne-op-9-no-2", 7.0, True, "bounce_emoji", True),
-        ("chopin-nocturne-op-9-no-2", 12.0, False, "dot", True),
-        ("debussy-clair-de-lune", 3.0, False, "emoji", False),
+        ("petzold-minuet-in-g", 8.0, False, "bar", False, False),
+        ("petzold-minuet-in-g", 4.0, True, "bounce", True, False),
+        ("chopin-nocturne-op-9-no-2", 7.0, True, "bounce_emoji", True, False),
+        ("chopin-nocturne-op-9-no-2", 12.0, False, "dot", True, False),
+        ("debussy-clair-de-lune", 3.0, False, "emoji", False, False),
+        # The bars of the notes' lengths stand still while the cursor passes over them.
+        ("petzold-minuet-in-g", 8.0, False, "bar", False, True),
+        ("chopin-nocturne-op-9-no-2", 7.0, True, "dot", True, True),
     ],
 )
-def test_all_that_changes_with_the_cursor_is_redrawn(qt, piece, zoom, pages, style, pulse):
+def test_all_that_changes_with_the_cursor_is_redrawn(qt, piece, zoom, pages, style, pulse, bars):
     view, score = _view(qt, piece, zoom, pages)
     view.set_cursor_style(style, "🎵", 140)
     view.practice.pulse, view.practice.calm = pulse, False
+    view.practice.bars = bars
     view.practice.effects = frozenset({"head"})
     end = score.bars[min(8, len(score.bars) - 1)].end
     steps = [end * Fraction(step, 41) for step in range(41)]
@@ -74,10 +78,13 @@ def test_all_that_changes_with_the_cursor_is_redrawn(qt, piece, zoom, pages, sty
     view.close()
 
 
-@pytest.mark.parametrize("pages", [False, True])
-def test_a_strip_painted_alone_looks_like_the_whole_picture(qt, pages):
+@pytest.mark.parametrize(
+    ("pages", "bars"), [(False, False), (True, False), (False, True), (True, True)]
+)
+def test_a_strip_painted_alone_looks_like_the_whole_picture(qt, pages, bars):
     view, score = _view(qt, "chopin-nocturne-op-9-no-2", 8.0, pages)
     view.set_cursor_style("bar")
+    view.practice.bars = bars
     for step in range(12):
         position = score.bars[6].end * Fraction(step, 12)
         view.set_cursor(position)
@@ -107,6 +114,11 @@ def test_playback_asks_for_strips_and_follow_for_everything(qt, monkeypatch):
     view.set_cursor(Fraction(1, 4))
     view.set_cursor(Fraction(1, 2))
     assert asked and all(len(area) == 1 and area[0].width() < view.width() / 4 for area in asked)
+    asked.clear()
+    view.practice.bars = True  # the bars of the notes' lengths do not move with the cursor
+    view.set_cursor(Fraction(5, 8))
+    assert asked and all(len(area) == 1 and area[0].width() < view.width() / 4 for area in asked)
+    view.practice.bars = False
     asked.clear()
     view.practice.shadow = True  # played notes are drawn up to the cursor
     view.set_cursor(Fraction(3, 4))

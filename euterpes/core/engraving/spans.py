@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from bisect import bisect_right
-
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, positions
 from euterpes.core.engraving.canvas import THIN_LINE, Canvas
@@ -55,27 +53,6 @@ def _one_sign_per_staff(runs: list[list[Placed]]) -> list[list[Placed]]:
     return merged
 
 
-def _ends_by_staff(placed: list[Placed]) -> dict[int, list[Placed]]:
-    """The events that end a hairpin, by staff, each staff's in the order of their onsets."""
-    ending: dict[int, list[Placed]] = {}
-    for item in sorted(placed, key=lambda each: each.event.onset):
-        if item.event.hairpin_end:
-            ending.setdefault(item.staff.number, []).append(item)
-    return ending
-
-
-def _closing(item: Placed, ending: list[Placed]) -> Placed | None:
-    """Where a hairpin begun at ``item`` ends, among its staff's ends sorted by onset.
-
-    Its own voice's, the first in time; another voice's only when it has none.
-    """
-    first = bisect_right(ending, item.event.onset, key=lambda each: each.event.onset)
-    later = ending[first:]
-    return next((each for each in later if each.voice is item.voice), None) or next(
-        iter(later), None
-    )
-
-
 def _hairpin_words(event: Event) -> str:
     """The words a hairpin is drawn as; empty for one drawn as two lines."""
     if not event.hairpin_text:
@@ -108,19 +85,20 @@ class SpanDrawer:
             self._hairpin(hairpin.start, hairpin.end)
 
     def _found(self) -> list[Hairpin]:
-        """Each hairpin that begins before this line ends and closes no earlier than it begins."""
-        canvas, found = self._canvas, []
-        ending = _ends_by_staff(canvas.analysis.placed)
+        """Each hairpin that begins before this line ends and closes no earlier than it begins.
+
+        Which event closes which is the score's (:meth:`Analysis.hairpins`), found once: a line
+        only picks its own.
+        """
+        canvas = self._canvas
         staves = {staff.number for staff in canvas.shown}
-        for item in canvas.analysis.placed:
-            event = item.event
-            if not event.hairpin_start or item.staff.number not in staves:
-                continue
-            closing = _closing(item, ending.get(item.staff.number, []))
-            if closing is None or event.onset >= canvas.end or closing.event.onset < canvas.start:
-                continue
-            found.append(Hairpin(item, closing.event))
-        return found
+        return [
+            Hairpin(item, closing.event)
+            for item, closing in canvas.analysis.hairpins()
+            if item.staff.number in staves
+            and item.event.onset < canvas.end
+            and closing.event.onset >= canvas.start
+        ]
 
     def _hairpin(self, item: Placed, end: Event) -> None:
         """The part of one hairpin that stands on this line, from ``item`` to ``end``."""

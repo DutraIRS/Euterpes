@@ -340,7 +340,7 @@ class ScoreView(ScoreAnnotations):
         if self._follow:  # the whole line slides
             self._recentre_follow()
             self.update()
-        elif self.practice.shadow or self.practice.bars:  # drawn up to the cursor, anywhere
+        elif self.practice.shadow:  # a key still held is drawn up to the cursor, anywhere
             self.update()
         else:
             for place in (old, position):
@@ -1059,7 +1059,9 @@ class ScoreView(ScoreAnnotations):
             painter.setClipRect(pane.sheet.translated(-pane.dx, -pane.dy))
         self._paint_annotations(painter, self._panes.index(pane))
         painter.setClipRect(pane.clip.translated(-pane.dx, -pane.dy))
-        self.practice.paint(painter, self._layout, z, self._marks, (top, bottom), self._cursor)
+        self.practice.paint(
+            painter, self._layout, z, self._marks, (top, bottom), self._cursor, across
+        )
         place = self._cursor_place()
         if place is not None and pane.holds(place.system):
             self._paint_cursor(painter, place)

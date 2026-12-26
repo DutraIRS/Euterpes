@@ -146,6 +146,21 @@ def test_the_slider_and_the_stick_share_one_range_of_tempos(window):
     assert (slider.minimum(), slider.maximum()) == (pendulum.SLOWEST, pendulum.FASTEST)
 
 
+def test_the_page_names_a_tempo_with_the_word_the_whole_program_uses(window):
+    from euterpes.core.metronome import MARKINGS, marking
+
+    shown, _clock, _synth = window
+    page = shown._metronome
+    edges = [limit + step for limit, _name in MARKINGS for step in (-1, 0)]
+    for tempo in (30, *edges, 250):
+        page._set_tempo(tempo)
+        assert page._word.text() == marking(tempo), tempo
+    page._set_tempo(120)
+    assert page._word.text() == "Allegro"
+    page._set_tempo(200)
+    assert page._word.text() == "Prestissimo"
+
+
 def test_a_click_on_the_swinging_pendulum_stops_it_everywhere(window):
     from euterpes.ui.main_window import METRONOME
 
