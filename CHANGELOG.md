@@ -6,6 +6,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Scans: **a page read without one of its parts says so**. When the reader of a page's words,
+  hairpins, fingerings or another of its signs broke down, the notes were still read, as they
+  should be, but the loss passed unseen. The window, the phone and the command line now name the
+  page ("Page 3 of … was read only in part: some of its words or signs may be missing"), in the
+  ten languages, and `euterpes-cli --json convert` lists what was left out under `left_out`.
+
 ## [1.4.1] - 2026-12-25
 
 ### Fixed

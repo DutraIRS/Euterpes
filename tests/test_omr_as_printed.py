@@ -317,7 +317,7 @@ def test_a_page_whose_dynamics_cannot_be_read_is_mended_all_the_same(tmp_path, m
     monkeypatch.setattr(omr_worker, "_words", lambda *_args, **_options: None)
     monkeypatch.setattr(omr_worker, "letters_clear", lambda *args: 1 / 0)
     mended, said = _mended(_page(tmp_path), _voice(), lines=[[STAFF]], space=float(SPACE))
-    assert said.startswith("letters not read: ")
+    assert said.startswith("left out : letters not read: ")
     assert {note.rhythm for note in _notes(mended)} == {"note_12"}
 
 
@@ -336,7 +336,7 @@ def test_a_page_that_cannot_be_mended_is_written_as_homr_read_it(tmp_path):
     lost = str(tmp_path / "gone.png")
     mended, said = _mended(lost, voice, lines=[[STAFF]], space=float(SPACE))
     assert mended is voice
-    assert said.startswith("lengths not mended: ")
+    assert said.startswith("left out : lengths not mended: ")
 
 
 def _five_at_the_end(folder: Path) -> tuple[str, list[Any]]:

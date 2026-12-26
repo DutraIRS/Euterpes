@@ -638,6 +638,37 @@ def test_a_reader_that_fails_costs_the_page_its_words_and_nothing_else(homr, tmp
     assert (tmp_path / "out.musicxml").exists()
 
 
+def test_a_reader_that_fails_is_told_with_the_page_it_failed_on(homr, tmp_path, monkeypatch):
+    def reader(image, **options):
+        raise RuntimeError("model refused")
+
+    monkeypatch.setattr(omr_worker, "_words", reader)
+    told = io.StringIO()
+    pictures = [str(tmp_path / name) for name in ("first.png", "second.png")]
+    assert omr_worker.read(pictures, tmp_path / "out.musicxml", told)
+    said = told.getvalue().splitlines()
+    assert "left out second.png: words not read: model refused" in said
+    assert omr_worker.left_out_of(said, ["first.png", "second.png"]) == [
+        (1, "words not read: model refused"),
+        (2, "words not read: model refused"),
+    ]
+
+
+def test_what_was_left_out_of_a_page_is_told_once_and_only_of_the_pages_asked_for():
+    said = [
+        "0.400",
+        "left out page2.png: hairpins not read: no lines",
+        "left out page2.png: hairpins not read: no lines",
+        "left out page1.png: slurs not written: list index out of range",
+        "left out other.png: words not read: model refused",
+        "failed page3.png: No staffs found",
+    ]
+    assert omr_worker.left_out_of(said, ["page1.png", "page2.png", "page3.png"]) == [
+        (1, "slurs not written: list index out of range"),
+        (2, "hairpins not read: no lines"),
+    ]
+
+
 class _Downloader:
     """RapidOCR's downloader, as a stand-in: it would fetch from the internet."""
 

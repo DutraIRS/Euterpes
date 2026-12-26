@@ -1649,5 +1649,10 @@
   "Show the metronome behind the score while it ticks": "Показывать метроном за нотами, пока он тикает",
   "Size of the metronome behind the score": "Размер метронома за нотами",
   "100 % fills the window from top to bottom.": "100 % — от верха до низа окна.",
-  "Size": "Размер"
+  "Size": "Размер",
+  "Page {pages} of {name} was read only in part: some of its words or signs may be missing.": [
+    "Страница {pages} файла {name} прочитана лишь частично: некоторых слов или знаков может не хватать.",
+    "Страницы {pages} файла {name} прочитаны лишь частично: некоторых слов или знаков может не хватать.",
+    "Страницы {pages} файла {name} прочитаны лишь частично: некоторых слов или знаков может не хватать."
+  ]
 }

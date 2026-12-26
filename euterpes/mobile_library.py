@@ -54,6 +54,7 @@ from euterpes.paths import (
 )
 from euterpes.services.importing import (
     LOOK_AT,
+    PARTLY,
     FileKind,
     Importer,
     ImportFailedError,
@@ -379,9 +380,12 @@ def scan_picture(path: str, models: str) -> str:
     except (ImportFailedError, OSError) as error:
         return json.dumps({"error": explained(error)})
     pieces = [_piece_read(text, file.stem) for text in read.texts]
-    note = n_(*LOOK_AT, len(read.doubtful)) if read.doubtful else ""
-    note = note.format(name=pieces[0]["title"], bars=bar_list(read.doubtful))
-    return json.dumps({"error": "", "note": note, **pieces[0], "pieces": pieces})
+    name, notes = pieces[0]["title"], []
+    if pages := read.partly:
+        notes.append(n_(*PARTLY, len(pages)).format(name=name, pages=bar_list(pages)))
+    if bars := read.doubtful:
+        notes.append(n_(*LOOK_AT, len(bars)).format(name=name, bars=bar_list(bars)))
+    return json.dumps({"error": "", "note": " ".join(notes), **pieces[0], "pieces": pieces})
 
 
 def _scratch_room() -> None:

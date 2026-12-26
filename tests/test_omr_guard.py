@@ -663,7 +663,7 @@ def test_what_breaks_in_keeping_a_bar_is_told_and_the_page_stays_as_mended(monke
     told = io.StringIO()
     omr_worker._write_found(omr_worker.PageFound(as_read=_page(FULL, FULL, FULL)), file, told)
     assert _steps(ElementTree.parse(file).getroot()) == [FULL, SHORT, FULL]
-    assert told.getvalue() == "bars not kept as read: no\n"
+    assert told.getvalue() == "left out : bars not kept as read: no\n"
 
 
 def test_the_page_is_kept_as_homr_writes_it_from_the_symbols_it_read():

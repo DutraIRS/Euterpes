@@ -43,6 +43,7 @@ from euterpes.omr_worker import (
     WORD_MODELS,
     found_no_music,
     has_models,
+    left_out_of,
     picture_result,
     sweep_stale,
 )
@@ -124,6 +125,7 @@ class HomrEngine:
             raise found_no_music(said, f"exit code {code}")
         failed = {found[1] for line in said if (found := _FAILED.match(line))}
         watch.unread += [n for n, picture in enumerate(pictures, 1) if picture.name in failed]
+        watch.left_out += left_out_of(said, [picture.name for picture in pictures])
         return output
 
 

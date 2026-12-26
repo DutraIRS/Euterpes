@@ -1571,5 +1571,8 @@
   "Show the metronome behind the score while it ticks": "메트로놈이 울리는 동안 악보 뒤에 표시",
   "Size of the metronome behind the score": "악보 뒤 메트로놈의 크기",
   "100 % fills the window from top to bottom.": "100 %이면 창의 위에서 아래까지 가득 찹니다.",
-  "Size": "크기"
+  "Size": "크기",
+  "Page {pages} of {name} was read only in part: some of its words or signs may be missing.": [
+    "{name}의 {pages}쪽은 일부만 읽었습니다. 글자나 기호가 빠져 있을 수 있습니다."
+  ]
 }

@@ -139,23 +139,39 @@ def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int
             f"{source} holds {len(imported.texts)} pieces; there is no piece {piece}", as_json
         )
     text = imported.texts[piece - 1]
-    if imported.doubtful and not as_json:
-        bars = ", ".join(str(bar) for bar in imported.doubtful)
-        print(f"{source.name}: compare these bars with the page: {bars}", file=sys.stderr)
-    if imported.unread and not as_json:
-        pages = ", ".join(str(page) for page in imported.unread)
-        print(f"{source.name}: no music was read from these pages: {pages}", file=sys.stderr)
+    for caution in () if as_json else _cautions(imported):
+        print(f"{source.name}: {caution}", file=sys.stderr)
     if output is not None and output.suffix.lower() not in (".ly", ""):
         with tempfile.TemporaryDirectory(prefix="euterpes-convert-") as folder:
             score = Path(folder) / (source.stem + ".ly")
             score.write_text(text, encoding="utf-8", newline="")
             return export(score, output, as_json)
+    return cli_tools.write(text, output, as_json, **_told_of(imported))
+
+
+def _cautions(imported: Imported) -> list[str]:
+    """What whoever converts a file should hear of it: the bars and the pages to look at."""
+    said = []
+    if imported.doubtful:
+        bars = ", ".join(str(bar) for bar in imported.doubtful)
+        said.append(f"compare these bars with the page: {bars}")
+    if imported.unread:
+        pages = ", ".join(str(page) for page in imported.unread)
+        said.append(f"no music was read from these pages: {pages}")
+    said += [f"page {page} was read without a part: {what}" for page, what in imported.left_out]
+    return said
+
+
+def _told_of(imported: Imported) -> dict[str, Any]:
+    """The same for a program: what the JSON answer says of a conversion beside its text."""
     told: dict[str, Any] = {"pieces": len(imported.texts)}
     if imported.doubtful:
         told["doubtful_bars"] = list(imported.doubtful)
     if imported.unread:
         told["unread_pages"] = list(imported.unread)
-    return cli_tools.write(text, output, as_json, **told)
+    if imported.left_out:
+        told["left_out"] = [{"page": page, "what": what} for page, what in imported.left_out]
+    return told
 
 
 def _read_drawing(source: Path) -> Imported:

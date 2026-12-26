@@ -61,6 +61,21 @@ def test_a_photographed_page_is_read_as_an_import_is(tmp_path, models, homr_read
     assert staff_relations._models == {}
 
 
+def test_a_page_read_without_one_of_its_parts_says_so(tmp_path, models, homr_reads, monkeypatch):
+    usual = omr_worker.read
+
+    def read(given, output, progress, stopped=None):
+        progress.write("left out page.jpg: hairpins not read: no lines\n")
+        return usual(given, output, progress, stopped)
+
+    photo = tmp_path / "photo.jpg"
+    photo.write_bytes(b"picture")
+    assert json.loads(mobile.scan_picture(str(photo), str(models)))["note"] == ""
+    monkeypatch.setattr(omr_worker, "read", read)
+    note = json.loads(mobile.scan_picture(str(photo), str(models)))["note"]
+    assert "Page 1 of" in note and "read only in part" in note
+
+
 def test_only_a_picture_is_read(tmp_path, models, homr_reads):
     page = tmp_path / "page.pdf"
     page.write_bytes(b"%PDF")

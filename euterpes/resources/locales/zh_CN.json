@@ -1571,5 +1571,8 @@
   "Show the metronome behind the score while it ticks": "节拍器打拍时显示在乐谱后面",
   "Size of the metronome behind the score": "乐谱后面节拍器的大小",
   "100 % fills the window from top to bottom.": "100 % 时从上到下占满窗口。",
-  "Size": "大小"
+  "Size": "大小",
+  "Page {pages} of {name} was read only in part: some of its words or signs may be missing.": [
+    "{name} 的第 {pages} 页只读出了一部分：有些文字或记号可能缺失。"
+  ]
 }

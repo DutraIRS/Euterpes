@@ -369,6 +369,10 @@ staff spaces."""
 NOTHING_READ = 3
 """The exit code when no page could be read: not 1, which Python gives a worker that broke."""
 
+LEFT_OUT = "left out "
+"""How a line of progress begins that says a page was read without one of its parts: then the
+picture's name, a colon, what was left out and why (:func:`_left_out`)."""
+
 SMALL_MODEL_PATTERNS = ("staff_relations_*.onnx", "staff_pieces_*.onnx", "numbers_*.onnx")
 """homr's small models: which staves are one system, which pieces one staff, a metre's figures."""
 
@@ -388,6 +392,43 @@ saw each note."""
 
 _words: Callable[..., Any] | None = None
 """The reader of words, once :func:`point_homr_at` has found it a home; ``None`` without one."""
+
+_reading = [""]
+"""The name of the picture being read: a process reads one page at a time."""
+
+
+@contextmanager
+def _no_page_afterwards() -> Iterator[None]:
+    """Forget the picture being read once the reading of the pages ends, however it ends."""
+    try:
+        yield
+    finally:
+        _reading[0] = ""
+
+
+def _left_out(progress: TextIO, what: str, error: object) -> None:
+    """Say that the page being read goes on without one of its parts, and why.
+
+    A reader of words, hairpins or fingerings that breaks down must not take the notes with it,
+    but neither may it look as if the page had none: whoever follows the progress tells the
+    user which pages were read only in part.
+    """
+    progress.write(f"{LEFT_OUT}{_reading[0]}: {what}: {error}\n")
+
+
+def left_out_of(said: Iterable[str], names: Sequence[str]) -> list[tuple[int, str]]:
+    """What lines of progress say was left out of each page: its number, from 1, and what.
+
+    ``names`` are the names of the pictures, in the order of their pages. What a reader broke
+    down on twice in a page is told once.
+    """
+    numbers = {name: number for number, name in enumerate(names, 1)}
+    told = []
+    for line in said:
+        name, _colon, what = line.removeprefix(LEFT_OUT).partition(": ")
+        if line.startswith(LEFT_OUT) and name in numbers:
+            told.append((numbers[name], what.strip()))
+    return sorted(dict.fromkeys(told), key=lambda one: one[0])
 
 
 def has_models(folder: Path) -> bool:
@@ -1050,7 +1091,7 @@ def _word_reader(
                 found[page].above = _over_the_first_staff(_words, image, staff_top)
                 found[page].header = header_of(found[page].above, image.shape[1], staff_top)
             except Exception as error:  # whatever the reader raises, the notes go on
-                progress.write(f"words not read: {error}\n")
+                _left_out(progress, "words not read", error)
         header = found[page].header
         title: Future[str] = Future()
         title.set_result(header.title if header is not None else "")
@@ -1106,7 +1147,7 @@ def _between_staves(
                 above = _to_input(to_input, found[page].above)
                 _read_the_head(found[page], above, wide)
         except Exception as error:  # whatever the reader raises, the notes go on
-            progress.write(f"words not read: {error}\n")
+            _left_out(progress, "words not read", error)
 
     return read_words
 
@@ -1128,7 +1169,7 @@ def _hairpins(
             found[state["page"]].page = state["page"]
             found[state["page"]].space = _page_space(debug.original_image, systems, to_input)
         except Exception as error:  # whatever goes wrong, the notes go on
-            progress.write(f"hairpins not read: {error}\n")
+            _left_out(progress, "hairpins not read", error)
 
     return find
 
@@ -1143,7 +1184,7 @@ def _bar_lines(
         try:
             found[state["page"]].barlines = _page_bars(debug.original_image, systems, to_input)
         except Exception as error:  # whatever goes wrong, the notes go on
-            progress.write(f"bar lines not read: {error}\n")
+            _left_out(progress, "bar lines not read", error)
 
     return find
 
@@ -1204,7 +1245,7 @@ def _read_the_picture(picture: str, found: PageFound, progress: TextIO) -> None:
         try:
             setattr(found, field_name, reader())
         except Exception as error:  # whatever goes wrong, the notes go on
-            progress.write(f"{what} not read: {error}\n")
+            _left_out(progress, f"{what} not read", error)
 
 
 def _bars_between(picture: str, lines: list[list[Staff]], space: float) -> list[list[float]]:
@@ -1995,7 +2036,7 @@ def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
         comments = ElementTree.XMLParser(target=ElementTree.TreeBuilder(insert_comments=True))
         score = ElementTree.parse(musicxml, comments).getroot()
     except Exception as error:  # a file homr wrote that cannot be read is left as it is
-        progress.write(f"words not written: {error}\n")
+        _left_out(progress, "words not written", error)
         return
     try:
         header = _header_by_place(found)
@@ -2004,12 +2045,12 @@ def _write_found(found: PageFound, musicxml: Path, progress: TextIO) -> None:
             title.text = header.title
         found.header = header
     except Exception as error:  # it stays as its words tell it
-        progress.write(f"titles not placed: {error}\n")
+        _left_out(progress, "titles not placed", error)
     score, changed = _with_found(score, found, progress)
     try:
         stay = _staying_as_read(score, found)
     except Exception as error:  # whatever went wrong, the bars are as they were mended
-        progress.write(f"bars not kept as read: {error}\n")
+        _left_out(progress, "bars not kept as read", error)
         stay = 0
     if changed or stay:
         ElementTree.ElementTree(score).write(musicxml, encoding="UTF-8", xml_declaration=True)
@@ -2051,7 +2092,7 @@ def _with_found(
         try:
             change(trial)
         except Exception as error:  # whatever went wrong, the notes are kept
-            progress.write(f"{what} not written: {error}\n")
+            _left_out(progress, f"{what} not written", error)
         else:
             score, changed = trial, True
     return score, changed
@@ -2271,21 +2312,26 @@ def read_pages(
             return read_staff.all_of(parse_staffs, debug, staffs, *args, **kwargs)
 
     written: list[str] = []
-    with _patched(
-        (homr, "parse_staffs", counted_staves),
-        (homr, "detect_title", read_words),
-        (staff_parsing, "parse_staff_image", read_staff),
-        (staff_parsing_tromr, "Staff2Score", shared(staff_parsing_tromr.Staff2Score)),
-        (staff_dewarping.DelaunayTriangulation, "find_simplex", triangles_of),
-        *_segmenting_patches(homr),
-        *_grouping_patches(homr),
-        *_opening_patches(),
-        *_detecting_patches(staff_detection),
-        *_writing_patches(homr, _mending(state, found, pictures, progress), state, found),
+    with (
+        _no_page_afterwards(),
+        _patched(
+            (homr, "parse_staffs", counted_staves),
+            (homr, "detect_title", read_words),
+            (staff_parsing, "parse_staff_image", read_staff),
+            (staff_parsing_tromr, "Staff2Score", shared(staff_parsing_tromr.Staff2Score)),
+            (staff_dewarping.DelaunayTriangulation, "find_simplex", triangles_of),
+            *_segmenting_patches(homr),
+            *_grouping_patches(homr, progress),
+            *_opening_patches(),
+            *_detecting_patches(staff_detection),
+            *_writing_patches(
+                homr, _mending(state, found, pictures, progress), state, found, progress
+            ),
+        ),
     ):
         for page in which:
             picture = pictures[page]
-            state["page"] = page
+            state["page"], _reading[0] = page, Path(picture).name
             _stop_if(stopped)
             found[page].size, found[page].dpi = _picture_size(picture), picture_dpi(picture)
             try:
@@ -2313,7 +2359,7 @@ def _follow_staves(debug: Any, systems: list[Any], progress: TextIO) -> None:
     try:
         follow_staves(grey_picture(debug.original_image), systems)
     except Exception as error:  # whatever goes wrong, the staves are read as homr saw them
-        progress.write(f"staves not followed: {error}\n")
+        _left_out(progress, "staves not followed", error)
 
 
 def _without_preface(debug: Any, first: list[Any], progress: TextIO) -> None:
@@ -2322,7 +2368,7 @@ def _without_preface(debug: Any, first: list[Any], progress: TextIO) -> None:
         for system in first:
             without_preface(grey_picture(debug.original_image), system)
     except Exception as error:  # whatever goes wrong, the staves are read whole
-        progress.write(f"preface not looked for: {error}\n")
+        _left_out(progress, "preface not looked for", error)
 
 
 def _segmenting_patches(homr: Any) -> list[tuple[Any, str, Any]]:
@@ -2337,7 +2383,7 @@ def _detecting_patches(detection: Any) -> list[tuple[Any, str, Any]]:
     return [(detection, "filter_unusual_anchors", with_small_staves(usual))] if usual else []
 
 
-def _grouping_patches(homr: Any) -> list[tuple[Any, str, Any]]:
+def _grouping_patches(homr: Any, progress: TextIO | None = None) -> list[tuple[Any, str, Any]]:
     """Have homr mend the systems of a page once those that no line holds together are parted.
 
     And not put together again those that stand on a page whose lines are drawn.
@@ -2350,7 +2396,9 @@ def _grouping_patches(homr: Any) -> list[tuple[Any, str, Any]]:
         try:
             ink = ink_of(grey_picture(debug.original_image)) > 0
             systems = parted_systems(systems, ink)
-        except Exception:  # whatever goes wrong, they are as homr has them
+        except Exception as error:  # whatever goes wrong, they are as homr has them
+            if progress is not None:
+                _left_out(progress, "lines of music not parted", error)
             return usual(debug, systems)
         return parted_again(usual(debug, systems), ink)
 
@@ -2375,7 +2423,7 @@ def _hiding_patches(parsing: Any, debug: Any, progress: TextIO) -> list[tuple[An
         try:
             return slots_of_lines(_looks_of(debug, systems)) or usual(systems)
         except Exception as error:  # whatever goes wrong, they are whose homr takes them for
-            progress.write(f"parts not told: {error}\n")
+            _left_out(progress, "parts not told", error)
             return usual(systems)
 
     return [(parsing, "_assign_parts", assigned)]
@@ -2450,7 +2498,7 @@ def _mending(
             page.figured = None if figures is None else figured
             return mended
         except Exception as error:  # whatever goes wrong, the notes go on
-            progress.write(f"lengths not mended: {error}\n")
+            _left_out(progress, "lengths not mended", error)
             return staffs
 
     return mended
@@ -2478,7 +2526,7 @@ def _letters_read(picture: str, found: PageFound, progress: TextIO) -> list[Line
         read = side_by_side(lambda box: _read_box(reader, image, *box), boxes)
         return [line for lines in read for line in lines]
     except Exception as error:  # whatever the reader raises, the notes go on
-        progress.write(f"letters not read: {error}\n")
+        _left_out(progress, "letters not read", error)
         return []
 
 
@@ -2501,7 +2549,7 @@ def _numbers_read(picture: str, found: PageFound, progress: TextIO) -> list[Line
             if line.score >= MIN_SCORE and line.text.strip().isdecimal()
         ]
     except Exception as error:  # whatever the reader raises, the notes go on
-        progress.write(f"page number not read: {error}\n")
+        _left_out(progress, "page number not read", error)
         return []
 
 
@@ -2805,7 +2853,11 @@ def _opening_patches() -> list[tuple[Any, str, Any]]:
 
 
 def _writing_patches(
-    homr: Any, mend: Callable[[Any], Any], state: dict[str, int], found: Found
+    homr: Any,
+    mend: Callable[[Any], Any],
+    state: dict[str, int],
+    found: Found,
+    progress: TextIO | None = None,
 ) -> list[tuple[Any, str, Any]]:
     """Have homr write its bars from mended symbols, in the metre the page before ended in.
 
@@ -2831,8 +2883,10 @@ def _writing_patches(
         try:
             if read is not None:
                 page.as_read = _finish(write(args, read, title, *more), read, goes_on)
-        except Exception:  # whatever goes wrong, the page is as it was mended
+        except Exception as error:  # whatever goes wrong, the page is as it was mended
             page.as_read = None
+            if progress is not None:
+                _left_out(progress, "bars not written as read", error)
         return score
 
     def _finish(score: Any, staffs: Any, goes_on: bool) -> Any:

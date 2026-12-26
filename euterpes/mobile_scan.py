@@ -91,6 +91,8 @@ class PhoneHomr:
             raise RecognitionError(N_("the reading was stopped")) from error
         if not read or not output.is_file():
             raise omr_worker.found_no_music(said.getvalue().splitlines(), "no page")
+        if watch is not None:
+            watch.left_out += omr_worker.left_out_of(said.getvalue().splitlines(), [picture.name])
         return output
 
 

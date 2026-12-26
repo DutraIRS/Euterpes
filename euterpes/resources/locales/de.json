@@ -1610,5 +1610,9 @@
   "Show the metronome behind the score while it ticks": "Das Metronom hinter der Partitur zeigen, während es tickt",
   "Size of the metronome behind the score": "Größe des Metronoms hinter der Partitur",
   "100 % fills the window from top to bottom.": "100 % füllt das Fenster von oben bis unten.",
-  "Size": "Größe"
+  "Size": "Größe",
+  "Page {pages} of {name} was read only in part: some of its words or signs may be missing.": [
+    "Seite {pages} von {name} wurde nur zum Teil gelesen: Einige ihrer Wörter oder Zeichen können fehlen.",
+    "Die Seiten {pages} von {name} wurden nur zum Teil gelesen: Einige ihrer Wörter oder Zeichen können fehlen."
+  ]
 }

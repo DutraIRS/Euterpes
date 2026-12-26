@@ -214,6 +214,17 @@ def test_the_pages_nothing_was_read_from_are_told(monkeypatch, tmp_path, shipped
     assert watch.unread == [1]
 
 
+def test_what_a_page_was_read_without_is_told(monkeypatch, tmp_path, shipped):
+    pages = {number: tmp_path / f"page{number}.png" for number in range(2)}
+    monkeypatch.setattr(omr, "draw_pages", lambda pdf, folder: pages)
+    told = ["left out page1.png: hairpins not read: no lines", "1.000"]
+    run_as(monkeypatch, FakeProcess(told))
+    watch = Watch()
+    HomrEngine(shipped).recognise(tmp_path / "book.pdf", tmp_path / "out", watch)
+    assert watch.unread == []
+    assert watch.left_out == [(2, "hairpins not read: no lines")]
+
+
 def test_a_reading_sweeps_the_folders_a_killed_program_left(
     monkeypatch, tmp_path, shipped, own_temp
 ):

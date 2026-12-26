@@ -307,6 +307,31 @@ def test_an_svg_converts_back_exactly_or_is_drawn_and_read_as_a_scan(
     assert "not a picture" in capsys.readouterr().err
 
 
+def test_convert_says_what_a_page_was_read_without(tmp_path, capsys, monkeypatch):
+    from euterpes import cli_tools
+    from euterpes.services.importing import Importer
+
+    class Engine:
+        name = "Fake"
+
+        def available(self):
+            return True
+
+        def recognise(self, page, folder, watch=None):
+            watch.left_out.append((2, "hairpins not read: no lines"))
+            return FIXTURES / "musicxml" / "minuet.musicxml"
+
+    monkeypatch.setattr(cli_tools, "importer", lambda: Importer(Engine()))
+    scan = tmp_path / "scan.pdf"
+    scan.write_bytes(b"%PDF-1.4")
+    assert cli.main(["convert", str(scan), "-o", str(tmp_path / "read.ly")]) == 0
+    said = capsys.readouterr().err
+    assert "scan.pdf: page 2 was read without a part: hairpins not read: no lines" in said
+    assert cli.main(["--json", "convert", str(scan), "-o", str(tmp_path / "read.ly")]) == 0
+    told = json.loads(capsys.readouterr().out)
+    assert told["left_out"] == [{"page": 2, "what": "hairpins not read: no lines"}]
+
+
 def test_export_notes_what_the_format_cannot_hold(score, tmp_path, capsys):
     assert cli.main(["export", str(score), "-o", str(tmp_path / "m.mid")]) == 0
     assert "note: mid cannot hold" in capsys.readouterr().err

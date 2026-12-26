@@ -1766,5 +1766,13 @@
   "Show the metronome behind the score while it ticks": "إظهار المترونوم خلف المدونة ما دام ينقر",
   "Size of the metronome behind the score": "حجم المترونوم خلف المدونة",
   "100 % fills the window from top to bottom.": "100 % تملأ النافذة من أعلاها إلى أسفلها.",
-  "Size": "الحجم"
+  "Size": "الحجم",
+  "Page {pages} of {name} was read only in part: some of its words or signs may be missing.": [
+    "قُرئت الصفحات {pages} من {name} جزئيًا فقط: قد تنقص بعض كلماتها أو علاماتها.",
+    "قُرئت الصفحة {pages} من {name} جزئيًا فقط: قد تنقص بعض كلماتها أو علاماتها.",
+    "قُرئت الصفحتان {pages} من {name} جزئيًا فقط: قد تنقص بعض كلماتهما أو علاماتهما.",
+    "قُرئت الصفحات {pages} من {name} جزئيًا فقط: قد تنقص بعض كلماتها أو علاماتها.",
+    "قُرئت الصفحات {pages} من {name} جزئيًا فقط: قد تنقص بعض كلماتها أو علاماتها.",
+    "قُرئت الصفحات {pages} من {name} جزئيًا فقط: قد تنقص بعض كلماتها أو علاماتها."
+  ]
 }
