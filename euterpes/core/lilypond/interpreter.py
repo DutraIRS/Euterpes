@@ -68,6 +68,7 @@ from euterpes.core.lilypond.syntax import (
     MarkLookNode,
     MarkNode,
     Marks,
+    MeasureLengthNode,
     ModeNode,
     NoBreakNode,
     Node,
@@ -137,7 +138,6 @@ from euterpes.core.model import (
     TempoMark,
     TextMark,
     TimeChange,
-    TimeSignature,
     Tuplet,
     Voice,
     Volta,
@@ -861,7 +861,9 @@ class _Interpreter:
         self._groups: list[tuple[GroupKind, list[_Staff]]] = []
         self._arpeggio_joins: list[tuple[list[_Staff], Fraction, bool]] = []
         r"""Which group's arpeggios are one line from where, or no more (``connectArpeggios``)."""
-        self._times: dict[Fraction, TimeSignature] = {}
+        self._times: dict[Fraction, TimeChange] = {}
+        r"""The metre from each place where the file changes it: a ``\time``, numbers that are
+        only shown (``timeSignatureFraction``) or bars of another length (``measureLength``)."""
         self._beats: list[tuple[Fraction, BeatSettings | None]] = []
         r"""The beats set for the whole score, in text order; None where a ``\time`` undoes them."""
         self._tempos: list[TempoMark] = []
@@ -1764,16 +1766,37 @@ class _Interpreter:
 
     def _time(self, node: TimeNode, where: _Where, position: Fraction) -> Fraction:
         whole = self._bar_at(position) if node.only_shown else None
-        self._times[position] = replace(node.time, whole=whole)
+        time = replace(node.time, whole=whole)
+        self._times[position] = TimeChange(position, time, counted=not node.only_shown)
         self._beats.append((position, None))
         if node.beats is not None:
             self._beats.append((position, node.beats))
         return position
 
+    def _measure_length(
+        self, node: MeasureLengthNode, where: _Where, position: Fraction
+    ) -> Fraction:
+        r"""Bars as long as told from here, under the numbers in force, which print nothing.
+
+        ``\time`` sets the length of the bars with its numbers; this sets it alone. The beats
+        stay those of the numbers, so a ``\time`` at the same moment keeps its own and prints.
+        """
+        before = self._metre_at(position) or TimeChange(position, DEFAULT_TIME, printed=False)
+        numbers = Fraction(before.time.numerator, before.time.denominator)
+        time = replace(before.time, whole=None if node.length == numbers else node.length)
+        printed = before.printed and before.position == position
+        self._times[position] = replace(before, position=position, time=time, printed=printed)
+        return position
+
+    def _metre_at(self, position: Fraction) -> TimeChange | None:
+        """The change of metre in force at a position, if the file has written one by then."""
+        written = [at for at in self._times if at <= position]
+        return self._times[max(written)] if written else None
+
     def _bar_at(self, position: Fraction) -> Fraction:
         """How long the bars are at a position, by the metre in force there."""
-        written = [at for at in self._times if at <= position]
-        return self._times[max(written)].bar_length if written else Fraction(1)
+        metre = self._metre_at(position)
+        return metre.time.bar_length if metre is not None else Fraction(1)
 
     def _key(self, node: KeyNode, where: _Where, position: Fraction) -> Fraction:
         tonic = self._transposed(_absolute(node.tonic), where, node.span)
@@ -2017,8 +2040,8 @@ class _Interpreter:
         ``R1*2`` rests two bars of 4/4. ``R4*5`` is a bar of 5/4 and not five of a quarter.
         """
         unit = Duration(duration.log2, duration.dots)
-        times = [at for at in self._times if at <= position]
-        measure = self._times[max(times)].bar_length if times else unit.length
+        metre = self._metre_at(position)
+        measure = metre.time.bar_length if metre is not None else unit.length
         if measure == unit.length or duration.length % measure:
             return int(duration.multiplier), unit
         count = int(duration.length / measure)
@@ -2358,8 +2381,9 @@ class _Interpreter:
 
     def _time_changes(self) -> tuple[TimeChange, ...]:
         changes = dict(self._times)
-        changes.setdefault(Fraction(0), DEFAULT_TIME)
-        return tuple(TimeChange(at, time) for at, time in sorted(changes.items()))
+        first = changes.get(Fraction(0), TimeChange(Fraction(0), DEFAULT_TIME))
+        changes[first.position] = replace(first, printed=True)  # a piece begins with its numbers
+        return tuple(change for _at, change in sorted(changes.items()))
 
     def _repeat_structure(
         self, length: Fraction
@@ -2761,6 +2785,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     ClefNode: _Interpreter._clef,
     TempoNode: _Interpreter._tempo,
     PartialNode: _Interpreter._partial,
+    MeasureLengthNode: _Interpreter._measure_length,
     BarNode: _Interpreter._bar,
     RepeatCommandsNode: _Interpreter._repeat_commands,
     BarNumberNode: _Interpreter._bar_number,

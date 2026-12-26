@@ -490,6 +490,11 @@ def test_time_signatures_are_counted_where_they_change():
     assert _in_all(r"{ \time 3/4 c'2. \time 2/4 c'2 }", "time") == Counter({"3/4": 1, "2/4": 1})
 
 
+def test_bars_that_only_change_their_length_print_no_time_signature_to_count():
+    source = r"{ \time 3/8 c'4. \set Timing.measureLength = #1/4 c'4 c'4 }"
+    assert _in_all(source, "time") == Counter({"3/8": 1})
+
+
 def test_lyrics_are_counted_by_the_syllable():
     source = (
         r"""<< \new Voice = "v" { c'4 d'4 e'2 }"""

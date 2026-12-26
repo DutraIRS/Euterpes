@@ -190,10 +190,10 @@
   },
   {
     "id": "F230",
-    "status": "open",
+    "status": "fixed",
     "how": "\\time 3/4 \\set Timing.measureLength = #(ly:make-moment 3/2) c''1.",
     "expected": "One bar of 3/2.",
-    "seen": "Two bars: a bar line after three quarters."
+    "seen": "One bar of 3/2."
   },
   {
     "id": "F243",

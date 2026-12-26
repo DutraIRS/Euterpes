@@ -110,7 +110,7 @@ def info(source: Path, as_json: bool) -> int:
         "title": score.title,
         "composer": score.header_field("composer"),
         "bars": len(score.bars),
-        "time": [f"{c.time.numerator}/{c.time.denominator}" for c in score.times],
+        "time": [f"{c.time.numerator}/{c.time.denominator}" for c in score.times if c.printed],
         "key": key_label(first_key) if first_key else "",
         "tempo": [tempo_label(mark) for mark in score.tempos],
         "seconds": round(Timeline(score).duration, 2),

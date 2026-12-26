@@ -4,6 +4,8 @@ Each test is a few lines of LilyPond that holds one such construct. LilyPond 2.2
 one of them; the parser must read it with no error and give the notes LilyPond gives.
 """
 
+import pytest
+
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.model import Barline, Clef
 
@@ -186,6 +188,80 @@ def test_a_negative_measure_position_is_a_pickup():
 def test_a_positive_measure_position_starts_part_way_into_the_bar():
     text = r"{ \set Timing.measurePosition = #(ly:make-moment 1/4) d'2. | c'1 | }"
     assert _problems(text) == []
+
+
+def _bars(text):
+    return [str(bar.length) for bar in parse(text).score.bars]
+
+
+@pytest.mark.parametrize(
+    "short", ["#1/4", "#(/ 1 4)", "#(ly:make-moment 1/4)", "#(ly:make-moment 1 4)"]
+)
+def test_a_measure_length_makes_the_bars_so_long_until_the_next_one(short):
+    """A study's last bar before a repeat sign is cut short so, and the bars after it are whole.
+
+    LilyPond 2.26 takes a number for the length. Up to 2.24 it was a moment, which the files
+    of those years have; 2.26 warns of it and leaves the bars alone.
+    """
+    text = rf"""{{ \time 3/8 c'8 d' e' |
+      \set Timing.measureLength = {short} g'4 |
+      \set Timing.measureLength = #3/8 a'8 b' c'' | d''4. | }}"""
+    assert _problems(text) == [] and _kept(text) == []
+    assert _bars(text) == ["3/8", "1/4", "3/8", "3/8"]
+
+
+def test_a_measure_length_is_read_from_the_score_and_in_whole_notes():
+    """Old music with bars of many lengths under one time signature."""
+    text = r"""{ \time 4/4 \set Score.measureLength = #(ly:make-moment 4 2) c'1 d' | e'1 f' |
+      \set Score.measureLength = #3 g'1 a' b' | }"""
+    assert _problems(text) == [] and _kept(text) == []
+    assert _bars(text) == ["2", "2", "3"]
+
+
+def test_a_measure_length_prints_no_numbers_and_the_next_time_signature_does():
+    text = r"""{ \time 3/8 c'8 d' e' | \set Timing.measureLength = #1/4 g'4 |
+      \time 2/4 a'4 b' | }"""
+    times = parse(text).score.times
+    assert [(str(c.position), c.printed) for c in times] == [
+        ("0", True),
+        ("3/8", False),
+        ("5/8", True),
+    ]
+    assert [(c.time.numerator, c.time.denominator) for c in times] == [(3, 8), (3, 8), (2, 4)]
+    assert _bars(text) == ["3/8", "1/4", "1/2"]
+
+
+def test_a_measure_length_keeps_the_beats_of_its_time_signature():
+    r"""A ``\time`` at its moment prints and counts the beats; numbers only shown count none."""
+    text = r"""{ \time 4/4 c'1 | \time 3/4 \set Timing.measureLength = #1 d'1 |
+      \set Score.timeSignatureFraction = 6/8 e'1 | }"""
+    times = parse(text).score.times
+    assert [(c.time.numerator, c.time.denominator, c.printed, c.counted) for c in times] == [
+        (4, 4, True, True),
+        (3, 4, True, True),
+        (6, 8, True, False),
+    ]
+    assert _bars(text) == ["1", "1", "1"]
+
+
+def test_a_time_signature_written_after_a_measure_length_sets_the_bars():
+    text = r"{ \set Timing.measureLength = #5/8 \time 6/8 c'2. | d'2. | }"
+    assert _problems(text) == []
+    assert _bars(text) == ["3/4", "3/4"]
+
+
+@pytest.mark.parametrize("where", ["Staff.", "Voice.", ""])
+def test_a_measure_length_set_on_a_staff_or_a_voice_changes_no_bar(where):
+    """As in LilyPond, where the bars are the score's."""
+    text = rf"{{ \set {where}measureLength = #5/4 c'1 | d'1 | }}"
+    assert _problems(text) == []
+    assert _bars(text) == ["1", "1"]
+
+
+def test_a_measure_length_of_nothing_is_kept_as_written():
+    text = r"{ \set Timing.measureLength = #(ly:make-moment 0 4) c'1 | d'1 | }"
+    assert _problems(text) == [] and len(_kept(text)) == 1
+    assert _bars(text) == ["1", "1"]
 
 
 def test_an_empty_chord_takes_no_time_and_gives_its_marks_to_the_next_note():

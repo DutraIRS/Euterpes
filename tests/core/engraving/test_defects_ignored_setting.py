@@ -326,7 +326,6 @@ def test_f229_an_omitted_clef_change_is_not_drawn():
     assert not _glyphs(_laid(_blocks("F229")[1]), "fClef")
 
 
-@pytest.mark.xfail(strict=True, reason="F230")
 def test_f230_a_set_measure_length_makes_the_bar_that_long():
     assert len(parse(_text("F230")).score.bars) == 1
 

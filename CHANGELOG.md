@@ -32,6 +32,24 @@ All notable changes to Euterpes are documented here. The format follows
   with the program of a commit. Three pieces of it whose text was in the repository became train
   pieces. `benchmark_table.py`, `scoreboard.py` and the old lists of sets are gone.
 
+### Fixed
+
+- LilyPond files: **bars whose length is set apart from the time signature are barred as
+  written**. `\set Timing.measureLength` (or `Score.`) makes the bars so long from there on,
+  prints no time signature and leaves the beats to the time signature in force. It was ignored,
+  so every bar after it was cut in the wrong place, shown and played so; two pieces of the
+  benchmark lost more than a third of their notes for it. Both spellings are read: the number
+  LilyPond 2.26 takes (`#5/8`, `#(/ 5 8)`) and the moment of the versions before it
+  (`#(ly:make-moment 5/8)`), which the files of those years have. MusicXML export and
+  `euterpes-cli info` tell only the time signatures that print.
+- Beams of the metre: **in a bar longer than its metre the beams begin again** each time the
+  metre's length has gone by, and so they do in a pickup longer than a bar, as in LilyPond
+  (eighths in a bar of 4/2 under 4/4 go four and four, not four, four and eight). The beats are
+  those of the last `\time` also where the bars are set to another length at the same moment.
+  46 more pieces measured with LilyPond 2.26 are kept with its answers.
+- LilyPond files: the numbers a time signature only shows are read in the newer spellings too
+  (`\set Score.timeSignatureFraction = 6/8`, and `timeSignature`, its name from 2.26 on).
+
 ## [1.4.1] - 2026-12-25
 
 ### Fixed

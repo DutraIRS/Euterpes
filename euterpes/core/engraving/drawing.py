@@ -625,7 +625,7 @@ class SystemDrawer:
         """
         bar = self._score.bars[index]
         ended = ended_at is not None
-        timed = bar.start in {change.position for change in self._score.times}
+        timed = bar.start in {c.position for c in self._score.times if c.printed}
         with_time = timed and self._score.time_signatures
         near = self._plan.signs.near
         signs = changed(self._score, bar.start, with_time=with_time, ended=ended, near=near)

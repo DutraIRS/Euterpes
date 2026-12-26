@@ -98,9 +98,13 @@ def notes_of(result: Score) -> list:
 
 
 def frame_of(result: Score) -> tuple:
-    """Metre, tempo, bars and braces: the rest of what comes back."""
+    """Metre, tempo, bars and braces: the rest of what comes back.
+
+    MusicXML says how long a bar is by what the bar holds. So the metre that comes back is
+    the numbers that are printed, and the lengths are those of the bars.
+    """
     return (
-        [(c.position, c.time) for c in result.times],
+        [(c.position, c.time.numerator, c.time.denominator) for c in result.times if c.printed],
         [(m.position, m.beat, m.per_minute) for m in result.tempos if m.per_minute],
         [(b.start, b.length, b.barline, b.number) for b in result.bars],
         [g.staves for g in result.groups if g.kind is GroupKind.BRACE],
@@ -255,6 +259,13 @@ def test_clef_key_and_time_changes_inside_a_piece_come_back():
     assert notes_of(again) == notes_of(original)
     assert frame_of(again)[0] == frame_of(original)[0]
     assert len(again.staves[0].clefs) == 2
+
+
+def test_bars_that_only_change_their_length_write_no_time_signature():
+    text = r"{ \time 3/8 c'8 d' e' \set Timing.measureLength = #1/4 g'4 a'4 }"
+    original = parse(text).score
+    assert write_musicxml(original).count("<time") == 1
+    assert notes_of(round_trip(original)) == notes_of(original)
 
 
 def test_a_clef_change_in_the_middle_of_a_bar_keeps_its_place():

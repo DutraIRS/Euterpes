@@ -155,7 +155,7 @@ class Planner:
         """How much narrower the first line is, and the others: room for the names at their
         left, or what the file's ``indent`` and ``short-indent`` ask."""
         self._seconds_at = seconds_at
-        self._time_changes = {change.position for change in self._score.times}
+        self._time_changes = {change.position for change in self._score.times if change.printed}
         self._needs: dict[int, float] = {}
         self._speed: float | None = None
 

@@ -108,6 +108,7 @@ from euterpes.core.lilypond.syntax import (
     MarkLookNode,
     MarkNode,
     Marks,
+    MeasureLengthNode,
     ModeNode,
     NoBreakNode,
     Node,
@@ -180,6 +181,19 @@ MEASURE_POSITION = re.compile(
 )
 r"""``\set Timing.measurePosition = #(ly:make-moment -1 4)``: sign, and the moment's two numbers."""
 
+MEASURE_LENGTH = re.compile(
+    r"(?:Score|Timing)\.measureLength=#(?:"
+    r"\(\s*ly:make-moment\s+([1-9]\d*)(?:(?:\s+|/)([1-9]\d*))?\s*\)"
+    r"|\(\s*/\s+([1-9]\d*)\s+([1-9]\d*)\s*\)"
+    r"|([1-9]\d*)(?:/([1-9]\d*))?)"
+)
+r"""``\set Timing.measureLength = #5/8``: the one or two numbers of the length.
+
+LilyPond 2.26 takes a number, ``#5/8`` or ``#(/ 5 8)``; up to 2.24 it was a moment,
+``#(ly:make-moment 5/8)`` or ``#(ly:make-moment 5 8)``. Both are read, whatever the file's
+version. Set on a staff or a voice it does nothing, as in LilyPond, whose bars are the score's.
+"""
+
 _BAR_NUMBER = re.compile(r"(?:Score\.|Timing\.)*currentBarNumber=#?(\d+)")
 r"""``\set Score.currentBarNumber = #20``: the number set."""
 
@@ -215,9 +229,15 @@ _SIGN_MARKS = {"segnoMark": ("segno", -4.4), "codaMark": ("coda", -2.0)}
 r"""The commands of a sign over a bar line, and how much larger it is than in a ``\mark``."""
 _SKIP_BARS = re.compile(r"(?:Score\.)?skipBars=##([tf])")
 SHOWN_TIME = re.compile(
-    r"(?:Score\.|Timing\.)*timeSignatureFraction=#'\(([1-9]\d*)\s*\.\s*([1-9]\d*)\)"
+    r"(?:Score|Timing)\.timeSignature(?:Fraction)?="
+    r"(?:#'\(([1-9]\d*)\s*\.\s*([1-9]\d*)\)|([1-9]\d*)/([1-9]\d*))"
 )
-r"""``\set Score.timeSignatureFraction = #'(4 . 4)``: the numbers a time signature prints."""
+r"""``\set Score.timeSignatureFraction = 4/4``: the numbers a time signature prints.
+
+Also written ``#'(4 . 4)``, and ``timeSignature`` from LilyPond 2.26 on. Set on a voice it
+prints nothing, as in LilyPond. Set on one staff alone it is not read: a score has one time
+signature for all its staves here.
+"""
 
 FUNCTION_BODY = re.compile(r"\(define-(?:void|music|scheme)-function\b")
 r"""Whether a Scheme value defines a no-op function: ``name = #(define-void-function ...``."""
@@ -2235,6 +2255,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         | DoubleSlursNode
         | LongRestsNode
         | MarkCountNode
+        | MeasureLengthNode
         | OttavaWordsNode
         | PartialNode
         | RepeatCommandsNode
@@ -2262,13 +2283,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             plain = "up" not in sides and "down" not in sides
             side = ("left" if "left" in sides else "right") if plain else _one_way(sides)
             return FingerSideNode(self._end(start), side, once)
-        placed = MEASURE_POSITION.fullmatch(written)
-        if placed is not None:
-            sign, numerator, denominator = placed.groups()
-            length = Fraction(int(numerator), int(denominator or 1))
-            if length == 0 and sign == "-":  # a position of nothing: the bar starts here
-                return None
-            return PartialNode(self._end(start), length, elapsed=sign != "-")
+        said, bar = self._bar_setting(start, written)
+        if said:
+            return bar
         short = SHORT_INSTRUMENT_NAME.fullmatch(written.removeprefix("Staff."))
         words = OTTAVATION.fullmatch(written.removeprefix("Staff."))
         if words:
@@ -2279,6 +2296,26 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if other is None:
             self._kept("set", start)
         return other
+
+    def _bar_setting(
+        self, start: int, written: str
+    ) -> tuple[bool, PartialNode | MeasureLengthNode | None]:
+        r"""What a ``\set`` says of the bar: how far into it the music is, or how long bars are.
+
+        Whether it says either, and the node, which is None for a position of nothing.
+        """
+        placed = MEASURE_POSITION.fullmatch(written)
+        if placed is not None:
+            sign, numerator, denominator = placed.groups()
+            length = Fraction(int(numerator), int(denominator or 1))
+            if length == 0 and sign == "-":  # a position of nothing: the bar starts here
+                return True, None
+            return True, PartialNode(self._end(start), length, elapsed=sign != "-")
+        long = MEASURE_LENGTH.fullmatch(written)
+        if long is not None:
+            numbers = [int(number) for number in long.groups() if number]
+            return True, MeasureLengthNode(self._end(start), Fraction(*numbers))
+        return False, None
 
     def _switch_setting(self, start: int, written: str) -> ArpeggioNode | ForceClefNode:
         r"""What is on or off from here: a clef at every line, the arpeggios of a brace joined."""
@@ -2328,8 +2365,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         shown = SHOWN_TIME.fullmatch(written)
         if shown is None:
             return None
-        time = TimeSignature(int(shown[1]), int(shown[2]))
-        return TimeNode(self._end(start), time, only_shown=True)
+        over, under = (int(number) for number in shown.groups() if number)
+        return TimeNode(self._end(start), TimeSignature(over, under), only_shown=True)
 
     def _beam_setting(
         self, start: int, written: str

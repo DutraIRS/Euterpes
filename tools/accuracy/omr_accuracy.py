@@ -532,10 +532,15 @@ def _keys(score: Score) -> list[tuple[Fraction, str]]:
 
 
 def _times(score: Score) -> list[tuple[Fraction, str]]:
-    """Every time signature of the score, by its numbers, wherever it stands."""
+    """Every time signature the score prints, by its numbers, wherever it stands.
+
+    Bars that only change their length print none (an older program, measured here, has no
+    such change).
+    """
     return [
         (change.position, f"{change.time.numerator}/{change.time.denominator}")
         for change in score.times
+        if getattr(change, "printed", True)
     ]
 
 

@@ -2,6 +2,8 @@
 
 from fractions import Fraction
 
+import pytest
+
 from euterpes.core.lilypond import Severity, parse
 
 
@@ -134,9 +136,25 @@ def test_the_octave_sign_before_ottava_is_read_from_a_variable():
     assert not document.diagnostics
 
 
-def test_a_time_signature_may_show_other_numbers_than_the_bars_have():
-    text = "{ \\time 5/4 c'1 e'4 \\set Score.timeSignatureFraction = #'(4 . 4) c'1 e'4 g'1 g'4 }"
+@pytest.mark.parametrize(
+    "shown",
+    [
+        "Score.timeSignatureFraction = #'(4 . 4)",
+        "Score.timeSignatureFraction = 4/4",
+        "Timing.timeSignatureFraction = 4/4",
+        "Score.timeSignature = 4/4",  # its name from LilyPond 2.26 on
+        "Timing.timeSignature = #'(4 . 4)",
+    ],
+)
+def test_a_time_signature_may_show_other_numbers_than_the_bars_have(shown):
+    text = f"{{ \\time 5/4 c'1 e'4 \\set {shown} c'1 e'4 g'1 g'4 }}"
     score = parse(text).score
-    shown = [(at.time.numerator, at.time.denominator, at.position) for at in score.times]
-    assert shown == [(5, 4, 0), (4, 4, Fraction(5, 4))]
+    numbers = [(at.time.numerator, at.time.denominator, at.position) for at in score.times]
+    assert numbers == [(5, 4, 0), (4, 4, Fraction(5, 4))]
     assert [bar.length for bar in score.bars] == [Fraction(5, 4)] * 3
+
+
+def test_numbers_shown_on_a_voice_alone_print_nothing():
+    """LilyPond takes the numbers of a time signature from the staff or the score."""
+    text = "{ \\time 5/4 c'1 e'4 \\set timeSignatureFraction = 4/4 c'1 e'4 }"
+    assert len(parse(text).score.times) == 1
