@@ -6,8 +6,10 @@ again; where it is not, it must stay. homr's own joining compares every page wit
 first: a page that goes back to what the first had, after one that had another, loses it, and all
 its notes come out twice as long, or in another key or clef.
 
-A page begins at one bar in all its parts. Where a bar of one was not read, that part has one less
-than the others, and numbered on from its own last bar it would be ahead of them from there on.
+A page begins at one bar in all its parts, and so does each of its lines of music. Where a bar of
+one was not read, that part has one less than the others, and numbered on from its own last bar it
+would be ahead of them from there on. Numbered from where its line begins, it is so on that line
+only.
 """
 
 from __future__ import annotations
@@ -21,6 +23,9 @@ InForce = dict[tuple[str, str], Shape]
 
 IN_FORCE = ("divisions", "key", "time", "clef")
 
+Line = tuple[list[ElementTree.Element], ...]
+"""The measures that each part of a score has on one line of music."""
+
 
 def joined_pages(pages: Sequence[ElementTree.Element]) -> ElementTree.Element:
     """The first of some pages' scores with the measures of the others after its own.
@@ -31,23 +36,67 @@ def joined_pages(pages: Sequence[ElementTree.Element]) -> ElementTree.Element:
     score, *later = pages
     parts = score.findall("part")
     now = [_in_force(part) for part in parts]
-    bars = _most_bars(score)
+    bars = number_by_lines(score)
     for page in later:
+        bars += number_by_lines(page, bars + 1)
         for part, begun, own in zip(parts, now, page.findall("part"), strict=False):
             measures = own.findall("measure")
             if measures:
                 _leave_out(measures[0], begun)
-            for number, measure in enumerate(measures, bars + 1):
-                measure.set("number", str(number))
-                part.append(measure)
+            part.extend(measures)
             begun.update(_in_force(own))
-        bars += _most_bars(page)
     return score
 
 
-def _most_bars(page: ElementTree.Element) -> int:
-    """How many bars a page has: as many as the part of it that has most."""
-    return max((len(part.findall("measure")) for part in page.findall("part")), default=0)
+def bars_of(page: ElementTree.Element) -> int:
+    """How many bars a page has: on each line of music as many as the part that has most."""
+    return sum(max(map(len, line)) for line in lines_of_music(page))
+
+
+def lines_of_music(score: ElementTree.Element) -> list[Line]:
+    """The measures of a score by its lines of music, or by its pages where these do not tell.
+
+    Parts that do not begin equally many lines cannot be told off one by one: then it is the
+    pages they are told by, and where these do not agree either all is one line.
+    """
+    parts = score.findall("part")
+    if not parts:
+        return []
+    for marks in (("new-system", "new-page"), ("new-page",)):
+        lines = [_lines(part, marks) for part in parts]
+        if len({len(each) for each in lines}) == 1:
+            return list(zip(*lines, strict=True))
+    return [tuple(part.findall("measure") for part in parts)]
+
+
+def _lines(part: ElementTree.Element, marks: Sequence[str]) -> list[list[ElementTree.Element]]:
+    """A part's measures, a new row begun at each that is marked so."""
+    lines: list[list[ElementTree.Element]] = [[]]
+    for measure in part.findall("measure"):
+        begins = measure.find("print")
+        if lines[-1] and begins is not None and any(begins.get(mark) == "yes" for mark in marks):
+            lines.append([])
+        lines[-1].append(measure)
+    return lines
+
+
+def is_even(score: ElementTree.Element) -> bool:
+    """Whether all parts of a score have equally many bars on each line of music."""
+    return all(len(set(map(len, line))) == 1 for line in lines_of_music(score))
+
+
+def number_by_lines(score: ElementTree.Element, begin: int = 1) -> int:
+    """Number a score's measures, each line of music from one number in all its parts.
+
+    Returns how many bars it has.
+    """
+    first = begin
+    for line in lines_of_music(score):
+        for measures in line:
+            for number, measure in enumerate(measures, first):
+                measure.set("number", str(number))
+        first += max(map(len, line))
+    return first - begin
 
 
 def _in_force(part: ElementTree.Element) -> InForce:

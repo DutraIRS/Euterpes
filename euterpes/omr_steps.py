@@ -31,16 +31,18 @@ NOT_TOLD = ""
 NO_PITCH = "_", "."
 """How homr spells the pitch of a symbol that has none."""
 _LETTERS = "CDEFGAB"
-_CLEF = re.compile(r"clef_([GFC])([1-5])")
+CLEF = re.compile(r"clef_([GFC])([1-5])")
+"""A clef as homr writes it: its sign and the line it is on, counted from below."""
 _CLEF_NOTE = {"G": 7 * 4 + 4, "F": 7 * 3 + 3, "C": 7 * 4}
 """The note each clef names, on its own line, in steps of the scale from the lowest C."""
-_KEY = re.compile(r"keySignature_(-?\d)")
+KEY = re.compile(r"keySignature_(-?\d)")
+"""A key as homr writes it: its sharps, or its flats under 0."""
 _SHARPS = (3, 0, 4, 1, 5, 2, 6)
 """The letters that a key's sharps raise, in their order; its flats lower the same from the end."""
 
 
 @dataclass(slots=True)
-class _Reading:
+class Reading:
     """What was read of a part so far that says what a place on a staff means.
 
     Attributes:
@@ -57,9 +59,9 @@ class _Reading:
 
     def take(self, symbol: Any) -> None:
         """Take a clef, a key or the end of a bar into account."""
-        clef, key = _CLEF.match(symbol.rhythm), _KEY.match(symbol.rhythm)
+        clef, key = CLEF.match(symbol.rhythm), KEY.match(symbol.rhythm)
         if clef:
-            self.middle[_hand(symbol)] = _CLEF_NOTE[clef[1]] - 2 * (int(clef[2]) - 3)
+            self.middle[hand_of(symbol)] = _CLEF_NOTE[clef[1]] - 2 * (int(clef[2]) - 3)
         elif key:
             self.key = int(key[1])
         elif "barline" in symbol.rhythm or symbol.rhythm.startswith("repeat"):
@@ -98,9 +100,9 @@ def with_the_clef_in_force(
     out: list[Any] = []
     gone: set[int] = set()
     begun: set[str] = set()
-    read, true = _Reading(), _Reading()
+    read, true = Reading(), Reading()
     for at, symbol in enumerate(voice):
-        hand = _hand(symbol)
+        hand = hand_of(symbol)
         force = true.middle.get(hand)
         read.take(symbol)
         if symbol.rhythm == "newline":
@@ -113,11 +115,11 @@ def with_the_clef_in_force(
                 gone.add(at)
         if at not in gone:
             true.take(symbol)
-        out.append(_as_in_force(symbol, hand, read, true))
+        out.append(as_in_force(symbol, hand, read, true))
     return without(out, gone)
 
 
-def _as_in_force(symbol: Any, hand: str, read: _Reading, true: _Reading) -> Any:
+def as_in_force(symbol: Any, hand: str, read: Reading, true: Reading) -> Any:
     """A note read by one clef, as the clef in force has it on the same line or space."""
     step, middle, force = step_of(symbol.pitch), read.middle.get(hand), true.middle.get(hand)
     if step is None or middle is None or force is None or middle == force:
@@ -247,15 +249,15 @@ def _with_a_pitch_each(voice: Sequence[Any], heads: Collection[Place]) -> list[A
     return without(out, gone)
 
 
-def _on_their_staves(voice: Sequence[Any]) -> Iterator[tuple[Any, str, int | None, _Reading]]:
+def _on_their_staves(voice: Sequence[Any]) -> Iterator[tuple[Any, str, int | None, Reading]]:
     """Each symbol with its hand, and for a note, how many steps under the middle line it is.
 
     None is said where it is no note, or was not seen, or has no clef before it.
     """
-    reading = _Reading()
+    reading = Reading()
     for symbol in voice:
         reading.take(symbol)
-        hand, step = _hand(symbol), step_of(symbol.pitch)
+        hand, step = hand_of(symbol), step_of(symbol.pitch)
         middle = reading.middle.get(hand)
         known = symbol.image_coordinates and step is not None and middle is not None
         yield symbol, hand, middle - step if known else None, reading  # type: ignore[operator]
@@ -309,7 +311,8 @@ def _named(symbol: Any, step: int, lift: str | None) -> Any:
     return symbol
 
 
-def _hand(symbol: Any) -> str:
+def hand_of(symbol: Any) -> str:
+    """Which of a part's staves a symbol is on, ``upper`` or ``lower``."""
     return str(symbol.position).rstrip("0123456789")
 
 

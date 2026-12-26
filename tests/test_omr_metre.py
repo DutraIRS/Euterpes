@@ -22,6 +22,7 @@ from euterpes.omr_metre import (
     say_signs,
     with_metres_passed_over,
     with_units_as_printed,
+    without_lone_metres,
     without_made_up_metres,
     without_unprinted_metres,
 )
@@ -440,6 +441,43 @@ def test_the_page_after_goes_on_in_the_figures_a_page_ends_in() -> None:
     assert metres_at_the_end(page) == [("3", "4"), ("6", "8")]
     bare = ElementTree.fromstring("<score-partwise><part/></score-partwise>")
     assert metres_at_the_end(bare) == [None]
+
+
+def test_a_page_that_prints_no_metre_ends_in_that_of_the_page_before() -> None:
+    worked_out = '<time print-object="no"><beats>13</beats><beat-type>8</beat-type></time>'
+    page = ElementTree.fromstring(
+        f"<score-partwise><part><measure><attributes>{worked_out}</attributes></measure></part>"
+        "</score-partwise>"
+    )
+    assert metres_at_the_end(page, [("12", "8")]) == [("12", "8")]
+    assert metres_at_the_end(page) == [None]
+
+
+@pytest.mark.parametrize(
+    ("parts", "goes_on", "kept"),
+    [
+        ((" 3", "  ", "  "), False, 0),  # on one staff of three: a tuplet's figure
+        ((" 3", " 3", "  "), True, 2),  # one was not seen
+        ((" 3", "  "), True, 1),  # nothing tells which of the two is right
+        ((" 3",), True, 1),
+        (("3 ", "  ", "  "), False, 1),  # a piece begins: one part has it for all
+        (("3 ", "  ", "  "), True, 0),  # the metre is known from the page before
+        ((" 3", "   ", "   "), True, 1),  # which bar is which is not known
+    ],
+)
+def test_a_time_signature_stands_on_every_staff(parts, goes_on, kept) -> None:
+    said = "<attributes><time><beats>3</beats><beat-type>4</beat-type></time></attributes>"
+    page = ElementTree.fromstring(
+        "<score-partwise>"
+        + "".join(
+            f"<part>{''.join(f'<measure>{said if bar == "3" else ""}</measure>' for bar in part)}"
+            "</part>"
+            for part in parts
+        )
+        + "</score-partwise>"
+    )
+    without_lone_metres(page, goes_on)
+    assert len(list(page.iter("time"))) == kept
 
 
 @pytest.mark.parametrize(("shown", "numeric"), [("yes", True), ("no", False)])

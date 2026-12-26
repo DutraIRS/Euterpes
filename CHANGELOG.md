@@ -6,6 +6,38 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-25
+
+### Fixed
+
+- Scans: **the words of a song stand at their notes again**. What a bar says beside its notes went
+  by where the recognition saw each note, often nearer to the next one; it goes by the printed head
+  now. On two songs, 382 of 388 syllables are at their note, where 238 were.
+- Scans: **two lines of music that stand close are two**. Where no line down the page holds their
+  staves together, they are no longer read as one, with half of the bars lost.
+- Scans: **a line begins with the clef that is printed**, told by its shape: a tenor clef was now
+  and then taken for an alto, or a treble for a bass, and the notes after it with it.
+- Scans: **a line begins with the key that is printed**, told by its sharps or flats and how long a
+  row they make: five flats were now and then read as three, and that line's notes with them.
+- Scans: **plain notes over a long one are no longer triplets**. Bars that long notes filled passed
+  for well read, whatever was read over them. In a guitar study all of the 646 notes are in their
+  place, where 452 were.
+- Scans: the clef and key of a bar whose upper hand begins late stand at its beginning, not after
+  the wait.
+- Scans: **a staff that lost a bar puts only its own line out**. The staves begin each line of music
+  together, where one short of a bar was ahead of the others to the end of the page. In old music
+  whose notes ring over the bar lines, such a staff no longer undoes that for the whole piece.
+- Scans: **staves left out while they rest are told apart**. Many scores for voices or orchestra
+  print only the staves that play. Each is given to its own part now, by its order, its brace and
+  its clef, and the others rest. Two short lines are no longer taken for one of many staves. In a
+  *Magnificat* for choir and organ 1,314 of 1,315 notes are in their place, where 1,189 were.
+- Scans: **ties are ties again** in the bars that were read whole. The ones found on the page were
+  dropped there, and many were written as slurs. A fugue has 100 of its 106 ties, where 78 were.
+  A note tied over a bar line stays in its voice, so that the tie is drawn.
+- Scans: on pages after the first, a metre that only the recognition worked out no longer says
+  which bars are right, and the figure of a tuplet on one staff is no time signature.
+- A score whose page head holds nothing but a space opens; it stopped with an error before.
+
 ## [1.4.0] - 2026-12-25
 
 ### Added

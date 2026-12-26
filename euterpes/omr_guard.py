@@ -27,7 +27,9 @@ is not begun or ended in the mended bar alone.
 A bar that stays is written so that it is read as it holds: marked as timed, and with each voice
 one note after another (:mod:`euterpes.omr_guard_voices`). And a slur the mending followed on
 the page between two heads homr read too, where homr read none, is added to those it read,
-never put in their place (:func:`_as_seen`).
+never put in their place (:func:`_as_seen`). A tie is found on the page more surely than homr reads
+it, as a slur from a note to itself for the most part: one found between two heads it read is
+written, for its slur between the two.
 """
 
 from __future__ import annotations
@@ -41,6 +43,7 @@ from euterpes.core.importers.musicxml import TIMED
 from euterpes.omr_guard_law import Metres, in_doubt
 from euterpes.omr_guard_signs import clefs_read, settle, signs_of, where
 from euterpes.omr_guard_voices import voices_apart
+from euterpes.omr_ties import alter_as, pitch_of
 
 
 def staying(
@@ -154,11 +157,13 @@ def _as_seen(
     twins: Sequence[tuple[ElementTree.Element, ElementTree.Element]],
     which: Collection[int],
 ) -> None:
-    """Add to the bars that stay the slurs the mending followed on the page at notes homr read.
+    """Add to the bars that stay the ties and slurs found on the page at notes homr read.
 
-    homr's own curves stay; a slur followed on the page where it read none is drawn.
+    homr's own curves stay, but for a slur that is a tie by the page; a slur followed on the page
+    where it read none is drawn.
     """
     back = {id(twin): note for note, twin in twins}
+    _ties_as_found(drawn["tied"][0], measures, back, which)
     _slur_as_followed(drawn["slur"][0], measures, back, which)
 
 
@@ -181,6 +186,33 @@ def _twins(
         for note in measure.iterfind("note")
         if note.find("pitch") is not None and (place := where(note)) in heads
     ]
+
+
+def _ties_as_found(
+    ties: Sequence[tuple[End, End]],
+    measures: Sequence[ElementTree.Element],
+    back: dict[int, ElementTree.Element],
+    which: Collection[int],
+) -> None:
+    """Write the ties found on the page from or to a note of a bar that stays.
+
+    homr's slur from the one note to the other goes. The second note sounds as the first: over a
+    bar line its sharp or flat is not printed again.
+    """
+    slurs = {(id(two[0][1]), id(two[1][1])): two for two in _curves(measures, "slur")}
+    for start, stop in ties:
+        if not {start[0], stop[0]} & set(which):
+            continue
+        first, second = (
+            back.get(id(note)) if at in which else note for at, note, _mark in (start, stop)
+        )
+        if first is None or second is None or pitch_of(first) != pitch_of(second):
+            continue
+        for end in slurs.get((id(first), id(second)), ()):
+            _take_off(end, "slur")
+        _put_on(first, start[2], "tied")
+        _put_on(second, stop[2], "tied")
+        alter_as(first, second)
 
 
 def _slur_as_followed(

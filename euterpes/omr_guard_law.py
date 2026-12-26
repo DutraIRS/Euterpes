@@ -27,6 +27,8 @@ def in_doubt(page: ElementTree.Element, began_in: Metres | None = None) -> list[
 
     ``began_in`` is the metre of the page before, for a part that begins without a time
     signature; where that is not known either, the part's bars are as long as most of them are.
+    One that homr worked out is none (``print-object="no"``): it says as much as the first bar
+    has, and that bar would hold however it was read.
     None for a page whose parts have not as many measures each: they cannot be told off one by
     one.
     """
@@ -59,7 +61,7 @@ def _of_part(measures: Sequence[ElementTree.Element], length: Fraction | None) -
             divisions = int(attributes.findtext("divisions") or divisions)
             staves = int(attributes.findtext("staves") or staves)
             time = attributes.find("time")
-            if time is not None:
+            if time is not None and time.get("print-object") != "no":
                 length = _length((time.findtext("beats", ""), time.findtext("beat-type", "")))
         read.append((_spans(measure, divisions), staves, length))
     most = multimode(_end(spans) for spans, _staves, said in read if said is None and spans)

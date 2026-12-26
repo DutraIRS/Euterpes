@@ -530,6 +530,8 @@ def footer_lines(tokens: Sequence[Token]) -> tuple[FooterLine, ...]:
             continue
         if not line.filled:
             runs = _trimmed([words[at] for at in shown])
+            if not runs:  # nothing but spaces
+                continue
             plain = len(runs) == 1 and not runs[0].word_space
             found.append(
                 FooterLine(

@@ -331,3 +331,28 @@ def test_a_page_says_that_its_staves_are_open(tmp_path: Path, open_staves: bool)
     assert open_stretches([page]) == ([range(1, 4)] if open_staves else [])
     omr_worker._join([str(file)], file)
     assert (_bars(ElementTree.parse(file).getroot())[0] == ["16", "16"]) is open_staves
+
+
+def _begins_line(score: ElementTree.Element, *bars: tuple[int, ...]) -> ElementTree.Element:
+    """The score with a new line of music at these bars of each staff, counted from 0."""
+    for part, begins in zip(score.findall("part"), bars, strict=True):
+        measures = part.findall("measure")
+        for at in begins:
+            measures[at].insert(0, ElementTree.Element("print", {"new-system": "yes"}))
+    return score
+
+
+def test_a_staff_with_another_number_of_bars_is_left_out_on_its_line_only() -> None:
+    held = "4 2 2 | 2 4 | 4 2 2 | 2 4"
+    score = _score(held, "2 2 | 2 2 | 2 2 | 2 2", "2 2 | 1 | 1 | 4 2 2 | 2 4")
+    write_ringing(_begins_line(score, (2,), (2,), (3,)), [range(1, 99)])
+    rung = ["8", "16", "8"], ["~8", "16", "8"]
+    assert _bars(score) == [*rung, *rung]
+    assert _bars(score, 2) == [["16", "16"], ["32"], ["32"], *rung]
+
+
+def test_of_two_staves_with_other_numbers_of_bars_neither_is_taken_for_right() -> None:
+    score = _score("4 2 2 | 2 4 | 4 2 2 | 2 4", "2 2 | 2 2 | 1 | 2 2 | 2 2")
+    write_ringing(_begins_line(score, (2,), (3,)), [range(1, 99)])
+    assert _bars(score)[:2] == [["8", "16", "16"], ["16", "8"]]
+    assert _bars(score)[2:] == [["8", "16", "8"], ["~8", "16", "8"]]

@@ -204,7 +204,8 @@ def rule_of(version: Version, source: str) -> OldRule | str:
         rule = OldRule(_LATER if version < (2, 12, 2) else _LAST, grouped=True)
     overrides, beats = _OVERRIDE.findall(source), _BEAT.findall(source)
     told = len(overrides) + len(beats)
-    if told < len(_SETTINGS.findall(source)) or len(set(beats)) > 1:
+    every_metre = any("*" in metre for _over, _under, *metre, _at, _part in overrides)
+    if every_metre or told < len(_SETTINGS.findall(source)) or len(set(beats)) > 1:
         return f"engraved by LilyPond {name} with beam settings of its own"
     table = {metre: dict(places) for metre, places in rule.table.items()}
     for over, under, beat_count, beat_value, at, part in overrides:

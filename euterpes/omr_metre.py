@@ -29,6 +29,7 @@ from functools import lru_cache
 from typing import Any
 from xml.etree import ElementTree
 
+from euterpes.omr_guard_law import Metres
 from euterpes.omr_made_up import Chord, bars_of, length_of, metres_over
 from euterpes.omr_words import Box, Staff
 from euterpes.paths import resource_path
@@ -155,6 +156,35 @@ def without_unprinted_metres(score: ElementTree.Element, voices: Sequence[Sequen
                     attributes.remove(time)
                 else:
                     time.set("print-object", "no")
+
+
+def without_lone_metres(score: ElementTree.Element, goes_on: bool) -> None:
+    """Leave out the time signatures that fewer than half of a page's parts have in their bar.
+
+    One stands on every staff. The figure of a tuplet that is taken for one stands on its own.
+    Parts that were not read with as many bars each cannot be told by one another.
+
+    Args:
+        score: What homr wrote of a page.
+        goes_on: Whether the page goes on in a metre that is known. Where a piece begins, one staff
+            on which the metre was seen has it for all.
+    """
+    parts = [part.findall("measure") for part in score.findall("part")]
+    if len({len(measures) for measures in parts}) > 1:
+        return
+    for together in list(zip(*parts, strict=True))[0 if goes_on else 1 :]:
+        printed = [
+            [(each, time) for each in bar.findall("attributes") for time in _printed_in(each)]
+            for bar in together
+        ]
+        if 2 * sum(map(bool, printed)) < len(parts):
+            for attributes, time in (one for own in printed for one in own):
+                attributes.remove(time)
+
+
+def _printed_in(attributes: ElementTree.Element) -> list[ElementTree.Element]:
+    """The time signatures among a bar's attributes that the page prints."""
+    return [time for time in attributes.findall("time") if time.get("print-object") != "no"]
 
 
 def _begins_with_a_metre(voice: Sequence[Any]) -> bool:
@@ -328,18 +358,22 @@ def say_signs(score: ElementTree.Element, voices: Sequence[Sequence[Chord]]) -> 
                 time.set("symbol", drawn.sign)
 
 
-def metres_at_the_end(score: ElementTree.Element) -> list[tuple[str, str] | None]:
+def metres_at_the_end(
+    score: ElementTree.Element, before: Metres | None = None
+) -> list[tuple[str, str] | None]:
     """The two figures each part of a page ends in, for the page after it to go on in.
 
-    None for a part that homr wrote no time signature for.
+    A part that the page prints no time signature for ends in that of the page ``before``, and in
+    None where that is not known: what homr worked out from its bars is none.
     """
     said: list[tuple[str, str] | None] = []
-    for part in score.findall("part"):
+    for at, part in enumerate(score.findall("part")):
         times = part.findall("measure/attributes/time")
-        last = times[-1] if times else None
-        said.append(
-            None if last is None else (last.findtext("beats", ""), last.findtext("beat-type", ""))
-        )
+        printed = [time for time in times if time.get("print-object") != "no"]
+        if printed:
+            said.append((printed[-1].findtext("beats", ""), printed[-1].findtext("beat-type", "")))
+        else:
+            said.append(before[at] if before and at < len(before) else None)
     return said
 
 
