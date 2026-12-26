@@ -41,6 +41,12 @@ All notable changes to Euterpes are documented here. The format follows
   release, and the release runs it once its files are up and the snap is in its store. The
   hourly check of the Microsoft Store, which ran for ever, is turned on by a release and turns
   itself off once the Store offers that release and the website tells Windows copies of it.
+- PDFs read from their own signs: **a tuplet that begins outside its beam is seen where no
+  figure is printed**. A sextuplet of a rest and five beamed notes, or of a note with a flag of
+  its own and five beamed ones, was told only where its "6" stood; in the bars after, the
+  quarter notes under it were shortened along with it, or the bar was left unread. A beam one
+  note short of a tuplet the piece numbers is now tried with the rest or the lone note before
+  it (one train piece: 1088 of 1236 notes in place before, 1236 after).
 - LilyPond files: **five things that files of the Mutopia Project write no longer stop the
   reading**. A function the file defines in Scheme takes what its definition says each argument
   must be: `\moveTuplet 5 ##f \tuplet 6/4 { … }` stopped at its number ("Unexpected 5"), as only
