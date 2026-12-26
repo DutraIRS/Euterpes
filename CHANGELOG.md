@@ -53,6 +53,10 @@ All notable changes to Euterpes are documented here. The format follows
   the bars are found once for a layout, not at every paint (a paint in scroll mode: 64.5 ms
   before, 3.1 ms after). The metronome page takes its tempo words from the core, which held
   the same table.
+- Translations: **124 entries corrected in German, Spanish, French, Italian and Portuguese**,
+  all 1496 read again: keys of music said "keys of a keyboard" in four languages, ties and
+  slurs are told apart, the staff is "Notensystem" and "rigo", the bar line "stanghetta", and
+  menus no longer use one letter twice.
 - Translations: **88 entries corrected in Arabic, Japanese, Korean, Russian and Chinese**, of
   the first 547 read again. Korean named A major as D major; Russian tuplets are «мультиоли»
   and double accidentals «дубль-диез», «дубль-бемоль»; Japanese brackets, glissando and
