@@ -16,7 +16,10 @@
    folder, the portable zip and the installer, each self-tested.
 5. Install `dist\Euterpes-Setup.exe` on a clean machine (or a VM) and open a `.ly` file.
 6. Tag `vX.Y.Z` and push; `release.yml` builds again on the runner and publishes the
-   artefacts with their checksums.
+   artefacts with their checksums. Only then, with the snap in its store, does it run *Pages*:
+   the website's `version.json` tells copies of the program of a version once it can be had.
+   The merge of the version changes nothing on the website (*Pages* builds nothing while the
+   version on `main` has no published release).
 
 ## Snap Store
 
@@ -82,11 +85,11 @@ downloads a soundfont, `-Interactive` drives the uninstaller's window.
    Store itself (job `msstore`), "What's new" included, when the four `PARTNER_CENTER_*` secrets
    are set. It replaces a pending submission, so don't tag while one made by hand is still in
    certification. *Partner Center sign-in test* (Actions) checks the secrets without submitting.
-4. On Windows the update notice tells of a new version only once the Store offers it: the
-   hourly *Store check* workflow finds it and runs *Pages*, and the website's `version.json`
-   then names it as `"windows"`. `python tools/store_version.py` prints the version the Store
-   offers. After 60 days without activity in the repository GitHub turns the Store check off;
-   every run of *Pages* (so every release merge) turns it back on.
+4. On Windows the update notice tells of a new version only once the Store offers it. A
+   release turns the hourly *Store check* workflow on; when the Store offers the version, the
+   check runs *Pages*, and the website's `version.json` then names it as `"windows"`; at its
+   next run the check sees that the website says so and turns itself off, until the next
+   release. `python tools/store_version.py` prints the version the Store offers.
 
 An MSIX installs to a read-only folder and keeps what the program writes to `%LOCALAPPDATA%`
 and to the registry in private copies of its own, removed when it is uninstalled; the library,

@@ -108,7 +108,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>문서는 <code>docs/</code>에, 번역은 <code>docs/locales/&lt;code&gt;/</code>에 있습니다. 사이트는 생성되는 것이며 <code>main</code>이 바뀔 때마다 <code>docs/</code>에서 다시 빌드됩니다(<code>.github/workflows/pages.yml</code>). 생성된 HTML을 손으로 편집하지 말고, 문서를 바꿀 때는 다시 빌드한 <code>website/</code>를 함께 커밋하세요. 코드와 테스트가 보여 주는 내용만 쓰세요.</p>
+<p>문서는 <code>docs/</code>에, 번역은 <code>docs/locales/&lt;code&gt;/</code>에 있습니다. 사이트는 생성되는 것이며 <code>main</code>이 바뀔 때마다 <code>docs/</code>에서 다시 빌드됩니다(<code>.github/workflows/pages.yml</code>). 다만 <code>main</code>의 버전이 아직 공개되지 않은 동안에는 빌드되지 않고, 공개될 때 빌드됩니다. 생성된 HTML을 손으로 편집하지 말고, 문서를 바꿀 때는 다시 빌드한 <code>website/</code>를 함께 커밋하세요. 코드와 테스트가 보여 주는 내용만 쓰세요.</p>
 <h2 id="windows-패키지-빌드">Windows 패키지 빌드</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

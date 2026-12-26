@@ -130,9 +130,10 @@ migração. <code>tests/test_formats.py</code> falha quando um formato quebra.</
 </tbody>
 </table></div>
 <p>A documentação fica em <code>docs/</code>; traduções, em <code>docs/locales/&lt;code&gt;/</code>. O site é gerado, e é
-reconstruído a partir de <code>docs/</code> sempre que <code>main</code> muda (<code>.github/workflows/pages.yml</code>): não edite
-HTML manualmente e inclua <code>website/</code> reconstruído em alterações de documentação. Limite afirmações
-ao que código e testes demonstram.</p>
+reconstruído a partir de <code>docs/</code> sempre que <code>main</code> muda (<code>.github/workflows/pages.yml</code>); enquanto a
+versão em <code>main</code> não estiver publicada, ele espera, e é reconstruído quando ela é publicada. Não
+edite HTML manualmente e inclua <code>website/</code> reconstruído em alterações de documentação. Limite
+afirmações ao que código e testes demonstram.</p>
 <h2 id="compilar-os-pacotes-do-windows">Compilar os pacotes do Windows</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

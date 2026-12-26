@@ -80,7 +80,7 @@ CI는 요구 사항의 알려진 취약점도 검사하고(`pip-audit`), Kotlin 
 | `tools/i18n.py extract`, `check` | 인터페이스 텍스트를 `messages.json`에 모으고, 빠졌거나 오래되었거나 깨진 번역을 알려 줍니다. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | 아이콘과 음악 글꼴 부분 집합. |
 
-문서는 `docs/`에, 번역은 `docs/locales/<code>/`에 있습니다. 사이트는 생성되는 것이며 `main`이 바뀔 때마다 `docs/`에서 다시 빌드됩니다(`.github/workflows/pages.yml`). 생성된 HTML을 손으로 편집하지 말고, 문서를 바꿀 때는 다시 빌드한 `website/`를 함께 커밋하세요. 코드와 테스트가 보여 주는 내용만 쓰세요.
+문서는 `docs/`에, 번역은 `docs/locales/<code>/`에 있습니다. 사이트는 생성되는 것이며 `main`이 바뀔 때마다 `docs/`에서 다시 빌드됩니다(`.github/workflows/pages.yml`). 다만 `main`의 버전이 아직 공개되지 않은 동안에는 빌드되지 않고, 공개될 때 빌드됩니다. 생성된 HTML을 손으로 편집하지 말고, 문서를 바꿀 때는 다시 빌드한 `website/`를 함께 커밋하세요. 코드와 테스트가 보여 주는 내용만 쓰세요.
 
 ## Windows 패키지 빌드
 

@@ -131,7 +131,7 @@ not at all.</p>
 </tr>
 </tbody>
 </table></div>
-<p>The documentation lives in <code>docs/</code>; translations in <code>docs/locales/&lt;code&gt;/</code>. The site is generated, and built again from <code>docs/</code> whenever <code>main</code> changes (<code>.github/workflows/pages.yml</code>): do not edit generated HTML by hand, and commit the rebuilt <code>website/</code> with documentation changes. Keep claims to what the code and tests show.</p>
+<p>The documentation lives in <code>docs/</code>; translations in <code>docs/locales/&lt;code&gt;/</code>. The site is generated, and built again from <code>docs/</code> whenever <code>main</code> changes (<code>.github/workflows/pages.yml</code>); while the version on <code>main</code> is not published yet it waits, and is built when that version is published. Do not edit generated HTML by hand, and commit the rebuilt <code>website/</code> with documentation changes. Keep claims to what the code and tests show.</p>
 <h2 id="build-the-windows-packages">Build the Windows packages</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

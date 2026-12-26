@@ -88,7 +88,7 @@ not at all.
 | `tools/i18n.py extract`, `check` | Collects the interface text into `messages.json`, and reports missing, stale and broken translations. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | The icon, and the music font subset. |
 
-The documentation lives in `docs/`; translations in `docs/locales/<code>/`. The site is generated, and built again from `docs/` whenever `main` changes (`.github/workflows/pages.yml`): do not edit generated HTML by hand, and commit the rebuilt `website/` with documentation changes. Keep claims to what the code and tests show.
+The documentation lives in `docs/`; translations in `docs/locales/<code>/`. The site is generated, and built again from `docs/` whenever `main` changes (`.github/workflows/pages.yml`); while the version on `main` is not published yet it waits, and is built when that version is published. Do not edit generated HTML by hand, and commit the rebuilt `website/` with documentation changes. Keep claims to what the code and tests show.
 
 ## Build the Windows packages
 

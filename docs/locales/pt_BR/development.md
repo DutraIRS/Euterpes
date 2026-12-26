@@ -102,9 +102,10 @@ Partituras, metadados e histórico são salvos com `core.files.write_safely`: in
 | `tools/make_icon.py`, `make_smufl_subset.py` | O ícone e o subconjunto da fonte musical. |
 
 A documentação fica em `docs/`; traduções, em `docs/locales/<code>/`. O site é gerado, e é
-reconstruído a partir de `docs/` sempre que `main` muda (`.github/workflows/pages.yml`): não edite
-HTML manualmente e inclua `website/` reconstruído em alterações de documentação. Limite afirmações
-ao que código e testes demonstram.
+reconstruído a partir de `docs/` sempre que `main` muda (`.github/workflows/pages.yml`); enquanto a
+versão em `main` não estiver publicada, ele espera, e é reconstruído quando ela é publicada. Não
+edite HTML manualmente e inclua `website/` reconstruído em alterações de documentação. Limite
+afirmações ao que código e testes demonstram.
 
 ## Compilar os pacotes do Windows
 

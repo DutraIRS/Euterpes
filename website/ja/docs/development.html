@@ -106,7 +106,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>ドキュメントは <code>docs/</code> に、翻訳は <code>docs/locales/&lt;code&gt;/</code> にあります。サイトは生成物で、<code>main</code> が変わるたびに <code>docs/</code> から作り直されます（<code>.github/workflows/pages.yml</code>）。生成された HTML を手で編集せず、ドキュメントを変更したら再生成した <code>website/</code> も一緒にコミットしてください。説明は、コードとテストで確認できることに限ってください。</p>
+<p>ドキュメントは <code>docs/</code> に、翻訳は <code>docs/locales/&lt;code&gt;/</code> にあります。サイトは生成物で、<code>main</code> が変わるたびに <code>docs/</code> から作り直されます（<code>.github/workflows/pages.yml</code>）。ただし、<code>main</code> のバージョンがまだ公開されていない間は作り直されず、公開されたときに作り直されます。生成された HTML を手で編集せず、ドキュメントを変更したら再生成した <code>website/</code> も一緒にコミットしてください。説明は、コードとテストで確認できることに限ってください。</p>
 <h2 id="windows-ハッケーシのヒルト">Windows パッケージのビルド</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

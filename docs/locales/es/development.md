@@ -83,7 +83,7 @@ nada.
 | `tools/i18n.py extract`, `check` | Reúne el texto de la interfaz en `messages.json` e informa de las traducciones que faltan, las obsoletas y las rotas. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | El icono y el subconjunto de la fuente musical. |
 
-La documentación está en `docs/`; las traducciones, en `docs/locales/<code>/`. El sitio se genera, y se vuelve a construir a partir de `docs/` cada vez que cambia `main` (`.github/workflows/pages.yml`): no edites a mano el HTML generado, y haz commit del `website/` regenerado junto con los cambios de documentación. Limita las afirmaciones a lo que muestran el código y las pruebas.
+La documentación está en `docs/`; las traducciones, en `docs/locales/<code>/`. El sitio se genera, y se vuelve a construir a partir de `docs/` cada vez que cambia `main` (`.github/workflows/pages.yml`); mientras la versión de `main` no esté publicada, espera, y se construye al publicarla. No edites a mano el HTML generado, y haz commit del `website/` regenerado junto con los cambios de documentación. Limita las afirmaciones a lo que muestran el código y las pruebas.
 
 ## Construir los paquetes de Windows
 

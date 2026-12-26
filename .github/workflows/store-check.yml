@@ -1,12 +1,15 @@
 name: Store check
 
-# Every hour, asks the Microsoft Store which version of Euterpes it offers, and when that is not
-# the "windows" of the live version.json, runs the Pages workflow, whose build writes it there:
-# Windows copies' update notice then tells of the release once the Store has certified it.
-# Kept apart from pages.yml because GitHub turns off a scheduled workflow after 60 days without
-# activity in the repository; then only this check stops, the site still deploys on a push, and
-# each Pages run turns the check back on. The run it starts builds the head of main, so it loses
-# nothing if it replaces a push's run that was waiting.
+# Between a release and its certification by the Microsoft Store (hours to three business
+# days), asks the Store every hour which version of Euterpes it offers. A release turns this
+# check on, once its downloads are published (release.yml, job website). When the Store offers a
+# version that is not the "windows" of the live version.json, the check runs the Pages workflow,
+# whose build writes it there: Windows copies' update notice then tells of the release. When the
+# live file tells Windows of the version the Store offers and no release is newer, nothing is
+# left to wait for: the check turns itself off, until the next release turns it on. That is one
+# hourly run after the one that started Pages, so a build that failed is started again.
+# The run it starts builds the head of main, so it loses nothing if it replaces a run that was
+# waiting.
 
 on:
   schedule:
@@ -15,11 +18,14 @@ on:
 
 permissions:
   contents: read
-  actions: write  # to start the Pages workflow
+  actions: write  # to start the Pages workflow, and to turn this one off
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -28,8 +34,9 @@ jobs:
       # Only the standard library, so nothing to install.
       - id: store
         run: python tools/store_version.py --changed >> "$GITHUB_OUTPUT"
-      - if: steps.store.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - name: Tell Windows copies of the version the Store offers
+        if: steps.store.outputs.changed == 'true'
         run: gh workflow run pages.yml --ref main
+      - name: Rest until the next release
+        if: steps.store.outputs.done == 'true'
+        run: gh workflow disable store-check.yml

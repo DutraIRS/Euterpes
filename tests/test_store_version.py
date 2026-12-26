@@ -195,35 +195,50 @@ def test_the_request_says_nothing_but_who_asks_and_is_short_and_capped(monkeypat
 
 
 @pytest.mark.parametrize(
-    ("live", "printed"),
+    ("live", "changed", "done"),
     [
-        (b'{"version": "1.10.1", "windows": "1.10.0"}', "changed=false"),
-        (b'{"version": "1.10.1", "windows": "1.9.1"}', "changed=true"),
-        (b'{"version": "1.10.1"}', "changed=true"),  # built without the Store's answer
-        (b"[]", "changed=true"),
-        (b"<!DOCTYPE html>", "changed=true"),
-        (urllib.error.URLError("offline"), "changed=true"),
+        (b'{"version": "1.10.0", "windows": "1.10.0"}', "false", "true"),  # all is told
+        (b'{"version": "1.10.1", "windows": "1.10.0"}', "false", "false"),  # 1.10.1 not certified
+        (b'{"version": "1.10.0", "windows": "1.9.1"}', "true", "false"),  # certified, not told
+        (b'{"version": "1.10.1", "windows": "1.9.1"}', "true", "false"),
+        (b'{"version": "1.10.1"}', "true", "false"),  # built without the Store's answer
+        (b'{"windows": "1.10.0"}', "false", "false"),  # no release to compare with
+        (b"[]", "true", "false"),
+        (b"<!DOCTYPE html>", "true", "false"),
+        (urllib.error.URLError("offline"), "true", "false"),
     ],
 )
-def test_changed_says_whether_the_site_lacks_the_stores_version(capsys, live, printed):
+def test_changed_says_whether_the_site_lacks_the_stores_version_and_done_whether_all_is_told(
+    capsys, live, changed, done
+):
     fetch, asked = _web(ANSWER, live)
     assert store_version.main(["--changed", LIVE], fetch) == 0
-    assert capsys.readouterr().out == f"{printed}\n"
+    assert capsys.readouterr().out == f"changed={changed}\ndone={done}\n"
     assert asked[1:] == [LIVE]
 
 
-def test_a_store_that_cannot_be_read_changes_nothing(capsys):
+def test_a_store_that_cannot_be_read_changes_nothing_and_is_not_done(capsys):
     fetch, asked = _web(urllib.error.URLError("offline"))
     assert store_version.main(["--changed", LIVE], fetch) == 0
-    assert capsys.readouterr().out == "changed=false\n"
+    assert capsys.readouterr().out == "changed=false\ndone=false\n"
     assert LIVE not in asked  # nor is the live file asked for
 
 
 def test_changed_compares_with_the_file_the_program_reads_unless_told_another(capsys):
     fetch, asked = _web(ANSWER, b'{"windows": "1.10.0"}')
     assert store_version.main(["--changed"], fetch) == 0
-    assert capsys.readouterr().out == "changed=false\n"
+    assert capsys.readouterr().out == "changed=false\ndone=false\n"
     assert asked[-1] == VERSION_URL
+
+
+def test_the_store_check_acts_on_each_line_the_tool_prints(capsys):
+    workflow = (ROOT / ".github" / "workflows" / "store-check.yml").read_text(encoding="utf-8")
+    fetch, _ = _web(ANSWER, b'{"version": "1.10.0", "windows": "1.10.0"}')
+    store_version.main(["--changed", LIVE], fetch)
+    names = [line.partition("=")[0] for line in capsys.readouterr().out.splitlines()]
+    assert names == ["changed", "done"]
+    for name in names:
+        assert f"if: steps.store.outputs.{name} == 'true'" in workflow
 
 
 def test_alone_it_prints_the_version_the_store_offers(capsys):

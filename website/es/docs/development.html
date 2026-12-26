@@ -111,7 +111,7 @@ nada.</p>
 </tr>
 </tbody>
 </table></div>
-<p>La documentación está en <code>docs/</code>; las traducciones, en <code>docs/locales/&lt;code&gt;/</code>. El sitio se genera, y se vuelve a construir a partir de <code>docs/</code> cada vez que cambia <code>main</code> (<code>.github/workflows/pages.yml</code>): no edites a mano el HTML generado, y haz commit del <code>website/</code> regenerado junto con los cambios de documentación. Limita las afirmaciones a lo que muestran el código y las pruebas.</p>
+<p>La documentación está en <code>docs/</code>; las traducciones, en <code>docs/locales/&lt;code&gt;/</code>. El sitio se genera, y se vuelve a construir a partir de <code>docs/</code> cada vez que cambia <code>main</code> (<code>.github/workflows/pages.yml</code>); mientras la versión de <code>main</code> no esté publicada, espera, y se construye al publicarla. No edites a mano el HTML generado, y haz commit del <code>website/</code> regenerado junto con los cambios de documentación. Limita las afirmaciones a lo que muestran el código y las pruebas.</p>
 <h2 id="construir-los-paquetes-de-windows">Construir los paquetes de Windows</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

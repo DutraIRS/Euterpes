@@ -111,7 +111,7 @@ pas du tout.</p>
 </tr>
 </tbody>
 </table></div>
-<p>La documentation se trouve dans <code>docs/</code> ; les traductions dans <code>docs/locales/&lt;code&gt;/</code>. Le site est généré, et reconstruit à partir de <code>docs/</code> à chaque changement de <code>main</code> (<code>.github/workflows/pages.yml</code>) : ne modifiez pas le HTML généré à la main, et incluez le <code>website/</code> reconstruit dans les commits qui changent la documentation. Limitez les affirmations à ce que montrent le code et les tests.</p>
+<p>La documentation se trouve dans <code>docs/</code> ; les traductions dans <code>docs/locales/&lt;code&gt;/</code>. Le site est généré, et reconstruit à partir de <code>docs/</code> à chaque changement de <code>main</code> (<code>.github/workflows/pages.yml</code>) ; tant que la version de <code>main</code> n'est pas publiée, il attend, et sa publication le reconstruit. Ne modifiez pas le HTML généré à la main, et incluez le <code>website/</code> reconstruit dans les commits qui changent la documentation. Limitez les affirmations à ce que montrent le code et les tests.</p>
 <h2 id="construction-des-paquets-windows">Construction des paquets Windows</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

@@ -34,6 +34,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Update notice: **a new version is told of only once it can be downloaded**. The merge of a
+  version built the website at once, and its `version.json` named the version before the tag's
+  release had published the downloads, so Linux copies were told of a version they could not
+  get. The Pages workflow now builds nothing while the version on `main` has no published
+  release, and the release runs it once its files are up and the snap is in its store. The
+  hourly check of the Microsoft Store, which ran for ever, is turned on by a release and turns
+  itself off once the Store offers that release and the website tells Windows copies of it.
 - LilyPond files: **bars whose length is set apart from the time signature are barred as
   written**. `\set Timing.measureLength` (or `Score.`) makes the bars so long from there on,
   prints no time signature and leaves the beats to the time signature in force. It was ignored,

@@ -111,7 +111,7 @@ oder gar nicht.</p>
 </tr>
 </tbody>
 </table></div>
-<p>Die Dokumentation liegt in <code>docs/</code>, die Übersetzungen in <code>docs/locales/&lt;code&gt;/</code>. Die Website wird generiert und bei jeder Änderung an <code>main</code> neu aus <code>docs/</code> gebaut (<code>.github/workflows/pages.yml</code>): Bearbeite generiertes HTML nicht von Hand, und committe das neu gebaute <code>website/</code> zusammen mit Änderungen an der Dokumentation. Beschränke Aussagen auf das, was Code und Tests zeigen.</p>
+<p>Die Dokumentation liegt in <code>docs/</code>, die Übersetzungen in <code>docs/locales/&lt;code&gt;/</code>. Die Website wird generiert und bei jeder Änderung an <code>main</code> neu aus <code>docs/</code> gebaut (<code>.github/workflows/pages.yml</code>); solange die Version auf <code>main</code> noch nicht veröffentlicht ist, wartet der Bau und läuft erst mit ihrer Veröffentlichung. Bearbeite generiertes HTML nicht von Hand, und committe das neu gebaute <code>website/</code> zusammen mit Änderungen an der Dokumentation. Beschränke Aussagen auf das, was Code und Tests zeigen.</p>
 <h2 id="windows-pakete-erstellen">Windows-Pakete erstellen</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

@@ -110,7 +110,7 @@ wheel，会在安装时编译），以及用于声音的 PortAudio（Debian 和 
 </tr>
 </tbody>
 </table></div>
-<p>文档位于 <code>docs/</code>；译文位于 <code>docs/locales/&lt;code&gt;/</code>。网站是生成的，每当 <code>main</code> 变化时都会从 <code>docs/</code> 重新构建（<code>.github/workflows/pages.yml</code>）：不要手动编辑生成的 HTML，文档变更时请把重新构建的 <code>website/</code> 一并提交。只陈述代码和测试能证明的内容。</p>
+<p>文档位于 <code>docs/</code>；译文位于 <code>docs/locales/&lt;code&gt;/</code>。网站是生成的，每当 <code>main</code> 变化时都会从 <code>docs/</code> 重新构建（<code>.github/workflows/pages.yml</code>）；但在 <code>main</code> 上的版本尚未发布时不会构建，要等到它发布时才构建。不要手动编辑生成的 HTML，文档变更时请把重新构建的 <code>website/</code> 一并提交。只陈述代码和测试能证明的内容。</p>
 <h2 id="构建-windows-软件包">构建 Windows 软件包</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

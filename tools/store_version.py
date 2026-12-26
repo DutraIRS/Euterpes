@@ -10,13 +10,16 @@ The display catalog is not documented, so any failure (no network, an HTTP error
 another shape) gives no version rather than an exception: Windows copies then show no notice.
 
     python tools/store_version.py              # the version the Store offers
-    python tools/store_version.py --changed    # changed=true or changed=false
+    python tools/store_version.py --changed    # changed=true|false and done=true|false
 
-``--changed`` is the hourly Store check (.github/workflows/store-check.yml), which runs the
-Pages workflow when it prints changed=true; printed for ``$GITHUB_OUTPUT``: true when
-the Store offers a version other than the "windows" of the live version.json (the website's,
-or the one at the address given). A live file that cannot be read, or has no "windows", counts
-as another; a Store that cannot be read, as no change.
+``--changed`` is the hourly Store check (.github/workflows/store-check.yml), which a release
+turns on. It prints two lines for ``$GITHUB_OUTPUT``. changed=true: the Store offers a version
+other than the "windows" of the live version.json (the website's, or the one at the address
+given), and the check runs the Pages workflow. A live file that cannot be read, or has no
+"windows", counts as another; a Store that cannot be read, as no change. done=true: the Store
+offers the newest release and the live file tells Windows copies of it ("windows" and "version"
+are both what the Store offers), so nothing is left to wait for, and the check turns itself off
+until the next release turns it on.
 
 Only the standard library and the euterpes package's names, which import nothing: the check
 installs nothing.
@@ -118,8 +121,13 @@ def changed(offered: str | None, live: object) -> bool:
     return offered is not None and _member(live, "windows") != offered
 
 
+def done(offered: str | None, live: object) -> bool:
+    """Whether the Store offers the newest release and the live version.json tells Windows so."""
+    return offered is not None and _member(live, "windows") == offered == _member(live, "version")
+
+
 def main(argv: Sequence[str] | None = None, fetch: Fetch = read) -> int:
-    """Print the version the Store offers, or with --changed whether the site lacks it."""
+    """Print the version the Store offers, or with --changed what the site still lacks of it."""
     parser = argparse.ArgumentParser(
         description="Ask the Microsoft Store which version of Euterpes it offers."
     )
@@ -129,16 +137,22 @@ def main(argv: Sequence[str] | None = None, fetch: Fetch = read) -> int:
         const=SITE_VERSION_URL,
         metavar="URL",
         help='print changed=true if the Store offers a version other than the "windows" of the '
-        "version.json at URL (by default the website's), else changed=false",
+        "version.json at URL (by default the website's), and done=true if that file tells "
+        "Windows of it and no release is newer",
     )
     args = parser.parse_args(argv)
     offered = offered_version(fetch)
     if args.changed is not None:
         live = None if offered is None else _document(args.changed, fetch)
-        told = _member(live, "windows")
-        note = f'offers {offered}; the live "windows" is {told}' if offered else "did not answer"
+        told, newest = _member(live, "windows"), _member(live, "version")
+        note = (
+            f'offers {offered}; the live "windows" is {told} and "version" is {newest}'
+            if offered
+            else "did not answer"
+        )
         print(f"The Microsoft Store {note}.", file=sys.stderr)  # for the workflow's log
         print(f"changed={str(changed(offered, live)).lower()}")
+        print(f"done={str(done(offered, live)).lower()}")
         return 0
     if offered is None:
         print("The Microsoft Store's version could not be read.", file=sys.stderr)

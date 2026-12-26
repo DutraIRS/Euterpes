@@ -83,7 +83,7 @@ oder gar nicht.
 | `tools/i18n.py extract`, `check` | Sammelt die Texte der Oberfläche in `messages.json` und meldet fehlende, veraltete und fehlerhafte Übersetzungen. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | Das Symbol und die Teilmenge der Notenschrift. |
 
-Die Dokumentation liegt in `docs/`, die Übersetzungen in `docs/locales/<code>/`. Die Website wird generiert und bei jeder Änderung an `main` neu aus `docs/` gebaut (`.github/workflows/pages.yml`): Bearbeite generiertes HTML nicht von Hand, und committe das neu gebaute `website/` zusammen mit Änderungen an der Dokumentation. Beschränke Aussagen auf das, was Code und Tests zeigen.
+Die Dokumentation liegt in `docs/`, die Übersetzungen in `docs/locales/<code>/`. Die Website wird generiert und bei jeder Änderung an `main` neu aus `docs/` gebaut (`.github/workflows/pages.yml`); solange die Version auf `main` noch nicht veröffentlicht ist, wartet der Bau und läuft erst mit ihrer Veröffentlichung. Bearbeite generiertes HTML nicht von Hand, und committe das neu gebaute `website/` zusammen mit Änderungen an der Dokumentation. Beschränke Aussagen auf das, was Code und Tests zeigen.
 
 ## Windows-Pakete erstellen
 

@@ -111,7 +111,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>Документация лежит в <code>docs/</code>; переводы — в <code>docs/locales/&lt;code&gt;/</code>. Сайт генерируется и заново собирается из <code>docs/</code> при каждом изменении <code>main</code> (<code>.github/workflows/pages.yml</code>): не правьте сгенерированный HTML вручную и добавляйте пересобранный <code>website/</code> в коммит вместе с изменениями документации. Описывайте только то, что подтверждают код и тесты.</p>
+<p>Документация лежит в <code>docs/</code>; переводы — в <code>docs/locales/&lt;code&gt;/</code>. Сайт генерируется и заново собирается из <code>docs/</code> при каждом изменении <code>main</code> (<code>.github/workflows/pages.yml</code>); пока версия в <code>main</code> не опубликована, сборка ждёт и запускается при её публикации. Не правьте сгенерированный HTML вручную и добавляйте пересобранный <code>website/</code> в коммит вместе с изменениями документации. Описывайте только то, что подтверждают код и тесты.</p>
 <h2 id="сборка-пакетов-windows">Сборка пакетов Windows</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

@@ -82,7 +82,7 @@ CI 还会审计依赖中的已知漏洞（`pip-audit`），并构建 Android 应
 | `tools/i18n.py extract`、`check` | 将界面文字收集到 `messages.json`，并报告缺失、过时和损坏的翻译。 |
 | `tools/make_icon.py`、`make_smufl_subset.py` | 图标，以及音乐字体子集。 |
 
-文档位于 `docs/`；译文位于 `docs/locales/<code>/`。网站是生成的，每当 `main` 变化时都会从 `docs/` 重新构建（`.github/workflows/pages.yml`）：不要手动编辑生成的 HTML，文档变更时请把重新构建的 `website/` 一并提交。只陈述代码和测试能证明的内容。
+文档位于 `docs/`；译文位于 `docs/locales/<code>/`。网站是生成的，每当 `main` 变化时都会从 `docs/` 重新构建（`.github/workflows/pages.yml`）；但在 `main` 上的版本尚未发布时不会构建，要等到它发布时才构建。不要手动编辑生成的 HTML，文档变更时请把重新构建的 `website/` 一并提交。只陈述代码和测试能证明的内容。
 
 ## 构建 Windows 软件包
 
