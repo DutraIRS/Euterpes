@@ -141,13 +141,13 @@ def _heads_of(solid: Any, space: float, tallest: float, widest: float) -> list[H
     ]
 
 
-def _solid(ink: Any, space: float) -> Any:
-    """The ink that a disc the size of a head fits into."""
+def _solid(ink: Any, space: float, holes: tuple[Any, Any, Any] | None = None) -> Any:
+    """The ink that a disc the size of a head fits into; ``holes`` are its own, where known."""
     import cv2
 
     size = (max(round(0.9 * space), 3), max(round(0.65 * space), 3))
     disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, size)
-    return opened(_filled(ink, PALE * space**2), disc)
+    return opened(_filled(ink, PALE * space**2, holes=holes), disc)
 
 
 def each_head(ink: Any, space: float, widest: float = ONE_WIDE) -> list[Head]:
@@ -158,8 +158,12 @@ def each_head(ink: Any, space: float, widest: float = ONE_WIDE) -> list[Head]:
     side by side: what is as wide as two is a column of heads on the left and one on the right.
     ``widest`` is how wide one is at most, in staff spaces, that is moved aside.
     """
+    return _one_by_one(_solid(ink, space), space, widest)
+
+
+def _one_by_one(solid: Any, space: float, widest: float) -> list[Head]:
+    """The heads, told apart as :func:`each_head` says, in what a disc the size of one fits into."""
     out: list[Head] = []
-    solid = _solid(ink, space)
     for head in _heads_of(solid, space, STACKED, ABREAST[1]):
         left, top, right, bottom = head
         wide = (right - left) / space
@@ -216,8 +220,12 @@ def heads_told_apart(ink: Any, space: float) -> tuple[list[Head], list[Head]]:
     beside a filled head, a step from it, touches it: it is seen once that one is taken out. A
     piece of a gap wider than a whole note, as a slur and a staff line leave, is no head.
     """
-    filled, rings = each_head(ink, space), white_heads(ink, space, [])
-    _labels, stats, centres = _holes(ink)
+    holes = _holes(ink)  # looked for once: the bare paper is the same for all that follows
+    _labels, stats, centres = holes
+    solid = _solid(ink, space, holes)
+    whole = _filled(ink, WHITE * space**2, space, holes)  # the holes of the white heads filled
+    filled = _one_by_one(solid, space, ONE_WIDE)
+    rings = each_head(whole, space, ABREAST[0])  # a whole note's too
     gaps = stats[(stats[:, 2] > ABREAST[0] * space) & (stats[:, 4] <= WHITE * space**2)]
     rings = [ring for ring in rings if not _is_in_one_of(ring, gaps)]
     small = (stats[:, 3] <= LOW * space) & (stats[:, 4] <= WHITE * space**2)
@@ -231,17 +239,21 @@ def heads_told_apart(ink: Any, space: float) -> tuple[list[Head], list[Head]]:
             hollow.append(ring)
     filled = _apart_from(filled, hollow, space)
     rings = _apart_from(rings, filled, space)
-    beside = _rings_beside(filled, ink, stats[1:], space)
+    beside = _rings_beside(filled, whole, solid, stats[1:], space)
     return filled, rings + _apart_from(beside, [*filled, *rings], space)
 
 
-def _rings_beside(filled: Sequence[Head], ink: Any, holes: Any, space: float) -> list[Head]:
+def _rings_beside(
+    filled: Sequence[Head], whole: Any, solid: Any, holes: Any, space: float
+) -> list[Head]:
     """The white heads that touch filled ones, seen once those are taken out.
 
-    Each closes its hole in, of the ``holes`` in the ink: a gap that a beam and a staff line leave
-    goes on past the sides of what looks like a head there.
+    They are taken out of the ink ``whole``, in which the holes of the white heads are filled,
+    where a disc the size of a head fits (``solid``). Each closes its hole in, of the ``holes``
+    in the ink: a gap that a beam and a staff line leave goes on past the sides of what looks
+    like a head there.
     """
-    alone, solid = _filled(ink, WHITE * space**2, space), _solid(ink, space)
+    alone = whole.copy()
     for left, top, right, bottom in filled:
         alone[top:bottom, left:right] &= 1 - solid[top:bottom, left:right]
     return [
@@ -292,15 +304,18 @@ def _apart_from(heads: Sequence[Head], others: Sequence[Head], space: float) -> 
     ]
 
 
-def _filled(ink: Any, largest: float, space: float = math.inf) -> Any:
+def _filled(
+    ink: Any, largest: float, space: float = math.inf, holes: tuple[Any, Any, Any] | None = None
+) -> Any:
     """The ink with the holes in it no larger than ``largest`` pixels filled.
 
     Where the staff ``space`` is given, only those are that may be a head's: none much narrower
-    than tall, and those too tall to lie between two lines are round.
+    than tall, and those too tall to lie between two lines are round. ``holes`` are the ink's
+    own (:func:`_holes`), where they were looked for already.
     """
     import numpy
 
-    labels, stats, _centres = _holes(ink)
+    labels, stats, _centres = holes or _holes(ink)
     across, down, wide, tall, area = stats.T
     low = tall <= LOW * space
     small = (area <= largest) & (low | (area <= ROUND * wide * tall))

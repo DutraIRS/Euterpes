@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Sequence
 from fractions import Fraction
 from typing import Any
@@ -12,6 +13,7 @@ from euterpes import omr_tuplets
 from euterpes.omr_beams import Head, Stem
 from euterpes.omr_brackets import Bracket
 from euterpes.omr_columns import Loose
+from euterpes.omr_staves import THREADS_VARIABLE
 from euterpes.omr_timing import TimedBar, TimedChord
 from euterpes.omr_tuplets import Drawn, Figured, is_on, tuplet_figures, with_tuplets_as_printed
 from euterpes.omr_words import Line, Staff
@@ -289,6 +291,33 @@ def test_a_figure_that_is_crossed_is_read_under_a_beam_that_hangs_low():
     page.texts.append(("5", _last_notes(page, 3)[0].image_coordinates[0], 242.0))
     page.read()
     assert [len(each.places) for each in page.figured] == [5]
+
+
+def test_the_crossed_figures_of_a_page_are_read_at_one_time_and_each_bar_has_its_own(monkeypatch):
+    monkeypatch.setenv(THREADS_VARIABLE, "4")  # two at a time, whatever the computer has
+    page = _in_common_time()
+    for text, count, rhythm in (("5", 5, "note_24"), ("3", 3, "note_8")):
+        page.bar((3, "note_4"), (count, rhythm))
+        across = [x for (x, _tip), beam in page.beam.items() if beam == page.beams]
+        page.texts.append((text, (across[0] + across[-1]) / 2, 70.0))
+    first, second, asking = threading.Event(), threading.Event(), threading.Lock()
+    met: list[bool] = []
+    read_in = page.text_in
+
+    def text_in(box: tuple[float, float, float, float]) -> str:
+        with asking:
+            leads = not first.is_set()
+            first.set()
+        if leads:
+            met.append(second.wait(10))  # the first box is still being read when another is
+        else:
+            second.set()
+        return read_in(box)
+
+    page.text_in = text_in  # type: ignore[method-assign]
+    fives, threes = [*["note_4"] * 3, *["note_20"] * 5], [*["note_4"] * 3, *["note_12"] * 3]
+    assert page.read() == [[*PLAIN, *fives, *threes]]
+    assert met == [True]
 
 
 @pytest.mark.parametrize(("aside", "y"), [(0.0, -60.0), (-60.0, 70.0)])

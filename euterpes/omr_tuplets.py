@@ -14,6 +14,7 @@ number is theirs.
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import itertools
 import math
@@ -35,6 +36,7 @@ from euterpes.omr_columns import Loose, Voices, by_columns
 from euterpes.omr_heads import centre
 from euterpes.omr_made_up import length_of, of_rhythm
 from euterpes.omr_metre import is_metre
+from euterpes.omr_staves import side_by_side
 from euterpes.omr_steps import step_of
 from euterpes.omr_timing import TimedBar, as_timed
 from euterpes.omr_words import MIN_SCORE, Line, Staff
@@ -177,26 +179,33 @@ def with_tuplets_as_printed(
     together = _side_by_side(read)
     metres = _metres([bar for part in read for bar in part])
     marks = _at_their_notes(_figures(figures, reach, drawn), together, drawn.space)
+    bars = [bar for bar in together if bar.chords]
+    overs = [
+        _over(bar, marks[bar.line], drawn.space) if bar.line < len(marks) else [] for bar in bars
+    ]
+    unread = [
+        _unread(bar, over, metres[bar.metre], drawn) for bar, over in zip(bars, overs, strict=True)
+    ]
+    boxes = [beam.box(drawn.space) for beams in unread for beam in beams]
     changed: dict[int, Any] = {}
-    for bar in together:
-        if not bar.chords:
-            continue
-        over = _over(bar, marks[bar.line], drawn.space) if bar.line < len(marks) else []
-        over += _passed_over(bar, over, metres[bar.metre], drawn)
-        seen = {own: mark for mark in over if (own := _own_notes(bar, mark, drawn.space))}
-        if figured is not None:
-            figured += [
-                Figured(mark.number, frozenset(_places(bar, own)), (mark.x, mark.y))
-                for own, mark in seen.items()
-            ]
-        ratios, whole = _tuplets(bar, over, seen, metres[bar.metre], drawn.space)
-        if whole is not None and timed is not None:
-            timed.append(whole)
-        for k, ratio in ratios.items():
-            for symbol in bar.symbols[k]:
-                meant = _rhythm(symbol, ratio)
-                if meant is not None and meant != symbol.rhythm:
-                    changed[id(symbol)] = of_rhythm(symbol, meant)
+    # The boxes of all the bars are read meanwhile, several at a time; each bar takes its own.
+    with contextlib.closing(side_by_side(drawn.text_in, boxes)) as texts:
+        for bar, over, beams in zip(bars, overs, unread, strict=True):
+            over += _passed_over(beams, list(itertools.islice(texts, len(beams))))
+            seen = {own: mark for mark in over if (own := _own_notes(bar, mark, drawn.space))}
+            if figured is not None:
+                figured += [
+                    Figured(mark.number, frozenset(_places(bar, own)), (mark.x, mark.y))
+                    for own, mark in seen.items()
+                ]
+            ratios, whole = _tuplets(bar, over, seen, metres[bar.metre], drawn.space)
+            if whole is not None and timed is not None:
+                timed.append(whole)
+            for k, ratio in ratios.items():
+                for symbol in bar.symbols[k]:
+                    meant = _rhythm(symbol, ratio)
+                    if meant is not None and meant != symbol.rhythm:
+                        changed[id(symbol)] = of_rhythm(symbol, meant)
     return [[changed.get(id(symbol), symbol) for symbol in part] for part in parts]
 
 
@@ -610,12 +619,34 @@ def _over(bar: _Bar, figures: Sequence[Figure], space: float) -> list[Figure]:
     return [mark for mark in figures if left < mark.x < right]
 
 
-def _passed_over(bar: _Bar, known: Sequence[Figure], metre: Fraction, drawn: Drawn) -> list[Figure]:
-    """The figures at the middle of a beam that were not found among the digits of the page.
+@dataclass(frozen=True, slots=True)
+class _Unread:
+    """The middle of a beam where a figure may stand that is not among the digits of the page.
 
-    A slur or the number of a finger runs through them: only what is known to be there can be
-    read. A bar that adds up in plain notes lacks none. What does not fit all the notes of a beam
-    is a finger's number.
+    Attributes:
+        x: Where it is across the page.
+        near: How high its end next to the tips of the stems is.
+        far: How high its other end is.
+        fitting: The numbers that fit all the notes of the beam.
+        staff: The staff of the first of them.
+    """
+
+    x: float
+    near: float
+    far: float
+    fitting: frozenset[str]
+    staff: int
+
+    def box(self, space: float) -> Bounds:
+        """What is read of the page there: a staff space to each side of the middle."""
+        return self.x - space, min(self.near, self.far), self.x + space, max(self.near, self.far)
+
+
+def _unread(bar: _Bar, known: Sequence[Figure], metre: Fraction, drawn: Drawn) -> list[_Unread]:
+    """The middles of a bar's beams where a figure was not found among the digits of the page.
+
+    A slur or the number of a finger runs through such a figure: only what is known to be there
+    can be read. A bar that adds up in plain notes lacks none.
     """
     if not _read_in_tuplets(bar) and _is_full(bar, metre):
         return []
@@ -633,12 +664,22 @@ def _passed_over(bar: _Bar, known: Sequence[Figure], metre: Fraction, drawn: Dra
             abs(mark.x - x) <= ASIDE * drawn.space for mark in known if _is_by(mark, tip, drawn)
         ):
             continue
-        text = drawn.text_in((x - drawn.space, min(near, far), x + drawn.space, max(near, far)))
+        found.append(_Unread(x, near, far, frozenset(fitting), bar.chords[members[0]].staff))
+    return found
+
+
+def _passed_over(beams: Sequence[_Unread], texts: Sequence[str]) -> list[Figure]:
+    """The figures at the middles of some beams, of what was read at each.
+
+    What does not fit all the notes of a beam is a finger's number.
+    """
+    found = []
+    for beam, text in zip(beams, texts, strict=True):
         if text.isdigit():
             found += [
-                Figure(int(said), x, (near + far) / 2, bar.chords[members[0]].staff)
+                Figure(int(said), beam.x, (beam.near + beam.far) / 2, beam.staff)
                 for said in dict.fromkeys((text, text[0], text[-1]))
-                if said in fitting
+                if said in beam.fitting
             ][:1]
     return found
 

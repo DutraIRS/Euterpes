@@ -47,6 +47,7 @@ from functools import cache, partial
 from itertools import accumulate, chain, zip_longest
 from pathlib import Path
 from statistics import median
+from threading import Lock
 from typing import Any, TextIO
 
 from euterpes.core.importers.key_rooms import say_key_left
@@ -923,36 +924,37 @@ def _to_input(to_input: ToInput, lines: list[Line]) -> list[Line]:
     ]
 
 
-def _page_wedges(image: Any, systems: list[Any], to_input: ToInput) -> PageWedges:
-    """The hairpins of a page and its staves, line by line, in the input picture's pixels.
+def _page_wedges(image: Any, systems: list[Any], to_input: ToInput) -> list[Wedge]:
+    """The hairpins of a page, in the input picture's pixels.
 
     Args:
         image: The page as homr sees it, cropped and scaled.
         systems: homr's systems of staves on the page.
         to_input: What turns a point of the page into one of the input picture.
     """
-    measured = [_staves_of(system) for system in systems]
-    lines = [[staff for staff, _space in line] for line in measured]
+    measured = [each for system in systems for each in _staves_of(system)]
+    if not measured:
+        return []
+    space = median(space for _staff, space in measured)
+    found = find_wedges(image, [staff for staff, _space in measured], space)
+    return [
+        Wedge(*_mapped(to_input, wedge.left, wedge.top, wedge.right, wedge.bottom), wedge.crescendo)
+        for wedge in found
+    ]
+
+
+def _page_lines(systems: list[Any], to_input: ToInput) -> list[list[Staff]]:
+    """The staves of a page, line by line, in the input picture's pixels; none where it has none."""
+    lines = [[staff for staff, _space in _staves_of(system)] for system in systems]
     if not any(lines):
-        return [], []
-    space = median(space for line in measured for _staff, space in line)
-    found = find_wedges(image, [staff for line in lines for staff in line], space)
-    return (
+        return []
+    return [
         [
-            Wedge(
-                *_mapped(to_input, wedge.left, wedge.top, wedge.right, wedge.bottom),
-                wedge.crescendo,
-            )
-            for wedge in found
-        ],
-        [
-            [
-                Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
-                for staff in line
-            ]
-            for line in lines
-        ],
-    )
+            Staff(*_mapped(to_input, staff.left, staff.top, staff.right, staff.bottom))
+            for staff in line
+        ]
+        for line in lines
+    ]
 
 
 def _page_space(image: Any, systems: list[Any], to_input: ToInput) -> float | None:
@@ -1155,19 +1157,25 @@ def _between_staves(
 def _hairpins(
     state: dict[str, int], found: Found, progress: TextIO
 ) -> Callable[[Any, list[Any], dict[str, Any]], None]:
-    """What finds a page's hairpins into ``found``, once homr has its staves."""
+    """What measures a page's staves and finds its hairpins into ``found``, once homr has them.
+
+    The staves come first and by themselves: every later reader of the page goes by them, and
+    a finder of hairpins that breaks down must cost the page its hairpins and nothing else.
+    """
 
     def find(debug: Any, systems: list[Any], homr_options: dict[str, Any]) -> None:
         to_input = homr_options.get("page_to_input_image", lambda point: point)
+        page = found[state["page"]]
+        page.page = state["page"]
+        try:
+            page.lines = _page_lines(systems, to_input)
+            page.traced = [[to_input(point) for point in line] for line in _staff_lines(systems)]
+            page.space = _page_space(debug.original_image, systems, to_input)
+        except Exception as error:  # whatever goes wrong, the notes go on
+            _left_out(progress, "staves not measured", error)
         try:
             wedges = _page_wedges(debug.original_image, systems, to_input)
-            found[state["page"]].hairpins = wedges
-            found[state["page"]].lines = wedges[1]
-            found[state["page"]].traced = [
-                [to_input(point) for point in line] for line in _staff_lines(systems)
-            ]
-            found[state["page"]].page = state["page"]
-            found[state["page"]].space = _page_space(debug.original_image, systems, to_input)
+            page.hairpins = wedges, page.lines or []
         except Exception as error:  # whatever goes wrong, the notes go on
             _left_out(progress, "hairpins not read", error)
 
@@ -2779,12 +2787,15 @@ def _text_in(picture: str, digits: list[Line]) -> Callable[[Box], str]:
     a digit on a staff's lines leans is not, so one of those may be the figure of a tuplet.
     """
     page = cache(lambda: picture_of(picture))  # most pages have nothing to look for
+    opening = Lock()  # boxes are read several at a time: the first opens it, the others wait
 
     def read(box: Box) -> str:
         middles = (each.middle for each in digits)
         if _words is None or any(box[0] < x < box[2] and box[1] < y < box[3] for x, y in middles):
             return ""
-        lines = _read_box(_words, page(), *box, margin=0)
+        with opening:
+            image = page()
+        lines = _read_box(_words, image, *box, margin=0)
         return "".join(line.text for line in lines if line.score >= MIN_SCORE)
 
     return read

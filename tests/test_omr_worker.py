@@ -785,6 +785,45 @@ def test_hairpins_that_cannot_be_found_cost_the_page_nothing_else(homr, tmp_path
     assert len(ElementTree.parse(tmp_path / "out.musicxml").findall("part/measure/note")) == 3
 
 
+def test_a_page_whose_hairpins_cannot_be_found_still_knows_its_staves(homr, tmp_path, monkeypatch):
+    """Its lines of music, their traced lines and their space: every other reader goes by them."""
+
+    def refused(*arguments):
+        raise RuntimeError("no lines")
+
+    def known(find_wedges):
+        kept = []
+        monkeypatch.setattr(omr_worker, "find_wedges", find_wedges)
+        monkeypatch.setattr(omr_worker, "_write_found", lambda found, *_rest: kept.append(found))
+        pictures = [str(tmp_path / name) for name in ("first.png", "second.png")]
+        omr_worker.read(pictures, tmp_path / "out.musicxml", io.StringIO())
+        return [(page.lines, page.traced, page.space, page.page) for page in kept]
+
+    with_hairpins = known(lambda page, staves, space: [])
+    assert known(refused) == with_hairpins
+    assert [page for *_staves, page in with_hairpins] == [0, 1]
+    assert with_hairpins[1][0] == [[Staff(200, 520, 2800, 600), Staff(200, 760, 2800, 840)]]
+
+
+def test_staves_that_cannot_be_measured_are_what_is_told_and_the_hairpins_stay(
+    homr, tmp_path, monkeypatch
+):
+    def refused(*arguments):
+        raise RuntimeError("no rows")
+
+    kept = []
+    monkeypatch.setattr(omr_worker, "staff_space", refused)
+    monkeypatch.setattr(omr_worker, "find_wedges", lambda page, staves, space: [HAIRPIN])
+    monkeypatch.setattr(omr_worker, "_write_found", lambda found, *_rest: kept.append(found))
+    told = io.StringIO()
+    omr_worker.read([str(tmp_path / "page.png")], tmp_path / "out.musicxml", told)
+    assert "staves not measured: no rows" in told.getvalue()
+    assert "hairpins not read" not in told.getvalue(), "they were"
+    wedges, staves = kept[0].hairpins
+    assert wedges == [Wedge(600, 610, 1180, 640, True)]
+    assert staves == kept[0].lines == [[Staff(200, 520, 2800, 600), Staff(200, 760, 2800, 840)]]
+
+
 def test_hairpins_that_cannot_be_written_leave_the_words_written(homr, tmp_path, monkeypatch):
     def refused(*arguments):
         raise ValueError("no room")

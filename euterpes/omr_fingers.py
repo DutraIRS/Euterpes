@@ -234,13 +234,14 @@ def digit_boxes(
         if any(char.isalpha() for char in line.text) and not _NO_WORDS.fullmatch(line.text.strip())
     ]
     crossed = cv2.dilate(thin, numpy.ones((3, 3), numpy.uint8))
+    traced = [_in_rows(line) for line in staff_lines or []]  # once, not for each piece of ink
     out: list[Box] = []
     for label, (left, top, width, height, _area) in enumerate(stats[1:].tolist(), 1):
         piece = labels[top : top + height, left : left + width] == label
         on = (crossed[top : top + height, left : left + width] > 0) & piece
         if at_a_stem[label] or _slanted(piece) or _wedge(piece) or _is_a_hook(piece, on, space):
             continue
-        box = _over_a_line((left, top, left + width, top + height), staff_lines or [], rubbed)
+        box = _over_a_line((left, top, left + width, top + height), traced, rubbed)
         own = piece & (ink[top : top + height, left : left + width] > 0)  # not what joins it
         filled = int(own.sum()) - _in_the_lines_rows(own, on)
         if not _shaped_as_a_digit(box, width, filled, space):
@@ -524,7 +525,7 @@ def along_line(ink: Any, line: Polyline, off: int, space: float) -> tuple[Any, A
     reach = max(int(0.6 * space), off + 2)
     offsets = numpy.arange(-reach, reach + 1)
     nearest = sorted(range(-off, off + 1), key=abs)
-    xs, ys = (numpy.array(values, float) for values in zip(*line, strict=True))
+    xs, ys = _in_rows(line)
     x = numpy.arange(max(int(xs.min()), 0), min(int(xs.max()), columns - 1) + 1)
     y = numpy.rint(numpy.interp(x, xs, ys)).astype(int)
     inside = (y - reach >= 0) & (y + reach < rows)
@@ -565,7 +566,7 @@ def line_thickness(ink: Any, staff_lines: list[Polyline], space: float) -> int:
     rows, columns = ink.shape[:2]
     runs = []
     for line in staff_lines:
-        xs, ys = (numpy.array(values, float) for values in zip(*line, strict=True))
+        xs, ys = _in_rows(line)
         first, last = max(int(xs.min()), 0), min(int(xs.max()), columns - 1)
         for x in range(first, last, 4):
             y = round(float(numpy.interp(x, xs, ys)))
@@ -582,12 +583,20 @@ def line_thickness(ink: Any, staff_lines: list[Polyline], space: float) -> int:
     return int(numpy.median(runs)) if runs else max(round(0.1 * space), 1)
 
 
-def _over_a_line(box: Box, staff_lines: list[Polyline], band: int) -> Box:
-    """A box reached over the band of a rubbed-out staff line its top or bottom touches."""
+def _in_rows(line: Polyline) -> tuple[Any, Any]:
+    """A traced line as two rows of numbers: where its points are across the page, and down it."""
+    xs, ys = (numpy.array(values, float) for values in zip(*line, strict=True))
+    return xs, ys
+
+
+def _over_a_line(box: Box, staff_lines: list[tuple[Any, Any]], band: int) -> Box:
+    """A box reached over the band of a rubbed-out staff line its top or bottom touches.
+
+    Each line is given as :func:`_in_rows` has it.
+    """
     left, top, right, bottom = (float(value) for value in box)
     x = (left + right) / 2
-    for line in staff_lines:
-        xs, ys = zip(*line, strict=True)
+    for xs, ys in staff_lines:
         if not xs[0] <= x <= xs[-1]:
             continue
         y = float(numpy.interp(x, xs, ys))

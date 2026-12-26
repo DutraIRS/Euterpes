@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import threading
 from collections import defaultdict
 from fractions import Fraction
 from pathlib import Path
@@ -311,6 +312,31 @@ def test_a_box_of_a_page_says_what_is_read_there_surely_and_not_known(
     digits = [Line("2", digit_at - 5.0, 100.0, digit_at + 5.0, 120.0, 0.99)]
     text_in = omr_worker._text_in(_page(tmp_path), digits)
     assert text_in((95.0, 90.0, 125.0, 130.0)) == text
+
+
+def test_a_page_is_opened_once_for_the_boxes_read_in_it_at_one_time(tmp_path, monkeypatch):
+    monkeypatch.setattr(omr_worker, "_words", _says("3"))
+    opened, begun, go_on = [], threading.Event(), threading.Event()
+    open_it = omr_worker.picture_of
+
+    def slowly(path: str) -> Any:
+        opened.append(path)
+        begun.set()
+        go_on.wait(10)
+        return open_it(path)
+
+    monkeypatch.setattr(omr_worker, "picture_of", slowly)
+    text_in = omr_worker._text_in(_page(tmp_path), [])
+    box = (95.0, 90.0, 125.0, 130.0)
+    readers = [threading.Thread(target=text_in, args=(box,)) for _ in range(2)]
+    readers[0].start()
+    assert begun.wait(10)
+    readers[1].start()
+    readers[1].join(0.2)  # it waits for the first one's picture, and opens none meanwhile
+    go_on.set()
+    for reader in readers:
+        reader.join(10)
+    assert len(opened) == 1
 
 
 def test_a_page_whose_dynamics_cannot_be_read_is_mended_all_the_same(tmp_path, monkeypatch):

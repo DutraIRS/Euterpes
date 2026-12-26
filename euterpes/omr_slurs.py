@@ -387,22 +387,21 @@ def _joined(pieces: Sequence[_Piece], ink: Any, space: float) -> list[_Piece]:
     order = sorted(range(len(pieces)), key=lambda at: pieces[at][0][0])
     starts = numpy.array([pieces[at][0][0] for at in order])
     ends = [_slopes(piece, space) for piece in pieces]
+    heights = numpy.array([pieces[at][1][0] for at in order])  # where each begins, in that order
+    slopes = numpy.array([ends[at][0] for at in order])  # and how steeply
     likely = []
     for at, (xs, ys, _high) in enumerate(pieces):
-        near = range(
-            int(numpy.searchsorted(starts, xs[-1], "right")),
-            int(numpy.searchsorted(starts, xs[-1] + GAP * space, "right")),
-        )
-        for other in (order[index] for index in near):
-            gap = pieces[other][0][0] - xs[-1]
-            rise = pieces[other][1][0] - ys[-1]
-            if max(abs(rise - way * gap) for way in (ends[at][1], ends[other][0])) > (
-                0.25 * space + 0.35 * gap
-            ):
-                continue
+        first = int(numpy.searchsorted(starts, xs[-1], "right"))
+        last = int(numpy.searchsorted(starts, xs[-1] + GAP * space, "right"))
+        gaps = starts[first:last] - xs[-1]  # to all that begin near its end, at once
+        rises = heights[first:last] - ys[-1]
+        own, others = abs(rises - ends[at][1] * gaps), abs(rises - slopes[first:last] * gaps)
+        apart = numpy.where(others > own, others, own) > 0.25 * space + 0.35 * gaps
+        for index in numpy.flatnonzero(~apart).tolist():
+            other = order[first + index]
             off = _off(pieces[at], pieces[other], ink, space)
             if off is not None:
-                likely.append((gap / space + off / SMOOTH, at, other))
+                likely.append((gaps[index] / space + off / SMOOTH, at, other))
     after: dict[int, int] = {}
     before: dict[int, int] = {}
     for _cost, at, other in sorted(likely):

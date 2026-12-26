@@ -53,6 +53,14 @@ All notable changes to Euterpes are documented here. The format follows
   the bars are found once for a layout, not at every paint (a paint in scroll mode: 64.5 ms
   before, 3.1 ms after). The metronome page takes its tempo words from the core, which held
   the same table.
+- Scans: **a finder of hairpins that breaks down costs the page its hairpins and nothing
+  else**: its staves, which every later reader of the page goes by, are measured first and by
+  themselves. No worker is left running when the program that follows it gives up, and a line
+  of the worker seen half written no longer breaks the reading. The same work is done once
+  where it was done many times: the staff lines are kept as numbers once a page for the digit
+  finder, the figures that run through beams are read several at a time, the pieces of a curve
+  are matched to those after them all at once, and the heads are told apart from one look at
+  the bare paper.
 - PDFs read from their own signs: **a tuplet that begins outside its beam is seen where no
   figure is printed**. A sextuplet of a rest and five beamed notes, or of a note with a flag of
   its own and five beamed ones, was told only where its "6" stood; in the bars after, the
