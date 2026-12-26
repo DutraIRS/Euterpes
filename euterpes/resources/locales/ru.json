@@ -83,7 +83,7 @@
   "A tremolo between notes needs two notes, or a run of two by two": "Для тремоло между нотами нужны две ноты или ряд нот, взятый попарно",
   "A tremolo between notes needs two plain notes of one length": "Для тремоло между нотами нужны две простые ноты одной длительности",
   "a tune longer than {count} bars cannot be read": "мелодию длиннее {count} тактов прочитать нельзя",
-  "A tuplet needs a fraction such as 3/2": "Для n-оли нужна дробь, например 3/2",
+  "A tuplet needs a fraction such as 3/2": "Для мультиоли нужна дробь, например 3/2",
   "A voice is added to a bar that holds notes or rests": "Голос добавляется в такт, где есть ноты или паузы",
   "A word, such as Allegro, or none": "Слово, например Allegro, или без него",
   "baritone clef": "баритоновый ключ",
@@ -269,7 +269,7 @@
   ],
   "Copies the report and opens an empty issue form to paste it into": "Копирует отчёт и открывает пустую форму задачи на GitHub, чтобы вставить его",
   "Copy": "Копировать",
-  "Copy notes from one staff at a time": "Копировать ноты с одного нотного стана за раз",
+  "Copy notes from one staff at a time": "Копируйте ноты с одного нотного стана за раз",
   "Copy some notes first": "Сначала скопируйте несколько нот",
   "Copy the report": "Копировать отчёт",
   "Copy the selected notes (Ctrl+C)": "Копировать выбранные ноты (Ctrl+C)",
@@ -341,8 +341,8 @@
   ],
   "Double bar line at the end of the bar": "Двойная тактовая черта в конце такта",
   "Double bar line: click a note to end its bar with one; click again to take it away (Esc or the icon to stop)": "Двойная тактовая черта: нажмите на ноту, чтобы поставить черту в конце её такта; нажмите снова, чтобы убрать (Esc или значок, чтобы выключить)",
-  "Double flat": "Двойной бемоль",
-  "Double sharp": "Двойной диез",
+  "Double flat": "Дубль-бемоль",
+  "Double sharp": "Дубль-диез",
   "Double-click a tab to fold the ribbon away; click one to bring it back": "Двойной щелчок по вкладке складывает ленту; щелчок разворачивает её обратно",
   "Down": "Вниз",
   "Down a semitone": "На полтона вниз",
@@ -417,7 +417,7 @@
   "Exporting": "Экспорт",
   "Exporting MP3 needs an encoder, and none is installed here.": "Для экспорта в MP3 нужен кодировщик, и здесь он не установлен.",
   "Exporting MP3 needs an encoder, and none is installed here. Export as WAV instead, or reinstall Euterpes.": "Для экспорта в MP3 нужен кодировщик, и здесь он не установлен. Экспортируйте в WAV или переустановите Euterpes.",
-  "Expression": "Выражение",
+  "Expression": "Характер",
   "Extract part": "Извлечь партию",
   "Extract this part": "Извлечь эту партию",
   "Extract this part…": "Извлечь эту партию…",
@@ -562,9 +562,9 @@
   "LaTeX text block": "Текстовый блок LaTeX",
   "Lay the page out sideways": "Развернуть страницу по горизонтали",
   "Leaps of a sixth or more: {errors} of {notes} note went wrong. Practice them slowly, one jump at a time.": [
-    "Скачки на сексту и шире: ошибок {errors} из {notes} ноты. Отрабатывайте медленно, по одному прыжку.",
-    "Скачки на сексту и шире: ошибок {errors} из {notes} нот. Отрабатывайте медленно, по одному прыжку.",
-    "Скачки на сексту и шире: ошибок {errors} из {notes} нот. Отрабатывайте медленно, по одному прыжку."
+    "Скачки на сексту и шире: ошибок {errors} из {notes} ноты. Отрабатывайте медленно, по одному скачку.",
+    "Скачки на сексту и шире: ошибок {errors} из {notes} нот. Отрабатывайте медленно, по одному скачку.",
+    "Скачки на сексту и шире: ошибок {errors} из {notes} нот. Отрабатывайте медленно, по одному скачку."
   ],
   "Left hand": "Левая рука",
   "Legato": "Легато",
@@ -686,24 +686,24 @@
   "Music": "Музыка",
   "Music ({patterns})": "Музыка ({patterns})",
   "Music with one flat in the key: {errors} of {notes} note went wrong.": [
-    "Музыка с одним бемолем в тональности: ошибок {errors} из {notes} ноты.",
-    "Музыка с одним бемолем в тональности: ошибок {errors} из {notes} нот.",
-    "Музыка с одним бемолем в тональности: ошибок {errors} из {notes} нот."
+    "Музыка с одним бемолем при ключе: ошибок {errors} из {notes} ноты.",
+    "Музыка с одним бемолем при ключе: ошибок {errors} из {notes} нот.",
+    "Музыка с одним бемолем при ключе: ошибок {errors} из {notes} нот."
   ],
   "Music with one sharp in the key: {errors} of {notes} note went wrong.": [
-    "Музыка с одним диезом в тональности: ошибок {errors} из {notes} ноты.",
-    "Музыка с одним диезом в тональности: ошибок {errors} из {notes} нот.",
-    "Музыка с одним диезом в тональности: ошибок {errors} из {notes} нот."
+    "Музыка с одним диезом при ключе: ошибок {errors} из {notes} ноты.",
+    "Музыка с одним диезом при ключе: ошибок {errors} из {notes} нот.",
+    "Музыка с одним диезом при ключе: ошибок {errors} из {notes} нот."
   ],
   "Music with {count} flat in the key: {errors} of {notes} notes went wrong.": [
-    "Музыка с {count} бемолем в тональности: ошибок {errors} из {notes}.",
-    "Музыка с {count} бемолями в тональности: ошибок {errors} из {notes}.",
-    "Музыка с {count} бемолями в тональности: ошибок {errors} из {notes}."
+    "Музыка с {count} бемолем при ключе: ошибок {errors} из {notes}.",
+    "Музыка с {count} бемолями при ключе: ошибок {errors} из {notes}.",
+    "Музыка с {count} бемолями при ключе: ошибок {errors} из {notes}."
   ],
   "Music with {count} sharp in the key: {errors} of {notes} notes went wrong.": [
-    "Музыка с {count} диезом в тональности: ошибок {errors} из {notes}.",
-    "Музыка с {count} диезами в тональности: ошибок {errors} из {notes}.",
-    "Музыка с {count} диезами в тональности: ошибок {errors} из {notes}."
+    "Музыка с {count} диезом при ключе: ошибок {errors} из {notes}.",
+    "Музыка с {count} диезами при ключе: ошибок {errors} из {notes}.",
+    "Музыка с {count} диезами при ключе: ошибок {errors} из {notes}."
   ],
   "Mute or unmute the &microphone": "Включить или выключить &микрофон",
   "Mute or unmute the &speaker": "Включить или выключить &динамик",
@@ -787,7 +787,7 @@
   "Only a note can have a tremolo": "Тремоло может быть только у ноты",
   "Only a note can have an accidental": "Знак альтерации может быть только у ноты",
   "only a picture can be read on the phone": "на телефоне можно прочитать только изображение",
-  "Only a plain note or rest, outside a tuplet, makes a triplet": "Триоль можно сделать из простой ноты или паузы, не внутри n-оли",
+  "Only a plain note or rest, outside a tuplet, makes a triplet": "Триоль можно сделать из простой ноты или паузы, не внутри мультиоли",
   "Only a written note can be moved": "Переместить можно только записанную ноту",
   "Only a written note can be sung": "Петь можно только записанную ноту",
   "Only a written note can change staff": "Перейти на другой нотный стан может только записанная нота",
@@ -877,14 +877,14 @@
   "Played by": "Исполняется на",
   "Playful sounds, not made for every piece": "Шуточные звуки, подходят не для всякого произведения",
   "Playing ahead of the beat: {errors} of {notes} note came early. Practice with the metronome, and listen for each beat.": [
-    "Игра раньше доли: {errors} из {notes} ноты прозвучали рано. Занимайтесь с метрономом, слушая каждую долю.",
-    "Игра раньше доли: {errors} из {notes} нот прозвучали рано. Занимайтесь с метрономом, слушая каждую долю.",
-    "Игра раньше доли: {errors} из {notes} нот прозвучали рано. Занимайтесь с метрономом, слушая каждую долю."
+    "Игра раньше доли: слишком рано сыграно {errors} из {notes} ноты. Занимайтесь с метрономом, слушая каждую долю.",
+    "Игра раньше доли: слишком рано сыграно {errors} из {notes} нот. Занимайтесь с метрономом, слушая каждую долю.",
+    "Игра раньше доли: слишком рано сыграно {errors} из {notes} нот. Занимайтесь с метрономом, слушая каждую долю."
   ],
   "Playing behind the beat: {errors} of {notes} note came late. Practice with the metronome, a little slower, and speed up step by step.": [
-    "Игра позже доли: {errors} из {notes} ноты прозвучали поздно. Занимайтесь с метрономом, немного медленнее, и ускоряйтесь шаг за шагом.",
-    "Игра позже доли: {errors} из {notes} нот прозвучали поздно. Занимайтесь с метрономом, немного медленнее, и ускоряйтесь шаг за шагом.",
-    "Игра позже доли: {errors} из {notes} нот прозвучали поздно. Занимайтесь с метрономом, немного медленнее, и ускоряйтесь шаг за шагом."
+    "Игра позже доли: с опозданием сыграно {errors} из {notes} ноты. Занимайтесь с метрономом, немного медленнее, и ускоряйтесь шаг за шагом.",
+    "Игра позже доли: с опозданием сыграно {errors} из {notes} нот. Занимайтесь с метрономом, немного медленнее, и ускоряйтесь шаг за шагом.",
+    "Игра позже доли: с опозданием сыграно {errors} из {notes} нот. Занимайтесь с метрономом, немного медленнее, и ускоряйтесь шаг за шагом."
   ],
   "Playing sound: click to mute": "Играет звук: нажмите, чтобы заглушить",
   "Polonaise in F major": "Полонез фа мажор",
@@ -1197,7 +1197,7 @@
   "The free room between two lines of music, in staff spaces (the gap between two lines of a staff).": "Свободное место между двумя строками музыки, в промежутках между линейками нотоносца (зазор между двумя линейками стана).",
   "the grace notes": "форшлаги",
   "The halo and the glow always take the colour of how the note went (green in time, amber early or late). The sparks, stars, hearts and fireworks use this palette.": "Ореол и свечение всегда принимают цвет того, как сыграна нота (зелёный — в срок, янтарный — раньше или позже). Искры, звёзды, сердечки и фейерверки используют эту палитру.",
-  "the handwriting could not be read": "не удалось прочитать рукописное",
+  "the handwriting could not be read": "не удалось прочитать рукописный текст",
   "the handwriting reader is missing": "нет распознавания рукописного текста",
   "The handwriting reader is not installed": "Распознавание рукописного текста не установлено",
   "The key from the clicked note on:": "Тональность от выбранной ноты и далее:",
@@ -1254,7 +1254,7 @@
   "the repeats, which are written out in full": "повторы, которые выписаны полностью",
   "The rests, where and how long, and the ties": "Паузы — где и какой длины, и лиги",
   "The Rivers of Time": "Реки времени",
-  "The road narrows into a dim passage. Hermes, guide of souls, lends his lamp.": "Дорога сужается в тусклый проход. Гермес, проводник душ, дарует свою лампу.",
+  "The road narrows into a dim passage. Hermes, guide of souls, lends his lamp.": "Дорога сужается в тусклый проход. Гермес, проводник душ, одалживает свою лампу.",
   "The run was recorded: Recordings… on the Practice panel": "Занятие записано: «Записи…» на панели практики",
   "The same as the system": "Как в системе",
   "The score": "Партитура",
@@ -1340,7 +1340,7 @@
   "this is not a MusicXML score": "это не партитура MusicXML",
   "this is not an MEI file": "это не файл MEI",
   "This mark is written somewhere the staff cannot change": "Этот знак записан там, где его нельзя изменить со стана",
-  "This needs more than a double sharp or flat; not transposed": "Здесь нужен не только двойной диез или бемоль; не транспонировано",
+  "This needs more than a double sharp or flat; not transposed": "Здесь нужно больше, чем дубль-диез или дубль-бемоль; не транспонировано",
   "This note cannot be spelled inside its transposition": "Эту ноту нельзя записать внутри её транспозиции",
   "This note has an octave check; change it in the text": "У этой ноты проверка октавы; измените её в тексте",
   "This note is not in a bar of its own staff": "Эта нота не находится в такте своего нотного стана",
@@ -1389,7 +1389,7 @@
   "Trill": "Трель",
   "Trill line from the first note to the last": "Линия трели от первой ноты до последней",
   "Triplet: split the note in three": "Триоль: разделить ноту на три",
-  "triplets and other tuplets": "триоли и другие n-оли",
+  "triplets and other tuplets": "триоли и другие мультиоли",
   "Try again": "Попробовать снова",
   "Tune your instrument with the microphone": "Настройте инструмент с помощью микрофона",
   "Tuner": "Тюнер",
@@ -1408,7 +1408,7 @@
   "Two numbers, such as 3/4 or 3+2/8:": "Два числа, такие как 3/4 или 3+2/8:",
   "Two pages": "Две страницы",
   "Two quarter notes a bar": "Две четверти в такте",
-  "Type a syllable to sing on this note": "Введите слог, который спеть на этой ноте",
+  "Type a syllable to sing on this note": "Введите слог, который поётся на этой ноте",
   "Type in the text on the left. Delete zz4, or press Undo, to mend it.": "Введите текст слева. Удалите zz4 или нажмите «Отменить», чтобы исправить его.",
   "Type the chord, Am7 for example; Enter to stop": "Введите аккорд, например Am7; Enter — закончить",
   "Type the chord, Am7 for example; Tab for the next note, Enter to stop": "Введите аккорд, например Am7; Tab — к следующей ноте, Enter — закончить",
@@ -1418,7 +1418,7 @@
   "Under your answer, the melody as written: its notes in green you have at the right pitch and moment, those in red not.": "Под вашим ответом — мелодия, как она записана: зелёным отмечены ноты, которые у вас на нужной высоте и в нужный момент, красным — остальные.",
   "Undo": "Отменить",
   "Undo (Ctrl+Z)": "Отменить (Ctrl+Z)",
-  "Unexpected {text}": "Неожиданный {text}",
+  "Unexpected {text}": "Не ожидалось: {text}",
   "Unknown clef {name}": "Неизвестный ключ: {name}",
   "Unknown command \\{name}, read as taking no arguments": "Неизвестная команда \\{name}; считается, что аргументов у неё нет",
   "Up": "Вверх",

@@ -53,6 +53,11 @@ All notable changes to Euterpes are documented here. The format follows
   the bars are found once for a layout, not at every paint (a paint in scroll mode: 64.5 ms
   before, 3.1 ms after). The metronome page takes its tempo words from the core, which held
   the same table.
+- Translations: **88 entries corrected in Arabic, Japanese, Korean, Russian and Chinese**, of
+  the first 547 read again. Korean named A major as D major; Russian tuplets are «мультиоли»
+  and double accidentals «дубль-диез», «дубль-бемоль»; Japanese brackets, glissando and
+  sforzando; Chinese marcato and the counts of errors; Arabic "copies" for bars, which said
+  "doubles", and the number agreement of sharps and flats.
 - Scans: **a finder of hairpins that breaks down costs the page its hairpins and nothing
   else**: its staves, which every later reader of the page goes by, are measured first and by
   themselves. No worker is left running when the program that follows it gives up, and a line
