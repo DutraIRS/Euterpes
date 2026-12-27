@@ -174,6 +174,7 @@ class ArmedTools:
             BarHost(
                 lambda: self._read,
                 self._say,
+                self._say,
                 lambda: self.chosen,
                 self._choose_bars,
                 self._edit_bars,

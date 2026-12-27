@@ -52,7 +52,7 @@ from euterpes.i18n import _
 from euterpes.paths import resource_path
 from euterpes.services.player import Player
 from euterpes.services.session import Marks, Session
-from euterpes.ui import icons, theme, title_bar
+from euterpes.ui import icons, staff_tools, theme, title_bar
 from euterpes.ui.annotation_history import AnnotationHistory
 from euterpes.ui.background import wait_for_background
 from euterpes.ui.exercises import (
@@ -1038,6 +1038,7 @@ class MainWindow(QMainWindow):
         if self._page == METRONOME:
             self._metronome.refresh()
         self._follow_playback()
+        self._show_situation()
         self._show_waiting(bool(getattr(self._player, "waiting_for_sound", False)))
         self.sound.show_state()
         self.display.update_page_label()
@@ -1050,6 +1051,19 @@ class MainWindow(QMainWindow):
         interval = TICK_MS if busy else IDLE_TICK_MS
         if self._ticker.interval() != interval:
             self._ticker.setInterval(interval)
+
+    def _show_situation(self) -> None:
+        """Say in the bar what a click on the staff in sight does now, for as long as it does."""
+        exercise = self._exercise_shown()
+        writer = self._staff_editor if exercise is None else None
+        if exercise is self.dictation_page:
+            writer = self.dictation_page.writer
+        if writer is None or self._page not in (WRITE, PRACTICE):
+            self._bar.show_situation("")
+            return
+        mode = self._view.annotation_mode if exercise is None else None
+        words = staff_tools.annotating(mode) if mode else writer.situation
+        self._bar.show_situation(words, in_hand=bool(mode or writer.armed))
 
     def _show_waiting(self, waiting: bool) -> None:
         """The wait cursor (the circle charging) while the sound is prepared before it plays."""

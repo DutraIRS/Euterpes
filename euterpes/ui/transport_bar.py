@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from enum import Enum
 
-from PySide6.QtCore import QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QElapsedTimer, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QIcon, QPixmap, QResizeEvent
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 from euterpes.core.metronome import LONGEST_COUNT_IN, Swing
 from euterpes.i18n import _, n_
 from euterpes.ui import icons, theme
+from euterpes.ui.brief_label import BriefLabel
 from euterpes.ui.import_progress import ImportStatus
 from euterpes.ui.metronome_ghost import LARGEST, SMALLEST
 from euterpes.ui.metronome_page import JumpSlider
@@ -65,6 +66,19 @@ TEMPO_BOX_EXTRA = 44
 TEMPO_RANGE = (25, 400)
 """The slowest and fastest playing, in per cent of the written tempo. Every cue is given its
 exact clock time ahead of playing, so the fastest is limited by ears, not by the scheduler."""
+
+
+ROOM_FOR_BOTH = 1200
+"""The width, in pixels, from which a message stands beside what a click does now."""
+
+SENTENCE_WIDTH = 170
+"""The width, in pixels, which the bar's words take before a button's own words may."""
+
+WORD_WIDTH = 50
+"""The width, in pixels, left to the bar's words in the narrowest window."""
+
+SAME_MOMENT_MS = 500
+"""A message this young came with the change of what a click does, so it is still news."""
 
 
 class TransportBar(QWidget):
@@ -129,8 +143,11 @@ class TransportBar(QWidget):
         self._render_bar.setAccessibleName(_("Rendering the sound"))
         self._render_bar.hide()
         self._where = QLabel()
-        self._message = QLabel()
+        self._message = BriefLabel()
         self._message_timer = QTimer(self)
+        self._message_age = QElapsedTimer()
+        """Since when the message shown now is shown."""
+        self._situation = BriefLabel()
         self._mic = _tool("mic", "")
         self._mic.setObjectName("StatusButton")
         self._sound = _tool("speaker", "", checkable=True)
@@ -173,13 +190,14 @@ class TransportBar(QWidget):
         for widget in (self._metronome, self._constant):
             row.addWidget(widget)
         row.addStretch(1)
-        self._message.setProperty("role", "secondary")
-        self._message.setWordWrap(True)  # a long one takes two lines, not a wider window
         self._message.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        self._message.hide()
         self._message_timer.setSingleShot(True)
-        self._message_timer.timeout.connect(self._message.hide)
-        row.addWidget(self._message, 100)  # all the room there is
+        self._message_timer.timeout.connect(self._message_over)
+        for words in (self._situation, self._message):
+            words.setProperty("role", "secondary")
+            words.hide()
+            row.addWidget(words, 100)  # these two take all the room there is
+        row.addStrut(self._message.sizeHint().height())  # as tall without them
         row.addSpacing(10)
         self._where.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(self._where)
@@ -210,7 +228,13 @@ class TransportBar(QWidget):
                 if shown
                 else Qt.ToolButtonStyle.ToolButtonIconOnly
             ),
+            self._ask_room,
         )
+
+    def _ask_room(self, enough: bool) -> None:
+        """Keep enough room for a short sentence, or only for its first word."""
+        for words in (self._situation, self._message):
+            words.setMinimumWidth(SENTENCE_WIDTH if enough else WORD_WIDTH)
 
     def _fit_width(self, available: int) -> None:
         """Do without what can wait, in turn, until the row fits in ``available`` pixels.
@@ -247,6 +271,7 @@ class TransportBar(QWidget):
         """Fit the row to the width it is given."""
         super().resizeEvent(event)
         self._fit_width(event.size().width())
+        self._share_room()
 
     def _tempo_applied(self) -> None:
         """Enter applies the typed tempo and lets go of the box, its number no longer selected."""
@@ -280,16 +305,56 @@ class TransportBar(QWidget):
         self._where.setText(where)
 
     def flash(self, text: str, milliseconds: int = 5000) -> None:
-        """Show a short message for a few seconds, such as where a file was saved."""
-        self._message.setText(text)
-        self._message.setToolTip(text)
+        """Show a short message for a few seconds, such as where a file was saved.
+
+        It stands beside what a click does now, or in its place where there is no room for both.
+        """
+        self._message.say(text)
         self._message.show()
         self._message_timer.start(milliseconds)
+        self._message_age.start()
+        self._share_room()
+
+    def _message_over(self) -> None:
+        """The message has had its time."""
+        self._message_timer.stop()
+        self._message.hide()
+        self._share_room()
+
+    def _share_room(self) -> None:
+        """Show what a click does now, unless a message needs its room."""
+        room = self.width() >= ROOM_FOR_BOTH or not self.message
+        self._situation.setVisible(room and bool(self.situation))
+
+    def show_situation(self, text: str, in_hand: bool = False) -> None:
+        """Say what a click on the staff does now, for as long as it does.
+
+        A change ends an older message, which was about what came before it.
+
+        Args:
+            text: The words, or empty where there is no staff to click.
+            in_hand: Whether a tool is in hand, shown in the accent colour.
+        """
+        if self._situation.property("armed") != in_hand:
+            self._situation.setProperty("armed", in_hand)
+            self._situation.style().unpolish(self._situation)
+            self._situation.style().polish(self._situation)
+        if text == self.situation:
+            return
+        self._situation.say(text)
+        if self.message and self._message_age.elapsed() > SAME_MOMENT_MS:
+            self._message_over()
+        self._share_room()
+
+    @property
+    def situation(self) -> str:
+        """What the bar says a click on the staff does now, or empty."""
+        return self._situation.words
 
     @property
     def message(self) -> str:
         """The message shown now, or empty."""
-        return "" if self._message.isHidden() else self._message.text()
+        return "" if self._message.isHidden() else self._message.words
 
     def show_mic(self, state: MicState) -> None:
         """Show whether the microphone listens, is off or is muted."""

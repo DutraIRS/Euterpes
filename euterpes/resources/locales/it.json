@@ -242,7 +242,6 @@
   "Click inside a bar to select it": "Clicca dentro una battuta per selezionarla",
   "Click near a note to find it in the text.": "Clicca vicino a una nota per trovarla nel testo.",
   "Click the beat": "Clic su ogni movimento",
-  "Click the note it starts on, then the one it ends on (Esc to cancel)": "Clicca la nota su cui inizia, poi quella su cui finisce (Esc per annullare)",
   "Click, then click a note and type a chord name like Am7": "Clicca, poi clicca una nota e digita un nome di accordo come Am7",
   "Click, then click a note and type the words (Ctrl+L: the selected note)": "Clicca, poi clicca una nota e digita le parole (Ctrl+L: la nota selezionata)",
   "Clipboard": "Appunti",
@@ -748,12 +747,10 @@
     "Note con alterazioni: {errors} di {notes} sbagliate. Suona lentamente i passaggi che le contengono, nominando ogni alterazione.",
     "Note con alterazioni: {errors} di {notes} sbagliate. Suona lentamente i passaggi che le contengono, nominando ogni alterazione."
   ],
-  "Nothing armed: a click selects; click a tool to arm it": "Nessuno strumento armato: un clic seleziona; clicca uno strumento per armarlo",
   "Nothing armed: a tap selects": "Nessuno strumento armato: un tocco seleziona",
   "Nothing was played. Press Start to try again.": "Non è stato suonato nulla. Premi Avvia per riprovare.",
   "Now click a note in the bar that becomes the first ending (Esc to cancel)": "Ora clicca una nota nella battuta che diventa il primo finale (Esc per annullare)",
   "Now click the last note to repeat (Esc to cancel)": "Ora clicca l'ultima nota da ripetere (Esc per annullare)",
-  "Now click the note it ends on (Esc to cancel)": "Ora clicca la nota su cui finisce (Esc per annullare)",
   "Now tap the note it ends on": "Ora tocca la nota su cui finisce",
   "Number of the first page": "Numero della prima pagina",
   "Number the first page too": "Numera anche la prima pagina",
@@ -849,7 +846,6 @@
   "Pitch of {note} for the tuner": "Frequenza di {note} per l'accordatore",
   "Place a LaTeX text block": "Inserisci un blocco di testo LaTeX",
   "Place a text annotation above, below or between staves": "Inserisci un'annotazione di testo sopra, sotto o tra i righi",
-  "Placing notes: click a place to write, or a note to rewrite its length (Esc or the icon to stop)": "Inserimento note: clicca un punto dove scrivere, o una nota per riscriverne la durata (Esc o l'icona per fermarsi)",
   "Plain tuning tone": "Tono puro",
   "Play": "Riproduci",
   "Play a note to start the chart": "Suona una nota per avviare il grafico",
@@ -1614,5 +1610,14 @@
   "Page {pages} of {name} was read only in part: some of its words or signs may be missing.": [
     "La pagina {pages} di {name} è stata letta solo in parte: alcune delle sue parole o dei suoi segni possono mancare.",
     "Le pagine {pages} di {name} sono state lette solo in parte: alcune delle loro parole o dei loro segni possono mancare."
-  ]
+  ],
+  "{tool}: click a place to write, or a note to change its length (Esc or the icon to stop)": "{tool}: clicca un punto dove scrivere, o una nota per cambiarne la durata (Esc o l'icona per fermarsi)",
+  "{tool}: click the note it starts on, then the one it ends on (Esc to cancel)": "{tool}: clicca la nota su cui inizia, poi quella su cui finisce (Esc per annullare)",
+  "{tool}: now click the note it ends on (Esc to cancel)": "{tool}: ora clicca la nota su cui finisce (Esc per annullare)",
+  "Lyrics: click a note, then type its words (Esc or the icon to stop)": "Testi: clicca una nota, poi scrivi le sue parole (Esc o l'icona per fermarsi)",
+  "Chord name: click a note, then type a name like Am7 (Esc or the icon to stop)": "Nome dell'accordo: clicca una nota, poi scrivi un nome come Am7 (Esc o l'icona per fermarsi)",
+  "Freehand: draw on the score (Esc or the icon to stop)": "Mano libera: disegna sulla partitura (Esc o l'icona per fermarsi)",
+  "Text block: click where it goes (Esc or the icon to stop)": "Blocco di testo: clicca dove va messo (Esc o l'icona per fermarsi)",
+  "LaTeX block: click where it goes (Esc or the icon to stop)": "Blocco LaTeX: clicca dove va messo (Esc o l'icona per fermarsi)",
+  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "Annotazioni: clicca per sceglierne una, trascina per spostarla, Canc la elimina (Esc o l'icona per fermarsi)"
 }

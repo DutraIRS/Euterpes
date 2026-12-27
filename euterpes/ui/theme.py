@@ -628,6 +628,7 @@ QLabel[role="title"] {{ font-size: 18pt; font-weight: 600; }}
 QLabel[role="heading"] {{ font-size: 12pt; font-weight: 600; }}
 QLabel[role="section"] {{ font-weight: 600; color: {text_secondary}; }}
 QLabel[role="secondary"] {{ color: {text_secondary}; }}
+QLabel[role="secondary"][armed="true"] {{ color: {accent}; }}
 QLabel[role="caption"] {{ color: {text_muted}; font-size: 8.5pt; }}
 QLabel[role="hero"] {{ font-size: 40pt; font-weight: 600; }}
 QLabel[role="danger"] {{ color: {danger}; }}

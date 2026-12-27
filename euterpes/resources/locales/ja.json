@@ -240,7 +240,6 @@
   "Click inside a bar to select it": "小節の内側をクリックして選択します",
   "Click near a note to find it in the text.": "音符の近くをクリックすると、テキストの中のその位置が分かります。",
   "Click the beat": "拍ごとにクリック音",
-  "Click the note it starts on, then the one it ends on (Esc to cancel)": "始まりの音符をクリックし、次に終わりの音符をクリックしてください（Esc で取り消し）",
   "Click, then click a note and type a chord name like Am7": "クリックしてから音符をクリックし、Am7 のようなコード名を入力します",
   "Click, then click a note and type the words (Ctrl+L: the selected note)": "クリック、次に音符をクリックして歌詞を入力（Ctrl+L：選択した音符）",
   "Clipboard": "クリップボード",
@@ -736,12 +735,10 @@
   "Notes with accidentals: {errors} of {notes} went wrong. Play the passages that have them slowly, naming each accidental.": [
     "変化記号の付いた音符：{notes} 音中 {errors} 音が間違っていました。変化記号を口に出しながら、その箇所をゆっくり弾きましょう。"
   ],
-  "Nothing armed: a click selects; click a tool to arm it": "待機中のツールはありません：クリックで選択します。ツールをクリックすると待機します",
   "Nothing armed: a tap selects": "待機中のツールはありません：タップで選択します",
   "Nothing was played. Press Start to try again.": "何も演奏されませんでした。「開始」を押してやり直してください。",
   "Now click a note in the bar that becomes the first ending (Esc to cancel)": "次に、1 番かっこになる小節の音符をクリックしてください（Esc で取り消し）",
   "Now click the last note to repeat (Esc to cancel)": "次に、繰り返す最後の音符をクリックしてください（Esc で取り消し）",
-  "Now click the note it ends on (Esc to cancel)": "次に終わりの音符をクリックしてください（Esc で取り消し）",
   "Now tap the note it ends on": "次に終わりの音符をタップしてください",
   "Number of the first page": "最初のページの番号",
   "Number the first page too": "最初のページにも番号を振る",
@@ -837,7 +834,6 @@
   "Pitch of {note} for the tuner": "チューナーの {note} のピッチ",
   "Place a LaTeX text block": "LaTeX テキストブロックを配置します",
   "Place a text annotation above, below or between staves": "譜表の上・下・間にテキスト注釈を配置します",
-  "Placing notes: click a place to write, or a note to rewrite its length (Esc or the icon to stop)": "音符の配置：書き込む場所をクリック、または音符をクリックして長さを書き換えます（Esc かアイコンで解除）",
   "Plain tuning tone": "シンプルなチューニング音",
   "Play": "再生",
   "Play a note to start the chart": "音符を弾くとチャートが始まります",
@@ -1574,5 +1570,14 @@
   "Size": "サイズ",
   "Page {pages} of {name} was read only in part: some of its words or signs may be missing.": [
     "{name} の {pages} ページは一部しか読み取れませんでした。文字や記号が欠けているかもしれません。"
-  ]
+  ],
+  "{tool}: click a place to write, or a note to change its length (Esc or the icon to stop)": "{tool}：書き込む場所をクリック、または音符をクリックして長さを変えます（Esc かアイコンで解除）",
+  "{tool}: click the note it starts on, then the one it ends on (Esc to cancel)": "{tool}：始まりの音符をクリックし、次に終わりの音符をクリックしてください（Esc で取り消し）",
+  "{tool}: now click the note it ends on (Esc to cancel)": "{tool}：次に終わりの音符をクリックしてください（Esc で取り消し）",
+  "Lyrics: click a note, then type its words (Esc or the icon to stop)": "歌詞：音符をクリックして、その歌詞を入力します（Esc かアイコンで解除）",
+  "Chord name: click a note, then type a name like Am7 (Esc or the icon to stop)": "コード名：音符をクリックして、Am7 のような名前を入力します（Esc かアイコンで解除）",
+  "Freehand: draw on the score (Esc or the icon to stop)": "フリーハンド：楽譜の上に描きます（Esc かアイコンで解除）",
+  "Text block: click where it goes (Esc or the icon to stop)": "テキストブロック：置く場所をクリックします（Esc かアイコンで解除）",
+  "LaTeX block: click where it goes (Esc or the icon to stop)": "LaTeX ブロック：置く場所をクリックします（Esc かアイコンで解除）",
+  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "注釈：クリックで選択、ドラッグで移動、Del で削除（Esc かアイコンで解除）"
 }

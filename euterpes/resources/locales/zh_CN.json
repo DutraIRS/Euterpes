@@ -240,7 +240,6 @@
   "Click inside a bar to select it": "单击小节内部以选择它",
   "Click near a note to find it in the text.": "单击音符附近，在文本中找到它。",
   "Click the beat": "每拍发出咔嗒声",
-  "Click the note it starts on, then the one it ends on (Esc to cancel)": "单击起始音符，再单击结束音符（按 Esc 取消）",
   "Click, then click a note and type a chord name like Am7": "单击后，再单击音符并输入类似 Am7 的和弦名称",
   "Click, then click a note and type the words (Ctrl+L: the selected note)": "单击后，再单击音符并输入歌词（Ctrl+L：所选音符）",
   "Clipboard": "剪贴板",
@@ -736,12 +735,10 @@
   "Notes with accidentals: {errors} of {notes} went wrong. Play the passages that have them slowly, naming each accidental.": [
     "带变音记号的音符：{notes} 个中有 {errors} 个出错。慢速演奏包含变音记号的段落，并逐个说出记号。"
   ],
-  "Nothing armed: a click selects; click a tool to arm it": "未启用工具：单击即可选择；单击工具以启用",
   "Nothing armed: a tap selects": "未启用工具：点按即可选择",
   "Nothing was played. Press Start to try again.": "没有演奏任何内容。按“开始”重试。",
   "Now click a note in the bar that becomes the first ending (Esc to cancel)": "现在单击将成为第一房子的小节中的一个音符（按 Esc 取消）",
   "Now click the last note to repeat (Esc to cancel)": "现在单击要反复的最后一个音符（按 Esc 取消）",
-  "Now click the note it ends on (Esc to cancel)": "现在单击结束音符（按 Esc 取消）",
   "Now tap the note it ends on": "现在点按结束音符",
   "Number of the first page": "首页的编号",
   "Number the first page too": "首页也显示页码",
@@ -837,7 +834,6 @@
   "Pitch of {note} for the tuner": "调音器的 {note} 音高",
   "Place a LaTeX text block": "放置 LaTeX 文本块",
   "Place a text annotation above, below or between staves": "在谱表上方、下方或之间放置文本批注",
-  "Placing notes: click a place to write, or a note to rewrite its length (Esc or the icon to stop)": "放置音符：单击位置以写入，或单击音符以重写其时值（按 Esc 或工具图标停止）",
   "Plain tuning tone": "纯净参考音",
   "Play": "播放",
   "Play a note to start the chart": "演奏一个音符以开始绘制图表",
@@ -1574,5 +1570,14 @@
   "Size": "大小",
   "Page {pages} of {name} was read only in part: some of its words or signs may be missing.": [
     "{name} 的第 {pages} 页只读出了一部分：有些文字或记号可能缺失。"
-  ]
+  ],
+  "{tool}: click a place to write, or a note to change its length (Esc or the icon to stop)": "{tool}：单击位置以写入，或单击音符以更改其时值（按 Esc 或工具图标停止）",
+  "{tool}: click the note it starts on, then the one it ends on (Esc to cancel)": "{tool}：单击起始音符，再单击结束音符（按 Esc 取消）",
+  "{tool}: now click the note it ends on (Esc to cancel)": "{tool}：现在单击结束音符（按 Esc 取消）",
+  "Lyrics: click a note, then type its words (Esc or the icon to stop)": "歌词：单击音符，然后输入它的歌词（按 Esc 或工具图标停止）",
+  "Chord name: click a note, then type a name like Am7 (Esc or the icon to stop)": "和弦名称：单击音符，然后输入 Am7 这样的名称（按 Esc 或工具图标停止）",
+  "Freehand: draw on the score (Esc or the icon to stop)": "手绘：在乐谱上绘制（按 Esc 或工具图标停止）",
+  "Text block: click where it goes (Esc or the icon to stop)": "文本块：单击要放置的位置（按 Esc 或工具图标停止）",
+  "LaTeX block: click where it goes (Esc or the icon to stop)": "LaTeX 块：单击要放置的位置（按 Esc 或工具图标停止）",
+  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "批注：单击选择，拖动移动，按 Del 删除（按 Esc 或工具图标停止）"
 }

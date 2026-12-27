@@ -244,7 +244,6 @@
   "Click inside a bar to select it": "Нажмите внутри такта, чтобы выбрать его",
   "Click near a note to find it in the text.": "Нажмите возле ноты, чтобы найти её в тексте.",
   "Click the beat": "Щелчок на каждую долю",
-  "Click the note it starts on, then the one it ends on (Esc to cancel)": "Нажмите на первую ноту, затем на последнюю (Esc — отмена)",
   "Click, then click a note and type a chord name like Am7": "Нажмите, затем щёлкните по ноте и введите название аккорда, например Am7",
   "Click, then click a note and type the words (Ctrl+L: the selected note)": "Нажмите, затем щёлкните по ноте и введите слова (Ctrl+L — выбранная нота)",
   "Clipboard": "Буфер обмена",
@@ -760,12 +759,10 @@
     "Ноты со знаками альтерации: ошибок {errors} из {notes}. Играйте такие места медленно, называя каждый знак.",
     "Ноты со знаками альтерации: ошибок {errors} из {notes}. Играйте такие места медленно, называя каждый знак."
   ],
-  "Nothing armed: a click selects; click a tool to arm it": "Ничего не активировано: щелчок выбирает; щёлкните по инструменту, чтобы активировать его",
   "Nothing armed: a tap selects": "Ничего не активировано: нажатие выбирает",
   "Nothing was played. Press Start to try again.": "Ничего не сыграно. Нажмите «Начать», чтобы попробовать снова.",
   "Now click a note in the bar that becomes the first ending (Esc to cancel)": "Теперь нажмите на ноту в такте, который станет первой вольтой (Esc — отмена)",
   "Now click the last note to repeat (Esc to cancel)": "Теперь нажмите на последнюю повторяемую ноту (Esc — отмена)",
-  "Now click the note it ends on (Esc to cancel)": "Теперь нажмите на последнюю ноту (Esc — отмена)",
   "Now tap the note it ends on": "Теперь нажмите на последнюю ноту",
   "Number of the first page": "Номер первой страницы",
   "Number the first page too": "Нумеровать и первую страницу",
@@ -861,7 +858,6 @@
   "Pitch of {note} for the tuner": "Высота {note} для тюнера",
   "Place a LaTeX text block": "Добавить текстовый блок LaTeX",
   "Place a text annotation above, below or between staves": "Разместить текстовую аннотацию над, под или между нотными станами",
-  "Placing notes: click a place to write, or a note to rewrite its length (Esc or the icon to stop)": "Ввод нот: нажмите на место, чтобы вписать ноту, или на ноту, чтобы переписать её длительность (Esc или значок, чтобы выключить)",
   "Plain tuning tone": "Простой тон настройки",
   "Play": "Воспроизвести",
   "Play a note to start the chart": "Сыграйте ноту, чтобы запустить график",
@@ -1654,5 +1650,14 @@
     "Страница {pages} файла {name} прочитана лишь частично: некоторых слов или знаков может не хватать.",
     "Страницы {pages} файла {name} прочитаны лишь частично: некоторых слов или знаков может не хватать.",
     "Страницы {pages} файла {name} прочитаны лишь частично: некоторых слов или знаков может не хватать."
-  ]
+  ],
+  "{tool}: click a place to write, or a note to change its length (Esc or the icon to stop)": "{tool}: нажмите на место, чтобы вписать ноту, или на ноту, чтобы изменить её длительность (Esc или значок, чтобы выключить)",
+  "{tool}: click the note it starts on, then the one it ends on (Esc to cancel)": "{tool}: нажмите на первую ноту, затем на последнюю (Esc — отмена)",
+  "{tool}: now click the note it ends on (Esc to cancel)": "{tool}: теперь нажмите на последнюю ноту (Esc — отмена)",
+  "Lyrics: click a note, then type its words (Esc or the icon to stop)": "Текст песни: нажмите на ноту и введите её слова (Esc или значок, чтобы выключить)",
+  "Chord name: click a note, then type a name like Am7 (Esc or the icon to stop)": "Название аккорда: нажмите на ноту и введите название, например Am7 (Esc или значок, чтобы выключить)",
+  "Freehand: draw on the score (Esc or the icon to stop)": "От руки: рисуйте на нотах (Esc или значок, чтобы выключить)",
+  "Text block: click where it goes (Esc or the icon to stop)": "Текстовый блок: нажмите туда, где он нужен (Esc или значок, чтобы выключить)",
+  "LaTeX block: click where it goes (Esc or the icon to stop)": "Блок LaTeX: нажмите туда, где он нужен (Esc или значок, чтобы выключить)",
+  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "Аннотации: щелчок выбирает, перетаскивание передвигает, Del удаляет (Esc или значок, чтобы выключить)"
 }

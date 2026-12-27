@@ -39,6 +39,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **The bottom bar says what a click on the score does now, for as long as it does**: Read or Edit,
+  the tool in hand by its name, which of its two notes a slur waits for, the bars chosen, the
+  annotation tool. It was said once and gone after five seconds, and Read and the annotation tools
+  were not said at all. Messages stand beside it, or in its place in a narrow window. Words too
+  long for two lines are cut, whole in their tip, and the bar keeps its height.
 - **One benchmark for the import of printed music**: one train set and one test set, each of
   scans, synthetic pieces and PDFs, defined in `tools/accuracy/benchmark.json`, in place of the
   many sets drawn one after another. `tools/accuracy/benchmark.py` reads it, each piece in a

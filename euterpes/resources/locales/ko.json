@@ -240,7 +240,6 @@
   "Click inside a bar to select it": "마디를 선택하려면 마디 안을 클릭하세요",
   "Click near a note to find it in the text.": "텍스트에서 찾으려면 음표 근처를 클릭하세요.",
   "Click the beat": "박마다 클릭음",
-  "Click the note it starts on, then the one it ends on (Esc to cancel)": "시작 음표와 끝 음표를 차례로 클릭하세요(Esc로 취소)",
   "Click, then click a note and type a chord name like Am7": "클릭한 다음 음표를 클릭하고 Am7처럼 코드 이름을 입력하세요",
   "Click, then click a note and type the words (Ctrl+L: the selected note)": "클릭한 다음 음표를 클릭하고 가사를 입력하세요(Ctrl+L: 선택한 음표)",
   "Clipboard": "클립보드",
@@ -736,12 +735,10 @@
   "Notes with accidentals: {errors} of {notes} went wrong. Play the passages that have them slowly, naming each accidental.": [
     "임시표가 있는 음표: {notes}개 음 중 {errors}개가 틀렸습니다. 해당 부분을 천천히 연주하며 임시표를 하나씩 확인하세요."
   ],
-  "Nothing armed: a click selects; click a tool to arm it": "활성화된 도구 없음: 클릭하면 선택합니다. 사용할 도구를 클릭하세요",
   "Nothing armed: a tap selects": "활성화된 도구 없음: 탭하면 선택합니다",
   "Nothing was played. Press Start to try again.": "아무것도 연주되지 않았습니다. 시작을 눌러 다시 시도하세요.",
   "Now click a note in the bar that becomes the first ending (Esc to cancel)": "이제 첫째 엔딩이 될 마디의 음표를 클릭하세요(Esc로 취소)",
   "Now click the last note to repeat (Esc to cancel)": "이제 반복할 마지막 음표를 클릭하세요(Esc로 취소)",
-  "Now click the note it ends on (Esc to cancel)": "끝낼 음표를 클릭하세요(Esc로 취소)",
   "Now tap the note it ends on": "끝낼 음표를 탭하세요",
   "Number of the first page": "첫 페이지 번호",
   "Number the first page too": "첫 페이지에도 번호 표시",
@@ -837,7 +834,6 @@
   "Pitch of {note} for the tuner": "튜너의 {note} 음높이",
   "Place a LaTeX text block": "LaTeX 텍스트 블록 놓기",
   "Place a text annotation above, below or between staves": "보표 위, 아래 또는 사이에 텍스트 주석 놓기",
-  "Placing notes: click a place to write, or a note to rewrite its length (Esc or the icon to stop)": "음표 입력 중: 위치를 클릭해 입력하거나 음표를 클릭해 길이를 다시 지정하세요(종료하려면 Esc 또는 아이콘 사용)",
   "Plain tuning tone": "단순 조율음",
   "Play": "재생",
   "Play a note to start the chart": "차트를 시작하려면 음을 연주하세요",
@@ -1574,5 +1570,14 @@
   "Size": "크기",
   "Page {pages} of {name} was read only in part: some of its words or signs may be missing.": [
     "{name}의 {pages}쪽은 일부만 읽었습니다. 글자나 기호가 빠져 있을 수 있습니다."
-  ]
+  ],
+  "{tool}: click a place to write, or a note to change its length (Esc or the icon to stop)": "{tool}: 위치를 클릭해 입력하거나 음표를 클릭해 길이를 바꾸세요(종료하려면 Esc 또는 아이콘 사용)",
+  "{tool}: click the note it starts on, then the one it ends on (Esc to cancel)": "{tool}: 시작 음표와 끝 음표를 차례로 클릭하세요(Esc로 취소)",
+  "{tool}: now click the note it ends on (Esc to cancel)": "{tool}: 이제 끝 음표를 클릭하세요(Esc로 취소)",
+  "Lyrics: click a note, then type its words (Esc or the icon to stop)": "가사: 음표를 클릭한 다음 가사를 입력하세요(종료하려면 Esc 또는 아이콘 사용)",
+  "Chord name: click a note, then type a name like Am7 (Esc or the icon to stop)": "코드 이름: 음표를 클릭한 다음 Am7 같은 이름을 입력하세요(종료하려면 Esc 또는 아이콘 사용)",
+  "Freehand: draw on the score (Esc or the icon to stop)": "자유 그리기: 악보 위에 그리세요(종료하려면 Esc 또는 아이콘 사용)",
+  "Text block: click where it goes (Esc or the icon to stop)": "텍스트 블록: 놓을 곳을 클릭하세요(종료하려면 Esc 또는 아이콘 사용)",
+  "LaTeX block: click where it goes (Esc or the icon to stop)": "LaTeX 블록: 놓을 곳을 클릭하세요(종료하려면 Esc 또는 아이콘 사용)",
+  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "주석: 클릭하면 선택하고, 끌면 옮기고, Del로 지웁니다(종료하려면 Esc 또는 아이콘 사용)"
 }

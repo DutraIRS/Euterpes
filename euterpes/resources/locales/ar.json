@@ -250,7 +250,6 @@
   "Click inside a bar to select it": "انقر داخل مازورة لتحديدها",
   "Click near a note to find it in the text.": "انقر قرب نوتة لتجدها في النص.",
   "Click the beat": "نقرة مع كل نبضة",
-  "Click the note it starts on, then the one it ends on (Esc to cancel)": "انقر النوتة التي يبدأ عندها، ثم التي ينتهي عندها (Esc للإلغاء)",
   "Click, then click a note and type a chord name like Am7": "انقر، ثم انقر نوتة واكتب اسم كورد مثل Am7",
   "Click, then click a note and type the words (Ctrl+L: the selected note)": "انقر، ثم انقر نوتة واكتب الكلمات (Ctrl+L: النوتة المحددة)",
   "Clipboard": "الحافظة",
@@ -796,12 +795,10 @@
     "النوتات ذات العلامات العارضة: أخطأت {errors} من {notes}. اعزف المقاطع التي تحويها ببطء، وسمِّ كل علامة.",
     "النوتات ذات العلامات العارضة: أخطأت {errors} من {notes}. اعزف المقاطع التي تحويها ببطء، وسمِّ كل علامة."
   ],
-  "Nothing armed: a click selects; click a tool to arm it": "لا أداة جاهزة: النقرة تحدد؛ انقر أداة لتجهيزها",
   "Nothing armed: a tap selects": "لا أداة جاهزة: النقرة تحدد",
   "Nothing was played. Press Start to try again.": "لم يُعزف شيء. اضغط ابدأ للمحاولة من جديد.",
   "Now click a note in the bar that becomes the first ending (Esc to cancel)": "الآن انقر نوتة في المازورة التي تصير النهاية الأولى (Esc للإلغاء)",
   "Now click the last note to repeat (Esc to cancel)": "الآن انقر آخر نوتة تُكرَّر (Esc للإلغاء)",
-  "Now click the note it ends on (Esc to cancel)": "الآن انقر النوتة التي ينتهي عندها (Esc للإلغاء)",
   "Now tap the note it ends on": "الآن انقر النوتة التي ينتهي عندها",
   "Number of the first page": "رقم الصفحة الأولى",
   "Number the first page too": "رقّم الصفحة الأولى أيضًا",
@@ -897,7 +894,6 @@
   "Pitch of {note} for the tuner": "طبقة {note} للموالف",
   "Place a LaTeX text block": "إضافة كتلة نص LaTeX",
   "Place a text annotation above, below or between staves": "ضع تعليقًا نصيًا فوق المدرجات أو تحتها أو بينها",
-  "Placing notes: click a place to write, or a note to rewrite its length (Esc or the icon to stop)": "وضع النوتات: انقر موضعًا للكتابة، أو نوتة لإعادة كتابة طولها (Esc أو الأيقونة للإيقاف)",
   "Plain tuning tone": "نغمة الضبط البسيطة",
   "Play": "تشغيل",
   "Play a note to start the chart": "اعزف نوتة لبدء المخطط",
@@ -1774,5 +1770,14 @@
     "قُرئت الصفحات {pages} من {name} جزئيًا فقط: قد تنقص بعض كلماتها أو علاماتها.",
     "قُرئت الصفحات {pages} من {name} جزئيًا فقط: قد تنقص بعض كلماتها أو علاماتها.",
     "قُرئت الصفحات {pages} من {name} جزئيًا فقط: قد تنقص بعض كلماتها أو علاماتها."
-  ]
+  ],
+  "{tool}: click a place to write, or a note to change its length (Esc or the icon to stop)": "{tool}: انقر موضعًا للكتابة، أو نوتة لتغيير طولها (Esc أو الأيقونة للإيقاف)",
+  "{tool}: click the note it starts on, then the one it ends on (Esc to cancel)": "{tool}: انقر النوتة التي يبدأ عندها، ثم التي ينتهي عندها (Esc للإلغاء)",
+  "{tool}: now click the note it ends on (Esc to cancel)": "{tool}: الآن انقر النوتة التي ينتهي عندها (Esc للإلغاء)",
+  "Lyrics: click a note, then type its words (Esc or the icon to stop)": "الكلمات: انقر نوتة ثم اكتب كلماتها (Esc أو الأيقونة للإيقاف)",
+  "Chord name: click a note, then type a name like Am7 (Esc or the icon to stop)": "اسم التآلف: انقر نوتة ثم اكتب اسمًا مثل Am7 (Esc أو الأيقونة للإيقاف)",
+  "Freehand: draw on the score (Esc or the icon to stop)": "رسم حر: ارسم على النوتة (Esc أو الأيقونة للإيقاف)",
+  "Text block: click where it goes (Esc or the icon to stop)": "كتلة نصية: انقر حيث تريدها (Esc أو الأيقونة للإيقاف)",
+  "LaTeX block: click where it goes (Esc or the icon to stop)": "كتلة LaTeX: انقر حيث تريدها (Esc أو الأيقونة للإيقاف)",
+  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "التعليقات: انقر تعليقًا لاختياره، واسحبه لنقله، وDel يحذفه (Esc أو الأيقونة للإيقاف)"
 }
