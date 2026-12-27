@@ -41,6 +41,9 @@ All notable changes to Euterpes are documented here. The format follows
   release, and the release runs it once its files are up and the snap is in its store. The
   hourly check of the Microsoft Store, which ran for ever, is turned on by a release and turns
   itself off once the Store offers that release and the website tells Windows copies of it.
+- The line that says which tool is in hand names it alone in every language: in Japanese, Korean
+  and Chinese, whose brackets and colons are other characters, the key and the explanation came
+  with the name.
 - Android: **scrolling and playing are smoother**. Each sheet in sight is kept as it was drawn and
   is drawn anew only when its music, its colours or the zoom change; the notes practice moves are
   painted over it. The app's own work for a frame, on an emulated phone: about 25 ms before and

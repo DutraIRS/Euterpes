@@ -310,6 +310,19 @@ def test_the_palette_is_the_desktop_s():
     assert "scribble" not in commands
 
 
+@pytest.mark.parametrize(
+    ("code", "name"), [("en", "Half note"), ("ja", "二分音符"), ("ko", "2분음표")]
+)
+def test_a_tool_is_named_without_its_key_in_every_script(code, name):
+    i18n.load(code)
+    try:
+        groups = json.loads(mobile.palette())["groups"]
+        names = {s[0]: s[3] for group in groups for s in group["symbols"]}
+    finally:
+        i18n.load("en")
+    assert names["value 1"] == name
+
+
 def test_mobile_keeps_note_groups_on_write_and_moves_the_marks():
     groups = {group["caption"]: group for group in json.loads(mobile.palette())["groups"]}
     assert all(groups[name]["tab"] == "write" for name in ("Note", "Rests", "Accidentals"))

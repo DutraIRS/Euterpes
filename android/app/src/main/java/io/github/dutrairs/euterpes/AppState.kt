@@ -3409,8 +3409,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 }
 
-/** A palette symbol: what it does, its music-font glyph (or words), and its name. */
-class Symbol(val command: String, val glyph: String, val tip: String)
+/** A palette symbol: what it does, its music-font glyph (or words), its tip, and its name alone. */
+class Symbol(val command: String, val glyph: String, val tip: String, val name: String) {
+    companion object {
+        /** A symbol as the core lists it. */
+        fun parse(row: JSONArray) = Symbol(row.getString(0), row.getString(1), row.getString(2), row.getString(3))
+    }
+}
 
 /** Bars repeated while the score plays: their numbers, and where they start and end at the written tempo. */
 class PlayLoop(val first: Int, val last: Int, val start: Float, val end: Float) {
@@ -3452,10 +3457,7 @@ class PaletteData(
                     SymbolGroup(
                         group.getString("caption"),
                         group.getString("tab"),
-                        (0 until symbols.length()).map {
-                            val s = symbols.getJSONArray(it)
-                            Symbol(s.getString(0), s.getString(1), s.getString(2))
-                        },
+                        (0 until symbols.length()).map { Symbol.parse(symbols.getJSONArray(it)) },
                     )
                 },
                 (0 until keys.length()).map { keys.getJSONArray(it).let { k -> k.getString(0) to k.getString(1) } },

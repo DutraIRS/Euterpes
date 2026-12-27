@@ -36,7 +36,7 @@ from euterpes.core.lilypond.words import tonic_of
 from euterpes.core.model import Score, Staff
 from euterpes.core.parts import extract_part
 from euterpes.core.pitch import Interval, Key
-from euterpes.core.symbols import GROUPS, KEYS
+from euterpes.core.symbols import GROUPS, KEYS, short_name
 from euterpes.core.tuning import (
     note_name,
 )
@@ -59,11 +59,15 @@ def _is_key(command: str) -> bool:
 
 
 def _symbol(command: str, glyph: str, tip: str) -> list[str]:
-    """A symbol as the ribbon shows it: its tip translated, a key named as Options chose."""
+    """A symbol as the ribbon shows it, its tip translated and a key named as Options chose.
+
+    Its name alone, for the line that says which tool is in hand, comes last.
+    """
     tip = _(tip)
-    if not _is_key(command):
-        return [command, glyph, tip]
-    return [command, _named(glyph), _KEY_LETTER.sub(lambda letter: _named(letter.group()), tip)]
+    if _is_key(command):
+        glyph = _named(glyph)
+        tip = _KEY_LETTER.sub(lambda letter: _named(letter.group()), tip)
+    return [command, glyph, tip, short_name(tip)]
 
 
 def palette() -> str:

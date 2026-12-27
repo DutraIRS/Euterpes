@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import re
-
 from euterpes.core.editing.tools import (
     SPANS,
     STEPS,
@@ -17,7 +15,7 @@ from euterpes.core.editing.tools import (
     sweepable,
     tempo_of,
 )
-from euterpes.core.symbols import GROUPS
+from euterpes.core.symbols import GROUPS, short_name
 from euterpes.i18n import N_, _
 
 
@@ -57,7 +55,7 @@ def tool_name(command: str) -> str:
     for group in GROUPS:
         for symbol in group:
             if symbol.command == command:
-                return re.split(r" \(|: ", _(symbol.tip))[0]
+                return short_name(_(symbol.tip))
     return command
 
 

@@ -350,7 +350,7 @@ private fun AnswerHint(state: AppState, d: Dictation) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (armed != null) {
-            val name = d.tools.flatMap { it.symbols }.firstOrNull { it.command == armed }?.tip?.substringBefore(" (") ?: armed
+            val name = d.tools.flatMap { it.symbols }.firstOrNull { it.command == armed }?.name ?: armed
             val hint = when {
                 d.waiting -> stringResource(R.string.span_last)
                 armed.startsWith("value ") -> stringResource(R.string.armed_value, name)

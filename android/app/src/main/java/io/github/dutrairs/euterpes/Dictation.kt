@@ -162,7 +162,7 @@ class Dictation(
                 val groups = read.getJSONArray("tools")
                 tools = (0 until groups.length()).map { at ->
                     val group = groups.getJSONObject(at)
-                    val symbols = rows(group.getJSONArray("symbols")).map { Symbol(it.getString(0), it.getString(1), it.getString(2)) }
+                    val symbols = rows(group.getJSONArray("symbols")).map(Symbol::parse)
                     SymbolGroup(group.getString("caption"), "dictation", symbols)
                 }
                 val found = read.getJSONObject("words")

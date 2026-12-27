@@ -6,6 +6,7 @@ with the same commands (as :mod:`euterpes.core.lilypond.commands` reads them).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 
@@ -43,6 +44,14 @@ class SymbolGroup:
 
     def __iter__(self) -> Iterator[Symbol]:
         return iter(self.symbols)
+
+
+_EXPLAINED = re.compile(r" ?[(（]|[:：]")
+
+
+def short_name(tip: str) -> str:
+    """A symbol's name as its translated tip gives it, without the key or the explanation."""
+    return _EXPLAINED.split(tip)[0]
 
 
 # Each glyph is the SMuFL code point of the glyph named in its comment.

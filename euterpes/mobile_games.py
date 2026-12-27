@@ -405,7 +405,7 @@ def dictation_choices() -> str:
     """What dictation offers, as on the desktop, as JSON.
 
     ``levels`` (``[level, name]``) and ``clefs`` (``[name, words]``) to choose from; the
-    writing ``tools`` in captioned groups, each symbol ``[command, glyph, tip]``; the six
+    writing ``tools`` in captioned groups, each symbol ``[command, glyph, tip, name]``; the six
     ``dimensions`` an answer is marked in, ``[key, name, tip, most points]``; and the ``words``
     of its buttons and lines, in the desktop's translations.
     """
@@ -417,7 +417,7 @@ def dictation_choices() -> str:
                 for s in group
                 if s.command in ANSWER_TOOLS[group.caption]
             ]
-            + ([[TIE.command, TIE.glyph, _(TIE.tip)]] if group.caption == "Note" else []),
+            + ([_symbol(TIE.command, TIE.glyph, TIE.tip)] if group.caption == "Note" else []),
         }
         for group in GROUPS
         if group.caption in ANSWER_TOOLS
