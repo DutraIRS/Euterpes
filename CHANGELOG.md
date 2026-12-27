@@ -36,6 +36,8 @@ All notable changes to Euterpes are documented here. The format follows
   work on the reader and on the engraver alike: the tools tell only its totals and read it only
   with the program of a commit. Three pieces of it whose text was in the repository became train
   pieces. `benchmark_table.py`, `scoreboard.py` and the old lists of sets are gone.
+- Android: the app opens the piece that was open last time, unless Options says not to. The
+  option was there, off.
 
 ### Fixed
 
