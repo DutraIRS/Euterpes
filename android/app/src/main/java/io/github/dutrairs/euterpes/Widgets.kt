@@ -175,6 +175,7 @@ fun PushButton(
     tone: Tone = Tone.PLAIN,
     enabled: Boolean = true,
     checked: Boolean = false,
+    sides: Dp = 16.dp,
 ) {
     val palette = colours
     val (fill, ink, edge) = when {
@@ -193,7 +194,7 @@ fun PushButton(
             .border(BorderStroke(1.dp, edge), RoundedCornerShape(4.dp))
             .clickable(enabled = enabled, onClick = onClick)
             .defaultMinSize(minHeight = 40.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = sides, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(

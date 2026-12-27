@@ -72,8 +72,8 @@ All notable changes to Euterpes are documented here. The format follows
   "Engraving…" while the first piece is read.
 - Android: Follow shows its whole line of music on a low screen, down to the pedal marks, as long as
   that leaves it 60 % of its size; the lowest signs fell outside.
-- Android: the tabs of the Practice page stand on two lines where one is too short, so none is out
-  of sight.
+- Android: the tabs of the Practice page fit one line of an upright phone, and stand on two where
+  one is too short, so none is out of sight.
 - The line that says which tool is in hand names it alone in every language: in Japanese, Korean
   and Chinese, whose brackets and colons are other characters, the key and the explanation came
   with the name.

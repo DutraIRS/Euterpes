@@ -68,6 +68,7 @@ private fun PracticeTab(text: String, shown: Boolean, onClick: () -> Unit) {
             selected = shown
         },
         checked = shown,
+        sides = if (LocalCompact.current) 10.dp else 16.dp, // a phone has the four in one line
     )
 }
 
