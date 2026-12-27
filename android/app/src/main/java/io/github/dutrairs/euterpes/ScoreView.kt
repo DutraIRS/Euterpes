@@ -10,6 +10,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.geometry.CornerRadius
@@ -36,7 +37,10 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -803,12 +807,31 @@ fun ScoreView(
         }
         if (editing && sheets != null) WordBox(state, view, sheets)
         if ((state.engraving || state.opening != null) && overlay == null) {
-            CircularProgressIndicator(Modifier.align(Alignment.Center), color = palette.accent)
+            Waiting(Modifier.align(Alignment.Center))
         } else if (sheets == null && state.ready) {
             Text(stringResource(R.string.engraving), Modifier.align(Alignment.Center), color = palette.textMuted)
         }
     }
 }
+
+/** The circle that turns while the score is drawn, and what is done once that takes a while. */
+@Composable
+private fun Waiting(modifier: Modifier) {
+    val palette = colours
+    var long by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(LONG_WAIT)
+        long = true
+    }
+    val ground = if (long) Modifier.background(palette.surface, RoundedCornerShape(12.dp)) else Modifier
+    Column(modifier.then(ground).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        CircularProgressIndicator(color = palette.accent)
+        if (long) Text(stringResource(R.string.engraving), Modifier.padding(top = 12.dp), color = palette.text)
+    }
+}
+
+/** How long a score may take to be drawn before the wait is put into words, in milliseconds. */
+private const val LONG_WAIT = 1000L
 
 /** How far a note being aimed goes up or down as the finger does: half, for one step at a time. */
 private const val AIMED = 0.5f
