@@ -2289,6 +2289,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             annotationMode = null
             selectedAnnotation = null
             staff { Core.call("staff_stop") }
+        } else if (compact) {
+            paletteTab = 0 // the note values, first of all there is to write with
         }
         flash(context.getString(if (editing) R.string.editing_on else R.string.editing_off), Page.WRITE)
     }
