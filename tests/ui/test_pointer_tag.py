@@ -45,6 +45,14 @@ def _click(window, index):
     return point
 
 
+def test_the_first_note_clicked_in_read_is_told_how_to_change_the_score_once(window):
+    _click(window, 0)
+    tag = window._view._tag
+    assert tag.isVisible() and tag.text() == "Read: a click sets where Play starts; E edits"
+    _click(window, 1)
+    assert not tag.isVisible()
+
+
 def test_a_refusal_is_told_at_the_notes_chosen_and_in_the_bar(window):
     _click(window, 1)
     window._staff_editor.command("delete")

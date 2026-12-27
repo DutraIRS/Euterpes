@@ -150,6 +150,8 @@ class StaffEditor(QObject):
         """While practicing, the staff selects but does not change the score."""
         self.state: ScoreState = ScoreState.READ
         """Read or Edit (ADR 9 §1): in Read no gesture changes the score; 'E' toggles."""
+        self._coached = False
+        """Whether a first click in Read has been told, at the hand, how to change the score."""
         self.seek: Callable[[Fraction], None] = lambda _position: None
         """Move playback to a written position: a click on the bare staff puts the cursor there."""
         self._listen_to(view, palette)
@@ -326,6 +328,9 @@ class StaffEditor(QObject):
                 self._choose([event_id])
                 self.selected = (event_id, note)
             self._play_note(event_id, note)
+            if self.state is ScoreState.READ and not self.locked and not self._coached:
+                self._coached = True
+                self._view.tell(self.situation)
             return
         if self.armed in ("bar one", "bar all"):
             self.bars.select_of(event_id, this_staff=self.armed == "bar one")
