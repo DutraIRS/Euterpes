@@ -9,7 +9,7 @@ from bisect import bisect_left
 from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from euterpes import (
     APP_NAME,
@@ -55,6 +55,7 @@ from euterpes.paths import (
 from euterpes.services.importing import (
     LOOK_AT,
     PARTLY,
+    UNREAD,
     FileKind,
     Importer,
     ImportFailedError,
@@ -63,6 +64,9 @@ from euterpes.services.importing import (
 )
 from euterpes.services.includes import included_files, with_includes
 from euterpes.services.library import METADATA_FILE, Library, file_in
+
+if TYPE_CHECKING:
+    from euterpes.mobile_scan import Follower
 
 READ_HERE = frozenset(
     {
@@ -75,7 +79,7 @@ READ_HERE = frozenset(
         FileKind.AUDIO,
     }
 )
-"""The files ``read_import`` reads on the phone; pictures go to :func:`scan_picture`."""
+"""The files ``read_import`` reads on the phone; pictures and PDFs go to :func:`scan_picture`."""
 
 SEED_DIR = "library_seed"
 OFFERED_FILE = "offered-pieces.json"
@@ -358,29 +362,40 @@ def read_import(path: str) -> str:
     return json.dumps({"error": "", **pieces[0], "pieces": pieces})
 
 
-def scan_picture(path: str, models: str) -> str:
-    """Read the music of a photographed or scanned page, with homr's models in ``models``.
+def scan_picture(path: str, models: str, drawn: str = "", follower: Follower | None = None) -> str:
+    """Read the music of a photographed or scanned page, or of a PDF's pages.
 
     Returns the same JSON as :func:`read_import`: the ``text`` read and a first guess at its
     ``title`` and ``composer``, or an ``error``; and a ``note`` for the player that names the
-    bars to compare with the page, empty when there are none. It takes a while (tens of
-    seconds on a phone): call it away from the screen's thread.
+    pages nothing was read from and the bars to compare with the page, empty when there are
+    none. It takes a while (about a minute a page on a phone): call it away from the screen's
+    thread.
+
+    Args:
+        path: The picture, or the PDF.
+        models: The folder of homr's models.
+        drawn: For a PDF, the folder of its pages' pictures (:class:`~euterpes.mobile_scan
+            .PhoneHomr`).
+        follower: Told how far the reading is, and asked whether to go on.
     """
-    from euterpes.mobile_scan import PICTURES, PhoneHomr
+    from euterpes.mobile_scan import PICTURES, PhoneHomr, followed_by
 
     file = Path(path)
-    if file.suffix.lower() not in PICTURES:
+    if file.suffix.lower() not in PICTURES | {".pdf"}:
         return json.dumps({"error": _("Android reads the music of PNG and JPEG pictures.")})
-    engine = PhoneHomr(Path(models))
+    engine = PhoneHomr(Path(models), Path(drawn) if drawn else None)
     if not engine.available():
         return json.dumps({"error": _("The models that read music are missing.")})
     _scratch_room()
+    watch = followed_by(follower) if follower is not None else None
     try:
-        read = Importer(engine=engine).read(file)
+        read = Importer(engine=engine).read(file, watch)
     except (ImportFailedError, OSError) as error:
         return json.dumps({"error": explained(error)})
     pieces = [_piece_read(text, file.stem) for text in read.texts]
     name, notes = pieces[0]["title"], []
+    if pages := read.unread:
+        notes.append(n_(*UNREAD, len(pages)).format(name=name, pages=bar_list(pages)))
     if pages := read.partly:
         notes.append(n_(*PARTLY, len(pages)).format(name=name, pages=bar_list(pages)))
     if bars := read.doubtful:

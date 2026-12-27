@@ -58,6 +58,8 @@
     <string name="scan_score">用相机扫描一页</string>
     <string name="scan_reading">正在读取乐谱…</string>
     <string name="scan_wait">页面在手机上读取，需一到几分钟。任何数据都不会离开手机。</string>
+    <string name="scan_wait_pages">页面在手机上读取，每页需一到几分钟。任何数据都不会离开手机。</string>
+    <string name="scan_page_of">第 %1$d 页，共 %2$d 页</string>
     <string name="listen_reading">正在聆听录音…</string>
     <string name="listen_wait">录音在手机上聆听，与桌面版相同。任何数据都不会离开手机。</string>
     <string name="listen_cannot_decode">此手机无法解码这段录音</string>

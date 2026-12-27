@@ -59,6 +59,8 @@
     <string name="scan_score">Scan a page with the camera</string>
     <string name="scan_reading">Reading the music…</string>
     <string name="scan_wait">The page is read on the phone, in a minute or a few. Nothing leaves the phone.</string>
+    <string name="scan_wait_pages">The pages are read on the phone, each in a minute or a few. Nothing leaves the phone.</string>
+    <string name="scan_page_of">Page %1$d of %2$d</string>
     <string name="listen_reading">Listening to the recording…</string>
     <string name="listen_wait">The recording is listened to on the phone, as the desktop listens. Nothing leaves the phone.</string>
     <string name="listen_cannot_decode">This recording cannot be decoded on this phone</string>

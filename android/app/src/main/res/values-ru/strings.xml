@@ -58,6 +58,8 @@
     <string name="scan_score">Сканировать страницу камерой</string>
     <string name="scan_reading">Чтение нот…</string>
     <string name="scan_wait">Страница читается на телефоне, за минуту или несколько. Ничто не покидает телефон.</string>
+    <string name="scan_wait_pages">Страницы читаются на телефоне, каждая за минуту или несколько. Ничто не покидает телефон.</string>
+    <string name="scan_page_of">Страница %1$d из %2$d</string>
     <string name="listen_reading">Слушаем запись…</string>
     <string name="listen_wait">Запись прослушивается на телефоне, как на компьютере. Ничто не покидает телефон.</string>
     <string name="listen_cannot_decode">Эту запись нельзя декодировать на этом телефоне</string>

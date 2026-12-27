@@ -780,12 +780,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     /**
-     * Read a file copied in: the music of a picture through homr, any other file by the core's
-     * importer. Null when the player called the reading off.
+     * Read a file copied in: the music of a picture or a PDF through homr, any other file by the
+     * core's importer. Null when the player called the reading off.
      */
     private suspend fun readCopy(copy: File): JSONObject? =
         when (copy.extension.lowercase()) {
-            in PICTURE_ENDINGS -> scanned(copy)
+            in PICTURE_ENDINGS, PDF_ENDING -> scanned(copy)
             in RECORDING_ENDINGS -> listenedTo(copy)
             else -> JSONObject(Core.call("read_import", copy.absolutePath))
         }
@@ -830,40 +830,53 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var scanning by mutableStateOf(false)
         private set
 
+    /** How many pages are being read: one of a picture, all of a PDF once they are drawn. */
+    var scanPages by mutableIntStateOf(1)
+        private set
+
+    /** How much of them is read, from 0 to 1. */
+    var scanShare by mutableFloatStateOf(0f)
+        private set
+
     /** Counts readings begun or called off: a reading answers only if it is still the last. */
+    @Volatile
     private var scanTurn = 0
 
-    /** The music of a [picture], read by homr; null if the player called it off meanwhile. */
-    private suspend fun scanned(picture: File): JSONObject? {
+    /**
+     * The music of a picture, or of a PDF's pages, read by homr; null if the player called it off
+     * meanwhile. homr asks after each staff whether to go on, so a reading called off ends there.
+     */
+    private suspend fun scanned(file: File): JSONObject? {
         val turn = ++scanTurn
+        val wanted = { turn == scanTurn }
+        scanPages = 1
+        scanShare = 0f
         scanning = true
         try {
-            val read = JSONObject(Core.scan(context, picture.absolutePath))
-            return read.takeIf { turn == scanTurn }
+            var drawn = ""
+            if (file.extension.lowercase() == PDF_ENDING) {
+                val folder = File(file.parentFile, "pages")
+                scanPages = withContext(Dispatchers.IO) { drawPages(file, folder, wanted) }
+                drawn = folder.absolutePath
+            }
+            if (!wanted()) return null
+            val follower = ScanFollower { share ->
+                wanted().also { if (it) scanShare = share }
+            }
+            return JSONObject(Core.scan(context, file.absolutePath, drawn, follower)).takeIf { wanted() }
         } finally {
-            if (turn == scanTurn) scanning = false
+            if (wanted()) scanning = false
         }
     }
 
     /**
-     * Stop the page being read: homr gives up after the staff it is on, its models let go of,
-     * and nothing of it is opened. Asked on the core's thread, not the scanner's, where it
-     * would wait for the very reading it stops. A recording being listened to finishes unseen.
+     * Call off the page being read: homr gives up after the staff it is on, its models let go of,
+     * and nothing of it is opened. A recording being listened to finishes unseen.
      */
     fun cancelScan() {
-        val page = scanning && !hearingRecording
         scanTurn++
         scanning = false
         hearingRecording = false
-        if (page) scope.launch {
-            try {
-                Core.call("stop_scan")
-            } catch (stopped: CancellationException) {
-                throw stopped
-            } catch (error: Exception) {
-                Log.w(TAG, "The page being read could not be stopped", error)
-            }
-        }
     }
 
     /**
@@ -3395,10 +3408,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         /** The pictures whose music homr reads on the phone (`scan_picture`). */
         val PICTURE_ENDINGS = setOf("png", "jpg", "jpeg")
 
-        /** The file endings the core reads on Android (`read_import`, and pictures by homr). */
+        /** A PDF, whose pages Android draws for homr ([drawPages]). */
+        const val PDF_ENDING = "pdf"
+
+        /** The file endings the core reads on Android (`read_import`, and pages by homr). */
         val READABLE_ENDINGS = setOf(
             "ly", "ily", "musicxml", "xml", "mxl", "mei", "abc", "mid", "midi", "tex", "lytex", "latex",
-        ) + PICTURE_ENDINGS + RECORDING_ENDINGS
+        ) + PICTURE_ENDINGS + PDF_ENDING + RECORDING_ENDINGS
 
         /** The ending a handed-over file without one is given, by the type its sender named. */
         val ENDING_OF_TYPE = mapOf(
@@ -3415,6 +3431,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             "text/x-tex" to ".tex",
             "image/png" to ".png",
             "image/jpeg" to ".jpg",
+            "application/pdf" to ".$PDF_ENDING",
             "application/mei+xml" to ".mei",
             "text/vnd.abc" to ".abc",
             "audio/wav" to ".wav",

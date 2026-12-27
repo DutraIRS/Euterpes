@@ -58,6 +58,8 @@
     <string name="scan_score">Escanear una página con la cámara</string>
     <string name="scan_reading">Leyendo la música…</string>
     <string name="scan_wait">La página se lee en el teléfono, en uno o unos pocos minutos. Nada sale del teléfono.</string>
+    <string name="scan_wait_pages">Las páginas se leen en el teléfono, cada una en uno o unos pocos minutos. Nada sale del teléfono.</string>
+    <string name="scan_page_of">Página %1$d de %2$d</string>
     <string name="listen_reading">Escuchando la grabación…</string>
     <string name="listen_wait">La grabación se escucha en el teléfono, como en el ordenador. Nada sale del teléfono.</string>
     <string name="listen_cannot_decode">Esta grabación no se puede decodificar en este teléfono</string>

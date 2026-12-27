@@ -58,6 +58,8 @@
     <string name="scan_score">Numériser une page avec l’appareil photo</string>
     <string name="scan_reading">Lecture de la musique…</string>
     <string name="scan_wait">La page est lue sur le téléphone, en une à quelques minutes. Rien ne quitte le téléphone.</string>
+    <string name="scan_wait_pages">Les pages sont lues sur le téléphone, chacune en une à quelques minutes. Rien ne quitte le téléphone.</string>
+    <string name="scan_page_of">Page %1$d sur %2$d</string>
     <string name="listen_reading">Écoute de l\'enregistrement…</string>
     <string name="listen_wait">L\'enregistrement est écouté sur le téléphone, comme sur l\'ordinateur. Rien ne quitte le téléphone.</string>
     <string name="listen_cannot_decode">Cet enregistrement ne peut pas être décodé sur ce téléphone</string>

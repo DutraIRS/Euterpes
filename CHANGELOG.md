@@ -20,6 +20,11 @@ All notable changes to Euterpes are documented here. The format follows
   the records in `tools/accuracy/releases/` and refuses a release in which a number fell, unless
   the project's owner accepts the loss with a reason that the record shows. The tests ask for the
   record of the version being released. The first record is that of the release after 1.4.1.
+- Android: **Import reads PDFs**, and a PDF can be shared to Euterpes from another app. Android
+  draws the pages, homr reads them on the phone one after the other, and they make one score. A
+  PDF was refused as a kind of file that cannot be read. The window that waits shows how much is
+  read, of a picture too, and which page of how many; Cancel holds from the first moment, where one
+  tapped while the reading was being prepared was forgotten.
 - Android: **a layout for a phone on its side**. The pages stand along the left, the title and the
   playback controls share one bar, and the tools stand beside the music: the ribbon in Edit, the
   choices and buttons of Practice, Rhythm, Sight-reading and Dictation, the metronome's controls

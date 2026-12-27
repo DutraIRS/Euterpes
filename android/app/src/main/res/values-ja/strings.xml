@@ -58,6 +58,8 @@
     <string name="scan_score">カメラでページをスキャン</string>
     <string name="scan_reading">楽譜を読み取っています…</string>
     <string name="scan_wait">ページは端末上で 1 分から数分で読み取られます。データが端末の外に出ることはありません。</string>
+    <string name="scan_wait_pages">各ページは端末上で 1 分から数分ずつかけて読み取られます。データが端末の外に出ることはありません。</string>
+    <string name="scan_page_of">ページ %1$d / %2$d</string>
     <string name="listen_reading">録音を聴き取っています…</string>
     <string name="listen_wait">録音はパソコン版と同じように端末上で聴き取られます。データが端末の外に出ることはありません。</string>
     <string name="listen_cannot_decode">この録音はこの端末ではデコードできません</string>

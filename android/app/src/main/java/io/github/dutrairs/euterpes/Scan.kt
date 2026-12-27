@@ -2,9 +2,12 @@ package io.github.dutrairs.euterpes
 
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -77,17 +80,25 @@ object ScanModels {
 }
 
 /**
- * Shown while a page is read (a minute or a few) or a recording listened to. *Cancel* lets the
- * reading finish unseen; nothing of it is opened.
+ * What a reading tells as it goes on: [told] how much is read, from 0 to 1, it answers whether to
+ * go on. Python calls [reached] through Chaquopy, on the scanner's thread.
+ */
+class ScanFollower(private val told: (Float) -> Boolean) {
+    fun reached(share: Double): Boolean = told(share.toFloat())
+}
+
+/**
+ * Shown while pages are read (each a minute or a few) or a recording listened to. *Cancel* calls
+ * it off; nothing of it is opened.
  */
 @Composable
 fun ScanningDialog(state: AppState) {
     if (!state.scanning) return
     val palette = colours
-    val (title, wait) = if (state.hearingRecording) {
-        R.string.listen_reading to R.string.listen_wait
-    } else {
-        R.string.scan_reading to R.string.scan_wait
+    val (title, wait) = when {
+        state.hearingRecording -> R.string.listen_reading to R.string.listen_wait
+        state.scanPages > 1 -> R.string.scan_reading to R.string.scan_wait_pages
+        else -> R.string.scan_reading to R.string.scan_wait
     }
     AlertDialog(
         onDismissRequest = {},
@@ -95,9 +106,12 @@ fun ScanningDialog(state: AppState) {
         containerColor = palette.surface,
         title = { Text(stringResource(title), color = palette.text) },
         text = {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                CalmProgress(palette.accent)
-                Text(stringResource(wait), color = palette.textSecondary)
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CalmProgress(palette.accent)
+                    Text(stringResource(wait), color = palette.textSecondary)
+                }
+                if (!state.hearingRecording) PagesRead(state.scanShare, state.scanPages)
             }
         },
         confirmButton = {
@@ -106,6 +120,18 @@ fun ScanningDialog(state: AppState) {
             }
         },
     )
+}
+
+/** How much of the [pages] is read, and which of several is being read. */
+@Composable
+private fun PagesRead(share: Float, pages: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LinearProgressIndicator(progress = { share }, Modifier.fillMaxWidth(), color = colours.accent)
+        if (pages > 1) {
+            val page = ((share * pages).toInt() + 1).coerceAtMost(pages)
+            Text(stringResource(R.string.scan_page_of, page, pages), color = colours.textSecondary)
+        }
+    }
 }
 
 /**
