@@ -1690,8 +1690,10 @@ class ScoreView(ScoreAnnotations):
     def wheelEvent(self, event: QWheelEvent) -> None:  # noqa: N802 - Qt's name
         """Ctrl and the wheel zoom the score; the wheel alone scrolls."""
         if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
-            factor = 1.15 if event.angleDelta().y() > 0 else 1 / 1.15
-            self.zoom_requested.emit(factor, event.position())
+            turned = event.angleDelta().y()
+            if turned:  # a wheel or a touchpad may move only sideways
+                factor = 1.15 if turned > 0 else 1 / 1.15
+                self.zoom_requested.emit(factor, event.position())
             event.accept()
             return
         super().wheelEvent(event)
