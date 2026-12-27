@@ -799,9 +799,9 @@
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:199",
-   "euterpes/ui/main_window.py:843",
-   "euterpes/ui/main_window.py:856",
-   "euterpes/ui/main_window.py:864"
+   "euterpes/ui/main_window.py:845",
+   "euterpes/ui/main_window.py:858",
+   "euterpes/ui/main_window.py:866"
   ]
  },
  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": {
@@ -964,7 +964,7 @@
  "Bar {bar} · {minutes}:{seconds:04.1f}": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1188"
+   "euterpes/ui/main_window.py:1190"
   ]
  },
  "Bar {number}": {
@@ -2391,7 +2391,7 @@
  "Euterpes will close once the audio file is written.": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1380"
+   "euterpes/ui/main_window.py:1382"
   ]
  },
  "Every note fits {instrument}'s range.": {
@@ -3444,7 +3444,7 @@
  "LaTeX annotation": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:871"
+   "euterpes/ui/main_window.py:873"
   ]
  },
  "LaTeX block": {
@@ -5708,7 +5708,7 @@
  "Redone: {deed}": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:830"
+   "euterpes/ui/main_window.py:832"
   ]
  },
  "Rehearsal mark: the next letter, in a box": {
@@ -6770,7 +6770,7 @@
  "Stop practicing to change the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:898",
+   "euterpes/ui/main_window.py:900",
    "euterpes/ui/staff_editor.py:248",
    "euterpes/ui/staff_editor.py:880"
   ]
@@ -7028,7 +7028,7 @@
  "Text annotation": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:871"
+   "euterpes/ui/main_window.py:873"
   ]
  },
  "Text block": {
@@ -7070,7 +7070,7 @@
  "Text:": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:875"
+   "euterpes/ui/main_window.py:877"
   ]
  },
  "That staff cannot move: it is written in several places.": {
@@ -8719,7 +8719,7 @@
  "Undone: {deed}": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:826"
+   "euterpes/ui/main_window.py:828"
   ]
  },
  "Unexpected {text}": {

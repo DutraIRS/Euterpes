@@ -581,6 +581,7 @@ class MainWindow(QMainWindow):
         self._toolbar.collapsed_changed.connect(
             lambda collapsed: settings.put(settings.RIBBON_COLLAPSED, collapsed)
         )
+        self._side.settled.connect(self.display.refit)
         self._nav.page_chosen.connect(self.show_page)
         self._nav.donate_clicked.connect(self.donate)
         self._nav.options_clicked.connect(self.dialogs.options)

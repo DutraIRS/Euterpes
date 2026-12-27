@@ -126,6 +126,9 @@ All notable changes to Euterpes are documented here. The format follows
   in German and Russian they were icons.
 - **The Practice page opens again on the tab that was left**: after a visit to any other page it
   opened on Dictation.
+- **The whole width of the sheet is in sight on the Practice page too**, until a zoom is chosen: it
+  was fitted beside the text, and the practice panel, which is wider, left its right edge out. It
+  is fitted again also when the text is folded, opened or dragged to another width.
 - With Ctrl held, **a wheel or a finger moved only sideways no longer zooms out**.
 - **The parts of a symphony are called by their names where a part is chosen**: its first and
   second violins, which share a brace, read "Right hand" and "Left hand".

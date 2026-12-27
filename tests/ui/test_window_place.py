@@ -11,7 +11,8 @@ from PySide6.QtCore import QSize
 from euterpes import settings
 from euterpes.services.player import Player
 from euterpes.services.session import Session
-from euterpes.ui.main_window import COMFORTABLE, MainWindow, fitted_size
+from euterpes.ui.main_window import COMFORTABLE, WRITE, MainWindow, fitted_size
+from euterpes.ui.nav_rail import PRACTICE
 from euterpes.ui.score_view import load_music_font
 from tests.builders import minuet
 from tests.fakes import FakeClock, RecordingSynth
@@ -79,6 +80,31 @@ def test_until_zoomed_by_hand_a_sheet_fits_the_view(qt):
         shown.display.zoom(1.25)
         shown.display.settle()  # a wheel's burst lands when the wheel rests
         assert settings.has(settings.SCORE_ZOOM)
+    finally:
+        shown.close()
+
+
+def test_the_sheet_is_fitted_again_when_the_pane_beside_it_changes(qt):
+    settings.put(settings.SCORE_PAGE_MODE, True)
+    shown = _window()
+    shown.resize(1440, 900)
+    shown.show_fitted()
+    shown.resize(1440, 900)
+    sideways = shown._scroll.horizontalScrollBar()
+    try:
+        for change in (
+            lambda: None,
+            lambda: shown.show_page(PRACTICE),  # its panel is wider than the text at a start
+            lambda: shown.show_page(WRITE),
+            lambda: shown.show_text_panel(False),
+            lambda: shown._side.resized(300),
+        ):
+            change()
+            for _ in range(4):
+                qt.processEvents()
+            width = shown._view.physical_sheet()[0] * shown._view.zoom
+            assert sideways.maximum() == 0, "the whole width of the sheet is in sight"
+            assert width == pytest.approx(shown._scroll.viewport().width() * 0.92, rel=0.03)
     finally:
         shown.close()
 
