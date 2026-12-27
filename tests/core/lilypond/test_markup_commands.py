@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from euterpes.cli import _problems
+from euterpes.cli_tools import problems as _problems
 from euterpes.core.lilypond import Severity, parse
 
 
