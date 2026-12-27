@@ -125,6 +125,8 @@ All notable changes to Euterpes are documented here. The format follows
 - **Import, Record and Export keep their names in a window 1440 pixels wide** in every language;
   in German and Russian they were icons.
 - With Ctrl held, **a wheel or a finger moved only sideways no longer zooms out**.
+- **The parts of a symphony are called by their names where a part is chosen**: its first and
+  second violins, which share a brace, read "Right hand" and "Left hand".
 - Engraver: a grace note above or below the staff has its **ledger lines**, the slash of an
   acciaccatura stands on its stem and flag, where it had crossed the head, and grace notes that
   sound together on two staves share their room, where each staff's had taken its own.

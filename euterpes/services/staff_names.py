@@ -23,13 +23,16 @@ def staff_labels(score: Score, gettext: Callable[[str], str] = lambda text: text
     """A name for each staff: the hand of a piano staff, its own name, or its number and clef.
 
     A hand comes first: the names a score gives its contexts are often internal ("up",
-    "OApartAG"), while "Right hand" is what a pianist chooses. ``gettext`` puts the words into
-    the interface's language.
+    "OApartAG"), while "Right hand" is what a pianist chooses. Two staves which print two names
+    are two instruments that share a brace, as first and second violins do. ``gettext`` puts
+    the words into the interface's language.
     """
     _ = gettext
+    instruments = {staff.number: staff.instrument for staff in score.staves}
     hands: dict[int, str] = {}
     for group in score.groups:
-        if group.kind is GroupKind.BRACE and len(group.staves) == 2:
+        printed = {instruments.get(staff) for staff in group.staves} - {"", None}
+        if group.kind is GroupKind.BRACE and len(group.staves) == 2 and len(printed) < 2:
             hands[group.staves[0]] = _(N_("Right hand"))
             hands[group.staves[1]] = _(N_("Left hand"))
     labels = []
