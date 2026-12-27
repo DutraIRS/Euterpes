@@ -30,7 +30,7 @@ Das Stimmgerät hört über das Mikrofon. Es öffnet dieses nur, während „Zuh
 
 ## Zielnote
 
-Aktiviere **Als Zielnote festlegen**, um das Rad auf der angezeigten Note zu sperren: Seine Schaltflächen und das Ziehen bewegen es nicht mehr, und die Nadel misst die Abweichung von dieser Note oder Saite statt von der nächstgelegenen Note. Der grüne Bereich liegt 5 Cent um das Ziel. Ohne Sperre dreht das Rad zur gespielten Note und zeigt deren Abweichung. So lässt sich auch eine stark verstimmte Saite stimmen: Du siehst, wie weit du drehen musst, statt nur einen anderen Notennamen.
+Aktiviere **Als Zielnote festlegen**, um das Rad auf der angezeigten Note zu sperren: Ziehen und die Pfeiltasten drehen es nicht mehr, die runden Schaltflächen verschieben dagegen die Zielnote selbst, und die Nadel misst die Abweichung von dieser Note oder Saite statt von der nächstgelegenen Note. Der grüne Bereich liegt 5 Cent um das Ziel. Ohne Sperre dreht das Rad zur gespielten Note und zeigt deren Abweichung. So lässt sich auch eine stark verstimmte Saite stimmen: Du siehst, wie weit du drehen musst, statt nur einen anderen Notennamen.
 
 ## Referenztonhöhe
 
@@ -38,6 +38,6 @@ Aktiviere **Als Zielnote festlegen**, um das Rad auf der angezeigten Note zu spe
 
 ## Während des Stimmens
 
-**Diese Sitzung** stellt die Centabweichung über die ganze Sitzung dar, links vom Beginn bis rechts zur Gegenwart, mit Zeitachse darunter. So erscheint etwa die langsame Verstimmung einer sich erwärmenden Flöte als schräge Linie, unabhängig von der Spieldauer. Unter dem Diagramm stehen Dauer, Anteil im grünen Bereich sowie Richtung und Cent pro Minute der Abweichung. Die Zusammenfassung zählt alle Messwerte der Sitzung, nicht nur die letzten Minuten. Abweichungen über 50 Cent – etwa bei noch stark verstimmter Saite im festgelegten Modus – zählen nicht als Stimmen.
+**Stimmungsverlauf** stellt die Centabweichung über die ganze Sitzung dar, links vom Beginn bis rechts zur Gegenwart, mit Zeitachse darunter. So erscheint etwa die langsame Verstimmung einer sich erwärmenden Flöte als schräge Linie, unabhängig von der Spieldauer. Unter dem Diagramm stehen Dauer, Anteil im grünen Bereich sowie Richtung und Cent pro Minute der Abweichung. Die Zusammenfassung zählt alle Messwerte der Sitzung, nicht nur die letzten Minuten. Abweichungen über 50 Cent – etwa bei noch stark verstimmter Saite im festgelegten Modus – zählen nicht als Stimmen.
 
 Nach dem Ende des Zuhörens bleibt die Zusammenfassung als *Letzte Sitzung* sichtbar, bis erneut zugehört wird. Keine Stimmungsdaten werden gespeichert, auch nicht die Zahlen.

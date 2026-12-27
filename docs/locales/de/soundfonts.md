@@ -4,7 +4,7 @@ Euterpes spielt mit einem kleinen integrierten Synthesizer und benötigt sonst n
 
 ## Über das Installationsprogramm
 
-Das Windows-Installationsprogramm bietet auf der Seite „Sound“ eine von drei kostenlosen General-MIDI-Soundfonts oder keine Soundfont an. Das Installationsprogramm spricht nur Englisch, daher heißen seine Auswahlmöglichkeiten hier so, wie es sie zeigt:
+Das Windows-Installationsprogramm bietet auf der Seite „Sound“ eine von drei kostenlosen General-MIDI-Soundfonts oder keine Soundfont an. Die Seite Sound des Installationsprogramms gibt es nur auf Englisch, daher heißen seine Auswahlmöglichkeiten hier so, wie es sie zeigt:
 
 | Auswahl | Soundfont | Größe | Lizenz |
 |---|---|---|---|
@@ -45,7 +45,7 @@ Jede beliebige SoundFont-2-Datei ist willkommen, unabhängig davon, woher du sie
 
 1. Klicke auf *Soundfont hinzufügen…* und wähle eine `.sf2`-Datei. Aktiviere vorher „Eine Kopie im eigenen Ordner des Programms behalten“, wenn die Datei nach `Soundfonts` im Ordner der lokalen Euterpes-Daten kopiert werden soll; andernfalls bleibt sie am bisherigen Ort und wird von dort gelesen.
 2. Die Presets der Datei werden aufgelistet (Name, Bank, Programm). Das erste spielt die Musik sofort.
-3. Wähle aus den Listen „Klang der Musik“ und „Klang des Stimmtons“ und klicke auf **Anwenden** oder **OK**. Der Stimmton ist ein einfacher Stimmton, sofern du kein Preset wählst. Ein Preset mit gelooptem Sample hält den Ton beliebig lange; ein Einzelsample (etwa eine Trommel) klingt nur einmal.
+3. Wähle aus den Listen „Klang der Musik“ und „Klang des Stimmtons“ und klicke auf **Anwenden** oder **OK**. Der Stimmton übernimmt dasselbe Preset wie die Musik, wenn ein Soundfont hinzugefügt oder verwendet wird; wähle in seiner Liste ein anderes oder *Einfacher Stimmton*. Ein Preset mit gelooptem Sample hält den Ton beliebig lange; ein Einzelsample (etwa eine Trommel) klingt nur einmal.
 4. Deine Soundfonts erscheinen unter „Deine Soundfonts“, jeweils mit **Verwenden** oder **In Verwendung** (die aktuelle ist fett) und **Löschen** oder **Aus Liste entfernen**. **Löschen** entfernt nach Rückfrage eine von Euterpes erstellte Kopie; **Aus Liste entfernen** vergisst eine Datei, die an ihrem Ort verwendet wird, und lässt die Datei dort. Deine Originaldatei wird nie gelöscht. „Integrierter Synthesizer“ in derselben Liste beendet die Verwendung einer Soundfont und behält die Datei.
 
 Hinzufügen, **Verwenden**, **Löschen** und **Aus Liste entfernen** werden sofort wirksam, ohne auf **Anwenden** zu warten und ohne den Klang neu zu starten. Lässt sich die Datei nicht lesen (beschädigt, keine SoundFont-2-Datei, verschoben oder gelöscht), nennt „Optionen“ den Grund und der integrierte Synthesizer spielt weiter.

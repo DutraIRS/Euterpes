@@ -70,7 +70,7 @@ só núcleo para todas as plataformas (ADR 11).
 | Camada | Exemplos |
 |---|---|
 | `dsp/` | `synth.py` (vozes internas), `sf2.py` e `soundfont.py` (arquivos SoundFont 2), `switching.py`, `offline.py` (renderização em amostras), `flac.py` (exportação FLAC, só com numpy), `pitch.py` (YIN), `click.py`, `woodblock.py` (o som do jogo de ritmo) |
-| `adapters/` | `audio.py` (placa de som), `midi.py`, `lilypond.py`, `omr.py` (homr, executado por `omr_worker.py` em um processo próprio; `omr_words.py`, `omr_wedges.py` e `omr_pedal.py`, ao lado do worker em `euterpes/`, leem as palavras, os reguladores e o pedal de uma página), `mp3.py` (LAME), `ogg.py` (Ogg Vorbis, pelo soundfile), `sound_files.py` (gravações, pelo miniaudio), `updates.py`, `downloads.py` (soundfonts e Tectonic, conferidos por SHA-256) |
+| `adapters/` | `audio.py` (placa de som), `midi.py`, `lilypond.py`, `omr.py` (homr, executado por `omr_worker.py` em um processo próprio; os módulos `omr_*.py` ao lado do worker em `euterpes/`, cerca de oitenta, leem ou corrigem cada um uma coisa de uma página, como as palavras, os reguladores ou o pedal), `mp3.py` (LAME), `ogg.py` (Ogg Vorbis, pelo soundfile), `sound_files.py` (gravações, pelo miniaudio), `updates.py`, `downloads.py` (soundfonts e Tectonic, conferidos por SHA-256) |
 | `services/` | `session.py`, `player.py`, `render_playback.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
 | `ui/` | `main_window.py` (ligação; `window_parts.py` monta as partes e `*_controller.py` guarda recursos), páginas, `exercises.py` (as abas de exercícios), `staff_editor.py` (gestos na pauta convertidos em edições de texto), `score_view.py`, `theme.py`, `tutorial.py` |
 

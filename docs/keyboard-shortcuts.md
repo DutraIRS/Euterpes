@@ -79,7 +79,7 @@ Click a note first. These keys work while the score has the focus.
 | Select a note | Click |
 | Select several | Drag a rectangle |
 | Add to or remove from the selection | Shift+click or Ctrl+click |
-| Move a note | Drag it up or down |
+| Move a note | With the **Move** tool, drag it up or down |
 | Choose bars to loop | Alt and click or drag over the bars |
 | Zoom | Ctrl and the wheel |
 

@@ -17,7 +17,7 @@ La barra inferior tiene:
 |---|---|
 | Reproducir, Detener | Iniciar, pausar y detener. |
 | Tempo | La velocidad como porcentaje del tempo escrito, de 25 a 400. La partitura no cambia. |
-| Metrónomo | Inicia y detiene el metrónomo. Su flecha abre la página Metrónomo y fija la cuenta previa. A su lado, un pequeño péndulo oscila mientras el metrónomo marca. |
+| Metrónomo | Inicia y detiene el metrónomo. Su flecha abre la página Metrónomo y fija la cuenta previa. Su icono, un pequeño péndulo, oscila mientras el metrónomo marca. |
 | Bucle | Repite los compases de las notas seleccionadas o los elegidos con Alt y un arrastre sobre la partitura (o desde el panel Práctica). Aparecen sombreados. Consulta [Practicar](practice.md#bucle). |
 | Velocidad constante | Espacia las notas por tiempo, de modo que el cursor se mueva a la misma velocidad a lo largo de cada línea de la pieza. El compás más denso de la pieza marca la velocidad, así que la música densa se reparte en más líneas en lugar de amontonarse; solo se comprime un compás demasiado largo para una línea. |
 | Micrófono | Mantener el micrófono cerrado, lo pida quien lo pida. |
@@ -47,7 +47,7 @@ Mientras está encendido, marca el tiempo junto con la partitura cuando esta sue
 
 **Cuenta previa antes de que empiece la partitura** (en la página, o *Cuenta previa antes de tocar* en la flecha del botón de la barra inferior) fija cuántos compases, hasta cuatro, marca el metrónomo después de pulsar Reproducir y antes de que la música empiece desde el principio. Está *Desactivado* de forma predeterminada: la música empieza de inmediato.
 
-Mientras el metrónomo marca, en cualquier página, un pequeño péndulo oscila junto a su botón en la barra inferior. Puedes desactivar el péndulo pequeño en Opciones.
+Mientras el metrónomo marca, en cualquier página, oscila el pequeño péndulo de su botón en la barra inferior. Puedes desactivar el péndulo pequeño en Opciones.
 
 El metrónomo también puede oscilar **detrás de la partitura**, grande y pálido, para ver el pulso sin apartar la vista de las notas. Marca *Mostrarlo detrás de la partitura* en la flecha del botón de la barra inferior y ajusta allí su **tamaño**: se ve mientras el menú está abierto, así que ves el tamaño al elegirlo. Después aparece siempre que el metrónomo marca, con la vista elegida en la página Metrónomo. Las dos opciones están también en Opciones.
 

@@ -58,7 +58,7 @@ passe en mode Modifier et l'y active à la place.
 
 ### Déplacer
 
-- Appuyez sur une note et faites-la glisser vers le haut ou le bas. Elle avance degré par degré sur la portée ; la lâcher change la hauteur dans le texte. Avec plusieurs notes sélectionnées, appuyez sur l'une d'elles pour les déplacer toutes.
+- Avec l'outil **Déplacer** armé (la main du groupe **Souris**), appuyez sur une note et faites-la glisser vers le haut ou le bas. Elle avance degré par degré sur la portée ; la lâcher change la hauteur dans le texte. Avec plusieurs notes sélectionnées, appuyez sur l'une d'elles pour les déplacer toutes.
 - **Haut** et **Bas** déplacent la sélection d'un degré. **Ctrl+Haut** et **Ctrl+Bas** la déplacent d'une octave.
 - Faites glisser une note **horizontalement** vers un autre temps de sa voix, et verticalement dans le même mouvement pour changer sa hauteur. Lorsqu'elle fait partie de plusieurs notes sélectionnées qui se suivent, elles se déplacent ensemble : elle prend la place de la note ou du silence de même durée, son ancien emplacement devient un silence et la mesure reste complète. Un seul Annuler revient en arrière. Pour un déplacement dans le temps, faites glisser la note horizontalement de plus que sa largeur ; un mouvement surtout vertical ne change que la hauteur.
 
@@ -68,8 +68,8 @@ La palette se trouve au-dessus de la portée, dans les onglets du ruban :
 
 - **Écrire** : le mode souris, les mesures, les annotations, le presse-papiers et les mots (paroles).
 - **Notes** : valeurs de notes, silences et altérations (sur Android, ils restent dans Écrire).
-- **Signes** : tout ce qui s'écrit sur les notes pour être joué et lu : articulations, ornements, nuances, signes, expression, tempo, reprises et pédales.
-- **Partition** : la configuration de la pièce : clé, tonalité, chiffrage de mesure, mesures et titres.
+- **Signes** : tout ce qui s'écrit sur les notes pour être joué et lu : articulations, ornements, nuances, cordes et vents, doigtés, octave, expression, tempo, reprises et pédales.
+- **Partition** : la configuration de la pièce : clé, tonalité, chiffrage de mesure et titres.
 - **Instruments** : ajouter la portée d'un instrument, vérifier les étendues, extraire une partie et transposer.
 - **Affichage** : le zoom, la façon dont la partition est affichée, les pages et le texte.
 
@@ -126,7 +126,7 @@ Cliquez sur un symbole pour l'activer, puis sur les notes où il va, ou faites-l
 | Cordes et vents | coup d'archet tiré, coup d'archet poussé, harmonique, pizzicato claqué, son bouché, corde à vide et signe de respiration |
 | Octave | 8va et 8vb : cliquez sur la première note, puis sur la dernière. Les notes sonnent comme avant et sont imprimées à une octave d'écart ; le même signe appliqué de nouveau aux mêmes notes le retire. |
 | Nuances | de ppp à fff, sfz et fp ; crescendo et decrescendo, en soufflets ou en *cresc.* et *dim.* avec une ligne pointillée. La lecture les suit. Avec plusieurs notes sélectionnées, un seul soufflet va de la première à la dernière. Pour *p* < *f* : sélectionnez les notes, choisissez crescendo, puis cliquez sur la première note et choisissez *p*, et sur la dernière et choisissez *f*. |
-| Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, en italique à la note sélectionnée ; *T* dans Signes écrit n'importe quels autres mots ; sa zone, comme celle des Titres, a un bouton **☺** qui ouvre une grille de symboles et d'émojis (signes musicaux, flèches, maths et grec, lettres accentuées, émojis) à cliquer dans le texte |
+| Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, en italique à la note sélectionnée ; **Texte sur note**, le *T* des Annotations, écrit n'importe quels autres mots ; sa zone, comme celle des Titres, a un bouton **☺** qui ouvre une grille de symboles et d'émojis (signes musicaux, flèches, maths et grec, lettres accentuées, émojis) à cliquer dans le texte |
 | Tempo | une indication de tempo à la note sélectionnée : un mot (Allegro, Andante… ou le vôtre), des noires par minute, ou les deux, écrit `\tempo "Allegro" 4 = 132` ; choisir un mot propose sa vitesse habituelle. *rit.*, *accel.* et *a tempo* en italique. |
 | Reprises | barres de reprise, et reprise avec deux fins : s'active comme une liaison de phrasé ; cliquez sur la note où commence la reprise, puis sur celle où elle finit (avec deux fins, la mesure de cette dernière note est la première fin et la mesure suivante la seconde) ; segno ; coda ; *D.C. al Fine*, *D.S. al Coda* et *Fine* sur la note sélectionnée |
 | Pédale | enfoncer la pédale forte (*Ped.*), la relâcher (✱), la changer (relâcher et enfoncer de nouveau) à la note sélectionnée ; la même indication appliquée de nouveau la retire. Les notes continuent de sonner jusqu'à ce que la pédale se relâche, et la pédale d'un piano tient les deux mains. La pédale de **sostenuto** (*Sost. Ped.*, et son relâchement) ne tient que les notes qui sonnent déjà quand elle s'enfonce. **Una corda** et **tre corde** mettent et relâchent la pédale douce : les notes frappées sous elle jouent plus doucement. Chaque pédale est indépendante : en régler une ne touche pas aux autres. L'outil de ligne de pédale dessine la pédale comme une ligne de la première note cliquée à la dernière. |

@@ -117,7 +117,7 @@ core/       The domain in pure Python, standard library only: the LilyPond subse
 </tr>
 <tr>
 <td><code>adapters/</code></td>
-<td><code>audio.py</code> (carte son), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code> (homr, exécuté par <code>omr_worker.py</code> dans un processus à part ; <code>omr_words.py</code>, <code>omr_wedges.py</code> et <code>omr_pedal.py</code>, à côté du worker dans <code>euterpes/</code>, lisent les mots, les soufflets et la pédale d’une page), <code>mp3.py</code> (LAME), <code>ogg.py</code> (Ogg Vorbis, via soundfile), <code>sound_files.py</code> (enregistrements, via miniaudio), <code>updates.py</code>, <code>downloads.py</code> (soundfonts et Tectonic, vérifiés par SHA-256)</td>
+<td><code>audio.py</code> (carte son), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code> (homr, exécuté par <code>omr_worker.py</code> dans un processus à part ; les modules <code>omr_*.py</code> à côté du worker dans <code>euterpes/</code>, environ quatre-vingts, lisent ou corrigent chacun une chose d’une page, comme ses mots, ses soufflets ou sa pédale), <code>mp3.py</code> (LAME), <code>ogg.py</code> (Ogg Vorbis, via soundfile), <code>sound_files.py</code> (enregistrements, via miniaudio), <code>updates.py</code>, <code>downloads.py</code> (soundfonts et Tectonic, vérifiés par SHA-256)</td>
 </tr>
 <tr>
 <td><code>services/</code></td>

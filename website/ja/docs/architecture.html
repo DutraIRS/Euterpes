@@ -117,7 +117,7 @@ core/       純粋な Python と標準ライブラリだけで実装したドメ
 </tr>
 <tr>
 <td><code>adapters/</code></td>
-<td><code>audio.py</code>（サウンドカード）、<code>midi.py</code>、<code>lilypond.py</code>、<code>omr.py</code>（homr。<code>omr_worker.py</code> が独立したプロセスで実行。ワーカーとともに <code>euterpes/</code> にある <code>omr_words.py</code>、<code>omr_wedges.py</code>、<code>omr_pedal.py</code> がページの文字、ヘアピン、ペダルを読む）、<code>mp3.py</code>（LAME）、<code>ogg.py</code>（Ogg Vorbis。soundfile を使用）、<code>sound_files.py</code>（録音。miniaudio を使用）、<code>updates.py</code>、<code>downloads.py</code>（サウンドフォントと Tectonic。SHA-256 で照合）</td>
+<td><code>audio.py</code>（サウンドカード）、<code>midi.py</code>、<code>lilypond.py</code>、<code>omr.py</code>（homr。<code>omr_worker.py</code> が独立したプロセスで実行。ワーカーとともに <code>euterpes/</code> にある約 80 個の <code>omr_*.py</code> モジュールが、それぞれページの文字、ヘアピン、ペダルなど 1 つのものを読むか直す）、<code>mp3.py</code>（LAME）、<code>ogg.py</code>（Ogg Vorbis。soundfile を使用）、<code>sound_files.py</code>（録音。miniaudio を使用）、<code>updates.py</code>、<code>downloads.py</code>（サウンドフォントと Tectonic。SHA-256 で照合）</td>
 </tr>
 <tr>
 <td><code>services/</code></td>

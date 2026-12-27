@@ -55,7 +55,7 @@ core/       Предметная область на чистом Python, тол
 | Слой | Примеры |
 |---|---|
 | `dsp/` | `synth.py` (встроенные голоса), `sf2.py` и `soundfont.py` (файлы SoundFont 2), `switching.py`, `offline.py` (рендеринг в сэмплы), `flac.py` (экспорт FLAC, только numpy), `pitch.py` (YIN), `click.py`, `woodblock.py` (звук ритмической игры) |
-| `adapters/` | `audio.py` (звуковая карта), `midi.py`, `lilypond.py`, `omr.py` (homr, запускаемый `omr_worker.py` в отдельном процессе; `omr_words.py`, `omr_wedges.py` и `omr_pedal.py`, лежащие рядом с ним в `euterpes/`, читают слова, вилки и педаль на странице), `mp3.py` (LAME), `ogg.py` (Ogg Vorbis, через soundfile), `sound_files.py` (записи, через miniaudio), `updates.py`, `downloads.py` (саундфонты и Tectonic, с проверкой SHA-256) |
+| `adapters/` | `audio.py` (звуковая карта), `midi.py`, `lilypond.py`, `omr.py` (homr, запускаемый `omr_worker.py` в отдельном процессе; модули `omr_*.py`, лежащие рядом с ним в `euterpes/`, их около восьмидесяти, читают или исправляют каждый что-то одно на странице, например слова, вилки или педаль), `mp3.py` (LAME), `ogg.py` (Ogg Vorbis, через soundfile), `sound_files.py` (записи, через miniaudio), `updates.py`, `downloads.py` (саундфонты и Tectonic, с проверкой SHA-256) |
 | `services/` | `session.py`, `player.py`, `render_playback.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
 | `ui/` | `main_window.py` (связывание; `window_parts.py` строит его части, файлы `*_controller.py` содержат его функции), страницы, `exercises.py` (вкладки упражнений), `staff_editor.py` (жесты на нотном стане в правки текста), `score_view.py`, `theme.py`, `tutorial.py` |
 

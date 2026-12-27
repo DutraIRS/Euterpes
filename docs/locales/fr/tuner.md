@@ -30,7 +30,7 @@ L'accordeur écoute le microphone, ouvert uniquement pendant l'écoute. Le son e
 
 ## Note cible
 
-Cochez **Définir comme note cible** pour verrouiller la roue : boutons et glissement ne la déplacent plus, et l'aiguille mesure l'écart à cette note ou corde, non à la plus proche. La bande verte couvre 5 cents de part et d'autre. Décochez pour faire suivre la roue aux notes jouées. Ce mode convient à une corde très désaccordée : il montre de combien tourner la cheville plutôt que le nom d'une autre note.
+Cochez **Définir comme note cible** pour verrouiller la roue : le glissement et les touches fléchées ne la tournent plus, tandis que les boutons ronds déplacent la note cible elle-même, et l'aiguille mesure l'écart à cette note ou corde, non à la plus proche. La bande verte couvre 5 cents de part et d'autre. Décochez pour faire suivre la roue aux notes jouées. Ce mode convient à une corde très désaccordée : il montre de combien tourner la cheville plutôt que le nom d'une autre note.
 
 ## Hauteur de référence
 
@@ -38,6 +38,6 @@ Cochez **Définir comme note cible** pour verrouiller la roue : boutons et gliss
 
 ## Pendant l'accordage
 
-**Cette session** trace l'écart en cents depuis le début, à gauche, jusqu'à maintenant, à droite, avec le temps dessous. Une lente dérive (une flûte qui monte en se réchauffant, par exemple) apparaît ainsi en pente, quelle que soit la durée. Sous le graphique, le bilan indique durée, part du temps juste et direction de la dérive en cents par minute. Il tient compte de toutes les mesures, pas seulement des dernières minutes. Les écarts supérieurs à 50 cents, par exemple lorsqu'une corde reste loin de sa cible, ne sont pas comptés comme accordage.
+**Évolution de l'accordage** trace l'écart en cents depuis le début, à gauche, jusqu'à maintenant, à droite, avec le temps dessous. Une lente dérive (une flûte qui monte en se réchauffant, par exemple) apparaît ainsi en pente, quelle que soit la durée. Sous le graphique, le bilan indique durée, part du temps juste et direction de la dérive en cents par minute. Il tient compte de toutes les mesures, pas seulement des dernières minutes. Les écarts supérieurs à 50 cents, par exemple lorsqu'une corde reste loin de sa cible, ne sont pas comptés comme accordage.
 
 À l'arrêt de l'écoute, le bilan reste sous *Dernière session* jusqu'à la reprise. Rien n'est conservé sur l'accordage, pas même les nombres.

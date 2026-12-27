@@ -77,7 +77,7 @@ serve para o texto digitado, nunca para a pauta.
 
 ### Mover
 
-- Pressione uma nota e arraste para cima ou para baixo. Ela sobe ou desce pela pauta, grau a grau;
+- Com a ferramenta **Mover** ativa (a mão do grupo **Mouse**), pressione uma nota e arraste para cima ou para baixo. Ela sobe ou desce pela pauta, grau a grau;
   ao soltar, a altura muda no texto. Com várias notas selecionadas, pressione uma para mover todas.
 - **Acima** e **Abaixo** movem a seleção um grau. **Ctrl+Acima** e **Ctrl+Abaixo** movem uma oitava.
 - Arraste uma nota **para o lado** até outro tempo de sua voz e, no mesmo movimento, para cima ou
@@ -93,9 +93,8 @@ A paleta fica sobre a pauta, nas abas da faixa:
 
 - **Escrever**: modo do mouse, compassos, anotações, área de transferência e palavras (letras).
 - **Notas**: valores, pausas e acidentes (no Android, continuam na aba Escrever).
-- **Marcas**: tudo escrito sobre notas para tocar e ler: articulações, ornamentos, dinâmicas, sinais,
-  expressão, andamento, repetições e pedais.
-- **Partitura**: configuração da peça: clave, tonalidade, fórmula de compasso, compassos e títulos.
+- **Marcas**: tudo escrito sobre notas para tocar e ler: articulações, ornamentos, dinâmicas, cordas e sopros, dedilhado, oitava, expressão, andamento, repetições e pedais.
+- **Partitura**: configuração da peça: clave, tonalidade, fórmula de compasso e títulos.
 - **Instrumentos**: adicionar pauta de instrumento, verificar extensões, extrair uma parte e
   transpor.
 - **Exibir**: zoom, apresentação da partitura, páginas e texto.

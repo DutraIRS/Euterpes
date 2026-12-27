@@ -24,8 +24,7 @@ preserva, mas não desenha, não são problemas. Um comando desconhecido é avis
 use <code>\include</code> em outro que possa defini-lo.</li>
 <li><strong>convert</strong> importa um arquivo de outro tipo e escreve texto LilyPond em <code>-o</code> ou na saída padrão;
 quando <code>-o</code> indica outro formato (<code>.musicxml</code>, <code>.mid</code>, <code>.pdf</code>, <code>.mp3</code>, tudo que <code>export</code> produz), a
-música segue para ele. <code>--piece N</code> escolhe um fragmento de um arquivo LaTeX com vários, uma melodia de um cancioneiro ABC
-ou uma peça de um arquivo MEI.
+música segue para ele. <code>--piece N</code> escolhe um fragmento de um arquivo LaTeX com vários, uma melodia de um cancioneiro ABC, uma peça de um arquivo MEI ou uma parte de um PDF que imprime várias.
 Digitalizações (PDF, PNG, JPG, TIFF, SVG) são lidas pelo <a href="https://github.com/liebharc/homr">homr</a>,
 incluído no Euterpes; gravações (WAV, MP3, FLAC, Ogg) são transcritas como uma voz. Um arquivo exportado pelo
 Euterpes devolve a partitura exatamente (<a href="import-export.html#uma-copia-da-partitura-em-cada-arquivo">a cópia dentro dele</a>).</li>
@@ -47,7 +46,7 @@ informa e sai com 1. <code>--soundfont FILE.sf2</code> usa o seu próprio
 <a href="soundfonts.html">soundfont</a> (<code>--preset BANK:PROGRAM</code>, por padrão o primeiro); arquivo inutilizável é
 informado e sai com 1.</li>
 <li><strong>info</strong> informa o conteúdo de uma partitura: título e compositor, número de compassos, fórmulas
-de compasso, tonalidade, indicações de andamento, duração em segundos, os problemas de <code>check</code> e,
+de compasso, tonalidade, indicações de andamento, duração em segundos, o número de problemas no texto e,
 para cada pauta, nome, notas mais grave e mais aguda e, se tiver nome de instrumento, quantas notas
 saem da extensão.</li>
 <li><strong>transpose</strong> escreve a partitura transposta com <code>--to</code> para uma tonalidade (<code>D</code>, <code>Bb</code>, <code>F#m</code>,

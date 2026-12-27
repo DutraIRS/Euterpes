@@ -120,8 +120,7 @@ novembro de 2026:
   cursor parado a um quinto do início, mantendo claves, tonalidade e compasso à esquerda sobre os
   compassos que passam). *Velocidade constante*, na barra inferior, distribui as notas pelo tempo
   para que o cursor se mova sempre à mesma velocidade, nas três opções. A escolha é lembrada. Em *Páginas*, *Duas páginas* mostra as folhas de duas em
-  duas, como um livro aberto, e *Horizontal* as coloca numa fileira que rola para o lado, como no
-  desktop.
+  duas, como um livro aberto, e *Horizontal* vira as folhas para o formato paisagem, como no desktop.
 - **Editar ou ler:** *Editar* (ao lado de Desfazer) alterna entre editar e ler a partitura. Fora de
   Editar, um dedo move a música em qualquer direção e a deixa deslizar, dois dedos fazem pinça, um toque
   duplo amplia ou volta à largura da folha, e nada fica selecionado ou ativado. No telefone, a faixa

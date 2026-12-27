@@ -58,7 +58,7 @@ passa a Modifica e lo arma lì.
 
 ### Spostare
 
-- Premi su una nota e trascinala in su o in giù. Si sposta per gradi lungo il rigo; quando la lasci, l'altezza cambia nel testo. Con più note selezionate, premi su una di esse per spostarle tutte.
+- Con lo strumento **Sposta** attivo (la mano nel gruppo **Mouse**), premi su una nota e trascinala in su o in giù. Si sposta per gradi lungo il rigo; quando la lasci, l'altezza cambia nel testo. Con più note selezionate, premi su una di esse per spostarle tutte.
 - **Su** e **Giù** spostano la selezione di un grado. **Ctrl+Su** e **Ctrl+Giù** la spostano di un'ottava.
 - Trascina una nota **in orizzontale** su un altro movimento della sua voce, e in su o in giù nello stesso gesto per cambiarne l'altezza. Quando è una di più note selezionate che si susseguono, si spostano insieme: prende il posto della nota o della pausa della stessa durata che si trova lì, e il suo vecchio posto diventa una pausa, così la battuta resta completa. Un solo Annulla la riporta indietro. Uno spostamento nel tempo richiede un trascinamento orizzontale più largo di una nota; uno che va soprattutto in su o in giù cambia solo l'altezza.
 
@@ -68,8 +68,8 @@ La palette sta sopra il rigo, nelle schede del nastro:
 
 - **Scrivi**: la modalità del mouse, le battute, le annotazioni, gli appunti e le parole (testi).
 - **Note**: valori di nota, pause e alterazioni (su Android restano in Scrivi).
-- **Segni**: tutto ciò che si scrive sulle note per essere suonato e letto: articolazioni, ornamenti, dinamica, segni, espressione, tempo, ripetizioni e pedali.
-- **Partitura**: come è impostato il pezzo: chiave, tonalità, misura, battute e titoli.
+- **Segni**: tutto ciò che si scrive sulle note per essere suonato e letto: articolazioni, ornamenti, dinamica, archi e fiati, diteggiatura, ottava, espressione, tempo, ripetizioni e pedali.
+- **Partitura**: come è impostato il pezzo: chiave, tonalità, misura e titoli.
 - **Strumenti**: aggiungi il rigo di uno strumento, controlla le estensioni, estrai una parte e trasporta.
 - **Vista**: ingrandimento, come è mostrata la partitura, le pagine e il testo.
 
@@ -113,7 +113,7 @@ Clicca un simbolo per armarlo, poi clicca le note su cui va, oppure trascinalo s
 | Archi e fiati | arco in giù, arco in su, armonico, pizzicato Bartók, chiuso, aperto e segno di respiro |
 | Ottava | 8va e 8vb: clicca la prima nota, poi l'ultima. Le note suonano come prima e sono stampate un'ottava più in là; lo stesso segno di nuovo sulle stesse note lo toglie. |
 | Dinamica | da ppp a fff, sfz e fp; crescendo e decrescendo, come forcelle o come *cresc.* e *dim.* con una linea tratteggiata. La riproduzione li segue. Con più note selezionate, una forcella va dalla prima all'ultima. Per *p* < *f*: seleziona le note, scegli crescendo, poi clicca la prima nota e scegli *p*, e l'ultima e scegli *f*. |
-| Espressione | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, in corsivo sulla nota selezionata; *T* in Annotazioni scrive qualsiasi altra parola; la sua casella, come quella dei Titoli, ha un pulsante **☺** che apre una griglia di simboli ed emoji (segni musicali, frecce, matematica e greco, lettere accentate, emoji) da cliccare nel testo |
+| Espressione | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, in corsivo sulla nota selezionata; **Testo sulla nota**, la *T* in Annotazioni, scrive qualsiasi altra parola; la sua casella, come quella dei Titoli, ha un pulsante **☺** che apre una griglia di simboli ed emoji (segni musicali, frecce, matematica e greco, lettere accentate, emoji) da cliccare nel testo |
 | Tempo | un'indicazione di andamento sulla nota selezionata: una parola (Allegro, Andante… o una tua), semiminime al minuto, o entrambe, scritta `\tempo "Allegro" 4 = 132`; scegliendo una parola viene proposta la sua velocità abituale. *rit.*, *accel.* e *a tempo* in corsivo. |
 | Ripetizioni | battute da ripetere, e ripetizione con due finali: si arma come una legatura di portamento, clicca la nota su cui inizia la ripetizione, poi quella su cui finisce (con due finali, la battuta di quell'ultima nota è il primo finale e la battuta dopo il secondo); segno; coda; *D.C. al Fine*, *D.S. al Coda* e *Fine* sulla nota selezionata |
 | Pedale | premi il pedale di risonanza (*Ped.*), sollevalo (✱), cambialo (solleva e ripremi) sulla nota selezionata; lo stesso di nuovo lo toglie. Le note continuano a suonare finché il pedale non si solleva, e il pedale di un pianoforte tiene entrambe le mani. Il pedale **sostenuto** (*Sost. Ped.*, e il suo sollevamento) tiene solo le note che stanno già suonando quando si abbassa. **Una corda** e **tre corde** abbassano e sollevano il pedale una corda: le note suonate sotto di esso suonano più piano. Ogni pedale è separato: impostarne uno lascia gli altri. Lo strumento linea del pedale disegna il pedale come una linea dalla prima nota che clicchi all'ultima. |

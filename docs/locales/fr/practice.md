@@ -10,7 +10,7 @@ L'onglet **Exercice** du ruban (visible sur cette seule page, à côté d'Affich
 
 ## Démarrer une séance
 
-1. **Partie.** Choisissez la portée jouée : *Main droite*, *Main gauche*, une portée par le nom de son instrument (*Flûte*, *Cor en fa*), ou par son numéro et sa clé si elle n'en a pas. Une voix à la fois.
+1. **Partie.** Choisissez la portée jouée : *Main droite*, *Main gauche*, une portée par le nom de son instrument (*Flûte*, *Cor en fa*), ou par son numéro et sa clé si elle n'en a pas. Cochez-en plusieurs pour les jouer ensemble, comme les deux mains.
 2. **Tempo.** Choisissez le comportement de la musique :
    - **Attendez-moi** s'arrête à chaque note jusqu'à ce qu'elle soit jouée. Les touches frappées avant que la musique n'atteigne une note ne comptent pas pour celle-ci, qu'elles soient justes ou fausses : la musique attend à chaque note, quel que soit le nombre de touches jouées en avance.
    - **Garder le tempo** continue au tempo réglé dans la barre du bas. Chaque note est jugée *juste*, *en avance*, *en retard*, *fausse* ou *manquée*. Une mauvaise touche jouée là où une note était attendue est une seule erreur : elle compte comme fausse, pas aussi comme manquée.
@@ -43,7 +43,7 @@ Le microphone suit une voix à la fois. Il ne s'ouvre que pendant que l'exercice
 
 Chaque note arrive au programme avec quelques millisecondes de retard, variable selon l'entrée.
 
-1. Appuyez sur le bouton Métronome près de la liste des entrées.
+1. Appuyez sur **Calibrer** près de la liste des entrées.
 2. Tapez une note ou une touche en rythme avec les clics.
 3. La distance médiane entre clic et frappe devient le délai d'entrée.
 
@@ -75,7 +75,7 @@ Sous **Sur la partition**, trois interrupteurs, chacun indépendant et mémoris�
 
 Pour l'impression d'un jeu de rythme, choisissez **Suivre** dans l'onglet Affichage du ruban (ou *Affichage ▸ Suivre le curseur sur une ligne*) : la pièce devient une ligne sans fin au milieu de la vue, la clé, la tonalité et le chiffrage de mesure restent fixes à gauche, et les mesures glissent vers un curseur qui reste immobile. Avec le curseur **Point rebondissant** (*Options ▸ Exercice ▸ Style du curseur*), une balle atterrit sur chaque note au moment voulu. Le style du curseur (une barre, un point, le point rebondissant ou un émoji) s'applique dès qu'il est choisi, aussi bien quand la partition joue que quand vous vous exercez.
 
-*Options ▸ Exercice* choisit aussi les **effets**. Sur la note jouée, **Faire battre la tête de chaque note jouée** fait gonfler sa tête une fois, et **Faire grandir et trembler toute la note que vous jouez** secoue la note entière ; le battement de la note au curseur, pendant qu'elle attend, est un interrupteur à part, ci-dessus : **Faire battre la note au niveau du curseur**. Les autres jaillissent de chaque note réussie : un anneau de halo en expansion, une aura lumineuse, des étincelles volantes, des étoiles scintillantes, des cœurs flottants ou un **feu d'artifice** (des étincelles qui montent, décrivent un arc et retombent), seuls ou ensemble. Le halo et l'aura disent comment la note s'est passée : vert quand elle était juste et à temps, orange quand elle était juste mais en avance ou en retard (ou les couleurs choisies sous *Options ▸ Accessibilité ▸ Couleurs du verdict*). **Mouvement calme**, sur la même page Accessibilité, arrête tous ces mouvements d'un coup. Les étincelles, étoiles, cœurs et feux d'artifice brillent de toutes les couleurs. Une note fausse ou manquée ne jaillit pas, et sa couleur sur la partition dit ce qui s'est passé.
+*Options ▸ Exercice* choisit aussi les **effets**. Sur la note jouée, **Faire battre la tête de chaque note jouée** fait gonfler sa tête une fois, et **Faire grandir et trembler toute la note que vous jouez** secoue la note entière ; le battement de la note au curseur, pendant qu'elle attend, est un interrupteur à part, ci-dessus : **Faire battre la note au niveau du curseur**. Les autres jaillissent de chaque note réussie : un anneau de halo en expansion, une aura lumineuse, des étincelles volantes, des étoiles scintillantes, des cœurs flottants ou un **feu d'artifice** (des étincelles qui montent, décrivent un arc et retombent), seuls ou ensemble. Le halo et l'aura disent comment la note s'est passée : vert quand elle était juste et à temps, orange quand elle était juste mais en avance ou en retard (ou les couleurs choisies sous *Options ▸ Accessibilité ▸ Couleurs du verdict*). **Mouvement calme**, sur la même page Accessibilité, arrête tous ces mouvements d'un coup. Les étincelles, étoiles, cœurs et feux d'artifice prennent la palette choisie sous *Couleurs des effets* : toutes les couleurs, tant que vous n'en choisissez pas une autre. Une note fausse ou manquée ne jaillit pas, et sa couleur sur la partition dit ce qui s'est passé.
 
 ## Jeu de rythme
 

@@ -4,7 +4,7 @@ Euterpes suena con un pequeño sintetizador interno y no necesita nada más. Si 
 
 ## Desde el instalador
 
-El instalador de Windows tiene una página Sound que ofrece uno de estos tres soundfonts General MIDI gratuitos, o ninguno. El instalador solo habla inglés, así que aquí sus opciones se nombran tal como las muestra:
+El instalador de Windows tiene una página Sound que ofrece uno de estos tres soundfonts General MIDI gratuitos, o ninguno. La página Sound del instalador solo está en inglés, así que aquí sus opciones se nombran tal como las muestra:
 
 | Opción | Soundfont | Tamaño | Licencia |
 |---|---|---|---|
@@ -45,7 +45,7 @@ Abre Opciones y busca Sonido.
 
 1. Pulsa *Añadir un soundfont…* y elige un archivo `.sf2`. Marca primero *Guardar una copia en la carpeta propia del programa* si quieres copiarlo a `Soundfonts`, en la carpeta de datos local de Euterpes; si no, permanece en su ubicación y se lee desde allí.
 2. Se muestran los presets del archivo (nombre, banco y programa). El primero se usa inmediatamente para la música.
-3. Elige *Sonido de la música* y *Sonido del tono del afinador* en las listas, y pulsa **Aplicar** o **Aceptar**. El tono del afinador es el tono de afinación sencillo salvo que elijas un preset. Un preset con una muestra en bucle mantiene el tono tanto como quieras; una muestra de una sola reproducción, como un tambor, suena una vez.
+3. Elige *Sonido de la música* y *Sonido del tono del afinador* en las listas, y pulsa **Aplicar** o **Aceptar**. El tono del afinador toma el mismo preset que la música cuando se añade o se usa un soundfont; elige otro, o *Tono de afinación sencillo*, en su lista. Un preset con una muestra en bucle mantiene el tono tanto como quieras; una muestra de una sola reproducción, como un tambor, suena una vez.
 4. Tus soundfonts aparecen en *Tus soundfonts*, cada uno con **Usar** o **En uso** (el que suena aparece en negrita) y **Eliminar** o **Eliminar de la lista**. **Eliminar** quita una copia creada por Euterpes, previa confirmación; **Eliminar de la lista** olvida un archivo que se usa donde está y deja el archivo allí. Tu archivo original nunca se elimina. *Sintetizador interno*, en la misma lista, deja de usar un soundfont y conserva el archivo.
 
 Añadir, **Usar**, **Eliminar** y **Eliminar de la lista** surten efecto de inmediato, sin esperar a **Aplicar** y sin reiniciar el sonido. Si el archivo no se puede leer (porque está dañado, no es un archivo SoundFont 2, se movió o se eliminó), Opciones indica el motivo y suena el sintetizador interno.

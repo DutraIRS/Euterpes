@@ -28,7 +28,7 @@ aviso, a menos que el archivo incluya con <code>\include</code> otro que pueda d
 <p><strong>convert</strong> importa un archivo de otro tipo y escribe texto LilyPond, en <code>-o</code> o en la salida
 estándar; cuando <code>-o</code> indica otro formato (<code>.musicxml</code>, <code>.mid</code>, <code>.pdf</code>, <code>.mp3</code>, cualquiera que
 escriba <code>export</code>), la música se convierte también a ese formato. <code>--piece N</code> elige un fragmento de un archivo LaTeX
-que contiene varios, una melodía de un cancionero ABC o una pieza de un archivo MEI. Los escaneos (PDF, PNG, JPG, TIFF, SVG) los lee
+que contiene varios, una melodía de un cancionero ABC, una pieza de un archivo MEI o una parte de un PDF que imprime varias. Los escaneos (PDF, PNG, JPG, TIFF, SVG) los lee
 <a href="https://github.com/liebharc/homr">homr</a>, que viene con Euterpes; las grabaciones (WAV, MP3, FLAC,
 Ogg) se escriben como una sola voz. Un archivo exportado por Euterpes devuelve su partitura exacta
 (<a href="import-export.html#una-copia-de-la-partitura-en-cada-archivo">la copia que contiene</a>).</p>
@@ -54,8 +54,7 @@ la toca con tu propio <a href="soundfonts.html">soundfont</a> (<code>--preset BA
 primero); si el archivo no se puede usar, se informa y el comando sale con 1.</p>
 </li>
 <li>
-<p><strong>info</strong> indica lo que contiene una partitura: su título y compositor, el número de compases, las indicaciones de compás, la tonalidad, las indicaciones de tempo, su duración en segundos, los problemas que
-listaría <code>check</code> y, para cada pentagrama, su nombre, sus notas más grave y más aguda y, cuando lleva el nombre de
+<p><strong>info</strong> indica lo que contiene una partitura: su título y compositor, el número de compases, las indicaciones de compás, la tonalidad, las indicaciones de tempo, su duración en segundos, el número de problemas del texto y, para cada pentagrama, su nombre, sus notas más grave y más aguda y, cuando lleva el nombre de
 un instrumento, cuántas notas quedan fuera del registro de ese instrumento.</p>
 </li>
 <li>

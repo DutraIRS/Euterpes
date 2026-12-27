@@ -30,7 +30,7 @@ L'accordatore ascolta il microfono. Lo apre solo mentre Ascolta è attivo; ciò 
 
 ## Nota obiettivo
 
-Spunta **Imposta come nota obiettivo** e la ruota si blocca sulla nota che mostra: i suoi pulsanti e i trascinamenti smettono di muoverla, e l'ago misura quanto sei lontano da quella nota o corda, invece che dalla nota più vicina. La fascia verde è di 5 cent da ciascun lato dell'obiettivo. Togli la spunta e la ruota gira sulla nota che suoni, e l'ago mostra i cent da quella nota. È il modo per accordare una corda molto lontana: vedi quanto girare il pirolo, invece del nome di un'altra nota.
+Spunta **Imposta come nota obiettivo** e la ruota si blocca sulla nota che mostra: il trascinamento e i tasti freccia non la girano più, mentre i pulsanti rotondi spostano la nota obiettivo stessa, e l'ago misura quanto sei lontano da quella nota o corda, invece che dalla nota più vicina. La fascia verde è di 5 cent da ciascun lato dell'obiettivo. Togli la spunta e la ruota gira sulla nota che suoni, e l'ago mostra i cent da quella nota. È il modo per accordare una corda molto lontana: vedi quanto girare il pirolo, invece del nome di un'altra nota.
 
 ## La frequenza di riferimento
 
@@ -38,6 +38,6 @@ Spunta **Imposta come nota obiettivo** e la ruota si blocca sulla nota che mostr
 
 ## Mentre accordi
 
-**Questa sessione** traccia i cent di scarto lungo tutta la sessione, dal suo inizio a sinistra fino a ora a destra, con il tempo sotto, così una lenta deriva (un flauto che cresce mentre si scalda, per esempio) appare come una pendenza per quanto a lungo tu suoni. Sotto il grafico, la sessione a parole: quanto è durata, la quota intonata, e se sta calando o crescendo, e di quanti cent al minuto. Il riepilogo conta ogni lettura della sessione, non solo i suoi ultimi minuti. Le letture con più di 50 cent di scarto, come quando una corda è ancora lontana dalla sua nota in modalità fissa, non contano come accordatura.
+**Evoluzione dell'accordatura** traccia i cent di scarto lungo tutta la sessione, dal suo inizio a sinistra fino a ora a destra, con il tempo sotto, così una lenta deriva (un flauto che cresce mentre si scalda, per esempio) appare come una pendenza per quanto a lungo tu suoni. Sotto il grafico, la sessione a parole: quanto è durata, la quota intonata, e se sta calando o crescendo, e di quanti cent al minuto. Il riepilogo conta ogni lettura della sessione, non solo i suoi ultimi minuti. Le letture con più di 50 cent di scarto, come quando una corda è ancora lontana dalla sua nota in modalità fissa, non contano come accordatura.
 
 Quando smetti di ascoltare, il riepilogo resta come *Ultima sessione* finché non ascolti di nuovo. Nulla della tua accordatura viene conservato: nessuna cronologia, nemmeno i numeri.

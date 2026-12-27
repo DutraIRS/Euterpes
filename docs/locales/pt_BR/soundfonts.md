@@ -7,7 +7,7 @@ natural, baixe um dos soundfonts gratuitos oferecidos em Opções ou traga qualq
 ## Pelo instalador
 
 O instalador do Windows tem uma página Sound que oferece um de três soundfonts General MIDI gratuitos,
-ou nenhum. O instalador fala só inglês, então suas opções aparecem aqui com os nomes que ele mostra:
+ou nenhum. A página Sound do instalador está só em inglês, então suas opções aparecem aqui com os nomes que ele mostra:
 
 | Escolha | Soundfont | Tamanho | Licença |
 |---|---|---|---|
@@ -61,7 +61,7 @@ Abra Opções e vá a Som.
 2. Os presets do arquivo são listados (nome, banco, programa). O primeiro toca a música
    imediatamente.
 3. Escolha “Som da música” e “Som do tom do afinador” nas listas, e pressione **Aplicar** ou
-   **OK**. O tom do afinador é o tom simples se você não escolher um preset. Um preset com amostra em repetição sustenta o tom pelo tempo
+   **OK**. O tom do afinador recebe o mesmo preset da música quando um soundfont é adicionado ou usado; escolha outro, ou *Tom de afinação simples*, na lista dele. Um preset com amostra em repetição sustenta o tom pelo tempo
    desejado; uma amostra sem repetição (a de um tambor, por exemplo) soa uma vez.
 4. Seus soundfonts aparecem em “Seus soundfonts”, cada um com **Usar** ou **Em uso** (o que está
    tocando fica em negrito) e **Excluir** ou **Remover da lista**. **Excluir** remove, após

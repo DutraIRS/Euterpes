@@ -27,7 +27,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 - **convert** imports a file of another kind and writes LilyPond text, to `-o` or to standard
   output; when `-o` names another format (`.musicxml`, `.mid`, `.pdf`, `.mp3`, anything
   `export` writes), the music goes on to it. `--piece N` chooses one fragment of a LaTeX file
-  that holds several, one tune of an ABC tunebook or one piece of an MEI file. Scans (PDF, PNG, JPG, TIFF, SVG) are read by
+  that holds several, one tune of an ABC tunebook, one piece of an MEI file or one part of a PDF that prints several. Scans (PDF, PNG, JPG, TIFF, SVG) are read by
   [homr](https://github.com/liebharc/homr), which comes with Euterpes, and the bars to compare
   with the page are named (`doubtful_bars` with `--json`), as are the pages no music was read from
   (`unread_pages`) and what a page was read without, when the reader of its words or of one of
@@ -52,8 +52,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   first); an unusable file is reported and exits with 1.
 
 - **info** tells what a score holds: its title and composer, the number of bars, the time
-  signatures, the key, the tempo marks, its length in seconds, the problems `check` would
-  list, and for each staff its name, its lowest and highest notes and, when it is named after
+  signatures, the key, the tempo marks, its length in seconds, the number of problems in the text, and for each staff its name, its lowest and highest notes and, when it is named after
   an instrument, how many notes fall outside that instrument's range.
 - **transpose** writes the score transposed `--to` a key (`D`, `Bb`, `F#m`, `c minor`) or by
   an `--interval`: quality and number, up or down, as `"up M3"`, `"down P5"`, `+m2` or

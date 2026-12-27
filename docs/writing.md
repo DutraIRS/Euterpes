@@ -58,7 +58,7 @@ passes into Edit and arms there instead.
 
 ### Move
 
-- Press on a note and drag it up or down. It steps along the staff; letting go changes the pitch in the text. With several notes selected, press on one of them to move them all.
+- With the **Move** tool armed (the hand in the **Mouse** group), press on a note and drag it up or down. It steps along the staff; letting go changes the pitch in the text. With several notes selected, press on one of them to move them all.
 - **Up** and **Down** move the selection a step. **Ctrl+Up** and **Ctrl+Down** move it an octave.
 - Drag a note **across** to another beat of its voice, and up or down in the same movement to change its pitch. When it is one of several selected notes that follow each other, they move together: it takes the place of the note or rest of the same length there, and its old place becomes a rest, so the bar still adds up. One Undo takes it back. A move in time needs a drag of more than a note's width across; one that goes mostly up or down changes only the pitch.
 
@@ -68,8 +68,8 @@ The palette sits above the staff, in the tabs of the ribbon:
 
 - **Write**: the mouse mode, bars, annotations, the clipboard and words (lyrics).
 - **Notes**: note values, rests and accidentals (on Android, these remain on Write).
-- **Marks**: everything written onto notes to be played and read: articulations, ornaments, dynamics, signs, expression, tempo, repeats and the pedals.
-- **Score**: how the piece is set up: clef, key, time, bars and titles.
+- **Marks**: everything written onto notes to be played and read: articulations, ornaments, dynamics, strings and winds, fingering, octave signs, expression, tempo, repeats and the pedals.
+- **Score**: how the piece is set up: clef, key, time and titles.
 - **Instruments**: add an instrument's staff, check ranges, extract a part, and transpose.
 - **View**: zoom, how the score is shown, the pages and the text.
 
@@ -124,7 +124,7 @@ Click a symbol to arm it, then click the notes it goes on, or drag it onto a not
 | Strings and winds | down bow, up bow, harmonic, snap pizzicato, stopped, open and breath mark |
 | Octave | 8va and 8vb: click the first note, then the last. The notes sound as before and are printed an octave away; the same again over the same notes takes the sign off. |
 | Dynamics | ppp to fff, sfz and fp; crescendo and decrescendo, as hairpins or as *cresc.* and *dim.* with a dashed line. Playback follows them. With several notes selected, one hairpin runs from the first to the last. For *p* < *f*: select the notes, choose crescendo, then click the first note and choose *p*, and the last and choose *f*. |
-| Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, in italics at the selected note; *T* in Signs writes any other words; its box, like the Titles box, has a **☺** button that opens a grid of symbols and emoji (music signs, arrows, maths and Greek, accented letters, emoji) to click into the text |
+| Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, in italics at the selected note; **Text on note**, the *T* in *Write ▸ Annotations*, writes any other words; its box, like the Titles box, has a **☺** button that opens a grid of symbols and emoji (music signs, arrows, maths and Greek, accented letters, emoji) to click into the text |
 | Tempo | a tempo mark at the selected note: a word (Allegro, Andante… or your own), quarter notes a minute, or both, written `\tempo "Allegro" 4 = 132`; choosing a word offers its usual speed. *rit.*, *accel.* and *a tempo* in italics. |
 | Repeats | repeat bars, and repeat with two endings: armed like a slur, click the note the repeat starts on, then the one it ends on (with two endings, the bar of that last note is the first ending and the bar after it the second); segno; coda; *D.C. al Fine*, *D.S. al Coda* and *Fine* on the selected note |
 | Pedal | press the sustain pedal (*Ped.*), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. The **sostenuto** pedal (*Sost. Ped.*, and its lift) holds only the notes already sounding when it goes down. **Una corda** and **tre corde** put on and lift the soft pedal: notes struck under it play quieter. Each pedal is separate: setting one leaves the others. The pedal line tool draws the pedal as a line from the first note you click to the last. |

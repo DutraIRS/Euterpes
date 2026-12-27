@@ -28,8 +28,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   use `\include` em outro que possa defini-lo.
 - **convert** importa um arquivo de outro tipo e escreve texto LilyPond em `-o` ou na saída padrão;
   quando `-o` indica outro formato (`.musicxml`, `.mid`, `.pdf`, `.mp3`, tudo que `export` produz), a
-  música segue para ele. `--piece N` escolhe um fragmento de um arquivo LaTeX com vários, uma melodia de um cancioneiro ABC
-  ou uma peça de um arquivo MEI.
+  música segue para ele. `--piece N` escolhe um fragmento de um arquivo LaTeX com vários, uma melodia de um cancioneiro ABC, uma peça de um arquivo MEI ou uma parte de um PDF que imprime várias.
   Digitalizações (PDF, PNG, JPG, TIFF, SVG) são lidas pelo [homr](https://github.com/liebharc/homr),
   incluído no Euterpes; gravações (WAV, MP3, FLAC, Ogg) são transcritas como uma voz. Um arquivo exportado pelo
   Euterpes devolve a partitura exatamente ([a cópia dentro dele](import-export.md#uma-copia-da-partitura-em-cada-arquivo)).
@@ -51,7 +50,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   [soundfont](soundfonts.md) (`--preset BANK:PROGRAM`, por padrão o primeiro); arquivo inutilizável é
   informado e sai com 1.
 - **info** informa o conteúdo de uma partitura: título e compositor, número de compassos, fórmulas
-  de compasso, tonalidade, indicações de andamento, duração em segundos, os problemas de `check` e,
+  de compasso, tonalidade, indicações de andamento, duração em segundos, o número de problemas no texto e,
   para cada pauta, nome, notas mais grave e mais aguda e, se tiver nome de instrumento, quantas notas
   saem da extensão.
 - **transpose** escreve a partitura transposta com `--to` para uma tonalidade (`D`, `Bb`, `F#m`,

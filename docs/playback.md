@@ -17,7 +17,7 @@ The bar along the bottom has:
 |---|---|
 | Play, Stop | Start, pause and stop. |
 | Tempo | The speed as a per cent of the written tempo, 25 to 400. The score is unchanged. |
-| Metronome | Starts and stops the metronome. Its arrow opens the Metronome page and sets the count-in. A small pendulum swings beside it while the metronome ticks. |
+| Metronome | Starts and stops the metronome. Its arrow opens the Metronome page and sets the count-in. Its icon, a small pendulum, swings while the metronome ticks. |
 | Loop | Repeat bars: those of the selected notes, or else the bars chosen with Alt and a drag over the score (or in the Practice panel). They are shaded. See [Practicing](practice.md#loop). |
 | Constant speed | Space the notes by time, so the cursor moves at one speed along every line of the piece. The piece's busiest bar sets the speed, so dense music spreads out over more lines instead of crowding together; only a bar too long for one line is squeezed. |
 | Microphone | Keep the microphone closed, whatever asks for it. |
@@ -41,7 +41,7 @@ While it is on, it clicks along with the score when the score plays, on every be
 
 **Count-in before the score starts** (on the page, or *Count-in before playing* in the arrow of the bottom bar's button) sets how many bars, up to four, the metronome clicks after you press Play and before the music starts from the top. It is *Off* by default: the music starts at once.
 
-While the metronome ticks, on whatever page, a small pendulum swings beside its button in the bottom bar. Turn the small pendulum off in Options.
+While the metronome ticks, on whatever page, the small pendulum on its button in the bottom bar swings. Turn the small pendulum off in Options.
 
 The metronome can also swing **behind the score**, large and pale, so you see the beat without looking away from the notes. Tick *Show it behind the score* in the arrow of the bottom bar's button and set its **size** there: it shows while the menu is open, so you see the size as you choose it. After that it appears whenever the metronome ticks, in the look chosen as **View** on the Metronome page. Both choices are in Options too.
 

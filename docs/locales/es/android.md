@@ -126,8 +126,7 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   principio; la clave, la tonalidad y el compás permanecen a la izquierda sobre los compases que
   pasan). *Velocidad constante*, en la barra inferior, espacia las notas por tiempo para que el
   cursor se mueva a una sola velocidad en cualquiera de las tres formas. La elección se guarda. En *Páginas*, *Dos páginas* muestra las
-  hojas de dos en dos, como un libro abierto, y *Horizontal* las pone en una fila que se
-  desplaza de lado, como en el escritorio.
+  hojas de dos en dos, como un libro abierto, y *Horizontal* pone las hojas en apaisado, como en el escritorio.
 - **Editar o leer:** *Editar* (al lado de Deshacer) cambia entre editar y leer la partitura:
   fuera de Editar, un dedo mueve la música en cualquier dirección y la impulsa, dos pellizcan
   para ampliar, un doble toque amplía o vuelve al ancho de la hoja, y no se elige ni se arma

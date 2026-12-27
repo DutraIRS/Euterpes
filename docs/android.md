@@ -114,7 +114,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the left over the bars passing under them). *Constant speed*, in the bottom bar, spaces
   the notes by time so that the cursor moves at one speed, in any of the three. The choice is
   kept. In *Pages*, *Two pages* shows the sheets two at a time, as a book's spread, and
-  *Horizontal* sets them in one row that scrolls sideways, as on the desktop.
+  *Horizontal* turns the sheets sideways, to landscape, as on the desktop.
 - **Edit or read:** *Edit* (beside Undo) switches between editing and reading the score: out of
   Edit, one finger moves the music any way and flings it on, two pinch, a double tap zooms in
   or back to the sheet's width, and nothing is chosen or armed. A phone shows the ribbon's tabs

@@ -79,7 +79,7 @@ Cliquez d'abord sur une note. Ces touches fonctionnent lorsque la partition a le
 | Sélectionner une note | Cliquer |
 | En sélectionner plusieurs | Dessiner un rectangle |
 | Ajouter à la sélection ou en retirer | Maj+clic ou Ctrl+clic |
-| Déplacer une note | La faire glisser vers le haut ou le bas |
+| Déplacer une note | Avec l'outil **Déplacer**, la faire glisser vers le haut ou le bas |
 | Choisir les mesures à répéter | Alt et clic, ou glisser sur les mesures |
 | Zoom | Ctrl et molette |
 

@@ -7,7 +7,7 @@ natural sound, download one of the free soundfonts Options offers, or bring any 
 ## From the installer
 
 The Windows installer has a Sound page that offers one of three free General MIDI soundfonts,
-or none. The installer speaks only English, so its choices are named here as it shows them:
+or none. The installer's Sound page is in English only, so its choices are named here as it shows them:
 
 | Choice | Soundfont | Size | Licence |
 |---|---|---|---|
@@ -64,7 +64,7 @@ Open Options and find Sound.
 2. The presets in the file are listed (name, bank, program). The first one plays the music at
    once.
 3. Choose "Sound of the music" and "Sound of the tuner's tone" from the lists, and press
-   **Apply** or **OK**. The tuner's tone is the plain tuning tone unless you choose a preset. A preset with a looped sample holds the
+   **Apply** or **OK**. The tuner's tone takes the same preset as the music when a soundfont is added or used; choose another, or *Plain tuning tone*, from its list. A preset with a looped sample holds the
    tone for as long as you like; a one-shot sample (a drum, say) sounds once.
 4. Your soundfonts are listed under "Your soundfonts", each with **Use** or **In use** (the one playing is in bold) and **Delete** or **Remove from list**. **Delete** removes a copy Euterpes made, after asking; **Remove from list** forgets a file used where it lies, and leaves the file there. Your original file is never deleted. "Built-in synthesizer" in the same list stops using a soundfont and keeps the file.
 

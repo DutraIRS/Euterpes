@@ -55,7 +55,7 @@ The decisions behind this are the [decision records](https://github.com/DutraIRS
 | Layer | Examples |
 |---|---|
 | `dsp/` | `synth.py` (built-in voices), `sf2.py` and `soundfont.py` (SoundFont 2 files), `switching.py`, `offline.py` (render to samples), `flac.py` (FLAC export, numpy only), `pitch.py` (YIN), `click.py`, `woodblock.py` (the rhythm game's sound) |
-| `adapters/` | `audio.py` (sound card), `midi.py`, `lilypond.py`, `omr.py` (homr, run by `omr_worker.py` in a process of its own; `omr_words.py`, `omr_wedges.py` and `omr_pedal.py`, beside the worker in `euterpes/`, read a page's words, hairpins and pedal), `mp3.py` (LAME), `ogg.py` (Ogg Vorbis, through soundfile), `sound_files.py` (recordings, through miniaudio), `updates.py`, `downloads.py` (soundfonts and Tectonic, checked by SHA-256) |
+| `adapters/` | `audio.py` (sound card), `midi.py`, `lilypond.py`, `omr.py` (homr, run by `omr_worker.py` in a process of its own; the `omr_*.py` modules beside the worker in `euterpes/`, about eighty of them, each read or mend one thing on a page, such as its words, hairpins or pedal), `mp3.py` (LAME), `ogg.py` (Ogg Vorbis, through soundfile), `sound_files.py` (recordings, through miniaudio), `updates.py`, `downloads.py` (soundfonts and Tectonic, checked by SHA-256) |
 | `services/` | `session.py`, `player.py`, `render_playback.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
 | `ui/` | `main_window.py` (the wiring; `window_parts.py` builds its parts, the `*_controller.py` files hold its features), the pages, `exercises.py` (the exercise tabs), `staff_editor.py` (staff gestures to text edits), `score_view.py`, `theme.py`, `tutorial.py` |
 

@@ -117,7 +117,7 @@ core/       纯 Python 领域层，仅用标准库：LilyPond 子集、乐谱模
 </tr>
 <tr>
 <td><code>adapters/</code></td>
-<td><code>audio.py</code>（声卡）、<code>midi.py</code>、<code>lilypond.py</code>、<code>omr.py</code>（homr，由 <code>omr_worker.py</code> 在独立进程中运行；与该进程一同位于 <code>euterpes/</code> 中的 <code>omr_words.py</code>、<code>omr_wedges.py</code> 和 <code>omr_pedal.py</code> 读取页面上的文字、渐强渐弱记号和踏板）、<code>mp3.py</code>（LAME）、<code>ogg.py</code>（Ogg Vorbis，通过 soundfile）、<code>sound_files.py</code>（录音，通过 miniaudio）、<code>updates.py</code>、<code>downloads.py</code>（音色库和 Tectonic，以 SHA-256 校验）</td>
+<td><code>audio.py</code>（声卡）、<code>midi.py</code>、<code>lilypond.py</code>、<code>omr.py</code>（homr，由 <code>omr_worker.py</code> 在独立进程中运行；与该进程一同位于 <code>euterpes/</code> 中的约八十个 <code>omr_*.py</code> 模块各自读取或修正页面上的一样东西，例如文字、渐强渐弱记号或踏板）、<code>mp3.py</code>（LAME）、<code>ogg.py</code>（Ogg Vorbis，通过 soundfile）、<code>sound_files.py</code>（录音，通过 miniaudio）、<code>updates.py</code>、<code>downloads.py</code>（音色库和 Tectonic，以 SHA-256 校验）</td>
 </tr>
 <tr>
 <td><code>services/</code></td>

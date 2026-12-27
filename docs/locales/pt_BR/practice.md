@@ -18,8 +18,7 @@ ambos são lembrados.
 ## Começar uma rodada
 
 1. **Parte.** Escolha a pauta que toca: *Mão direita*, *Mão esquerda*, uma pauta pelo nome do
-   instrumento (*Flauta*, *Trompa em fá*) ou, se não houver nome, pelo número e clave. Uma voz por
-   vez.
+   instrumento (*Flauta*, *Trompa em fá*) ou, se não houver nome, pelo número e clave. Marque várias para tocá-las juntas, como as duas mãos.
 2. **Andamento.** Escolha como a música se comporta:
    - **Esperar por mim** para em cada nota até você tocá-la. Teclas pressionadas antes de a música
      chegar a uma nota não contam para ela, certas ou erradas: a música espera em cada nota, por mais
@@ -76,7 +75,7 @@ do que recebe é guardado. O botão de microfone da barra inferior o silencia em
 
 Cada nota tocada chega ao programa alguns milissegundos depois, e o atraso varia entre entradas.
 
-1. Pressione o botão do metrônomo ao lado da lista de entradas.
+1. Pressione **Calibrar** ao lado da lista de entradas.
 2. Toque qualquer nota ou tecla no tempo dos cliques.
 3. A distância mediana entre clique e toque é medida e usada como atraso de entrada.
 
@@ -136,7 +135,7 @@ brilhante, faíscas, estrelas, corações flutuantes ou **fogos de artifício** 
 arqueiam e caem), isolados ou juntos. Halo e aura dizem como foi a nota: verde se certa e no tempo,
 âmbar se certa, mas adiantada ou atrasada (ou as cores escolhidas em *Opções ▸ Acessibilidade ▸
 Cores do resultado*). **Movimento calmo**, na mesma página Acessibilidade, para todos esses
-movimentos de uma vez. Faíscas, estrelas, corações e fogos usam todas as cores.
+movimentos de uma vez. Faíscas, estrelas, corações e fogos usam a paleta escolhida em *Cores dos efeitos*: todas as cores, a menos que você escolha outra.
 Notas erradas ou perdidas não produzem efeito, e sua cor na partitura mostra o ocorrido.
 
 ## Jogo de ritmo

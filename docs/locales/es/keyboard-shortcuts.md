@@ -79,7 +79,7 @@ Haz clic primero en una nota. Estas teclas funcionan mientras el pentagrama tien
 | Seleccionar una nota | Clic |
 | Seleccionar varias | Arrastrar un rectángulo |
 | Añadir o quitar de la selección | Mayús+clic o Ctrl+clic |
-| Mover una nota | Arrastrarla hacia arriba o hacia abajo |
+| Mover una nota | Con la herramienta **Mover**, arrastrarla hacia arriba o hacia abajo |
 | Elegir compases para un bucle | Alt y clic o arrastre sobre los compases |
 | Ampliar o reducir | Ctrl+rueda |
 

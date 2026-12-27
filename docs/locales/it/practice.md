@@ -10,7 +10,7 @@ Le scelte di una prova sono nella scheda **Pratica** del nastro (compare solo in
 
 ## Avviare una prova
 
-1. **Parte.** Scegli il rigo che suoni: *Mano destra*, *Mano sinistra*, oppure un rigo dal nome del suo strumento (*Flauto*, *Corno in fa*), o dal numero e dalla chiave se non ne ha. Una voce alla volta.
+1. **Parte.** Scegli il rigo che suoni: *Mano destra*, *Mano sinistra*, oppure un rigo dal nome del suo strumento (*Flauto*, *Corno in fa*), o dal numero e dalla chiave se non ne ha. Spuntane più d'uno per suonarli insieme, come le due mani.
 2. **Tempo.** Scegli come si comporta la musica:
    - **Aspettami** si ferma a ogni nota finché non la suoni. I tasti premuti prima che la musica arrivi a una nota non contano per quella nota, giusti o sbagliati: la musica aspetta a ogni nota, per quanti tasti tu prema in anticipo.
    - **Mantieni il tempo** prosegue al tempo impostato nella barra in basso. Ogni nota è giudicata *giusta*, *in anticipo*, *in ritardo*, *sbagliata* o *mancata*. Un tasto sbagliato suonato dove era attesa una nota è un solo errore: conta come sbagliata, non anche come mancata.
@@ -43,7 +43,7 @@ Il microfono segue una voce alla volta. Si apre solo mentre la pratica (o l'acco
 
 Ogni nota che suoni arriva al programma con qualche millisecondo di ritardo, e il ritardo cambia da un input all'altro.
 
-1. Premi il pulsante del metronomo accanto all'elenco degli input.
+1. Premi **Calibra** accanto all'elenco degli input.
 2. Tocca una nota qualsiasi, o un tasto qualsiasi, a tempo con i clic.
 3. La distanza mediana tra clic e tocco viene misurata e impostata come ritardo dell'input.
 
@@ -75,7 +75,7 @@ In **Sulla partitura**, tre interruttori, ciascuno indipendente e ricordato:
 
 Per la sensazione di un gioco ritmico, scegli **Segui** nella scheda Vista del nastro (oppure *Visualizza ▸ Segui il cursore su una riga*): il pezzo diventa un'unica riga infinita al centro della vista, chiave, armatura e indicazione di tempo restano ferme a sinistra, e le battute scorrono verso un cursore immobile. Con il cursore **Punto rimbalzante** (*Opzioni ▸ Pratica ▸ Stile del cursore*) una pallina atterra su ogni nota al suo momento. Lo stile del cursore (una barra, un punto, il punto rimbalzante o un'emoji) si applica appena lo scegli, sia quando la partitura suona sia quando ti eserciti.
 
-*Opzioni ▸ Pratica* sceglie anche gli **effetti**. Sulla nota che colpisci, **Fai pulsare la testa di ogni nota che colpisci** ne fa gonfiare la testa una volta, e **Fai crescere e tremare tutta la nota che colpisci** scuote la nota intera; la pulsazione della nota al cursore, mentre attende, è un interruttore a sé qui sopra: **Fai vibrare la nota al cursore**. Gli altri esplodono da ogni nota che colpisci: un alone in espansione, un'aura luminosa, scintille volanti, stelle scintillanti, cuori galleggianti o **fuochi d'artificio** (scintille che salgono, fanno un arco e ricadono), da soli o insieme. L'alone e l'aura dicono com'è andata la nota: verde quando era giusta e a tempo, ambra quando era giusta ma in anticipo o in ritardo (oppure i colori scelti in *Opzioni ▸ Accessibilità ▸ Colori del verdetto*). **Movimento calmo**, nella stessa pagina Accessibilità, ferma tutti questi movimenti in una volta. Scintille, stelle, cuori e fuochi d'artificio brillano di tutti i colori. Una nota sbagliata o mancata non esplode, e il suo colore sulla partitura dice cos'è successo.
+*Opzioni ▸ Pratica* sceglie anche gli **effetti**. Sulla nota che colpisci, **Fai pulsare la testa di ogni nota che colpisci** ne fa gonfiare la testa una volta, e **Fai crescere e tremare tutta la nota che colpisci** scuote la nota intera; la pulsazione della nota al cursore, mentre attende, è un interruttore a sé qui sopra: **Fai vibrare la nota al cursore**. Gli altri esplodono da ogni nota che colpisci: un alone in espansione, un'aura luminosa, scintille volanti, stelle scintillanti, cuori galleggianti o **fuochi d'artificio** (scintille che salgono, fanno un arco e ricadono), da soli o insieme. L'alone e l'aura dicono com'è andata la nota: verde quando era giusta e a tempo, ambra quando era giusta ma in anticipo o in ritardo (oppure i colori scelti in *Opzioni ▸ Accessibilità ▸ Colori del verdetto*). **Movimento calmo**, nella stessa pagina Accessibilità, ferma tutti questi movimenti in una volta. Scintille, stelle, cuori e fuochi d'artificio prendono la palette scelta in *Colori degli effetti*: tutti i colori, finché non ne scegli un'altra. Una nota sbagliata o mancata non esplode, e il suo colore sulla partitura dice cos'è successo.
 
 ## Gioco del ritmo
 

@@ -79,7 +79,7 @@ Prima clicca una nota. Questi tasti funzionano mentre la partitura ha il focus.
 | Seleziona una nota | Clic |
 | Seleziona più note | Trascina un rettangolo |
 | Aggiungi/togli dalla selezione | Shift+clic o Ctrl+clic |
-| Sposta una nota | Trascinala su o giù |
+| Sposta una nota | Con lo strumento **Sposta**, trascinala su o giù |
 | Scegli le battute del ciclo | Alt e clic o trascinamento sulle battute |
 | Ingrandimento | Ctrl e rotellina |
 

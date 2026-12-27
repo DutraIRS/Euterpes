@@ -24,7 +24,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 <li><strong>convert</strong> يستورد ملفًا من نوع آخر ويكتب نص LilyPond إلى <code>-o</code> أو إلى المخرج
 القياسي. حين يعيّن <code>-o</code> صيغة أخرى (<code>.musicxml</code>، <code>.mid</code>، <code>.pdf</code>، <code>.mp3</code>، أو أي
 شيء يكتبه <code>export</code>)، تنتقل الموسيقى إليه. يختار <code>--piece N</code> مقطعًا واحدًا من ملف LaTeX
-يحوي عدة مقاطع، أو لحنًا واحدًا من كتاب ألحان ABC، أو قطعة واحدة من ملف MEI. تُقرأ الصفحات الممسوحة ضوئيًا (PDF وPNG وJPG وTIFF وSVG) بـ
+يحوي عدة مقاطع، أو لحنًا واحدًا من كتاب ألحان ABC، أو قطعة واحدة من ملف MEI، أو جزءًا واحدًا من ملف PDF يطبع عدة أجزاء. تُقرأ الصفحات الممسوحة ضوئيًا (PDF وPNG وJPG وTIFF وSVG) بـ
 <a href="https://github.com/liebharc/homr">homr</a>، الذي يأتي مع Euterpes؛ وتُدوَّن التسجيلات (WAV
 وMP3 وFLAC وOgg) بصوت واحد. يعيد الملف الذي صدّره Euterpes مدونته تمامًا
 (<a href="import-export.html#نسخة-من-المدونة-في-كل-ملف">النسخة المضمّنة فيه</a>).</li>
@@ -46,7 +46,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 الموسيقى باستخدام <a href="soundfonts.html">ملف SoundFont الخاص بك</a> (<code>--preset BANK:PROGRAM</code>، والأول
 افتراضيًا)؛ ويُبلغ عن الملف غير الصالح ويخرج بالرمز 1.</li>
 <li><strong>info</strong> يصف محتوى المدونة: العنوان والملحّن وعدد المازورات والموازين
-والمقام وعلامات السرعة والمدة بالثواني ومشكلات <code>check</code>، ثم اسم كل مدرّج وأدنى
+والمقام وعلامات السرعة والمدة بالثواني وعدد المشكلات في النص، ثم اسم كل مدرّج وأدنى
 وأعلى نوتاته، وعدد النوتات الخارجة عن مدى آلته إن سُمّي باسم آلة.</li>
 <li><strong>transpose</strong> يكتب المدونة منقولة إلى مقام يعيّنه <code>--to</code> (<code>D</code>، <code>Bb</code>، <code>F#m</code>، <code>c minor</code>)
 أو بفاصلة <code>--interval</code>: النوع والعدد، صعودًا أو هبوطًا، مثل <code>&quot;up M3&quot;</code> أو

@@ -117,7 +117,7 @@ core/       The domain in pure Python, standard library only: the LilyPond subse
 </tr>
 <tr>
 <td><code>adapters/</code></td>
-<td><code>audio.py</code> (Soundkarte), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code> (homr, ausgeführt von <code>omr_worker.py</code> in einem eigenen Prozess; <code>omr_words.py</code>, <code>omr_wedges.py</code> und <code>omr_pedal.py</code>, neben dem Worker in <code>euterpes/</code>, lesen Wörter, Gabeln und Pedal einer Seite), <code>mp3.py</code> (LAME), <code>ogg.py</code> (Ogg Vorbis, über soundfile), <code>sound_files.py</code> (Aufnahmen, über miniaudio), <code>updates.py</code>, <code>downloads.py</code> (Soundfonts und Tectonic, per SHA-256 geprüft)</td>
+<td><code>audio.py</code> (Soundkarte), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code> (homr, ausgeführt von <code>omr_worker.py</code> in einem eigenen Prozess; die rund achtzig Module <code>omr_*.py</code> neben dem Worker in <code>euterpes/</code> lesen oder berichtigen je eine Sache einer Seite, etwa Wörter, Gabeln oder Pedal), <code>mp3.py</code> (LAME), <code>ogg.py</code> (Ogg Vorbis, über soundfile), <code>sound_files.py</code> (Aufnahmen, über miniaudio), <code>updates.py</code>, <code>downloads.py</code> (Soundfonts und Tectonic, per SHA-256 geprüft)</td>
 </tr>
 <tr>
 <td><code>services/</code></td>

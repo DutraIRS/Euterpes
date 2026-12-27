@@ -58,7 +58,7 @@ pasa a Editar y la arma allí.
 
 ### Mover
 
-- Pulsa sobre una nota y arrástrala hacia arriba o abajo. Avanza paso a paso por el pentagrama; al soltarla cambia la altura en el texto. Con varias notas seleccionadas, arrastra una de ellas para moverlas todas.
+- Con la herramienta **Mover** activa (la mano del grupo **Ratón**), pulsa sobre una nota y arrástrala hacia arriba o abajo. Avanza paso a paso por el pentagrama; al soltarla cambia la altura en el texto. Con varias notas seleccionadas, arrastra una de ellas para moverlas todas.
 - **Arriba** y **Abajo** mueven la selección un paso. **Ctrl+Arriba** y **Ctrl+Abajo** la mueven una octava.
 - Arrastra una nota **horizontalmente** a otro instante de su voz y hacia arriba o abajo en el
   mismo movimiento para cambiar su altura. Si forma parte de varias notas seleccionadas que se
@@ -73,8 +73,8 @@ La paleta se encuentra encima del pentagrama, en las pestañas de la cinta:
 
 - **Escribir**: modo del ratón, compases, anotaciones, portapapeles y palabras (letra).
 - **Notas**: valores de nota, silencios y alteraciones (en Android permanecen en Escribir).
-- **Marcas**: todo lo que se escribe sobre las notas para tocarlo y leerlo: articulaciones, ornamentos, dinámicas, signos, expresión, tempo, repeticiones y pedales.
-- **Partitura**: cómo está organizada la pieza: clave, tonalidad, compás, compases y títulos.
+- **Marcas**: todo lo que se escribe sobre las notas para tocarlo y leerlo: articulaciones, ornamentos, dinámicas, cuerdas y vientos, digitación, octava, expresión, tempo, repeticiones y pedales.
+- **Partitura**: cómo está organizada la pieza: clave, tonalidad, compás y títulos.
 - **Instrumentos**: añade el pentagrama de un instrumento, comprueba registros, extrae una parte y transpón.
 - **Vista**: zoom, cómo se muestra la partitura, las páginas y el texto.
 
@@ -131,7 +131,7 @@ Pulsa un símbolo para armarlo; luego pulsa las notas a las que vaya, o arrástr
 | Cuerdas y vientos | arco abajo, arco arriba, armónico, pizzicato Bartók, tapada, abierta y marca de respiración |
 | Octava | 8va y 8vb: pulsa la primera nota y luego la última. Las notas suenan igual que antes y se imprimen una octava desplazadas; lo mismo otra vez sobre las mismas notas quita el signo. |
 | Dinámicas | de ppp a fff, sfz y fp; crescendo y decrescendo, como reguladores o como *cresc.* y *dim.* con una línea discontinua. La reproducción los sigue. Con varias notas seleccionadas, un regulador va desde la primera hasta la última. Para *p* < *f*: selecciona las notas, elige crescendo, luego pulsa la primera nota y elige *p*, y la última y elige *f*. |
-| Expresión | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, en cursiva en la nota seleccionada; *T* en Signos escribe cualquier otra palabra; su cuadro, al igual que el cuadro Títulos, tiene un botón **☺** que abre una cuadrícula de símbolos y emoji (signos musicales, flechas, matemáticas y griego, letras acentuadas, emoji) que se insertan en el texto con un clic |
+| Expresión | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, en cursiva en la nota seleccionada; **Texto en la nota**, la *T* de Anotaciones, escribe cualquier otra palabra; su cuadro, al igual que el cuadro Títulos, tiene un botón **☺** que abre una cuadrícula de símbolos y emoji (signos musicales, flechas, matemáticas y griego, letras acentuadas, emoji) que se insertan en el texto con un clic |
 | Tempo | una indicación de tempo en la nota seleccionada: una palabra (Allegro, Andante… o una propia), negras por minuto o ambas, escrito `\tempo "Allegro" 4 = 132`; al elegir una palabra se ofrece su velocidad habitual. También *rit.*, *accel.* y *a tempo*, en cursiva. |
 | Repeticiones | repetir compases, y repetición con dos finales: se arman como una ligadura de expresión; pulsa la nota donde empieza la repetición y luego la nota donde termina (con dos finales, el compás de esa última nota es el primer final y el compás siguiente, el segundo); segno; coda; *D.C. al Fine*, *D.S. al Coda* y *Fine* en la nota seleccionada |
 | Pedales | pisar el pedal de resonancia (*Ped.*), soltarlo (✱) o cambiarlo (soltarlo y pisarlo de nuevo) en la nota seleccionada; lo mismo otra vez lo quita. Las notas siguen sonando hasta que se suelta el pedal, y el pedal de un piano sostiene las dos manos. El pedal **sostenuto** (*Sost. Ped.*, y su liberación) mantiene solo las notas que ya suenan cuando se pisa. **Una corda** y **tre corde** pisan y sueltan el pedal una corda: las notas tocadas con él suenan más suaves. Cada pedal es independiente: poner uno no afecta a los demás. La herramienta de línea de pedal dibuja el pedal como una línea desde la primera nota que pulses hasta la última. |

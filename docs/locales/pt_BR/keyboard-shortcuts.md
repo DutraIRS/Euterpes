@@ -80,7 +80,7 @@ Clique primeiro em uma nota. Estas teclas funcionam quando a partitura está em 
 | Selecionar uma nota | Clique |
 | Selecionar várias | Arraste um retângulo |
 | Adicionar à seleção ou remover dela | Shift+clique ou Ctrl+clique |
-| Mover uma nota | Arraste-a para cima ou para baixo |
+| Mover uma nota | Com a ferramenta **Mover**, arraste-a para cima ou para baixo |
 | Escolher compassos para repetir | Alt e clique ou arraste sobre os compassos |
 | Zoom | Ctrl e roda |
 

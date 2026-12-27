@@ -53,6 +53,11 @@ All notable changes to Euterpes are documented here. The format follows
   the bars are found once for a layout, not at every paint (a paint in scroll mode: 64.5 ms
   before, 3.1 ms after). The metronome page takes its tempo words from the core, which held
   the same table.
+- Guides: **19 sentences that no longer matched the program are corrected in ten pages**, in
+  all eleven languages: the input delay is started with Calibrate, several staves can be the
+  part to play, dragging a note needs the Move tool, the Marks and Score tabs are told as they
+  are, the tuner's chart is "Tuning evolution" and its round buttons move a goal note,
+  Horizontal on Android turns the sheets sideways, `--piece` also picks a part of a PDF.
 - Translations: **124 entries corrected in German, Spanish, French, Italian and Portuguese**,
   all 1496 read again: keys of music said "keys of a keyboard" in four languages, ties and
   slurs are told apart, the staff is "Notensystem" and "rigo", the bar line "stanghetta", and

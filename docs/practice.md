@@ -10,7 +10,7 @@ The choices of a run are in the **Practice** tab of the ribbon (it shows on this
 
 ## Start a run
 
-1. **Part.** Choose the staff you play: *Right hand*, *Left hand*, or a staff by its instrument's name (*Flute*, *Horn in F*), or by its number and clef when it has none. One voice at a time.
+1. **Part.** Choose the staff you play: *Right hand*, *Left hand*, or a staff by its instrument's name (*Flute*, *Horn in F*), or by its number and clef when it has none. Tick several to play them together, such as both hands.
 2. **Tempo.** Choose how the music behaves:
    - **Wait for me** stops at each note until you play it. Keys struck before the music gets to a note do not count for it, right or wrong: the music waits at every note, however many keys you strike ahead.
    - **Keep tempo** runs on at the tempo set in the bottom bar. Each note is judged *right*, *early*, *late*, *wrong* or *missed*. A wrong key played where a note was due is one mistake: it counts as wrong, not as missed as well.
@@ -43,7 +43,7 @@ The microphone follows one voice at a time. It opens only while practice (or the
 
 Every note you play reaches the program a few milliseconds late, and the delay differs between inputs.
 
-1. Press the metronome button beside the input list.
+1. Press **Calibrate** beside the input list.
 2. Tap any note, or any key, in time with the clicks.
 3. The median distance between click and tap is measured and set as the input delay.
 
@@ -75,7 +75,7 @@ Under **On the score**, three switches, each on its own and remembered:
 
 For the feel of a rhythm game, choose **Follow** in the ribbon's View tab (or *View ▸ Follow the cursor on one line*): the piece becomes one endless line across the middle of the view, the clef, key and time stay put at the left, and the bars slide towards a cursor that stays still. With the **Bouncing dot** cursor (*Options ▸ Practice ▸ Cursor style*) a ball lands on each note as it is due. The cursor style (a bar, a dot, the bouncing dot or an emoji) applies the moment it is chosen, when the score plays as well as when you practice.
 
-*Options ▸ Practice* also chooses the **effects**. On the note you hit, **Throb the head of each note you hit** makes its head swell once, and **Grow and shake the whole note you hit** shakes the whole note; the throb of the note at the cursor, while it waits, is a switch of its own, **Make the note at the cursor throb**, also on the Practice page. The others burst from every note you hit: an expanding halo, a glowing aura, flying sparks, twinkling stars, floating hearts or **fireworks** (sparks that shoot up, arc over and fall), alone or together. The halo and the aura say how the note went: green when it was right and in time, amber when right but early or late (or the colours chosen under *Options ▸ Accessibility ▸ Verdict colours*). **Calm motion**, on the same Accessibility page, stops every one of these movements at once. The sparks, stars, hearts and fireworks shine in every colour. A wrong or missed note does not burst, and its colour on the score says what happened.
+*Options ▸ Practice* also chooses the **effects**. On the note you hit, **Throb the head of each note you hit** makes its head swell once, and **Grow and shake the whole note you hit** shakes the whole note; the throb of the note at the cursor, while it waits, is a switch of its own, **Make the note at the cursor throb**, also on the Practice page. The others burst from every note you hit: an expanding halo, a glowing aura, flying sparks, twinkling stars, floating hearts or **fireworks** (sparks that shoot up, arc over and fall), alone or together. The halo and the aura say how the note went: green when it was right and in time, amber when right but early or late (or the colours chosen under *Options ▸ Accessibility ▸ Verdict colours*). **Calm motion**, on the same Accessibility page, stops every one of these movements at once. The sparks, stars, hearts and fireworks take the palette chosen under *Effect colours*: every colour, unless you choose another. A wrong or missed note does not burst, and its colour on the score says what happened.
 
 ## Rhythm game
 

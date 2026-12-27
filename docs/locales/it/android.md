@@ -110,8 +110,7 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   scorre oltre il cursore tenuto fermo a un quinto della larghezza, con chiavi, tonalità e misura tenute ferme a
   sinistra sopra le battute che passano sotto). *Velocità costante*, nella barra in basso, distribuisce
   le note nel tempo così che il cursore proceda a velocità costante, in tutti e tre i modi. La scelta viene
-  conservata. In *Pagine*, *Due pagine* mostra i fogli a due a due, come un libro aperto, e
-  *Orizzontale* li dispone in una sola fila che scorre di lato, come sul desktop.
+  conservata. In *Pagine*, *Due pagine* mostra i fogli a due a due, come un libro aperto, e *Orizzontale* gira i fogli in orizzontale, come sul desktop.
 - **Modificare o leggere:** *Modifica* (accanto ad Annulla) passa dalla modifica alla lettura della partitura: fuori da
   Modifica, un dito sposta la musica in ogni direzione e la lancia per inerzia, due dita la ingrandiscono, un doppio tocco ingrandisce
   o torna alla larghezza del foglio, e nulla viene scelto o armato. Un telefono mostra le schede del nastro

@@ -79,7 +79,7 @@ Klicke zuerst auf eine Note. Diese Tasten funktionieren, während das Notensyste
 | Note auswählen | Klicken |
 | Mehrere auswählen | Rechteck ziehen |
 | Auswahl erweitern oder verkleinern | Umschalt+Klick oder Strg+Klick |
-| Note verschieben | Nach oben oder unten ziehen |
+| Note verschieben | Mit dem Werkzeug **Verschieben** nach oben oder unten ziehen |
 | Takte für eine Schleife wählen | Alt gedrückt halten und Takte anklicken oder darüber ziehen |
 | Zoom | Strg und Mausrad |
 

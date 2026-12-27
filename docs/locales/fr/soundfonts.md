@@ -4,7 +4,7 @@ Euterpes utilise un petit synthétiseur intégré et ne nécessite rien d'autre.
 
 ## Depuis l'installateur
 
-L'installateur Windows propose, sur sa page Sound, l'une des trois soundfonts General MIDI gratuites ci-dessous, ou aucune. L'installateur ne parle qu'anglais : ses choix sont donc nommés ici tels qu'il les affiche :
+L'installateur Windows propose, sur sa page Sound, l'une des trois soundfonts General MIDI gratuites ci-dessous, ou aucune. La page Sound de l'installateur n'existe qu'en anglais : ses choix sont donc nommés ici tels qu'il les affiche :
 
 | Choix | Soundfont | Taille | Licence |
 |---|---|---|---|
@@ -45,7 +45,7 @@ Ouvrez Options, puis Son.
 
 1. Appuyez sur *Ajouter une soundfont…* et choisissez un `.sf2`. Cochez d'abord « Conserver une copie dans le dossier du programme » si le fichier doit être copié dans `Soundfonts` ; sinon, il reste à son emplacement et y est lu.
 2. Les préréglages sont listés (nom, banque, programme). Le premier joue immédiatement la musique.
-3. Choisissez « Son de la musique » et « Son de la note de l'accordeur » dans les listes, puis appuyez sur **Appliquer** ou **OK**. Pour l'accordeur, la simple note est utilisée sauf choix d'un préréglage. Un échantillon bouclé se tient aussi longtemps que voulu ; un échantillon ponctuel ne joue qu'une fois.
+3. Choisissez « Son de la musique » et « Son de la note de l'accordeur » dans les listes, puis appuyez sur **Appliquer** ou **OK**. La note de l'accordeur prend le même préréglage que la musique quand une soundfont est ajoutée ou utilisée ; choisissez-en un autre, ou *Note d'accordage simple*, dans sa liste. Un échantillon bouclé se tient aussi longtemps que voulu ; un échantillon ponctuel ne joue qu'une fois.
 4. Vos soundfonts apparaissent sous « Vos soundfonts », chacune avec **Utiliser** ou **En cours d'utilisation** (celle qui joue est en gras) et **Supprimer** ou **Retirer de la liste**. **Supprimer** retire une copie créée par Euterpes après confirmation ; **Retirer de la liste** oublie un fichier utilisé là où il se trouve, et y laisse le fichier. Votre original n'est jamais supprimé. « Synthétiseur intégré », dans la même liste, cesse d'utiliser une soundfont tout en conservant le fichier.
 
 L'ajout, **Utiliser**, **Supprimer** et **Retirer de la liste** prennent effet immédiatement, sans attendre **Appliquer** et sans redémarrer le son. Si le fichier est illisible (endommagé, mauvais format, déplacé ou supprimé), Options explique pourquoi et le synthétiseur intégré joue.

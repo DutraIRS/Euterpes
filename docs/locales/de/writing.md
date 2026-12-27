@@ -52,7 +52,7 @@ Ein Stück öffnet sich im Modus **Lesen**: Nichts, was du im Notensystem tust, 
 
 ### Verschieben
 
-- Drücke auf eine Note und ziehe sie nach oben oder unten. Sie rückt stufenweise über das Notensystem; beim Loslassen ändert sich die Tonhöhe im Text. Sind mehrere Noten ausgewählt, drücke auf eine davon, um alle zu verschieben.
+- Wähle das Werkzeug **Verschieben** (die Hand in der Gruppe **Maus**), drücke dann auf eine Note und ziehe sie nach oben oder unten. Sie rückt stufenweise über das Notensystem; beim Loslassen ändert sich die Tonhöhe im Text. Sind mehrere Noten ausgewählt, drücke auf eine davon, um alle zu verschieben.
 - **Hoch** und **Herunter** verschieben die Auswahl um einen Schritt, **Strg+Hoch** und **Strg+Herunter** um eine Oktave.
 - Ziehe eine Note **seitwärts** zu einem anderen Schlag ihrer Stimme und in derselben Bewegung nach oben oder unten, um ihre Tonhöhe zu ändern. Gehört sie zu mehreren aufeinanderfolgenden ausgewählten Noten, bewegen sie sich gemeinsam: Sie nimmt den Platz der gleich langen Note oder Pause dort ein und ihr alter Platz wird zur Pause, damit der Takt vollständig bleibt. Ein einziges Rückgängig nimmt das zurück. Für eine zeitliche Verschiebung muss der Zug mehr als eine Notenbreite seitwärts gehen; ein überwiegend senkrechter Zug verändert nur die Tonhöhe.
 
@@ -62,8 +62,8 @@ Die Palette liegt über dem Notensystem, in den Reitern des Menübands:
 
 - **Schreiben**: Mausmodus, Takte, Anmerkungen, Zwischenablage und Wörter (Liedtext).
 - **Noten**: Notenwerte, Pausen und Vorzeichen (unter Android bleiben sie auf Schreiben).
-- **Zeichen**: alles, was zum Spielen und Lesen an Noten geschrieben wird: Artikulationen, Verzierungen, Dynamik, Zeichen, Ausdruck, Tempo, Wiederholungen und die Pedale.
-- **Partitur**: wie das Stück angelegt ist: Schlüssel, Tonart, Taktart, Takte und Titel.
+- **Zeichen**: alles, was zum Spielen und Lesen an Noten geschrieben wird: Artikulationen, Verzierungen, Dynamik, Streicher und Bläser, Fingersatz, Oktavzeichen, Ausdruck, Tempo, Wiederholungen und die Pedale.
+- **Partitur**: wie das Stück angelegt ist: Schlüssel, Tonart, Taktart und Titel.
 - **Instrumente**: das Notensystem eines Instruments hinzufügen, Tonumfänge prüfen, eine Stimme extrahieren und transponieren.
 - **Ansicht**: Zoom, wie die Partitur angezeigt wird, die Seiten und der Text.
 
@@ -122,7 +122,7 @@ Klicke auf ein Symbol, um es zu aktivieren, und dann auf die Noten, zu denen es 
 | Streicher und Bläser | Abstrich, Aufstrich, Flageolett, Bartók-Pizzicato, gestopft, offen und Atemzeichen |
 | Oktave | 8va und 8vb: Klicke die erste Note an, dann die letzte. Die Noten klingen wie zuvor und werden eine Oktave versetzt gedruckt; dasselbe noch einmal über denselben Noten entfernt das Zeichen. |
 | Dynamik | ppp bis fff, sfz und fp; Crescendo und Decrescendo, als Gabeln oder als *cresc.* und *dim.* mit gestrichelter Linie. Die Wiedergabe folgt ihnen. Sind mehrere Noten ausgewählt, reicht eine Gabel von der ersten bis zur letzten. Für *p* < *f*: Wähle die Noten aus, wähle Crescendo, klicke dann die erste Note an und wähle *p*, dann die letzte und wähle *f*. |
-| Ausdruck | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, kursiv an der ausgewählten Note; *T* in Zeichen schreibt beliebige andere Wörter; sein Feld hat wie das Titelfeld eine Schaltfläche **☺**, die ein Raster mit Symbolen und Emojis öffnet (Musikzeichen, Pfeile, Mathematik und Griechisch, Buchstaben mit Akzenten, Emojis), die du in den Text klicken kannst |
+| Ausdruck | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, kursiv an der ausgewählten Note; **Text an der Note**, das *T* unter Anmerkungen, schreibt beliebige andere Wörter; sein Feld hat wie das Titelfeld eine Schaltfläche **☺**, die ein Raster mit Symbolen und Emojis öffnet (Musikzeichen, Pfeile, Mathematik und Griechisch, Buchstaben mit Akzenten, Emojis), die du in den Text klicken kannst |
 | Tempo | eine Tempoangabe an der ausgewählten Note: ein Wort (Allegro, Andante … oder ein eigenes), Viertel pro Minute oder beides, geschrieben als `\tempo "Allegro" 4 = 132`; die Wahl eines Worts schlägt sein übliches Tempo vor. *rit.*, *accel.* und *a tempo* kursiv. |
 | Wiederholungen | Wiederholungszeichen und Wiederholung mit zwei Volten: aktiviert wie ein Bogen; klicke die Note an, mit der die Wiederholung beginnt, dann die, mit der sie endet (bei zwei Volten ist der Takt dieser letzten Note die erste Volta und der Takt danach die zweite); Segno; Coda; *D.C. al Fine*, *D.S. al Coda* und *Fine* an der ausgewählten Note |
 | Pedal | das Haltepedal treten (*Ped.*), lösen (✱) oder wechseln (lösen und wieder treten) an der ausgewählten Note; dasselbe noch einmal entfernt es. Noten klingen weiter, bis das Pedal gelöst wird, und das Pedal eines Klaviers hält beide Hände. Das **Sostenuto**-Pedal (*Sost. Ped.* und sein Lösen) hält nur die Noten, die schon klingen, wenn es getreten wird. **Una corda** und **tre corde** treten und lösen das Leisepedal: Darunter angeschlagene Noten klingen leiser. Jedes Pedal ist eigenständig: Eines zu setzen lässt die anderen unberührt. Das Pedallinien-Werkzeug zeichnet das Pedal als Linie von der ersten angeklickten Note bis zur letzten. |

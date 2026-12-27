@@ -29,7 +29,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 - **convert** importa un archivo de otro tipo y escribe texto LilyPond, en `-o` o en la salida
   estándar; cuando `-o` indica otro formato (`.musicxml`, `.mid`, `.pdf`, `.mp3`, cualquiera que
   escriba `export`), la música se convierte también a ese formato. `--piece N` elige un fragmento de un archivo LaTeX
-  que contiene varios, una melodía de un cancionero ABC o una pieza de un archivo MEI. Los escaneos (PDF, PNG, JPG, TIFF, SVG) los lee
+  que contiene varios, una melodía de un cancionero ABC, una pieza de un archivo MEI o una parte de un PDF que imprime varias. Los escaneos (PDF, PNG, JPG, TIFF, SVG) los lee
   [homr](https://github.com/liebharc/homr), que viene con Euterpes; las grabaciones (WAV, MP3, FLAC,
   Ogg) se escriben como una sola voz. Un archivo exportado por Euterpes devuelve su partitura exacta
   ([la copia que contiene](import-export.md#una-copia-de-la-partitura-en-cada-archivo)).
@@ -50,8 +50,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   la toca con tu propio [soundfont](soundfonts.md) (`--preset BANK:PROGRAM`, por defecto el
   primero); si el archivo no se puede usar, se informa y el comando sale con 1.
 
-- **info** indica lo que contiene una partitura: su título y compositor, el número de compases, las indicaciones de compás, la tonalidad, las indicaciones de tempo, su duración en segundos, los problemas que
-  listaría `check` y, para cada pentagrama, su nombre, sus notas más grave y más aguda y, cuando lleva el nombre de
+- **info** indica lo que contiene una partitura: su título y compositor, el número de compases, las indicaciones de compás, la tonalidad, las indicaciones de tempo, su duración en segundos, el número de problemas del texto y, para cada pentagrama, su nombre, sus notas más grave y más aguda y, cuando lleva el nombre de
   un instrumento, cuántas notas quedan fuera del registro de ese instrumento.
 - **transpose** escribe la partitura transpuesta a una tonalidad con `--to` (`D`, `Bb`, `F#m`, `c minor`) o por
   un intervalo con `--interval`: especie y número, hacia arriba o hacia abajo, como `"up M3"`, `"down P5"`, `+m2` o
