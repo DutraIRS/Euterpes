@@ -24,8 +24,8 @@ All notable changes to Euterpes are documented here. The format follows
   playback controls share one bar, and the tools stand beside the music: the ribbon in Edit, the
   choices and buttons of Practice, Rhythm, Sight-reading and Dictation, the metronome's controls
   beside its picture, the tuner's tone and chart beside its dial, a piece's details beside the
-  library's tree. The score is laid out for the
-  wide screen. The upright phone's bars left the music hardly any height there.
+  library's tree. The score is laid out for the wide screen. The upright phone's bars left the
+  music hardly any height there.
 - Android: **hold a finger on the staff to aim a note before it is written**. With a note value in
   hand the note shows on its line or space with its name above the finger, sounds at each new
   pitch, goes up and down at half the finger's speed, and is written where it shows once the
@@ -102,6 +102,12 @@ All notable changes to Euterpes are documented here. The format follows
   the bars are found once for a layout, not at every paint (a paint in scroll mode: 64.5 ms
   before, 3.1 ms after). The metronome page takes its tempo words from the core, which held
   the same table.
+- Speed: **a page is laid out in about half the time again**, with the same drawings. A page tries
+  one size of staff after another until its music fits, and folded, analysed and measured the
+  whole score for each; that is done once now. A line whose staves need no more room is not drawn
+  twice, and a beam prices its likeliest places first and stops when no other can win (the same
+  concerto on a phone's page: 16.5 s before, 8.4 s after; on A4 7.5 s and 4.3 s; a nocturne on a
+  phone's page 0.43 s and 0.25 s). 3,816 layouts of 636 scores were compared: all are equal.
 - Command line: **`--json` says the same whatever is written**. A conversion to MIDI, sound or
   a picture dropped `doubtful_bars`, `unread_pages` and `left_out`, which only a conversion to
   LilyPond told; sound and LilyPond's engraving told no `loses`; an SVG page read as a scan

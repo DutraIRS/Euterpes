@@ -14,7 +14,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from itertools import pairwise
+from itertools import pairwise, product
 from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING:
@@ -113,8 +113,7 @@ def _stem_end(heads: tuple[int, int], up: bool, flags: int, size: float) -> floa
     return way * (tip + 2 * length * size)
 
 
-@dataclass(frozen=True, slots=True)
-class _Wish:
+class _Wish(NamedTuple):
     """What a stem asks of its beam.
 
     Heights are counted towards the beam from the middle line of the staff the beam begins
@@ -218,6 +217,8 @@ _FORBIDDEN = 255.0
 _TIE = 1e-4
 """Among places that cost the same, the nearest to the whole staff space of the line wins."""
 
+_ROUNDING = 1e-9
+"""More than the sums of two costs can differ by for the order they are added up in."""
 _LINE, _SIT, _BETWEEN, _HANG = range(4)
 
 _Prices = Mapping[int, Sequence[tuple[int, int, float, float]]]
@@ -250,8 +251,7 @@ _SMALL_MORE: _Prices = {
 strokes and of more, which lie further apart, at full size and at that of grace notes."""
 
 
-@dataclass(frozen=True, slots=True)
-class _Place:
+class _Place(NamedTuple):
     """A place for one end of a beam, as its stems see it.
 
     Attributes:
@@ -304,7 +304,6 @@ def beam_positions(
     plain = _cleared(wishes, span, _plain(wishes, span, (thickness - line) / 2, crossing))
     strokes = (stems[0].beams, stems[-1].beams)
     sit = (thickness - line) / 2
-    best, least = (plain.left, plain.right), math.inf
     held = _CROSSING_SLANT if crossing else 1.0
     nearer = further = 0
     if room is not None:  # as far as passes between the signs and the notes, or beyond them
@@ -320,19 +319,31 @@ def beam_positions(
     left_ends = _ends(lefts, strokes[0], prices, plain.left)
     right_ends = _ends(rights, strokes[1], prices, plain.right)
     shared = max(strokes)
-    for left in left_ends:
-        for right in right_ends:
-            slanted = held * _slant_cost(plain, right.height - left.height)
-            placed = _places_cost(left, right, shared, way)
-            off = _TIE * (left.off + right.off)
-            if slanted + placed + off >= least:  # no cost is negative: the stems only add to it
-                continue
-            cost = _stems_cost(wishes, span, left.height, right.height) + slanted + placed + off
-            if room is not None and cost < least:  # nor is what the signs between them add
-                cost += room.cost(way * left.height, way * right.height)
-            if cost < least:
-                best, least = (left.height, right.height), cost
-    return way * best[0], way * best[1]
+    pairs = list(product(left_ends, right_ends))
+    floors = _floors(left_ends, right_ends, plain, wishes, span, held)
+
+    def cost_of(left: _End, right: _End, most: float) -> float:
+        """What a pair of places costs; infinity as soon as it is known to be over ``most``."""
+        slanted = held * _slant_cost(plain, right.height - left.height)
+        placed = _places_cost(left, right, shared, way)
+        off = _TIE * (left.off + right.off)
+        if slanted + placed + off > most:  # no cost is negative: the stems only add to it
+            return math.inf
+        cost = _stems_cost(wishes, span, left.height, right.height) + slanted + placed + off
+        if room is not None and cost <= most:  # nor is what the signs between them add
+            cost += room.cost(way * left.height, way * right.height)
+        return cost
+
+    # The likeliest pairs first, until no other can cost as little; of two alike the first wins.
+    chosen, least = 0, math.inf
+    for index in sorted(range(len(pairs)), key=floors.__getitem__):
+        if floors[index] > least + _ROUNDING:
+            break
+        cost = cost_of(*pairs[index], least)
+        if cost < least or (cost == least and index < chosen):
+            chosen, least = index, cost
+    left, right = pairs[chosen]
+    return way * left.height, way * right.height
 
 
 def _plain(
@@ -515,22 +526,44 @@ class _End(NamedTuple):
     off: float
 
 
+def _floors(
+    lefts: Sequence[_End],
+    rights: Sequence[_End],
+    plain: _Plain,
+    wishes: Sequence[_Wish],
+    span: float,
+    held: float,
+) -> list[float]:
+    """The least each pair of places can cost, quickly told without going over the stems.
+
+    The slant pays at least for its size, whichever way it goes. The stems pay at least for how
+    far the beam lies from their wishes in the mean: what one gains and another loses adds to it.
+    """
+    count = len(wishes)
+    along = sum(wish.x for wish in wishes) / count / span
+    high = sum(wish.ideal for wish in wishes) / count
+    wished, steep = abs(plain.right - plain.left), held * _SLANT_COST
+    of_right = [(right.height, right.height * along) for right in rights]
+    return [
+        steep * abs(abs(height - left.height) - wished) + _LENGTH_COST * abs(lower + upper)
+        for left in lefts
+        for lower in (left.height * (1 - along) - high,)
+        for height, upper in of_right
+    ]
+
+
 def _ends(places: Sequence[_Place], strokes: int, prices: _Prices, line: float) -> list[_End]:
     """The places of one end of a beam whose line is at ``line``, each with what it costs alone.
 
     ``strokes`` is how many that end's own stem has: an end pays for those.
     """
     whole = math.trunc(line)
-    return [
-        _End(
-            place.height,
-            place.kind == _BETWEEN and -2 <= place.space <= 1,
-            _place_cost(place, strokes, False, prices),
-            _place_cost(place, strokes, True, prices),
-            abs(place.height - whole),
-        )
-        for place in places
-    ]
+    ends = []
+    for place in places:
+        falling, rising = _place_costs(place, strokes, prices)
+        barred = place.kind == _BETWEEN and -2 <= place.space <= 1
+        ends.append(_End(place.height, barred, falling, rising, abs(place.height - whole)))
+    return ends
 
 
 def _places_cost(left: _End, right: _End, strokes: int, way: int) -> float:
@@ -548,10 +581,11 @@ def _places_cost(left: _End, right: _End, strokes: int, way: int) -> float:
     return (left.falling + right.falling) / strokes
 
 
-def _place_cost(place: _Place, strokes: int, rising: bool, prices: _Prices) -> float:
-    """What an end of so many strokes pays for its place."""
-    return sum(
-        risen if rising else falling
-        for stroke, lowest, falling, risen in prices.get(place.kind, ())
+def _place_costs(place: _Place, strokes: int, prices: _Prices) -> tuple[float, float]:
+    """What an end of so many strokes pays for its place, under a falling and a rising beam."""
+    paid = [
+        (falling, rising)
+        for stroke, lowest, falling, rising in prices.get(place.kind, ())
         if stroke <= strokes and lowest <= place.space <= lowest + 4
-    )
+    ]
+    return sum([falling for falling, _ in paid]), sum([rising for _, rising in paid])

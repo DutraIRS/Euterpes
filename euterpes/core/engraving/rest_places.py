@@ -14,7 +14,15 @@ def rest_place(analysis: Analysis, item: Placed) -> int:
 
     Only notes that begin with it are in its way; the rest of a whole bar, set in its middle,
     gives way to none. In a voice that has no side the stem direction asked for is the way.
+    Found once, however often its line is drawn.
     """
+    places = analysis.rest_places
+    if item.event.id not in places:
+        places[item.event.id] = _found_place(analysis, item)
+    return places[item.event.id]
+
+
+def _found_place(analysis: Analysis, item: Placed) -> int:
     event, staff = item.event, item.staff
     whole_bar = event.kind is EventKind.MEASURE_REST
     log = WHOLE if whole_bar else event.duration.log2

@@ -13,6 +13,7 @@ from euterpes.core.engraving.layout import (
     Place,
     System,
     TimeStop,
+    groundwork_kept,
     layout_score,
     pinned_signs,
 )
@@ -50,6 +51,7 @@ __all__ = [
     "TextStyle",
     "TimeStop",
     "codepoint",
+    "groundwork_kept",
     "layout_score",
     "pinned_signs",
 ]

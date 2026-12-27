@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from math import isfinite
 
-from euterpes.core.engraving import Layout
+from euterpes.core.engraving import Layout, groundwork_kept
 from euterpes.core.model import Score
 
 DEFAULT_SPACE_MM = 1.75
@@ -105,6 +105,7 @@ def _required_height(layout: Layout) -> float:
     return required
 
 
+@groundwork_kept()
 def fit_page_layout(
     space_mm: float,
     height_mm: float,

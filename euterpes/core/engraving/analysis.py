@@ -15,9 +15,10 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import groupby
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from euterpes.core.engraving import metrics
+from euterpes.core.engraving.beam_quanting import BeamedStem
 from euterpes.core.engraving.knees import beam_stems, beam_up
 from euterpes.core.engraving.long_rests import more_room
 from euterpes.core.engraving.manner import HOUSE, Manner, manner_of
@@ -51,6 +52,9 @@ from euterpes.core.model import (
     Voice,
 )
 from euterpes.core.pitch import Key
+
+if TYPE_CHECKING:
+    from euterpes.core.engraving.passages import Passage
 
 DEFAULT_SHORTEST = Fraction(1, 8)
 """The common shortest note taken for a piece that has none to measure (an eighth)."""
@@ -182,6 +186,18 @@ class Analysis:
         default=None, repr=False
     )
     _hairpins: tuple[int, list[tuple[Placed, Placed]]] | None = field(default=None, repr=False)
+    _doubled: set[tuple[int, int]] | None = field(default=None, repr=False)
+    rest_places: dict[int, int] = field(default_factory=dict, repr=False)
+    """Where the rests stand that were drawn, by event id
+    (:func:`~euterpes.core.engraving.rest_places.rest_place`)."""
+    passages: dict[tuple[int, int], Passage] = field(default_factory=dict, repr=False)
+    """The music of the runs of bars that were set on a line, by the first and the last of them
+    (:func:`~euterpes.core.engraving.passages.passage_of`)."""
+    beam_places: dict[tuple[tuple[BeamedStem, ...], float], tuple[float, float]] = field(
+        default_factory=dict, repr=False
+    )
+    """Where the beams already placed lie, by their stems and their span: a line that is drawn
+    again as it was asks for the same ones."""
 
     def hairpins(self) -> list[tuple[Placed, Placed]]:
         """Each event that begins a hairpin with the one that closes it, as :attr:`placed` has them.
@@ -215,6 +231,28 @@ class Analysis:
             ]
             self._over = (len(self.placed), sorted(found, key=lambda each: each[2].moment))
         return self._over[1]
+
+    def doubled(self) -> set[tuple[int, int]]:
+        """The heads that another event draws, by (event id, note index). Found once.
+
+        Voices that have one head at one place share it. The first of them draws it, or the
+        first with an accidental there, if any has one. Grace notes follow each other, sharing
+        none.
+        """
+        if self._doubled is None:
+            owners: dict[_HeadKey, tuple[int, int]] = {}
+            heads: list[tuple[_HeadKey, tuple[int, int]]] = []
+            notes = (item for item in self.placed if item.event.kind is EventKind.NOTE)
+            for item in sorted(notes, key=lambda each: each.event.onset):
+                if item.event.grace:
+                    continue
+                for index, key in enumerate(_head_keys(item)):
+                    head = item.event.id, index
+                    heads.append((key, head))
+                    if key not in owners or (head in self.shown and owners[key] not in self.shown):
+                        owners[key] = head
+            self._doubled = {head for key, head in heads if owners[key][0] != head[0]}
+        return self._doubled
 
     def beams_of(self, ids: Iterable[int]) -> list[tuple[Staff, list[Event]]]:
         """The beam groups that hold any of these events, in the order of :attr:`beams`.
@@ -292,6 +330,20 @@ class Analysis:
         return iter(self._by_bar[1].get(bar.index, ()))
 
 
+_HeadKey = tuple[int, Fraction, str, int, Fraction]
+"""A place where a head can stand once: staff, time, shape, height and alteration."""
+
+
+def _head_keys(item: Placed) -> list[_HeadKey]:
+    """The place of each head of a note."""
+    event = item.event
+    shape = notehead(event.duration)
+    return [  # an 8va line moves where they stand
+        (item.staff.number, event.onset, shape, height, Fraction(note.pitch.alter))
+        for height, note in zip(positions(event, item.staff), event.notes, strict=True)
+    ]
+
+
 def _hairpin_close(item: Placed, ending: list[Placed]) -> Placed | None:
     """Where a hairpin begun at ``item`` ends, among its staff's ends sorted by onset.
 
@@ -343,7 +395,13 @@ _found: ContextVar[dict[tuple[int, int], tuple[Event, Staff, tuple[int, ...]]] |
 
 @contextmanager
 def positions_kept() -> Iterator[None]:
-    """Work out each event's staff positions once while the block runs: a layout asks often."""
+    """Work out each event's staff positions once while the block runs: a layout asks often.
+
+    A block within another shares what that one keeps.
+    """
+    if _found.get() is not None:
+        yield
+        return
     token = _found.set({})
     try:
         yield

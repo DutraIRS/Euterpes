@@ -95,6 +95,8 @@ class DotDrawer:
         """Every dot of the line."""
         gap, apart = (_NEAR_GAP, _NEAR_APART) if self._near else (_GAP, _APART)
         for key, moment in self._moments.items():
+            if not moment.dotted:
+                continue
             places = dot_places([(dotted.position, dotted.down) for dotted in moment.dotted])
             heights = [y_of(place, moment.top) for place in places]
             reached = [

@@ -4,9 +4,20 @@ import contextlib
 import gc
 from fractions import Fraction
 
-from euterpes.core.engraving import LayoutOptions, analysis, beam_quanting, layout_score
+import pytest
+
+from euterpes.core.engraving import (
+    LayoutOptions,
+    analysis,
+    beam_quanting,
+    beams,
+    groundwork_kept,
+    layout,
+    layout_score,
+)
 from euterpes.core.engraving.beam_quanting import BeamedStem
 from euterpes.core.lilypond import parse
+from euterpes.core.page_scale import fit_page_layout
 
 MUSIC = r"{ \clef treble c'8[ e' g' e'] \clef bass c8[ e g e] | c'1 }"
 
@@ -105,3 +116,63 @@ def test_the_cycle_search_is_back_after_a_layout_even_one_that_fails():
         assert not gc.isenabled()  # left as the caller had it
     finally:
         gc.enable()
+
+
+@pytest.fixture
+def groundwork(monkeypatch):
+    """The names of what is worked out before the lines are, one for each time it is."""
+    done = []
+
+    def counted(name, work):
+        def run(*given):
+            done.append(name)
+            return work(*given)
+
+        return run
+
+    for name in ("analyse", "bar_rooms"):
+        monkeypatch.setattr(layout, name, counted(name, getattr(layout, name)))
+    return done
+
+
+OWN_BARS = r"\euterpes-bars "
+"""A file that says where its bar lines stand, and so where its lines end."""
+
+
+@pytest.mark.parametrize("own", ["", OWN_BARS + '"150 300" '])
+def test_the_groundwork_is_done_once_for_all_the_layouts_of_a_page_fitting(groundwork, own):
+    bars = "c''8[ e'' g'' e''] c''2 | " * 2
+    music = rf"\new PianoStaff << \new Staff {{ {own}{bars} }} \new Staff {{ {bars} }} >>"
+    score = parse(music).score
+    assert bool(score.system_places) == bool(own)
+    scales = []
+
+    def options(scale):
+        return LayoutOptions(width=100.0 / scale, title=False, reflows=True)
+
+    def layout_at(scale):
+        scales.append(scale)
+        return layout_score(score, options(scale))
+
+    scale, fitted = fit_page_layout(1.75, 24.0, 4.0, layout_at)
+    assert len(scales) > 1
+    assert groundwork == ["analyse", "bar_rooms"]  # not once more for every size of staff
+    assert layout._groundworks.get() is None  # and nothing of it is left
+    assert fitted == layout_score(score, options(scale))  # which is what one made alone gives
+
+
+def test_a_line_drawn_again_as_it_was_asks_for_none_of_its_beams(monkeypatch):
+    score = parse(MUSIC).score
+    placed = []
+    place = beams.beam_positions
+
+    def counted(*given):
+        placed.append(given)
+        return place(*given)
+
+    monkeypatch.setattr(beams, "beam_positions", counted)
+    with groundwork_kept():
+        first = layout_score(score, LayoutOptions(width=60.0))
+        asked = len(placed)
+        assert layout_score(score, LayoutOptions(width=60.0)) == first
+    assert 0 < asked == len(placed)
