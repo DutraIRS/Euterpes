@@ -1655,5 +1655,10 @@
   "Rest": "Silencio",
   "Under the mouse": "Bajo el ratón",
   "Name the note the mouse rests on": "Nombrar la nota sobre la que descansa el ratón",
-  "In Edit, a small label gives the note's name, its bar and its beat.": "En Editar, una pequeña etiqueta da el nombre de la nota, su compás y su tiempo."
+  "In Edit, a small label gives the note's name, its bar and its beat.": "En Editar, una pequeña etiqueta da el nombre de la nota, su compás y su tiempo.",
+  "Play from here": "Reproducir desde aquí",
+  "Loop from here": "Repetir en bucle desde aquí",
+  "Loop to here": "Repetir en bucle hasta aquí",
+  "Practice this piece": "Practicar esta pieza",
+  "Make a rest": "Convertir en silencio"
 }

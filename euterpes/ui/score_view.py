@@ -27,6 +27,7 @@ from typing import Any
 from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QUrl, Signal
 from PySide6.QtGui import (
     QColor,
+    QContextMenuEvent,
     QCursor,
     QDesktopServices,
     QDragEnterEvent,
@@ -154,6 +155,9 @@ class ScoreView(ScoreAnnotations):
     """A palette symbol dropped: the symbol, the event and note under it (or -1), the place."""
     command = Signal(str)
     """An editing key: "up", "octave down", "rest", "value 2", "add c" and so on."""
+    menu_requested = Signal(QPoint, int, object)
+    """A menu was asked for: where on the screen, the event it is about or -1, and the written
+    position there."""
     play_pressed = Signal()
     """Space was pressed on the score: play or pause."""
     zoom_requested = Signal(float, QPointF)
@@ -259,6 +263,8 @@ class ScoreView(ScoreAnnotations):
         self._bars: tuple[int, int] | None = None
         self._bar_drag: bar_handles.BarDrag | None = None
         self._pointer_at: QPointF | None = None
+        self._put_down = False
+        """Whether the last right-click put a tool down, and so opens no menu."""
         self.setMouseTracking(True)  # to show the hand over a link without a button held
 
     def _init_askers(self) -> None:
@@ -267,6 +273,8 @@ class ScoreView(ScoreAnnotations):
         """A widget that takes the keys instead of the score, such as the piano while practicing."""
         self.writes_on_rests: Callable[[], bool] = lambda: False
         """Whether a click on a rest writes a note into it (Edit state, the value tool armed)."""
+        self.tool_armed: Callable[[], bool] = lambda: False
+        """Whether any tool is armed: a right-click then puts it down and opens no menu."""
         self.move_armed: Callable[[], bool] = lambda: False
         """Whether the Move tool is armed: only then does a press on a note start a drag."""
         self.bar_armed: Callable[[], bool] = lambda: False
@@ -1294,6 +1302,7 @@ class ScoreView(ScoreAnnotations):
             self._start_pan(event)
             return
         if event.button() is Qt.MouseButton.RightButton:
+            self._put_down = self.tool_armed() or self.annotation_mode is not None
             self.set_annotation_mode(None)
             self.command.emit("disarm")  # a right-click stops the armed tool (ADR 9 §3)
             return
@@ -1312,6 +1321,29 @@ class ScoreView(ScoreAnnotations):
         if self.bar_armed() and plain and self._press_with_bar_tool(event):
             return
         self._press_on_music(event)
+
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:  # noqa: N802 - Qt's name
+        """Ask for the menu of the place clicked, or of the selection when a key asked for it.
+
+        The right-click that puts a tool down opens none (ADR 9 §3).
+        """
+        put_down, self._put_down = self._put_down, False
+        if event.reason() is QContextMenuEvent.Reason.Mouse:
+            point = QPointF(event.pos())
+            found = self._music_at(point)
+            if put_down or self._layout is None or found is None:
+                return
+            hit = self._layout.event_at(*found)
+            event_id = -1 if hit is None else hit.event_id
+        else:
+            event_id = max(self._selected, default=-1)
+            chosen = self.event_rect(event_id)
+            if chosen is None:
+                return
+            point = chosen.center()
+        place = self._place_under(point)
+        if place is not None:
+            self.menu_requested.emit(self.mapToGlobal(point.toPoint()), event_id, place.position)
 
     def _press_on_music(self, event: QMouseEvent) -> None:
         """A left press on the music: select, start a drag, or begin a rectangle (ADR 9 §3).

@@ -1815,5 +1815,10 @@
   "Rest": "سكتة",
   "Under the mouse": "تحت مؤشر الفأرة",
   "Name the note the mouse rests on": "تسمية النوتة التي تستقر عليها الفأرة",
-  "In Edit, a small label gives the note's name, its bar and its beat.": "في وضع التحرير، تعرض لصيقة صغيرة اسم النوتة ومازورتها ونبضتها."
+  "In Edit, a small label gives the note's name, its bar and its beat.": "في وضع التحرير، تعرض لصيقة صغيرة اسم النوتة ومازورتها ونبضتها.",
+  "Play from here": "التشغيل من هنا",
+  "Loop from here": "التكرار من هنا",
+  "Loop to here": "التكرار حتى هنا",
+  "Practice this piece": "التدرب على هذه المقطوعة",
+  "Make a rest": "تحويل إلى سكتة"
 }

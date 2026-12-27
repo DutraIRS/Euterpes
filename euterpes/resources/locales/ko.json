@@ -1615,5 +1615,10 @@
   "Rest": "쉼표",
   "Under the mouse": "마우스 아래",
   "Name the note the mouse rests on": "마우스를 올려 둔 음표의 이름 표시",
-  "In Edit, a small label gives the note's name, its bar and its beat.": "편집에서 작은 표시가 음표의 이름과 마디, 박을 알려 줍니다."
+  "In Edit, a small label gives the note's name, its bar and its beat.": "편집에서 작은 표시가 음표의 이름과 마디, 박을 알려 줍니다.",
+  "Play from here": "여기부터 재생",
+  "Loop from here": "여기부터 반복",
+  "Loop to here": "여기까지 반복",
+  "Practice this piece": "이 곡 연습하기",
+  "Make a rest": "쉼표로 바꾸기"
 }

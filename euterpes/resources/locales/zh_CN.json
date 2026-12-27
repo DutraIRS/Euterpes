@@ -1615,5 +1615,10 @@
   "Rest": "休止符",
   "Under the mouse": "鼠标下方",
   "Name the note the mouse rests on": "显示鼠标停留处音符的名称",
-  "In Edit, a small label gives the note's name, its bar and its beat.": "在编辑模式下，小标签会显示音符的名称、所在小节和拍子。"
+  "In Edit, a small label gives the note's name, its bar and its beat.": "在编辑模式下，小标签会显示音符的名称、所在小节和拍子。",
+  "Play from here": "从此处播放",
+  "Loop from here": "从此处开始循环",
+  "Loop to here": "循环到此处",
+  "Practice this piece": "练习此曲",
+  "Make a rest": "改为休止符"
 }

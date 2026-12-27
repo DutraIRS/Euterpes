@@ -176,6 +176,7 @@ class StaffEditor(QObject):
         view.symbol_dropped.connect(self._dropped)
         view.command.connect(self.command)
         view.writes_on_rests = self._writes
+        view.tool_armed = lambda: self.armed is not None
         view.move_armed = lambda: self.armed == "move"
         view.bar_armed = lambda: self.armed in ("bar one", "bar all")
         view.bar_per_staff = lambda: self.armed == "bar one"
@@ -371,6 +372,13 @@ class StaffEditor(QObject):
             self.selected = (self.chosen[-1], 0 if found is not None and found.notes else -1)
         self._view.select(self.chosen)
         self.selection_changed.emit()
+
+    def point_at(self, event_id: int) -> None:
+        """Select the note a menu is about, or keep the notes selected with it.
+
+        Bars chosen with a Bar tool count as their notes from here on, as the menu's words do.
+        """
+        self._choose(self.chosen if event_id in self.chosen else [event_id])
 
     def can(self, command: str) -> bool:
         """Whether a command of the selection has notes to work on, and Paste any to paste."""

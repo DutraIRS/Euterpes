@@ -73,6 +73,7 @@ from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER, WRITE
 from euterpes.ui.replay import ReplayWindow
 from euterpes.ui.ribbon import icon_content_size, set_spaced_icon
 from euterpes.ui.score_display import ScoreDisplay
+from euterpes.ui.score_menu import Doings, ScoreMenu
 from euterpes.ui.side_pane import Panel, PianoFold, SidePane
 from euterpes.ui.single_instance import valid_token
 from euterpes.ui.sound_controller import Sound
@@ -288,6 +289,14 @@ class MainWindow(QMainWindow):
             lambda: self._document.score,
         )
         build_menus(self, parts, playing)
+        doings = Doings(
+            self._start_from,
+            parts.loop.loop_from,
+            parts.loop.loop_to,
+            self.dialogs.transpose,
+            lambda: None if self._page == PRACTICE else lambda: self.show_page(PRACTICE),
+        )
+        ScoreMenu(self._view, self._staff_editor, self._current, doings)
         self._connect()
         self._view.annotations_changed.connect(self._annotations_changed)
         self._editor.before_undo = self._undo_annotation
@@ -907,6 +916,12 @@ class MainWindow(QMainWindow):
         rect = self._view.cursor_rect()
         if rect is not None:
             self._view.reveal(rect)
+
+    def _start_from(self, position: Fraction) -> None:
+        """Play from a place of the piece."""
+        self._play_from(position)
+        if not self._player.playing:
+            self._player.play()
 
     @property
     def score_state(self) -> ScoreState:

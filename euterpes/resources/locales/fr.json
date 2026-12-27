@@ -1655,5 +1655,10 @@
   "Rest": "Silence",
   "Under the mouse": "Sous la souris",
   "Name the note the mouse rests on": "Nommer la note sur laquelle la souris s'arrête",
-  "In Edit, a small label gives the note's name, its bar and its beat.": "En mode Modifier, une petite étiquette donne le nom de la note, sa mesure et son temps."
+  "In Edit, a small label gives the note's name, its bar and its beat.": "En mode Modifier, une petite étiquette donne le nom de la note, sa mesure et son temps.",
+  "Play from here": "Jouer à partir d'ici",
+  "Loop from here": "Boucler à partir d'ici",
+  "Loop to here": "Boucler jusqu'ici",
+  "Practice this piece": "Travailler ce morceau",
+  "Make a rest": "Remplacer par un silence"
 }

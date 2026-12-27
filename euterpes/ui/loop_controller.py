@@ -74,9 +74,28 @@ class LoopController(QObject):
 
     def _chosen(self, first: int, last: int) -> None:
         """Bars chosen on the score, by index: repeat them."""
-        self._box.set_bars(self._bars[first].number, self._bars[last].number)
+        self._repeat(self._bars[first].number, self._bars[last].number)
+
+    def _repeat(self, first: int, last: int) -> None:
+        """Repeat the bars from one number to another."""
+        self._box.set_bars(first, last)
         self._box.set_enabled(True)
         self.apply()
+
+    def loop_from(self, position: Fraction) -> None:
+        """Repeat from the bar here: to the loop's end when it is later, else to the last bar."""
+        after = [bar.number for bar in self._bars if bar.end > position]
+        if after:
+            end = max(self._box.bars) if self._box.enabled else 0
+            self._repeat(after[0], end if end >= after[0] else max(after))
+
+    def loop_to(self, position: Fraction) -> None:
+        """Repeat up to the bar here: from the loop's start when it is earlier, else the first."""
+        until = [bar.number for bar in self._bars if bar.start <= position]
+        if until:
+            start = min(self._box.bars)
+            looped = self._box.enabled and start <= until[-1]
+            self._repeat(start if looped else min(until), until[-1])
 
     def _switched(self, on: bool) -> None:
         """The Loop button: switched on, it repeats the bars of the selected notes, if any."""

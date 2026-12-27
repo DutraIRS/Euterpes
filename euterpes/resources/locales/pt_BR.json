@@ -1655,5 +1655,10 @@
   "Rest": "Pausa",
   "Under the mouse": "Sob o mouse",
   "Name the note the mouse rests on": "Dizer o nome da nota sob o mouse",
-  "In Edit, a small label gives the note's name, its bar and its beat.": "No modo Editar, uma pequena etiqueta dá o nome da nota, o compasso e o tempo."
+  "In Edit, a small label gives the note's name, its bar and its beat.": "No modo Editar, uma pequena etiqueta dá o nome da nota, o compasso e o tempo.",
+  "Play from here": "Tocar a partir daqui",
+  "Loop from here": "Repetir a partir daqui",
+  "Loop to here": "Repetir até aqui",
+  "Practice this piece": "Praticar esta peça",
+  "Make a rest": "Transformar em pausa"
 }

@@ -1615,5 +1615,10 @@
   "Rest": "休符",
   "Under the mouse": "マウスの下",
   "Name the note the mouse rests on": "マウスを置いた音符の名前を表示する",
-  "In Edit, a small label gives the note's name, its bar and its beat.": "編集モードでは、小さなラベルに音符の名前、小節、拍が表示されます。"
+  "In Edit, a small label gives the note's name, its bar and its beat.": "編集モードでは、小さなラベルに音符の名前、小節、拍が表示されます。",
+  "Play from here": "ここから再生",
+  "Loop from here": "ここからループ",
+  "Loop to here": "ここまでループ",
+  "Practice this piece": "この曲を練習する",
+  "Make a rest": "休符にする"
 }

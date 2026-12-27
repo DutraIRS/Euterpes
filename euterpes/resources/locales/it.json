@@ -1655,5 +1655,10 @@
   "Rest": "Pausa",
   "Under the mouse": "Sotto il mouse",
   "Name the note the mouse rests on": "Nomina la nota su cui si ferma il mouse",
-  "In Edit, a small label gives the note's name, its bar and its beat.": "In Modifica, una piccola etichetta dà il nome della nota, la battuta e il movimento."
+  "In Edit, a small label gives the note's name, its bar and its beat.": "In Modifica, una piccola etichetta dà il nome della nota, la battuta e il movimento.",
+  "Play from here": "Riproduci da qui",
+  "Loop from here": "Ripeti in ciclo da qui",
+  "Loop to here": "Ripeti in ciclo fino a qui",
+  "Practice this piece": "Esercitati su questo brano",
+  "Make a rest": "Trasforma in pausa"
 }
