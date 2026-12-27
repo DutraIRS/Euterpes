@@ -361,6 +361,7 @@ internal class Painter(music: Typeface) {
                 )
             }
             is PolygonItem -> polygon(canvas, item.points, left, top, z)
+            is BeamItem -> polygon(canvas, item.points, left, top, z)
             is CurveItem -> curve(canvas, item, left, top, z)
             is TextItem -> text(canvas, item, left, top, z)
             is PictureItem -> picture(canvas, item, left, top, z)
@@ -379,22 +380,20 @@ internal class Painter(music: Typeface) {
         canvas.drawPath(path, fill)
     }
 
-    /** A tie or a slur: out along one edge and back along the other, filled, its ends round. */
+    /** A tie or a slur: out along one edge and back along the other, filled. */
     private fun curve(canvas: android.graphics.Canvas, c: CurveItem, left: Float, top: Float, z: Float) {
         val p = c.points
-        val swell = maxOf(c.thickness - CURVE_ENDS, 0f) / 0.75f / 2f
+        val end = CURVE_ENDS / 2f
+        val swell = maxOf(c.thickness - CURVE_ENDS, 0f) / 0.75f / 2f + end
         fun x(i: Int) = left + p[i * 2] * z
         fun y(i: Int, lift: Float = 0f) = top + (p[i * 2 + 1] + lift) * z
         path.reset()
-        path.moveTo(x(0), y(0))
-        path.cubicTo(x(1), y(1, swell), x(2), y(2, swell), x(3), y(3))
-        path.cubicTo(x(2), y(2, -swell), x(1), y(1, -swell), x(0), y(0))
+        path.moveTo(x(0), y(0, end))
+        path.cubicTo(x(1), y(1, swell), x(2), y(2, swell), x(3), y(3, end))
+        path.lineTo(x(3), y(3, -end))
+        path.cubicTo(x(2), y(2, -swell), x(1), y(1, -swell), x(0), y(0, -end))
         path.close()
-        fill.style = Paint.Style.FILL_AND_STROKE
-        fill.strokeWidth = CURVE_ENDS * z
-        fill.strokeJoin = Paint.Join.ROUND
         canvas.drawPath(path, fill)
-        fill.style = Paint.Style.FILL
     }
 
     private fun text(canvas: android.graphics.Canvas, t: TextItem, left: Float, top: Float, z: Float) {
@@ -1208,5 +1207,6 @@ private fun DrawScope.drawCursor(
 private fun eventOf(item: Primitive): Int = when (item) {
     is GlyphItem -> item.event
     is LineItem -> item.event
+    is PolygonItem -> item.event
     else -> -1
 }

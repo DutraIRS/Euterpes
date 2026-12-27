@@ -584,7 +584,7 @@ def primitive_json(item: Primitive, folder: Path | None = None) -> list[Any] | N
     - ``["g", x, y, codepoint, scale, event, note]``: a glyph of the music font, origin on the
       baseline; the event and note it draws (-1 for none), for taps and the selection.
     - ``["l", x1, y1, x2, y2, width, event]``: a line with flat ends: a stem has its event.
-    - ``["p", x1, y1, x2, y2, ...]``: a filled polygon.
+    - ``["p", event, x1, y1, x2, y2, ...]``: a filled polygon: a stretch of a beam has its event.
     - ``["c", x0, y0, x1, y1, x2, y2, x3, y3, thickness]``: a tie or slur.
     - ``["t", x, y, text, size, anchor, style, justify, url]``: words on a baseline; anchor is
       ``l``, ``c`` or ``r``, style ``r``, ``b`` or ``i``; the address it links to, or empty.
@@ -599,7 +599,8 @@ def primitive_json(item: Primitive, folder: Path | None = None) -> list[Any] | N
             event = -1 if item.event_id is None else item.event_id
             return ["l", _r(item.x1), _r(item.y1), _r(item.x2), _r(item.y2), _r(item.width), event]
         case Polygon():
-            return ["p", *(_r(value) for point in item.points for value in point)]
+            event = -1 if item.event_id is None else item.event_id
+            return ["p", event, *(_r(value) for point in item.points for value in point)]
         case Curve():
             points = (item.start, item.control1, item.control2, item.end)
             return ["c", *(_r(value) for point in points for value in point), _r(item.thickness)]

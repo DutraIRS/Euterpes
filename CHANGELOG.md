@@ -41,6 +41,9 @@ All notable changes to Euterpes are documented here. The format follows
   release, and the release runs it once its files are up and the snap is in its store. The
   hourly check of the Microsoft Store, which ran for ever, is turned on by a release and turns
   itself off once the Store offers that release and the website tells Windows copies of it.
+- Android: **beams and slurs are drawn smooth**. A beam came in a stretch for each of its notes,
+  each painted for itself, and showed the seams between them: it is one shape now. A slur is a
+  filled outline, not a filled and stroked one.
 - Editing: **a tempo set at a grace note no longer turns it into a full note**, which moved
   the rest of the piece. A clef, key or time signature that replaces one keeps its note
   selected, and a time signature takes the place of the one before the note instead of being
