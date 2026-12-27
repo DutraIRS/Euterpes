@@ -109,7 +109,9 @@
     <string name="sound_on">音が出ています：タップでミュート</string>
     <string name="sound_muted">音はミュート中：タップでまた聞こえます</string>
     <string name="opened">%1$s を開きました</string>
-    <string name="problems">テキストに %1$d 個の問題があります：読み取れた部分を表示しています</string>
+    <plurals name="problems">
+        <item quantity="other">テキストに %1$d 個の問題があります：読み取れた部分を表示しています</item>
+    </plurals>
 
     <!-- The library -->
     <string name="open_this_piece">この曲を開く</string>

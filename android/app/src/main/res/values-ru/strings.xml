@@ -92,7 +92,12 @@
     <string name="sound_on">Звук включён: нажмите, чтобы заглушить</string>
     <string name="sound_muted">Звук выключен: нажмите, чтобы услышать снова</string>
     <string name="opened">Открыто: %1$s</string>
-    <string name="problems">В тексте проблем: %1$d — показано то, что удалось прочитать</string>
+    <plurals name="problems">
+        <item quantity="one">В тексте %1$d проблема: показано то, что удалось прочитать</item>
+        <item quantity="few">В тексте %1$d проблемы: показано то, что удалось прочитать</item>
+        <item quantity="many">В тексте %1$d проблем: показано то, что удалось прочитать</item>
+        <item quantity="other">В тексте %1$d проблемы: показано то, что удалось прочитать</item>
+    </plurals>
 
     <!-- The library -->
     <string name="open_this_piece">Открыть это произведение</string>

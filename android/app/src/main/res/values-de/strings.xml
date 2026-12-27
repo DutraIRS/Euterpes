@@ -92,7 +92,10 @@
     <string name="sound_on">Klang an: Tippen zum Stummschalten</string>
     <string name="sound_muted">Klang stumm: Tippen, um ihn wieder zu hören</string>
     <string name="opened">%1$s geöffnet</string>
-    <string name="problems">Der Text hat %1$d Problem(e): Es wird angezeigt, was lesbar ist</string>
+    <plurals name="problems">
+        <item quantity="one">Der Text hat %1$d Problem: Es wird angezeigt, was lesbar ist</item>
+        <item quantity="other">Der Text hat %1$d Probleme: Es wird angezeigt, was lesbar ist</item>
+    </plurals>
 
     <!-- The library -->
     <string name="open_this_piece">Dieses Stück öffnen</string>

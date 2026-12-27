@@ -92,7 +92,11 @@
     <string name="sound_on">Sonido activado: toca para silenciar</string>
     <string name="sound_muted">Sonido silenciado: toca para volver a oírlo</string>
     <string name="opened">%1$s abierto</string>
-    <string name="problems">El texto tiene %1$d problema(s): se muestra lo que se puede leer</string>
+    <plurals name="problems">
+        <item quantity="one">El texto tiene %1$d problema: se muestra lo que se puede leer</item>
+        <item quantity="many">El texto tiene %1$d problemas: se muestra lo que se puede leer</item>
+        <item quantity="other">El texto tiene %1$d problemas: se muestra lo que se puede leer</item>
+    </plurals>
 
     <!-- The library -->
     <string name="open_this_piece">Abrir esta pieza</string>

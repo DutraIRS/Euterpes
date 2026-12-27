@@ -111,7 +111,10 @@
     <string name="sound_on">Sound on: tap to mute</string>
     <string name="sound_muted">Sound muted: tap to hear it again</string>
     <string name="opened">Opened %1$s</string>
-    <string name="problems">The text has %1$d problem(s): what can be read is shown</string>
+    <plurals name="problems">
+        <item quantity="one">The text has %1$d problem: what can be read is shown</item>
+        <item quantity="other">The text has %1$d problems: what can be read is shown</item>
+    </plurals>
 
     <!-- The library -->
     <string name="open_this_piece">Open this piece</string>

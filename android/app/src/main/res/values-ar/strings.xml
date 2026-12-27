@@ -92,7 +92,14 @@
     <string name="sound_on">الصوت مفتوح: انقر لكتمه</string>
     <string name="sound_muted">الصوت مكتوم: انقر لتسمعه مجددًا</string>
     <string name="opened">فُتح %1$s</string>
-    <string name="problems">النص فيه %1$d من المشكلات: يُعرض ما يمكن قراءته</string>
+    <plurals name="problems">
+        <item quantity="zero">النص فيه %1$d مشكلة: يُعرض ما يمكن قراءته</item>
+        <item quantity="one">النص فيه مشكلة واحدة: يُعرض ما يمكن قراءته</item>
+        <item quantity="two">النص فيه مشكلتان: يُعرض ما يمكن قراءته</item>
+        <item quantity="few">النص فيه %1$d مشكلات: يُعرض ما يمكن قراءته</item>
+        <item quantity="many">النص فيه %1$d مشكلة: يُعرض ما يمكن قراءته</item>
+        <item quantity="other">النص فيه %1$d مشكلة: يُعرض ما يمكن قراءته</item>
+    </plurals>
 
     <!-- The library -->
     <string name="open_this_piece">افتح هذه القطعة</string>

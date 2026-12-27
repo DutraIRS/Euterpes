@@ -92,7 +92,11 @@
     <string name="sound_on">Son activé : toucher pour couper</string>
     <string name="sound_muted">Son coupé : toucher pour réécouter</string>
     <string name="opened">%1$s ouvert</string>
-    <string name="problems">Le texte comporte %1$d problème(s) : ce qui peut être lu est affiché</string>
+    <plurals name="problems">
+        <item quantity="one">Le texte comporte %1$d problème : ce qui peut être lu est affiché</item>
+        <item quantity="many">Le texte comporte %1$d problèmes : ce qui peut être lu est affiché</item>
+        <item quantity="other">Le texte comporte %1$d problèmes : ce qui peut être lu est affiché</item>
+    </plurals>
 
     <!-- The library -->
     <string name="open_this_piece">Ouvrir cette pièce</string>

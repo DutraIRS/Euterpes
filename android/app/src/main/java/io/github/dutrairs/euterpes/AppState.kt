@@ -1012,7 +1012,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         if (scoreText != text) return emptyList() // typed meanwhile: the next reading finds them
         show(read)
         read.getString("title").takeIf { it.isNotEmpty() }?.let { title = it }
-        message = if (problems > 0) context.getString(R.string.problems, problems) else ""
+        message = if (problems > 0) problemsFound() else ""
         return missingFiles(read)
     }
 
@@ -1334,8 +1334,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         if (showWrite) page = Page.WRITE
         keepDraftSoon() // before the engraving: the app may be in the background, and closed there
         prepareScore()
-        if (problems > 0) flash(context.getString(R.string.problems, problems))
+        if (problems > 0) flash(problemsFound())
     }
+
+    private fun problemsFound() = context.resources.getQuantityString(R.plurals.problems, problems, problems)
 
     // The draft ------------------------------------------------------------------------------
 

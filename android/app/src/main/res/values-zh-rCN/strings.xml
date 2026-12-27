@@ -92,7 +92,9 @@
     <string name="sound_on">声音已开启：点按以静音</string>
     <string name="sound_muted">声音已静音：点按以重新开启</string>
     <string name="opened">已打开 %1$s</string>
-    <string name="problems">文本中有 %1$d 个问题：已显示可读取的部分</string>
+    <plurals name="problems">
+        <item quantity="other">文本中有 %1$d 个问题：已显示可读取的部分</item>
+    </plurals>
 
     <!-- The library -->
     <string name="open_this_piece">打开此曲</string>

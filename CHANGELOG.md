@@ -89,6 +89,8 @@ All notable changes to Euterpes are documented here. The format follows
   in hand, as the desktop's do. Nothing was chosen after them, so that another try began with
   finding the note again. A single note chosen is lit, and no longer counted in a bubble
   ("1 selected") over the music.
+- Android: the message about a text with problems counts them as each language does ("1 problem",
+  "3 problems"), where it said "problem(s)".
 - Android: the Metronome page says that the metronome behind the score shows while it ticks, and a
   screen reader names the arrows that turn the pages and the − and + of the tempo and of the beats
   per bar, which it called "Slower" and "Faster". It names every slider too, and the − and + of
