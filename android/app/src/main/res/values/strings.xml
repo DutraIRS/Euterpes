@@ -105,7 +105,8 @@
     <string name="faster">Faster</string>
     <string name="metronome">Metronome</string>
     <string name="constant_speed">Constant speed</string>
-    <string name="where">Bar %1$s · %2$d:%3$04.1f</string>
+    <string name="where_bar">Bar %1$s</string>
+    <string name="where_time" translatable="false">%1$d:%2$04.1f</string>
     <string name="mic_off">Microphone off</string>
     <string name="sound_on">Sound on: tap to mute</string>
     <string name="sound_muted">Sound muted: tap to hear it again</string>

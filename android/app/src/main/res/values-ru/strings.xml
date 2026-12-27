@@ -87,7 +87,7 @@
     <string name="faster">Быстрее</string>
     <string name="metronome">Метроном</string>
     <string name="constant_speed">Постоянная скорость</string>
-    <string name="where">Такт %1$s · %2$d:%3$04.1f</string>
+    <string name="where_bar">Такт %1$s</string>
     <string name="mic_off">Микрофон выключен</string>
     <string name="sound_on">Звук включён: нажмите, чтобы заглушить</string>
     <string name="sound_muted">Звук выключен: нажмите, чтобы услышать снова</string>

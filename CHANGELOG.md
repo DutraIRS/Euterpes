@@ -79,6 +79,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: **the text being typed stays in sight**. The keyboard opened over the line that was
   tapped, and on a phone on its side one typed blind; the text now moves to it, and a phone's bars
   make room while the keyboard is up.
+- Android: on an upright phone the playback bar shows the time under the bar's number, both whole.
+  They stood side by side and were cut ("Bar 1 ·…") in most languages, or with a warning beside.
 - Android: the Metronome page says that the metronome behind the score shows while it ticks, and a
   screen reader names the arrows that turn the pages and the − and + of the tempo and of the beats
   per bar, which it called "Slower" and "Faster".

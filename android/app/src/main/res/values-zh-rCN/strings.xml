@@ -87,7 +87,7 @@
     <string name="faster">加快</string>
     <string name="metronome">节拍器</string>
     <string name="constant_speed">恒定速度</string>
-    <string name="where">第 %1$s 小节 · %2$d:%3$04.1f</string>
+    <string name="where_bar">第 %1$s 小节</string>
     <string name="mic_off">麦克风已关闭</string>
     <string name="sound_on">声音已开启：点按以静音</string>
     <string name="sound_muted">声音已静音：点按以重新开启</string>

@@ -87,7 +87,7 @@
     <string name="faster">Más rápido</string>
     <string name="metronome">Metrónomo</string>
     <string name="constant_speed">Velocidad constante</string>
-    <string name="where">Compás %1$s · %2$d:%3$04.1f</string>
+    <string name="where_bar">Compás %1$s</string>
     <string name="mic_off">Micrófono apagado</string>
     <string name="sound_on">Sonido activado: toca para silenciar</string>
     <string name="sound_muted">Sonido silenciado: toca para volver a oírlo</string>

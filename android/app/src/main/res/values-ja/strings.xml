@@ -104,7 +104,7 @@
     <string name="faster">速く</string>
     <string name="metronome">メトロノーム</string>
     <string name="constant_speed">一定速度</string>
-    <string name="where">小節 %1$s · %2$d:%3$04.1f</string>
+    <string name="where_bar">小節 %1$s</string>
     <string name="mic_off">マイク オフ</string>
     <string name="sound_on">音が出ています：タップでミュート</string>
     <string name="sound_muted">音はミュート中：タップでまた聞こえます</string>

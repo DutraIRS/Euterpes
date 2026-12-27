@@ -87,7 +87,7 @@
     <string name="faster">أسرع</string>
     <string name="metronome">المترونوم</string>
     <string name="constant_speed">السرعة الثابتة</string>
-    <string name="where">المازورة %1$s · %2$d:%3$04.1f</string>
+    <string name="where_bar">المازورة %1$s</string>
     <string name="mic_off">الميكروفون مغلق</string>
     <string name="sound_on">الصوت مفتوح: انقر لكتمه</string>
     <string name="sound_muted">الصوت مكتوم: انقر لتسمعه مجددًا</string>

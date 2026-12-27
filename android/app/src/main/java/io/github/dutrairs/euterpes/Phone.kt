@@ -177,7 +177,7 @@ private fun OneBar(state: AppState) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PageName(state)
-            Playback(state, Modifier.padding(horizontal = 4.dp).widthIn(min = 108.dp), whole)
+            Playback(state, whole) { Where(state, 13.sp, Modifier.padding(horizontal = 4.dp).widthIn(min = 108.dp)) }
             if (state.page == Page.WRITE && state.ready) WriteButtons(state)
         }
     }
@@ -353,7 +353,7 @@ private fun PhoneTransport(state: AppState) {
             .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Playback(state, Modifier.weight(1f).padding(start = 4.dp), whole = true)
+        Playback(state, whole = true) { WhereInTwo(state, Modifier.weight(1f).padding(start = 4.dp)) }
     }
 }
 
@@ -363,7 +363,7 @@ private fun PhoneTransport(state: AppState) {
  * for it and the metronome, and the microphone and sound.
  */
 @Composable
-private fun Playback(state: AppState, where: Modifier, whole: Boolean) {
+private fun Playback(state: AppState, whole: Boolean, where: @Composable () -> Unit) {
     ToolButton(
         if (state.showsPause) "pause" else "play",
         stringResource(R.string.play_pause),
@@ -373,7 +373,7 @@ private fun Playback(state: AppState, where: Modifier, whole: Boolean) {
         tint = colours.success,
     )
     ToolButton("stop", stringResource(R.string.stop), { state.practice.stop(); state.stop() }, enabled = state.ready)
-    Where(state, 13.sp, where)
+    where()
     // The metronome's page and its tempo sit side by side; both lit, they join as one piece.
     val metronomeShown = whole && state.page == Page.TOOLS && state.tool == Tool.METRONOME
     val both = metronomeShown && state.metronomeOn

@@ -87,7 +87,7 @@
     <string name="faster">Schneller</string>
     <string name="metronome">Metronom</string>
     <string name="constant_speed">Konstante Geschwindigkeit</string>
-    <string name="where">Takt %1$s · %2$d:%3$04.1f</string>
+    <string name="where_bar">Takt %1$s</string>
     <string name="mic_off">Mikrofon aus</string>
     <string name="sound_on">Klang an: Tippen zum Stummschalten</string>
     <string name="sound_muted">Klang stumm: Tippen, um ihn wieder zu hören</string>

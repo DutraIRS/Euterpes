@@ -104,7 +104,7 @@
     <string name="faster">더 빠르게</string>
     <string name="metronome">메트로놈</string>
     <string name="constant_speed">일정한 속도</string>
-    <string name="where">마디 %1$s · %2$d:%3$04.1f</string>
+    <string name="where_bar">마디 %1$s</string>
     <string name="mic_off">마이크 꺼짐</string>
     <string name="sound_on">소리 켜짐: 눌러서 음소거</string>
     <string name="sound_muted">소리 음소거됨: 눌러서 다시 듣기</string>
