@@ -44,6 +44,10 @@ LEADING_GAP = 28
 TOOL_SPACING = 2
 """Pixels between two tools of the row of tabs."""
 
+TAB_ROOM = 2 * RIBBON_TAB_PAD_X + 18
+"""Pixels a tab has beside its name: the padding painted, and as much more as leaves Import,
+Record and Export their names in every language in a window of 1440 pixels."""
+
 YIELDING_GAP = 14
 """Pixels between the file and history tools and the tools that yield to a narrow window."""
 
@@ -132,7 +136,7 @@ class RibbonTabs(QTabBar):
         same tab beside it, which moved the tools and brought up scroll arrows.
         """
         chosen = QFontMetrics(self._chosen).horizontalAdvance(self.tabText(index))
-        return QSize(chosen + 4 * RIBBON_TAB_PAD_X, super().tabSizeHint(index).height())
+        return QSize(chosen + TAB_ROOM, super().tabSizeHint(index).height())
 
     @property
     def _chosen(self) -> QFont:
