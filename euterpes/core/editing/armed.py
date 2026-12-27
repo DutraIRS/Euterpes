@@ -296,8 +296,8 @@ class ArmedTools:
                 return
         self.chosen = list(dict.fromkeys([*self.chosen, *found] if extend else found))
         self._note = -1
-        if found:
-            many = len(self.chosen)
+        many = len(self.chosen)
+        if found and many > 1:  # one alone is lit, which says as much
             self._message = self._count(SELECTED, SELECTED, many).format(count=many)
 
     # The Move tool ----------------------------------------------------------------------

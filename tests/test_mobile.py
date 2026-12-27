@@ -958,10 +958,12 @@ def test_the_range_check_lists_the_notes_outside_and_where():
 
 def test_notes_are_chosen_moved_and_all_chosen_at_once():
     mobile.open_text("\\new Staff { c'4 d' e' f' }")
-    every = json.loads(mobile.staff_command("select all"))["chosen"]
-    assert len(every) == 4
+    all_of_them = json.loads(mobile.staff_command("select all"))
+    every = all_of_them["chosen"]
+    assert len(every) == 4 and all_of_them["message"] == "4 selected"
     one = json.loads(mobile.staff_choose(json.dumps(every[:1])))
     assert one["chosen"] == every[:1] and one["armed"] is None
+    assert one["message"] == "", "one note is lit, and needs no count"
     up = json.loads(mobile.staff_command("up"))
     assert up["changed"] and "{ d'4 d' e' f' }" in up["text"]
     assert "{ d4 d' e' f' }" in json.loads(mobile.staff_command("octave down"))["text"]

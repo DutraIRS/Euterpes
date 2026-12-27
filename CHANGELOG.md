@@ -87,7 +87,8 @@ All notable changes to Euterpes are documented here. The format follows
   They stood side by side and were cut ("Bar 1 ·…") in most languages, or with a warning beside.
 - Android: **Undo and Redo bring the note they changed into sight**, and choose it unless a tool is
   in hand, as the desktop's do. Nothing was chosen after them, so that another try began with
-  finding the note again.
+  finding the note again. A single note chosen is lit, and no longer counted in a bubble
+  ("1 selected") over the music.
 - Android: the Metronome page says that the metronome behind the score shows while it ticks, and a
   screen reader names the arrows that turn the pages and the − and + of the tempo and of the beats
   per bar, which it called "Slower" and "Faster".
