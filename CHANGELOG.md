@@ -48,6 +48,8 @@ All notable changes to Euterpes are documented here. The format follows
   seconds, and in the bottom bar as before: "Press E to change the score", a value that does not
   fit, a paste with no note chosen. A slur or a repeat asks for its last note there too.
 - The first note clicked in Read is told, at the hand, what a click does and that E edits.
+- **Space plays and pauses** wherever the score has the keys: from the start, in Dictation and in a
+  recorded run too. In the text it is a space, and Ctrl+Space plays from anywhere, as before.
 - **One benchmark for the import of printed music**: one train set and one test set, each of
   scans, synthetic pieces and PDFs, defined in `tools/accuracy/benchmark.json`, in place of the
   many sets drawn one after another. `tools/accuracy/benchmark.py` reads it, each piece in a

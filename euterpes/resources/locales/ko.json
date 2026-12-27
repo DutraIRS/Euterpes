@@ -839,10 +839,8 @@
   "Play a note to start the chart": "차트를 시작하려면 음을 연주하세요",
   "Play after the bar of clicks. Escape stops.": "한 마디의 클릭이 끝나면 연주하세요. Esc를 누르면 멈춥니다.",
   "Play and get the notes written": "연주하여 음표로 입력",
-  "Play is at the left of the bar along the bottom of the window, or press Ctrl+Space.": "재생 버튼은 창 하단 막대의 왼쪽에 있으며, Ctrl+Space를 눌러도 됩니다.",
   "Play is at the left of the bar along the bottom.": "재생은 아래 막대의 왼쪽에 있습니다.",
   "Play is at the left of the bar under the page.": "재생은 페이지 아래 막대의 왼쪽에 있습니다.",
-  "Play or pause (Ctrl+Space)": "재생 또는 일시 정지(Ctrl+Space)",
   "Play with": "연주 방식",
   "Play with the mouse, or with the keys from A to K. Z and X change the octave.": "마우스나 A부터 K까지의 키로 연주하세요. Z와 X는 옥타브를 바꿉니다.",
   "Play your part while the program plays the rest": "프로그램이 나머지 파트를 재생하는 동안 내 파트 연주",
@@ -1579,5 +1577,7 @@
   "Freehand: draw on the score (Esc or the icon to stop)": "자유 그리기: 악보 위에 그리세요(종료하려면 Esc 또는 아이콘 사용)",
   "Text block: click where it goes (Esc or the icon to stop)": "텍스트 블록: 놓을 곳을 클릭하세요(종료하려면 Esc 또는 아이콘 사용)",
   "LaTeX block: click where it goes (Esc or the icon to stop)": "LaTeX 블록: 놓을 곳을 클릭하세요(종료하려면 Esc 또는 아이콘 사용)",
-  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "주석: 클릭하면 선택하고, 끌면 옮기고, Del로 지웁니다(종료하려면 Esc 또는 아이콘 사용)"
+  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "주석: 클릭하면 선택하고, 끌면 옮기고, Del로 지웁니다(종료하려면 Esc 또는 아이콘 사용)",
+  "Play or pause (Space on the score, Ctrl+Space anywhere)": "재생 또는 일시 정지(악보에서는 Space, 어디서나 Ctrl+Space)",
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "재생 버튼은 창 하단 막대의 왼쪽에 있습니다. 악보에서는 Space, 어디서나 Ctrl+Space를 눌러도 재생됩니다."
 }

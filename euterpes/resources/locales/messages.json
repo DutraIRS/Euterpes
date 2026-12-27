@@ -456,7 +456,7 @@
  "A short adventure through Euterpes' features": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:503"
+   "euterpes/ui/tutorial.py:506"
   ]
  },
  "A slow loop": {
@@ -742,7 +742,7 @@
   "plural": null,
   "where": [
    "euterpes/mobile_quest.py:163",
-   "euterpes/ui/tutorial.py:315"
+   "euterpes/ui/tutorial.py:318"
   ]
  },
  "Ancient": {
@@ -893,7 +893,7 @@
  "Auto-break lines to fit the panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:431"
+   "euterpes/ui/main_window.py:432"
   ]
  },
  "Automatic ({ms} ms)": {
@@ -929,7 +929,7 @@
  "Bar {bar} · {minutes}:{seconds:04.1f}": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1097"
+   "euterpes/ui/main_window.py:1100"
   ]
  },
  "Bar {number} of {count}": {
@@ -1049,7 +1049,7 @@
   "plural": null,
   "where": [
    "euterpes/mobile_quest.py:166",
-   "euterpes/ui/tutorial.py:318"
+   "euterpes/ui/tutorial.py:321"
   ]
  },
  "Begin the run again from the start (Ctrl+R)": {
@@ -1111,7 +1111,7 @@
   "plural": null,
   "where": [
    "euterpes/mobile_quest.py:52",
-   "euterpes/ui/tutorial.py:126"
+   "euterpes/ui/tutorial.py:129"
   ]
  },
  "Break long lines in the editor at the window's edge": {
@@ -1200,7 +1200,7 @@
   "where": [
    "euterpes/ui/import_progress.py:55",
    "euterpes/ui/latex_setup.py:49",
-   "euterpes/ui/replay.py:628",
+   "euterpes/ui/replay.py:629",
    "euterpes/ui/soundfont_downloads.py:99"
   ]
  },
@@ -1250,7 +1250,7 @@
   "plural": null,
   "where": [
    "euterpes/mobile_quest.py:65",
-   "euterpes/ui/tutorial.py:140"
+   "euterpes/ui/tutorial.py:143"
   ]
  },
  "Change the title, the subtitle and the composer (or double-click them)": {
@@ -1269,8 +1269,8 @@
   "plural": null,
   "where": [
    "euterpes/mobile_quest.py:187",
-   "euterpes/ui/tutorial.py:391",
-   "euterpes/ui/tutorial.py:440"
+   "euterpes/ui/tutorial.py:394",
+   "euterpes/ui/tutorial.py:443"
   ]
  },
  "Character": {
@@ -1403,7 +1403,7 @@
  "Click a note in the score: its text lights up in the editor.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:115"
+   "euterpes/ui/tutorial.py:118"
   ]
  },
  "Click a note that takes its own chord": {
@@ -1427,7 +1427,7 @@
  "Click any notehead in the score on the right.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:116"
+   "euterpes/ui/tutorial.py:119"
   ]
  },
  "Click by click, your feet find the beat, and the mist parts ahead.": {
@@ -1479,7 +1479,7 @@
    "euterpes/ui/calibration_dialog.py:76",
    "euterpes/ui/error_dialog.py:95",
    "euterpes/ui/title_bar.py:136",
-   "euterpes/ui/tutorial.py:265",
+   "euterpes/ui/tutorial.py:268",
    "euterpes/ui/update_notice.py:98",
    "euterpes/ui/update_notice.py:99"
   ]
@@ -1608,7 +1608,7 @@
  "Could not change this recording: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:437"
+   "euterpes/ui/replay.py:438"
   ]
  },
  "Could not copy this file: {reason}": {
@@ -1639,7 +1639,7 @@
  "Could not make the sound: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:545"
+   "euterpes/ui/replay.py:546"
   ]
  },
  "Could not open the keyboard: {error}": {
@@ -1658,7 +1658,7 @@
  "Could not read this recording: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:359"
+   "euterpes/ui/replay.py:360"
   ]
  },
  "Could not save {name}: {error}": {
@@ -1682,7 +1682,7 @@
    "euterpes/ui/export_controller.py:301",
    "euterpes/ui/instrument_controller.py:181",
    "euterpes/ui/lilypond_controller.py:219",
-   "euterpes/ui/replay.py:656"
+   "euterpes/ui/replay.py:657"
   ]
  },
  "Count-in before playing": {
@@ -1883,7 +1883,7 @@
  "Delete the recording": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:424"
+   "euterpes/ui/replay.py:425"
   ]
  },
  "Delete the soundfont": {
@@ -1896,7 +1896,7 @@
  "Delete this recording from this computer?": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:424"
+   "euterpes/ui/replay.py:425"
   ]
  },
  "Delete {name} ({megabytes} MB) from this computer? It can be downloaded again.": {
@@ -2195,7 +2195,7 @@
   "plural": null,
   "where": [
    "euterpes/mobile_quest.py:25",
-   "euterpes/ui/tutorial.py:111"
+   "euterpes/ui/tutorial.py:114"
   ]
  },
  "Edit: a click selects, armed tools change the score (E)": {
@@ -2298,7 +2298,7 @@
  "Euterpes will close once the audio file is written.": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1289"
+   "euterpes/ui/main_window.py:1292"
   ]
  },
  "Every note fits {instrument}'s range.": {
@@ -2318,7 +2318,7 @@
  "Every note went right.": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:400"
+   "euterpes/ui/replay.py:401"
   ]
  },
  "Every voice needs music in each part of the repeat": {
@@ -2422,7 +2422,7 @@
  "Export audio": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:618"
+   "euterpes/ui/replay.py:619"
   ]
  },
  "Export audio…": {
@@ -2434,13 +2434,13 @@
  "Export cancelled.": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:650"
+   "euterpes/ui/replay.py:651"
   ]
  },
  "Export video": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:625"
+   "euterpes/ui/replay.py:626"
   ]
  },
  "Export video…": {
@@ -2458,7 +2458,7 @@
  "Exporting MP3 needs an encoder, and none is installed here.": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:572"
+   "euterpes/ui/replay.py:573"
   ]
  },
  "Exporting MP3 needs an encoder, and none is installed here. Export as WAV instead, or reinstall Euterpes.": {
@@ -2664,7 +2664,7 @@
   "plural": null,
   "where": [
    "euterpes/mobile_quest.py:206",
-   "euterpes/ui/tutorial.py:444"
+   "euterpes/ui/tutorial.py:447"
   ]
  },
  "Follow the system": {
@@ -2919,31 +2919,31 @@
  "Hide the piano": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:404"
+   "euterpes/ui/main_window.py:405"
   ]
  },
  "Hide the practice panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:489"
+   "euterpes/ui/main_window.py:490"
   ]
  },
  "Hide the practice panel, or drag to resize it": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:491"
+   "euterpes/ui/main_window.py:492"
   ]
  },
  "Hide the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:474"
+   "euterpes/ui/main_window.py:475"
   ]
  },
  "Hide the text of the score (Ctrl+T), or drag to resize it": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:476"
+   "euterpes/ui/main_window.py:477"
   ]
  },
  "High contrast": {
@@ -3135,13 +3135,13 @@
  "Install ffmpeg to export videos.": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:590"
+   "euterpes/ui/replay.py:591"
   ]
  },
  "Install ffmpeg to export videos; audio export works without it": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:377"
+   "euterpes/ui/replay.py:378"
   ]
  },
  "Instrument (soundfont)": {
@@ -3322,7 +3322,7 @@
  "LaTeX annotation": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:817"
+   "euterpes/ui/main_window.py:820"
   ]
  },
  "LaTeX block": {
@@ -3754,7 +3754,7 @@
  "Making the video…": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:628"
+   "euterpes/ui/replay.py:629"
   ]
  },
  "Marcato": {
@@ -4064,7 +4064,7 @@
  "Move, the hand on the Write tab, is chosen for you; press it if it is not. Press on a notehead, move the mouse up or down and let go. Ctrl+Z puts it back.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:120"
+   "euterpes/ui/tutorial.py:123"
   ]
  },
  "Move: grab a note and drag it; a grabbed note of the selection carries it all": {
@@ -4083,13 +4083,13 @@
  "MP3 audio (*.mp3)": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:617"
+   "euterpes/ui/replay.py:618"
   ]
  },
  "MP4 video (*.mp4)": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:625"
+   "euterpes/ui/replay.py:626"
   ]
  },
  "ms": {
@@ -4207,7 +4207,7 @@
   "where": [
    "euterpes/ui/library_page.py:383",
    "euterpes/ui/library_page.py:389",
-   "euterpes/ui/replay.py:413"
+   "euterpes/ui/replay.py:414"
   ]
  },
  "Name this staff": {
@@ -4244,7 +4244,7 @@
  "Need a hint?": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:396"
+   "euterpes/ui/tutorial.py:399"
   ]
  },
  "Never red against green: blue in time, yellow or ochre early or late, orange wrong": {
@@ -4331,7 +4331,7 @@
  "No recordings yet: tick Record this run on the Practice page, then practice.": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:339"
+   "euterpes/ui/replay.py:340"
   ]
  },
  "No soundfont: the built-in synthesizer plays. You can add a soundfont of your own.": {
@@ -4381,7 +4381,7 @@
   "plural": null,
   "where": [
    "euterpes/mobile_quest.py:167",
-   "euterpes/ui/tutorial.py:319"
+   "euterpes/ui/tutorial.py:322"
   ]
  },
  "Not that note": {
@@ -4674,7 +4674,7 @@
  "Open Practice, choose your part and press Start practicing.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:144"
+   "euterpes/ui/tutorial.py:147"
   ]
  },
  "Open Practice, choose your part and tap Start practicing.": {
@@ -4722,7 +4722,7 @@
  "Open the Tuner and play its tone, or let it listen to you.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:151"
+   "euterpes/ui/tutorial.py:154"
   ]
  },
  "Open this piece": {
@@ -4802,7 +4802,7 @@
   "plural": null,
   "where": [
    "euterpes/mobile_quest.py:177",
-   "euterpes/ui/tutorial.py:456"
+   "euterpes/ui/tutorial.py:459"
   ]
  },
  "Orpheus plays before the throne, and the hall rings like a bell. Hades listens, and Eurydice may follow him back to the light.": {
@@ -4926,7 +4926,7 @@
  "Pause": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:468"
+   "euterpes/ui/replay.py:469"
   ]
  },
  "peaceful": {
@@ -5071,7 +5071,7 @@
    "euterpes/ui/exercises.py:732",
    "euterpes/ui/exercises.py:402",
    "euterpes/ui/replay.py:254",
-   "euterpes/ui/replay.py:476"
+   "euterpes/ui/replay.py:477"
   ]
  },
  "Play a note to start the chart": {
@@ -5092,7 +5092,7 @@
    "euterpes/ui/window_ribbon.py:198"
   ]
  },
- "Play is at the left of the bar along the bottom of the window, or press Ctrl+Space.": {
+ "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": {
   "plural": null,
   "where": [
    "euterpes/ui/tutorial.py:108"
@@ -5110,7 +5110,7 @@
    "euterpes/mobile_quest.py:21"
   ]
  },
- "Play or pause (Ctrl+Space)": {
+ "Play or pause (Space on the score, Ctrl+Space anywhere)": {
   "plural": null,
   "where": [
    "euterpes/ui/transport_bar.py:115"
@@ -5215,7 +5215,7 @@
  "Practice is in the rail on the left (Ctrl+2). Play on the keys on screen, the computer keys, a MIDI keyboard or into the microphone.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:145"
+   "euterpes/ui/tutorial.py:148"
   ]
  },
  "Practice is in the rail on the left. Play on the keys on screen, a MIDI keyboard or into the microphone.": {
@@ -5251,7 +5251,7 @@
  "Preparing the sound…": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:537"
+   "euterpes/ui/replay.py:538"
   ]
  },
  "Press E to change the score": {
@@ -5562,7 +5562,7 @@
  "Rename the recording": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:413"
+   "euterpes/ui/replay.py:414"
   ]
  },
  "Rename…": {
@@ -5677,7 +5677,7 @@
  "Restart the Adventure": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:491"
+   "euterpes/ui/tutorial.py:494"
   ]
  },
  "Restore": {
@@ -5701,7 +5701,7 @@
  "Resume the adventure where you left it": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:501"
+   "euterpes/ui/tutorial.py:504"
   ]
  },
  "Rhythm": {
@@ -5775,7 +5775,7 @@
  "Save is the disk at the top left, before the ribbon's tabs, and in the File menu. Export, at the top right, packs the song for the road.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:163"
+   "euterpes/ui/tutorial.py:166"
   ]
  },
  "Save is the disk at the top right of Write. A new score asks for its title.": {
@@ -5811,7 +5811,7 @@
  "Save the score (Ctrl+S) so nothing is lost on the way down.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:162"
+   "euterpes/ui/tutorial.py:165"
   ]
  },
  "Save the score so nothing is lost on the way down.": {
@@ -5832,7 +5832,7 @@
    "euterpes/ui/export_controller.py:295",
    "euterpes/ui/instrument_controller.py:186",
    "euterpes/ui/lilypond_controller.py:235",
-   "euterpes/ui/replay.py:662"
+   "euterpes/ui/replay.py:663"
   ]
  },
  "Say what a format cannot hold before exporting to it": {
@@ -6064,13 +6064,13 @@
  "Show the piano": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:404"
+   "euterpes/ui/main_window.py:405"
   ]
  },
  "Show the practice panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:490"
+   "euterpes/ui/main_window.py:491"
   ]
  },
  "Show the score": {
@@ -6083,13 +6083,13 @@
  "Show the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:475"
+   "euterpes/ui/main_window.py:476"
   ]
  },
  "Show the text of the score (Ctrl+T)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:477"
+   "euterpes/ui/main_window.py:478"
   ]
  },
  "Show two pages side by side, as a book's spread": {
@@ -6165,14 +6165,14 @@
   "plural": null,
   "where": [
    "euterpes/mobile_quest.py:204",
-   "euterpes/ui/tutorial.py:441"
+   "euterpes/ui/tutorial.py:444"
   ]
  },
  "Skip this step": {
   "plural": null,
   "where": [
    "euterpes/mobile_quest.py:199",
-   "euterpes/ui/tutorial.py:398"
+   "euterpes/ui/tutorial.py:401"
   ]
  },
  "Slower": {
@@ -6197,7 +6197,7 @@
  "Smaller and Larger are on the View tab of the ribbon; Ctrl and the mouse wheel work too.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:156"
+   "euterpes/ui/tutorial.py:159"
   ]
  },
  "Snap pizzicato": {
@@ -6506,7 +6506,7 @@
  "Stop practicing to change the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:844",
+   "euterpes/ui/main_window.py:847",
    "euterpes/ui/staff_editor.py:233",
    "euterpes/ui/staff_editor.py:844"
   ]
@@ -6764,7 +6764,7 @@
  "Text annotation": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:817"
+   "euterpes/ui/main_window.py:820"
   ]
  },
  "Text block": {
@@ -6806,7 +6806,7 @@
  "Text:": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:821"
+   "euterpes/ui/main_window.py:824"
   ]
  },
  "That staff cannot move: it is written in several places.": {
@@ -6845,7 +6845,7 @@
  "The adventure is paused. Resume it any time from Help ▸ {title}.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:346"
+   "euterpes/ui/tutorial.py:349"
   ]
  },
  "The adventure is paused. Resume it any time from Options.": {
@@ -6963,7 +6963,7 @@
   "plural": null,
   "where": [
    "euterpes/mobile_quest.py:179",
-   "euterpes/ui/tutorial.py:459"
+   "euterpes/ui/tutorial.py:462"
   ]
  },
  "The Epitaph of Seikilos": {
@@ -7154,7 +7154,7 @@
  "The Metronome button beside the tempo, in the bottom bar, starts and stops it; its arrow opens the Metronome page.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:134"
+   "euterpes/ui/tutorial.py:137"
   ]
  },
  "The metronome ticks: click to stop it (its page: the arrow, or Ctrl+4)": {
@@ -7234,7 +7234,7 @@
  "The music is the text on the left. Pause a moment after typing; the score follows.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:112"
+   "euterpes/ui/tutorial.py:115"
   ]
  },
  "The music is the text on the left; Text, on the View tab, shows and hides it. Pause a moment after typing; the score follows.": {
@@ -7430,7 +7430,7 @@
  "The run was recorded: Recordings… on the Practice panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:549"
+   "euterpes/ui/main_window.py:552"
   ]
  },
  "The same as the system": {
@@ -7449,7 +7449,7 @@
  "The score as it ran, with the sound, as an MP4 file": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:375"
+   "euterpes/ui/replay.py:376"
   ]
  },
  "The score keeps its last staff.": {
@@ -7571,7 +7571,7 @@
  "The Tempo box sits beside Play. It changes the speed without changing the score.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:141"
+   "euterpes/ui/tutorial.py:144"
   ]
  },
  "the text as you wrote it, with its comments": {
@@ -7649,7 +7649,7 @@
  "The Tuner is in the rail on the left (Ctrl+3). Long tone sounds the note you pick.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:152"
+   "euterpes/ui/tutorial.py:155"
   ]
  },
  "The Tuner is on the Tools page, in the rail on the left. Long tone sounds the note shown.": {
@@ -8293,7 +8293,7 @@
   "plural": null,
   "where": [
    "euterpes/mobile_quest.py:60",
-   "euterpes/ui/tutorial.py:133"
+   "euterpes/ui/tutorial.py:136"
   ]
  },
  "Turn the pages sideways, to landscape": {
@@ -8546,13 +8546,13 @@
  "WAV audio (*.wav)": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:615"
+   "euterpes/ui/replay.py:616"
   ]
  },
  "What cannot be read is underlined in the text; rest the mouse on it to read why. The warning sign in the bottom bar jumps to it.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:127"
+   "euterpes/ui/tutorial.py:130"
   ]
  },
  "What the reference tone sounds like": {
@@ -8631,7 +8631,7 @@
   "plural": null,
   "where": [
    "euterpes/mobile_quest.py:41",
-   "euterpes/ui/tutorial.py:119"
+   "euterpes/ui/tutorial.py:122"
   ]
  },
  "Word": {
@@ -8711,7 +8711,7 @@
  "Writing {name}…": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:644"
+   "euterpes/ui/replay.py:645"
   ]
  },
  "wrong": {
@@ -8729,7 +8729,7 @@
  "You can start the adventure any time from Help ▸ {title}.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:340"
+   "euterpes/ui/tutorial.py:343"
   ]
  },
  "You can start the adventure any time from Options.": {
@@ -8742,7 +8742,7 @@
   "plural": "You learned {n} skills of {total}",
   "where": [
    "euterpes/mobile_quest.py:174",
-   "euterpes/ui/tutorial.py:453"
+   "euterpes/ui/tutorial.py:456"
   ]
  },
  "Your notes are drawn faintly at the pitch and moment you played": {
@@ -8802,7 +8802,7 @@
  "Zoom the score in or out (Ctrl+Plus / Ctrl+Minus).": {
   "plural": null,
   "where": [
-   "euterpes/ui/tutorial.py:155"
+   "euterpes/ui/tutorial.py:158"
   ]
  },
  "Zoom the score in or out.": {
@@ -9169,7 +9169,7 @@
  "{time}  {note}  {verdict}, bar {bar}": {
   "plural": null,
   "where": [
-   "euterpes/ui/replay.py:387"
+   "euterpes/ui/replay.py:388"
   ]
  },
  "{tool}: click a place to write, or a note to change its length (Esc or the icon to stop)": {

@@ -146,6 +146,8 @@ class ScoreView(ScoreAnnotations):
     """A palette symbol dropped: the symbol, the event and note under it (or -1), the place."""
     command = Signal(str)
     """An editing key: "up", "octave down", "rest", "value 2", "add c" and so on."""
+    play_pressed = Signal()
+    """Space was pressed on the score: play or pause."""
     zoom_requested = Signal(float)
     """Ctrl and the wheel: a factor to zoom by."""
     bars_chosen = Signal(int, int)
@@ -1585,22 +1587,28 @@ class ScoreView(ScoreAnnotations):
         if self.key_sink is not None:
             QApplication.sendEvent(self.key_sink, event)
             return
-        if self.bar_armed() and event.modifiers() & Qt.KeyboardModifier.AltModifier:
-            moves = {Qt.Key.Key_Left: "bar left", Qt.Key.Key_Right: "bar right"}
-            if event.key() in moves:  # with a Bar tool, Alt and an arrow move the bar
-                self.command.emit(moves[Qt.Key(event.key())])
-                return
+        if event.key() == Qt.Key.Key_Space:
+            if not event.isAutoRepeat():
+                self.play_pressed.emit()
+            return
+        command = self._bar_move(event)
         step = None
-        if self._page_mode:
+        if self._page_mode and command is None:
             step = page_step(event, self.page, len(self._panes), bool(self._selected))
         if step is not None:
             self.turn_page(step)
             return
-        command = key_command(event.key(), event.modifiers(), event.text())
+        command = command or key_command(event.key(), event.modifiers(), event.text())
         if command is None:
             super().keyPressEvent(event)
             return
         self.command.emit(command)
+
+    def _bar_move(self, event: QKeyEvent) -> str | None:
+        """The command of Alt and an arrow with a Bar tool in hand: move the bar."""
+        if not (self.bar_armed() and event.modifiers() & Qt.KeyboardModifier.AltModifier):
+            return None
+        return {Qt.Key.Key_Left: "bar left", Qt.Key.Key_Right: "bar right"}.get(Qt.Key(event.key()))
 
     def keyReleaseEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
         """Hand the release of a key to the widget taking the keys, if one is."""

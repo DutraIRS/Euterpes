@@ -851,10 +851,8 @@
   "Play a note to start the chart": "Jouez une note pour commencer le graphique",
   "Play after the bar of clicks. Escape stops.": "Jouez après la mesure de clics. Échap arrête.",
   "Play and get the notes written": "Jouer et obtenir les notes écrites",
-  "Play is at the left of the bar along the bottom of the window, or press Ctrl+Space.": "Lecture se trouve à gauche de la barre située au bas de la fenêtre ; vous pouvez aussi appuyer sur Ctrl+Espace.",
   "Play is at the left of the bar along the bottom.": "Lecture est à gauche de la barre du bas.",
   "Play is at the left of the bar under the page.": "Lecture est à gauche de la barre sous la page.",
-  "Play or pause (Ctrl+Space)": "Lire ou mettre en pause (Ctrl+Espace)",
   "Play with": "Jouer avec",
   "Play with the mouse, or with the keys from A to K. Z and X change the octave.": "Jouez avec la souris ou les touches de A à K. Z et X changent l'octave.",
   "Play your part while the program plays the rest": "Jouez votre partie pendant que le programme joue le reste",
@@ -1619,5 +1617,7 @@
   "Freehand: draw on the score (Esc or the icon to stop)": "À main levée : dessinez sur la partition (Échap ou l'icône pour arrêter)",
   "Text block: click where it goes (Esc or the icon to stop)": "Bloc de texte : cliquez là où il va (Échap ou l'icône pour arrêter)",
   "LaTeX block: click where it goes (Esc or the icon to stop)": "Bloc LaTeX : cliquez là où il va (Échap ou l'icône pour arrêter)",
-  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "Annotations : cliquez pour en choisir une, faites-la glisser pour la déplacer, Suppr l'efface (Échap ou l'icône pour arrêter)"
+  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "Annotations : cliquez pour en choisir une, faites-la glisser pour la déplacer, Suppr l'efface (Échap ou l'icône pour arrêter)",
+  "Play or pause (Space on the score, Ctrl+Space anywhere)": "Lire ou mettre en pause (Espace sur la partition, Ctrl+Espace partout)",
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "Lecture se trouve à gauche de la barre située au bas de la fenêtre. Espace sur la partition lance aussi la lecture, et Ctrl+Espace partout."
 }

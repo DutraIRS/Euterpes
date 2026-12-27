@@ -220,6 +220,7 @@ class MainWindow(QMainWindow):
         self._editor.setPlainText(session.text)
         self._reread_now()
         self.show_page(WRITE)
+        self._view.setFocus()  # so that Space plays at once
         self._ticker.start(TICK_MS)
         self._library_load = QTimer(self, singleShot=True, interval=LIBRARY_DELAY_MS)
         self._library_load.timeout.connect(parts.library.load)
@@ -521,6 +522,8 @@ class MainWindow(QMainWindow):
         self._editor.textChanged.connect(self._text_changed)
         self._editor.cursorPositionChanged.connect(self._follow_text_cursor)
         self._view.note_clicked.connect(self._note_clicked)
+        for view in (self._view, self.dictation_page.answer.view):
+            view.play_pressed.connect(self._player_toggle)
         self._view.titles_requested.connect(self.dialogs.titles)
         self._view.catch_up = self._catch_up
         self._staff_editor.seek = self._seek_unless_playing

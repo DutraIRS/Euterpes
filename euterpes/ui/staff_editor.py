@@ -831,7 +831,7 @@ class StaffEditor(QObject):
     # Making the edit ------------------------------------------------------------------------
 
     def _explain(self, words: str) -> None:
-        """Say why nothing, or not all, was done: at the hand, where the eyes are, and in the bar."""
+        """Say why nothing, or not all, was done: at the hand, where one looks, and in the bar."""
         self._flash(words)
         self._view.tell(words)
 

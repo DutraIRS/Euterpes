@@ -899,10 +899,8 @@
   "Play a note to start the chart": "اعزف نوتة لبدء المخطط",
   "Play after the bar of clicks. Escape stops.": "اعزف بعد مازورة النقرات. مفتاح Esc يوقف.",
   "Play and get the notes written": "اعزف وتُكتب النوتات",
-  "Play is at the left of the bar along the bottom of the window, or press Ctrl+Space.": "زر التشغيل في يمين الشريط أسفل النافذة، أو اضغط Ctrl+Space.",
   "Play is at the left of the bar along the bottom.": "التشغيل في يمين الشريط السفلي.",
   "Play is at the left of the bar under the page.": "التشغيل في يمين الشريط أسفل الصفحة.",
-  "Play or pause (Ctrl+Space)": "تشغيل أو إيقاف مؤقت (Ctrl+Space)",
   "Play with": "العزف باستخدام",
   "Play with the mouse, or with the keys from A to K. Z and X change the octave.": "اعزف بالفأرة، أو بمفاتيح من A إلى K. وZ وX تغيّران الأوكتاف.",
   "Play your part while the program plays the rest": "اعزف جزءك بينما يعزف البرنامج الباقي",
@@ -1779,5 +1777,7 @@
   "Freehand: draw on the score (Esc or the icon to stop)": "رسم حر: ارسم على النوتة (Esc أو الأيقونة للإيقاف)",
   "Text block: click where it goes (Esc or the icon to stop)": "كتلة نصية: انقر حيث تريدها (Esc أو الأيقونة للإيقاف)",
   "LaTeX block: click where it goes (Esc or the icon to stop)": "كتلة LaTeX: انقر حيث تريدها (Esc أو الأيقونة للإيقاف)",
-  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "التعليقات: انقر تعليقًا لاختياره، واسحبه لنقله، وDel يحذفه (Esc أو الأيقونة للإيقاف)"
+  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "التعليقات: انقر تعليقًا لاختياره، واسحبه لنقله، وDel يحذفه (Esc أو الأيقونة للإيقاف)",
+  "Play or pause (Space on the score, Ctrl+Space anywhere)": "تشغيل أو إيقاف مؤقت (Space على المدونة، وCtrl+Space في أي مكان)",
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "زر التشغيل في يمين الشريط أسفل النافذة. ويُشغّل Space أيضًا على المدونة، وCtrl+Space في أي مكان."
 }

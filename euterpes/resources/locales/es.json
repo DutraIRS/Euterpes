@@ -851,10 +851,8 @@
   "Play a note to start the chart": "Toca una nota para empezar el gráfico",
   "Play after the bar of clicks. Escape stops.": "Toca después del compás de clics. Esc detiene.",
   "Play and get the notes written": "Tocar y obtener las notas escritas",
-  "Play is at the left of the bar along the bottom of the window, or press Ctrl+Space.": "Reproducir queda a la izquierda de la barra inferior de la ventana, o pulsa Ctrl+Espacio.",
   "Play is at the left of the bar along the bottom.": "Reproducir está a la izquierda de la barra inferior.",
   "Play is at the left of the bar under the page.": "Reproducir está a la izquierda de la barra bajo la página.",
-  "Play or pause (Ctrl+Space)": "Reproducir o pausar (Ctrl+Espacio)",
   "Play with": "Tocar con",
   "Play with the mouse, or with the keys from A to K. Z and X change the octave.": "Toca con el ratón, o con las teclas de la A a la K. Z y X cambian la octava.",
   "Play your part while the program plays the rest": "Toca tu parte mientras el programa toca el resto",
@@ -1619,5 +1617,7 @@
   "Freehand: draw on the score (Esc or the icon to stop)": "Mano alzada: dibuja sobre la partitura (Esc o el icono para parar)",
   "Text block: click where it goes (Esc or the icon to stop)": "Bloque de texto: pulsa donde va (Esc o el icono para parar)",
   "LaTeX block: click where it goes (Esc or the icon to stop)": "Bloque LaTeX: pulsa donde va (Esc o el icono para parar)",
-  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "Anotaciones: pulsa una para elegirla, arrástrala para moverla, Supr la borra (Esc o el icono para parar)"
+  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "Anotaciones: pulsa una para elegirla, arrástrala para moverla, Supr la borra (Esc o el icono para parar)",
+  "Play or pause (Space on the score, Ctrl+Space anywhere)": "Reproducir o pausar (Espacio en la partitura, Ctrl+Espacio en cualquier parte)",
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "Reproducir queda a la izquierda de la barra inferior de la ventana. También reproducen Espacio sobre la partitura y Ctrl+Espacio en cualquier parte."
 }

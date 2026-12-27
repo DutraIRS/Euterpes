@@ -839,10 +839,8 @@
   "Play a note to start the chart": "音符を弾くとチャートが始まります",
   "Play after the bar of clicks. Escape stops.": "1小節のクリックの後に演奏してください。Escで停止します。",
   "Play and get the notes written": "演奏すると音符が書き込まれます",
-  "Play is at the left of the bar along the bottom of the window, or press Ctrl+Space.": "再生はウィンドウ下部のバーの左端にあります。Ctrl+Space でも再生できます。",
   "Play is at the left of the bar along the bottom.": "再生は画面下のバーの左端にあります。",
   "Play is at the left of the bar under the page.": "再生はページの下のバーの左端にあります。",
-  "Play or pause (Ctrl+Space)": "再生/一時停止（Ctrl+Space）",
   "Play with": "演奏に使うもの",
   "Play with the mouse, or with the keys from A to K. Z and X change the octave.": "マウスで演奏するか、A〜K のキーで演奏します。Z と X でオクターブを変えられます。",
   "Play your part while the program plays the rest": "プログラムが残りを再生している間に、自分のパートを弾きます",
@@ -1579,5 +1577,7 @@
   "Freehand: draw on the score (Esc or the icon to stop)": "フリーハンド：楽譜の上に描きます（Esc かアイコンで解除）",
   "Text block: click where it goes (Esc or the icon to stop)": "テキストブロック：置く場所をクリックします（Esc かアイコンで解除）",
   "LaTeX block: click where it goes (Esc or the icon to stop)": "LaTeX ブロック：置く場所をクリックします（Esc かアイコンで解除）",
-  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "注釈：クリックで選択、ドラッグで移動、Del で削除（Esc かアイコンで解除）"
+  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "注釈：クリックで選択、ドラッグで移動、Del で削除（Esc かアイコンで解除）",
+  "Play or pause (Space on the score, Ctrl+Space anywhere)": "再生/一時停止（楽譜上では Space、どこでも Ctrl+Space）",
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "再生はウィンドウ下部のバーの左端にあります。楽譜上では Space、どこでも Ctrl+Space でも再生できます。"
 }

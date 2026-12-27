@@ -105,7 +105,10 @@ PROBES: dict[str, Probe] = {
 WORDS: dict[str, tuple[str, str]] = {
     "silence": (
         N_("Press Play and let the old song sound, just to hear the strings again."),
-        N_("Play is at the left of the bar along the bottom of the window, or press Ctrl+Space."),
+        N_(
+            "Play is at the left of the bar along the bottom of the window. Space on the score "
+            "plays too, and Ctrl+Space anywhere."
+        ),
     ),
     "feather": (
         N_("Edit the music: change any note in the text, like d4 to e4."),

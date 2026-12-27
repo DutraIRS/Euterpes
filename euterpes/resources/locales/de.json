@@ -851,10 +851,8 @@
   "Play a note to start the chart": "Spiele eine Note, um das Diagramm zu starten",
   "Play after the bar of clicks. Escape stops.": "Spiel nach dem Takt Klicks. Esc beendet.",
   "Play and get the notes written": "Spielen und die Noten aufschreiben lassen",
-  "Play is at the left of the bar along the bottom of the window, or press Ctrl+Space.": "Wiedergeben befindet sich links in der Leiste am unteren Fensterrand, oder drücke Strg+Leertaste.",
   "Play is at the left of the bar along the bottom.": "Wiedergeben ist links in der Leiste am unteren Rand.",
   "Play is at the left of the bar under the page.": "Wiedergeben ist links in der Leiste unter der Seite.",
-  "Play or pause (Ctrl+Space)": "Wiedergabe oder Pause (Strg+Leertaste)",
   "Play with": "Spielen mit",
   "Play with the mouse, or with the keys from A to K. Z and X change the octave.": "Spiele mit der Maus oder mit den Tasten A bis K. Z und X wechseln die Oktave.",
   "Play your part while the program plays the rest": "Spiele deine Stimme, während das Programm den Rest spielt",
@@ -1619,5 +1617,7 @@
   "Freehand: draw on the score (Esc or the icon to stop)": "Freihand: Auf der Partitur zeichnen (Esc oder Symbol zum Beenden)",
   "Text block: click where it goes (Esc or the icon to stop)": "Textblock: Die Stelle anklicken, an die er kommt (Esc oder Symbol zum Beenden)",
   "LaTeX block: click where it goes (Esc or the icon to stop)": "LaTeX-Block: Die Stelle anklicken, an die er kommt (Esc oder Symbol zum Beenden)",
-  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "Anmerkungen: Klicken wählt eine aus, Ziehen verschiebt sie, Entf löscht sie (Esc oder Symbol zum Beenden)"
+  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "Anmerkungen: Klicken wählt eine aus, Ziehen verschiebt sie, Entf löscht sie (Esc oder Symbol zum Beenden)",
+  "Play or pause (Space on the score, Ctrl+Space anywhere)": "Wiedergabe oder Pause (Leertaste auf der Partitur, Strg+Leertaste überall)",
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "Wiedergeben befindet sich links in der Leiste am unteren Fensterrand. Auch die Leertaste auf der Partitur spielt ab, und Strg+Leertaste überall."
 }

@@ -851,10 +851,8 @@
   "Play a note to start the chart": "Toque uma nota para começar o gráfico",
   "Play after the bar of clicks. Escape stops.": "Toque depois do compasso de cliques. Esc interrompe.",
   "Play and get the notes written": "Tocar e obter as notas escritas",
-  "Play is at the left of the bar along the bottom of the window, or press Ctrl+Space.": "Tocar fica à esquerda da barra na parte de baixo da janela, ou pressione Ctrl+Espaço.",
   "Play is at the left of the bar along the bottom.": "Tocar fica à esquerda da barra de baixo.",
   "Play is at the left of the bar under the page.": "Tocar fica à esquerda da barra abaixo da página.",
-  "Play or pause (Ctrl+Space)": "Tocar ou pausar (Ctrl+Espaço)",
   "Play with": "Tocar com",
   "Play with the mouse, or with the keys from A to K. Z and X change the octave.": "Toque com o mouse, ou com as teclas de A a K. Z e X mudam a oitava.",
   "Play your part while the program plays the rest": "Toque sua parte enquanto o programa toca o resto",
@@ -1619,5 +1617,7 @@
   "Freehand: draw on the score (Esc or the icon to stop)": "À mão livre: desenhe sobre a partitura (Esc ou o ícone para parar)",
   "Text block: click where it goes (Esc or the icon to stop)": "Bloco de texto: clique onde ele vai (Esc ou o ícone para parar)",
   "LaTeX block: click where it goes (Esc or the icon to stop)": "Bloco LaTeX: clique onde ele vai (Esc ou o ícone para parar)",
-  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "Anotações: clique numa para escolhê-la, arraste para movê-la, Del a apaga (Esc ou o ícone para parar)"
+  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "Anotações: clique numa para escolhê-la, arraste para movê-la, Del a apaga (Esc ou o ícone para parar)",
+  "Play or pause (Space on the score, Ctrl+Space anywhere)": "Tocar ou pausar (Espaço na partitura, Ctrl+Espaço em qualquer lugar)",
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "Tocar fica à esquerda da barra na parte de baixo da janela. Espaço na partitura também toca, e Ctrl+Espaço em qualquer lugar."
 }

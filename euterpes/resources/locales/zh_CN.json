@@ -839,10 +839,8 @@
   "Play a note to start the chart": "演奏一个音符以开始绘制图表",
   "Play after the bar of clicks. Escape stops.": "在一小节咔嗒声后演奏。按 Esc 停止。",
   "Play and get the notes written": "演奏并将音符写入乐谱",
-  "Play is at the left of the bar along the bottom of the window, or press Ctrl+Space.": "“播放”位于窗口底栏左侧，也可按 Ctrl+Space。",
   "Play is at the left of the bar along the bottom.": "播放位于底栏的左侧。",
   "Play is at the left of the bar under the page.": "播放位于页面下方工具栏的左侧。",
-  "Play or pause (Ctrl+Space)": "播放或暂停（Ctrl+Space）",
   "Play with": "演奏方式",
   "Play with the mouse, or with the keys from A to K. Z and X change the octave.": "用鼠标或 A 至 K 键演奏。Z 和 X 可切换八度。",
   "Play your part while the program plays the rest": "演奏你的声部，程序负责其他声部",
@@ -1579,5 +1577,7 @@
   "Freehand: draw on the score (Esc or the icon to stop)": "手绘：在乐谱上绘制（按 Esc 或工具图标停止）",
   "Text block: click where it goes (Esc or the icon to stop)": "文本块：单击要放置的位置（按 Esc 或工具图标停止）",
   "LaTeX block: click where it goes (Esc or the icon to stop)": "LaTeX 块：单击要放置的位置（按 Esc 或工具图标停止）",
-  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "批注：单击选择，拖动移动，按 Del 删除（按 Esc 或工具图标停止）"
+  "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "批注：单击选择，拖动移动，按 Del 删除（按 Esc 或工具图标停止）",
+  "Play or pause (Space on the score, Ctrl+Space anywhere)": "播放或暂停（在乐谱上按 Space，任何位置按 Ctrl+Space）",
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "“播放”位于窗口底栏左侧。在乐谱上按 Space 也可播放，任何位置都可按 Ctrl+Space。"
 }

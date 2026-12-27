@@ -112,7 +112,7 @@ class TransportBar(QWidget):
         super().__init__(parent)
         self.setObjectName("TransportBar")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self._play = _tool("play", _("Play or pause (Ctrl+Space)"))
+        self._play = _tool("play", _("Play or pause (Space on the score, Ctrl+Space anywhere)"))
         self._stop = _tool("stop", _("Stop and go back to the start (Ctrl+.)"))
         self._tempo = QSpinBox()
         self._metronome = _tool("metronome", "", checkable=True)

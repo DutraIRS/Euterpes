@@ -296,6 +296,7 @@ class ReplayWindow(QDialog):
         row.addLayout(right, 1)
         self.takes.currentRowChanged.connect(self.select)
         self.play_button.clicked.connect(self.toggle)
+        self.stage.view.play_pressed.connect(self.play_button.click)
         self.slider.sliderMoved.connect(lambda value: self.seek(value / 1000))
         self.slider.actionTriggered.connect(self._slider_action)
         self.mistakes.itemClicked.connect(self._go_to)
