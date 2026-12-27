@@ -4,7 +4,10 @@
 
 ## Eine Partitur abspielen
 
-Drücke **Strg+Leertaste** oder die grüne Schaltfläche Wiedergeben. Der Cursor folgt der Musik; drücke noch einmal, um zu pausieren. Du kannst während der Wiedergabe scrollen (mit dem Mausrad, den Bildlaufleisten, der mittleren Maustaste, den Seitenpfeilen): Die Ansicht bleibt, wo du sie hingesetzt hast, und folgt dem Cursor wieder, sobald er wieder zu sehen ist oder nach vier Sekunden ohne Berührung. **Strg+.** stoppt und kehrt zum Anfang zurück.
+Drücke **Leertaste** in der Partitur, **Strg+Leertaste** überall oder die grüne Schaltfläche Wiedergeben. Der Cursor folgt der Musik; drücke noch einmal, um zu pausieren. Du kannst während der Wiedergabe scrollen (mit dem Mausrad, den Bildlaufleisten, der mittleren Maustaste, den Seitenpfeilen): Die Ansicht bleibt, wo du sie hingesetzt hast, und folgt dem Cursor wieder, sobald er wieder zu sehen ist oder nach vier Sekunden ohne Berührung. **Strg+.** stoppt und kehrt zum Anfang zurück.
+
+Um anderswo zu beginnen, klicke mit der rechten Maustaste auf die Musik und wähle *Ab hier wiedergeben*, oder klicke in Lesen eine Note an und drücke Wiedergeben. Der **Streifen über der unteren Leiste** zeigt das ganze Stück und wie weit es ist; die Takte, die sich wiederholen, sind schattiert. Lass die Maus darauf ruhen, um zu lesen, welcher Takt dort ist, klicke, um zu diesem Takt zu gehen, oder ziehe, um dich durch das Stück zu bewegen, auch während der Wiedergabe.
+
 Der Klang kommt von einem integrierten Synthesizer, der kein gesampeltes Orchester ist. Um etwas anderes zu hören, füge [deine eigene Soundfont](#your-own-soundfont) hinzu.
 
 Notierte Positionen sind in Euterpes exakte Bruchteile einer ganzen Note; erst an der Soundkarte werden sie zu Sekunden, damit Wiederholungen, N-Tolen und Tempowechsel im Gleichschritt bleiben.
@@ -18,7 +21,7 @@ Die Leiste am unteren Rand enthält:
 | Wiedergeben, Stopp | Starten, pausieren und stoppen. |
 | Tempo | Die Geschwindigkeit in Prozent des notierten Tempos, 25 bis 400. Die Partitur bleibt unverändert. |
 | Metronom | Startet und stoppt das Metronom. Sein Pfeil öffnet die Seite „Metronom“ und stellt den Vorzähler ein. Sein Symbol, ein kleines Pendel, schwingt, solange das Metronom tickt. |
-| Schleife | Takte wiederholen: die der ausgewählten Noten oder sonst die mit Alt und Ziehen über die Partitur (oder in der Übungsleiste) ausgewählten Takte. Sie werden schattiert. Siehe [Üben](practice.md#loop). |
+| Schleife | Takte wiederholen: die der ausgewählten Noten oder sonst die mit Alt und Ziehen über die Partitur (oder in der Übungsleiste) ausgewählten Takte. Sie werden schattiert, und die Schaltfläche nennt sie („Takte 5 bis 8“); ein Klick darauf beendet die Schleife. Siehe [Üben](practice.md#loop). |
 | Konstante Geschwindigkeit | Die Noten nach der Zeit verteilen, sodass sich der Cursor in jeder Zeile des Stücks gleich schnell bewegt. Der dichteste Takt des Stücks bestimmt die Geschwindigkeit, sodass sich dichte Musik auf mehr Zeilen verteilt, statt sich zu drängen; nur ein Takt, der für eine Zeile zu lang ist, wird gestaucht. |
 | Mikrofon | Mikrofon geschlossen halten, egal was danach fragt. |
 | Klang | Das gesamte Programm stummschalten. |

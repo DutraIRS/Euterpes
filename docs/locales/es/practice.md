@@ -6,7 +6,7 @@ Abre **Práctica** (**Ctrl+2**). Euterpes toca el resto de la música mientras t
 
 ## Dónde está cada cosa
 
-Las opciones de una sesión están en la pestaña **Práctica** de la cinta (solo aparece en esta página, junto a Vista): **Parte**, **Tempo**, **Entrada** y **En la partitura**. A su lado hay tres ejercicios, cada uno en su propia pestaña y con su propio pentagrama: el [juego de ritmo](#juego-de-ritmo), la [lectura a primera vista](#lectura-a-primera-vista) y el [dictado](#dictado). Ninguno de ellos toca la pieza abierta, y las elecciones de cada uno se recuerdan. En la [aplicación de Android](android.md), los tres son pestañas de la página Práctica. El panel de la izquierda, en el lugar que ocupa el texto en la página Escribir, contiene **Bucle**, **Empezar a practicar**, **Cómo fue** y **Qué practicar después**. Su lengüeta en el divisor lo recoge y lo vuelve a mostrar, y arrastrar el divisor fija su ancho; ambas cosas se recuerdan.
+La pestaña **Práctica** de la cinta (solo aparece en esta página, junto a Vista) empieza con lo que toda sesión necesita: **Empezar a practicar** y **Reiniciar**, tu **Parte** y el **Tempo**. Lo que se fija una sola vez está detrás del botón **Configuración**, que dice con qué tocas tus notas: púlsalo para mostrar o recoger **Entrada** y **En la partitura**. Al lado de esta pestaña hay tres ejercicios, cada uno en su propia pestaña y con su propio pentagrama: el [juego de ritmo](#juego-de-ritmo), la [lectura a primera vista](#lectura-a-primera-vista) y el [dictado](#dictado). Ninguno de ellos toca la pieza abierta, y las elecciones de cada uno se recuerdan. En la [aplicación de Android](android.md), los tres son pestañas de la página Práctica. El panel de la izquierda, en el lugar que ocupa el texto en la página Escribir, contiene **Cómo fue**, el **Bucle**, **Grabación** y, al pie, **Qué practicar después**. Su lengüeta en el divisor lo recoge y lo vuelve a mostrar, y arrastrar el divisor fija su ancho; ambas cosas se recuerdan.
 
 ## Iniciar una sesión
 
@@ -18,8 +18,8 @@ Las opciones de una sesión están en la pestaña **Práctica** de la cinta (sol
      de que la música llegue a una nota no cuentan para ella, sean correctas o no: la
      música espera en cada nota, aunque pulses muchas teclas por adelantado.
    - **Mantener el tempo** sigue al tempo fijado en la barra inferior. Cada nota se evalúa como *correcta*, *adelantada*, *atrasada*, *incorrecta* u *omitida*. Una tecla equivocada tocada donde tocaba una nota es un solo error: cuenta como incorrecta, no también como omitida.
-3. **Entrada.** Elige *Teclas en pantalla y del ordenador*, un teclado MIDI (aparece como *MIDI: nombre*; **Buscar teclados MIDI de nuevo** actualiza la lista) o *Micrófono (una voz)*.
-4. Pulsa **Empezar a practicar**, o Reproducir en la barra inferior (**Ctrl+Espacio**): en la página Práctica, empieza una sesión. **Detener** (**Ctrl+.**) la termina, y con ella el metrónomo. **Reiniciar**, junto a Detener (**Ctrl+R**), vuelve a empezar la sesión desde el principio, o desde el inicio del bucle, con las marcas borradas; la sesión sin terminar no cuenta en tu historial.
+3. **Entrada**, detrás de **Configuración**. Elige *Teclas en pantalla y del ordenador*, un teclado MIDI (aparece como *MIDI: nombre*; **Buscar teclados MIDI de nuevo** actualiza la lista) o *Micrófono (una voz)*.
+4. Pulsa **Empezar a practicar**, o Reproducir en la barra inferior (**Espacio** en la partitura, **Ctrl+Espacio** en cualquier sitio): en la página Práctica, empieza una sesión. **Detener** (**Ctrl+.**) la termina, y con ella el metrónomo. **Reiniciar**, al lado de *Empezar a practicar* (**Ctrl+R**), vuelve a empezar la sesión desde el principio, o desde el inicio del bucle, con las marcas borradas; la sesión sin terminar no cuenta en tu historial.
 
 **Deberías ver** el cursor avanzar hasta tu primera nota. En *Mantener el tempo*, cada nota se marca en la partitura mientras tocas y, al detenerte, un resumen indica cuántas de las notas esperadas encontraste y qué proporción fue a tiempo.
 
@@ -37,7 +37,7 @@ Las teclas y un teclado MIDI siempre indican cuándo se suelta una nota, y el pe
 
 ### Teclas en pantalla
 
-Con *Teclas en pantalla y del ordenador* aparece un piano, con las 88 teclas, de La0 a Do8. Púlsalo, o toca con las teclas del ordenador: **A W S E D F T G Y H U J** forman una octava desde Do, **K O L P ; '** la continúan, y **Z** y **X** bajan y suben una octava. Consulta [Atajos de teclado](keyboard-shortcuts.md#el-teclado-en-pantalla).
+Con *Teclas en pantalla y del ordenador* aparece un piano, con las 88 teclas, de La0 a Do8. En una ventana baja está recogido cuando se abre la página; su lengüeta lo sube. Púlsalo, o toca con las teclas del ordenador: **A W S E D F T G Y H U J** forman una octava desde Do, **K O L P ; '** la continúan, y **Z** y **X** bajan y suben una octava. Consulta [Atajos de teclado](keyboard-shortcuts.md#el-teclado-en-pantalla).
 
 ### Micrófono
 
@@ -57,9 +57,9 @@ Cada nota que tocas llega al programa con unos milisegundos de retraso, y el ret
 
 Repite los compases que te resulten difíciles.
 
-**La forma más rápida:** selecciona las notas (pulsa una y, con Mayús, otra), y luego pulsa el botón **Bucle** de la barra inferior. Se repiten los compases en los que están esas notas.
+**La forma más rápida:** selecciona las notas (pulsa una y, con Mayús, otra), y luego pulsa el botón **Bucle** de la barra inferior. Se repiten los compases en los que están esas notas. El botón los nombra, en todas las páginas, y un clic en él termina el bucle.
 
-**Otras formas:** mantén pulsado **Alt** y haz clic o arrastra sobre los compases de la partitura, o fija *Desde el compás* y *a* en el panel de la izquierda; luego pulsa **Bucle** o marca **Repetir compases**. Sin notas seleccionadas, Bucle repite los compases elegidos así (del 1 al 4 si nunca se eligieron).
+**Otras formas:** haz clic derecho en un compás y elige *Repetir en bucle desde aquí* o *Repetir en bucle hasta aquí*. O mantén pulsado **Alt** y haz clic o arrastra sobre los compases de la partitura, o fija *Desde el compás* y *a* en el panel de la izquierda; luego pulsa **Bucle** o marca **Repetir compases**. Sin notas seleccionadas, Bucle repite los compases elegidos así (del 1 al 4 si nunca se eligieron).
 
 Los compases que se repiten aparecen sombreados en la partitura, y la reproducción vuelve a su inicio cada vez que llega a su final, también en la reproducción normal.
 
@@ -69,7 +69,7 @@ En **Espérame**, la música espera en las notas del bucle en cada pasada. En **
 
 ## Lo que muestra la partitura mientras tocas
 
-En **En la partitura** hay tres opciones, cada una independiente y recordada:
+En **En la partitura**, detrás de **Configuración**, hay tres opciones, cada una independiente y recordada:
 
 - **Mostrar lo que toqué, como sombra** rodea en azul cada nota que tocas, a la altura y en el momento en que la tocaste, con una fina barra azul debajo que dura lo que mantuviste la tecla. Una nota tocada bien aparece rodeada alrededor de la cabeza escrita, para que también la veas; las notas adelantadas, atrasadas e incorrectas se distinguen aparte. Las teclas pulsadas durante una cuenta previa no dejan sombra.
 - **Hacer que la nota del cursor palpite** hace que se hinche y se encoja una vez. En Espérame, el acorde que espera la música late hasta que lo tocas.
@@ -123,12 +123,12 @@ Cuando la melodía no tiene marcas de un tipo, ese apartado sigue a las notas qu
 
 ## Graba una sesión y vuelve a verla
 
-Marca **Grabar esta sesión**, encima de *Empezar a practicar*, y practica como siempre. Cuando la sesión termina, se guarda, si tocaste algo. Reiniciar una sesión descarta la grabación sin terminar. Una grabación deja de crecer a los 30 minutos.
+Marca **Grabar esta sesión** en el panel de la izquierda y practica como siempre. Cuando la sesión termina, se guarda, si tocaste algo. Reiniciar una sesión descarta la grabación sin terminar. Una grabación deja de crecer a los 30 minutos.
 
 **Grabaciones…** abre las sesiones guardadas:
 
 - Elige una a la izquierda. **Renombrar…** le da un nombre; **Eliminar** la borra del ordenador.
-- **Reproducir** muestra la partitura tal como transcurrió: el cursor, el color de cada nota según se evaluó, las notas que tocaste como sombras y los efectos que tengas elegidos. Arrastra el control deslizante a cualquier momento.
+- **Reproducir** muestra la partitura tal como transcurrió: el cursor, el color de cada nota según se evaluó, las notas que tocaste como sombras y los efectos que tengas elegidos. Arrastra el control deslizante a cualquier momento, o haz clic en la partitura para ir al momento en que la sesión estaba ahí.
 - La lista debajo de la partitura contiene cada nota adelantada, atrasada, incorrecta u omitida, con su tiempo y su compás. Pulsa una para ir a un segundo antes de ella.
 - Oyes los demás pentagramas y el metrónomo tal como sonaron. Con el micrófono oyes tu propia grabación; con un teclado, las notas que tocaste, con el sonido del programa.
 - **Exportar audio…** escribe esa mezcla como WAV o MP3. **Exportar vídeo…** escribe un MP4 de la partitura en movimiento con el sonido. Requiere [ffmpeg](https://ffmpeg.org/) instalado y disponible en `PATH`; Euterpes no lo descarga y el botón permanece desactivado sin él.

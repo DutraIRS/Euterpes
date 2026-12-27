@@ -85,7 +85,7 @@ per niente.
 | `tools/accuracy/accuracy_table.py` | Stampa gli ultimi numeri di ogni colonna, conservati in `ACCURACY-TABLE.csv`: un'esecuzione di `benchmark.py` vi mette ogni colonna che legge. |
 | `tools/accuracy/release_record.py VERSION RUN` | Pubblica ciò che una versione legge: `tools/accuracy/releases/VERSION.json` e `ACCURACY.md`. Rifiuta quando un numero è più basso che nella versione precedente. |
 | `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | Nuovi pezzi per il banco di prova: musica composta a caso da un seme e incisa da LilyPond, così che il lettore sia provato su pezzi su cui non è mai stato corretto. |
-| `tools/i18n.py extract`, `check` | Raccoglie il testo dell'interfaccia in `messages.json`, e segnala le traduzioni mancanti, superate e rotte. |
+| `tools/i18n.py extract`, `check`, `merge`, `rename` | Raccoglie il testo dell'interfaccia in `messages.json`; segnala le traduzioni mancanti, superate e rotte; aggiunge le traduzioni di un file JSON; conserva le traduzioni di un testo riformulato. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | L'icona, e il sottoinsieme del font musicale. |
 
 La documentazione sta in `docs/`; le traduzioni in `docs/locales/<codice>/`. Il sito è generato, e ricostruito da `docs/` ogni volta che `main` cambia (`.github/workflows/pages.yml`); finché la versione su `main` non è pubblicata aspetta, e viene ricostruito alla sua pubblicazione. Non modificare a mano l'HTML generato, e fai il commit della `website/` ricostruita insieme alle modifiche alla documentazione. Limita le affermazioni a ciò che mostrano il codice e i test.

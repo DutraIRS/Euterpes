@@ -4,7 +4,10 @@
 
 ## Riprodurre una partitura
 
-Premi **Ctrl+Spazio** o il pulsante verde Riproduci. Il cursore segue la musica; premi di nuovo per mettere in pausa. Puoi scorrere mentre suona (la rotellina, le barre di scorrimento, il tasto centrale, le frecce di pagina): la vista resta dove l'hai messa, e torna a seguire il cursore quando il cursore torna in vista o dopo quattro secondi senza toccarla. **Ctrl+.** ferma e torna all'inizio.
+Premi **Spazio** sulla partitura, **Ctrl+Spazio** ovunque, o il pulsante verde Riproduci. Il cursore segue la musica; premi di nuovo per mettere in pausa. Puoi scorrere mentre suona (la rotellina, le barre di scorrimento, il tasto centrale, le frecce di pagina): la vista resta dove l'hai messa, e torna a seguire il cursore quando il cursore torna in vista o dopo quattro secondi senza toccarla. **Ctrl+.** ferma e torna all'inizio.
+
+Per partire da un altro punto, fai clic destro sulla musica e scegli *Riproduci da qui*, oppure, in Lettura, clicca una nota e premi Riproduci. La **striscia sopra la barra in basso** mostra l'intero pezzo e a che punto è, con le battute che si ripetono ombreggiate: appoggiaci il mouse per leggere quale battuta c'è lì, clicca per andare a quella battuta, o trascina per muoverti nel pezzo, anche mentre suona.
+
 Il suono viene da un sintetizzatore integrato, che non è un'orchestra campionata. Per sentire altro, aggiungi [il tuo soundfont](#il-tuo-soundfont).
 
 Dentro Euterpes le posizioni scritte sono frazioni esatte di una semibreve; diventano secondi solo alla scheda audio, così ripetizioni, gruppi irregolari e cambi di tempo restano allineati.
@@ -18,7 +21,7 @@ La barra in basso contiene:
 | Riproduci, Ferma | Avvia, mette in pausa e ferma. |
 | Tempo | La velocità come percentuale del tempo scritto, da 25 a 400. La partitura non cambia. |
 | Metronomo | Avvia e ferma il metronomo. La sua freccia apre la pagina Metronomo e imposta il conteggio. La sua icona, un piccolo pendolo, oscilla mentre il metronomo batte. |
-| Ciclo | Ripete delle battute: quelle delle note selezionate, oppure quelle scelte con Alt e un trascinamento sulla partitura (o nel pannello Pratica). Sono ombreggiate. Vedi [Esercitarsi](practice.md#ciclo). |
+| Ciclo | Ripete delle battute: quelle delle note selezionate, oppure quelle scelte con Alt e un trascinamento sulla partitura (o nel pannello Pratica). Sono ombreggiate, e il pulsante le nomina («Battute da 5 a 8»); un clic su di esso termina il ciclo. Vedi [Esercitarsi](practice.md#ciclo). |
 | Velocità costante | Spazia le note in base al tempo, così il cursore si muove alla stessa velocità lungo ogni riga del pezzo. La battuta più fitta del pezzo fissa la velocità, così la musica densa si distribuisce su più righe invece di affollarsi; solo una battuta troppo lunga per una riga viene compressa. |
 | Microfono | Tiene il microfono chiuso, qualsiasi cosa lo chieda. |
 | Suono | Silenzia l'intero programma. |

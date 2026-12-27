@@ -49,7 +49,8 @@ um PDF, suas páginas aparecem ao lado dos detalhes — as doze primeiras — pa
 
 ## Organizar
 
-Clique com o botão direito na árvore para usar **Nova categoria…**, **Renomear categoria…** e
+**Nova categoria…**, ao lado de *Adicionar uma peça…*, cria uma categoria. Clique com o botão direito
+na árvore também para isso, e para **Renomear categoria…** e
 **Remover categoria** (somente se vazia). Em uma peça, **Renomear peça…** dá um novo título, e sua
 pasta e os arquivos nomeados a partir dela (`.ly`, `.pdf`, `.wav`, `.mid`) recebem o nome
 correspondente; **Remover peça…** pergunta antes e então move a pasta para a lixeira, de onde pode

@@ -84,7 +84,7 @@ CI 还会审计依赖中的已知漏洞（`pip-audit`），并构建 Android 应
 | `tools/accuracy/accuracy_table.py` | 输出保存在 `ACCURACY-TABLE.csv` 中的每一列的最新数字：每次运行 `benchmark.py` 都会把它读取的各列写入其中。 |
 | `tools/accuracy/release_record.py VERSION RUN` | 发布某个版本的读取结果：`tools/accuracy/releases/VERSION.json` 和 `ACCURACY.md`。若有数字低于上一个版本，它会拒绝。 |
 | `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | 基准测试用的新乐曲：由种子随机作曲并由 LilyPond 制谱的音乐，使读取器在从未用来修正它的乐曲上接受检验。 |
-| `tools/i18n.py extract`、`check` | 将界面文字收集到 `messages.json`，并报告缺失、过时和损坏的翻译。 |
+| `tools/i18n.py extract`、`check`、`merge`、`rename` | 将界面文字收集到 `messages.json`；报告缺失、过时和损坏的翻译；加入 JSON 文件中的翻译；保留改写后文字的翻译。 |
 | `tools/make_icon.py`、`make_smufl_subset.py` | 图标，以及音乐字体子集。 |
 
 文档位于 `docs/`；译文位于 `docs/locales/<code>/`。网站是生成的，每当 `main` 变化时都会从 `docs/` 重新构建（`.github/workflows/pages.yml`）；但在 `main` 上的版本尚未发布时不会构建，要等到它发布时才构建。不要手动编辑生成的 HTML，文档变更时请把重新构建的 `website/` 一并提交。只陈述代码和测试能证明的内容。

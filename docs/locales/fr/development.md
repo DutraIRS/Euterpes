@@ -85,7 +85,7 @@ pas du tout.
 | `tools/accuracy/accuracy_table.py` | Affiche les derniers chiffres de chaque colonne, conservés dans `ACCURACY-TABLE.csv` : une exécution de `benchmark.py` y inscrit chaque colonne qu'elle lit. |
 | `tools/accuracy/release_record.py VERSION RUN` | Publie ce que lit une version : `tools/accuracy/releases/VERSION.json` et `ACCURACY.md`. Il refuse quand un chiffre est plus bas que dans la version précédente. |
 | `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | De nouvelles pièces pour le banc d'essai : de la musique composée au hasard à partir d'une graine et gravée par LilyPond, pour éprouver le lecteur sur des pièces sur lesquelles il n'a jamais été corrigé. |
-| `tools/i18n.py extract`, `check` | Rassemble le texte de l’interface dans `messages.json`, et signale les traductions manquantes, périmées et cassées. |
+| `tools/i18n.py extract`, `check`, `merge`, `rename` | Rassemble le texte de l’interface dans `messages.json` ; signale les traductions manquantes, périmées et cassées ; ajoute les traductions d’un fichier JSON ; garde les traductions d’un texte reformulé. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | L’icône et le sous-ensemble de la police musicale. |
 
 La documentation se trouve dans `docs/` ; les traductions dans `docs/locales/<code>/`. Le site est généré, et reconstruit à partir de `docs/` à chaque changement de `main` (`.github/workflows/pages.yml`) ; tant que la version de `main` n'est pas publiée, il attend, et sa publication le reconstruit. Ne modifiez pas le HTML généré à la main, et incluez le `website/` reconstruit dans les commits qui changent la documentation. Limitez les affirmations à ce que montrent le code et les tests.

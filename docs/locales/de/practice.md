@@ -6,7 +6,7 @@
 
 ## Wo was ist
 
-Die Einstellungen eines Durchlaufs liegen im Reiter **Üben** des Menübands (er erscheint nur auf dieser Seite, neben Ansicht): **Stimme**, **Tempo**, **Eingabe** und **In der Partitur**. Daneben liegen drei Übungen, jede ein eigener Reiter mit eigenem Notensystem: das [Rhythmusspiel](#rhythm-game), das [Vom-Blatt-Spiel](#sight-reading) und das [Diktat](#dictation). Keine davon verändert das geöffnete Stück, und die Einstellungen jeder Übung werden gespeichert. In der [Android-App](android.md) sind alle drei Reiter der Seite „Üben“. Der Bereich links, an der Stelle, wo auf der Seite „Schreiben“ der Text steht, enthält **Schleife**, **Üben beginnen**, **Wie es lief** und **Was als Nächstes zu üben ist**. Seine Lasche am Trenner klappt ihn ein und wieder aus, und Ziehen am Trenner stellt seine Breite ein; beides wird gespeichert.
+Der Reiter **Üben** des Menübands (er erscheint nur auf dieser Seite, neben Ansicht) beginnt mit dem, was jeder Durchlauf braucht: **Üben beginnen** und **Neu starten**, deine **Stimme** und das **Tempo**. Was du nur einmal einstellst, liegt hinter der Schaltfläche **Einrichtung**, die nennt, worauf du deine Noten spielst: Drücke sie, um **Eingabe** und **In der Partitur** zu zeigen oder einzuklappen. Neben diesem Reiter liegen drei Übungen, jede ein eigener Reiter mit eigenem Notensystem: das [Rhythmusspiel](#rhythm-game), das [Vom-Blatt-Spiel](#sight-reading) und das [Diktat](#dictation). Keine davon verändert das geöffnete Stück, und die Einstellungen jeder Übung werden gespeichert. In der [Android-App](android.md) sind alle drei Reiter der Seite „Üben“. Der Bereich links, an der Stelle, wo auf der Seite „Schreiben“ der Text steht, enthält **Wie es lief**, die **Schleife**, die **Aufnahme** und ganz unten **Was als Nächstes zu üben ist**. Seine Lasche am Trenner klappt ihn ein und wieder aus, und Ziehen am Trenner stellt seine Breite ein; beides wird gespeichert.
 
 ## Einen Durchlauf starten
 
@@ -14,8 +14,8 @@ Die Einstellungen eines Durchlaufs liegen im Reiter **Üben** des Menübands (er
 2. **Tempo.** Wähle, wie sich die Musik verhält:
    - **Warte auf mich** hält an jeder Note an, bis du sie spielst. Tasten, die du anschlägst, bevor die Musik bei einer Note ankommt, zählen für sie nicht, weder richtig noch falsch: Die Musik wartet an jeder Note, egal wie viele Tasten du vorweg anschlägst.
    - **Tempo halten** läuft im Tempo weiter, das in der unteren Leiste eingestellt ist. Jede Note wird als *richtig*, *zu früh*, *zu spät*, *falsch* oder *ausgelassen* bewertet. Eine falsche Taste, gespielt, wo eine Note fällig war, ist ein Fehler: Sie zählt als falsch, nicht zusätzlich als ausgelassen.
-3. **Eingabe.** Wähle *Bildschirm- und Computertasten*, ein MIDI-Keyboard (aufgeführt als *MIDI: Name*; **Erneut nach MIDI-Keyboards suchen** aktualisiert die Liste) oder *Mikrofon (eine Stimme)*.
-4. Drücke **Üben beginnen** oder Wiedergeben in der unteren Leiste (**Strg+Leertaste**): Auf der Seite „Üben“ startet das einen Durchlauf. Stopp (**Strg+.**) beendet ihn und mit ihm das Metronom. **Neu starten** neben Stopp (**Strg+R**) beginnt den Durchlauf von vorn oder am Anfang der Schleife, mit gelöschten Markierungen; der unfertige Durchlauf zählt nicht für deinen Verlauf.
+3. **Eingabe**, hinter **Einrichtung**. Wähle *Bildschirm- und Computertasten*, ein MIDI-Keyboard (aufgeführt als *MIDI: Name*; **Erneut nach MIDI-Keyboards suchen** aktualisiert die Liste) oder *Mikrofon (eine Stimme)*.
+4. Drücke **Üben beginnen** oder Wiedergeben in der unteren Leiste (**Leertaste** in der Partitur, **Strg+Leertaste** überall): Auf der Seite „Üben“ startet das einen Durchlauf. Stopp (**Strg+.**) beendet ihn und mit ihm das Metronom. **Neu starten** neben *Üben beginnen* (**Strg+R**) beginnt den Durchlauf von vorn oder am Anfang der Schleife, mit gelöschten Markierungen; der unfertige Durchlauf zählt nicht für deinen Verlauf.
 
 **Du solltest sehen:** Der Cursor springt zu deiner ersten Note. Bei Tempo halten wird jede Note beim Spielen in der Partitur markiert, und wenn du aufhörst, sagt eine Zusammenfassung, wie viele der erwarteten Noten du getroffen hast und welcher Anteil pünktlich war.
 
@@ -33,7 +33,7 @@ Tasten und ein MIDI-Keyboard melden immer, wann eine Note losgelassen wird, und 
 
 ### Bildschirmtasten
 
-Mit *Bildschirm- und Computertasten* erscheint eine Klaviatur mit allen 88 Tasten, von A0 bis C8. Klicke darauf oder spiele auf den Tasten des Computers: **A W S E D F T G Y H U J** sind eine Oktave ab C, **K O L P ; '** setzen sie fort, **Z** und **X** gehen eine Oktave nach unten und oben. Siehe [Tastenkürzel](keyboard-shortcuts.md#the-on-screen-keyboard).
+Mit *Bildschirm- und Computertasten* erscheint eine Klaviatur mit allen 88 Tasten, von A0 bis C8. In einem niedrigen Fenster ist sie eingeklappt, wenn sich die Seite öffnet; ihre Lasche klappt sie auf. Klicke darauf oder spiele auf den Tasten des Computers: **A W S E D F T G Y H U J** sind eine Oktave ab C, **K O L P ; '** setzen sie fort, **Z** und **X** gehen eine Oktave nach unten und oben. Siehe [Tastenkürzel](keyboard-shortcuts.md#the-on-screen-keyboard).
 
 ### Mikrofon
 
@@ -53,9 +53,9 @@ Jede Note, die du spielst, erreicht das Programm ein paar Millisekunden zu spät
 
 Wiederhole die Takte, die dir schwerfallen.
 
-**Am schnellsten:** Wähle die Noten aus (eine anklicken, eine andere mit Umschalt anklicken) und drücke dann die Schaltfläche **Schleife** in der unteren Leiste. Die Takte, in denen diese Noten stehen, werden wiederholt.
+**Am schnellsten:** Wähle die Noten aus (eine anklicken, eine andere mit Umschalt anklicken) und drücke dann die Schaltfläche **Schleife** in der unteren Leiste. Die Takte, in denen diese Noten stehen, werden wiederholt. Die Schaltfläche nennt sie, auf jeder Seite, und ein Klick darauf beendet die Schleife.
 
-**Andere Wege:** Halte **Alt** gedrückt und klicke oder ziehe über die Takte der Partitur, oder stelle im Bereich links *Ab Takt* und *bis* ein; drücke dann **Schleife** oder setze den Haken bei **Takte wiederholen**. Ohne ausgewählte Noten wiederholt Schleife die so gewählten Takte (Takt 1 bis 4, wenn nie welche gewählt wurden).
+**Andere Wege:** Klicke mit der rechten Maustaste auf einen Takt und wähle *Schleife ab hier* oder *Schleife bis hier*. Oder halte **Alt** gedrückt und klicke oder ziehe über die Takte der Partitur, oder stelle im Bereich links *Ab Takt* und *bis* ein; drücke dann **Schleife** oder setze den Haken bei **Takte wiederholen**. Ohne ausgewählte Noten wiederholt Schleife die so gewählten Takte (Takt 1 bis 4, wenn nie welche gewählt wurden).
 
 Die wiederholten Takte werden in der Partitur schattiert, und die Wiedergabe springt jedes Mal an ihren Anfang zurück, wenn sie ihr Ende erreicht, auch bei der normalen Wiedergabe.
 
@@ -65,7 +65,7 @@ Bei **Warte auf mich** wartet die Musik bei jedem Durchgang an den Noten der Sch
 
 ## Was die Partitur beim Spielen zeigt
 
-Unter **In der Partitur** gibt es drei Schalter, jeder für sich und gespeichert:
+Unter **In der Partitur**, hinter **Einrichtung**, gibt es drei Schalter, jeder für sich und gespeichert:
 
 - **Mein Spiel als Schatten anzeigen** umkreist jede Note, die du spielst, in Blau, in der Tonhöhe und in dem Moment, in dem du sie gespielt hast, mit einem dünnen blauen Balken darunter, so lang, wie du die Taste gehalten hast. Eine richtig gespielte Note wird um den notierten Kopf herum umkreist, sodass du ihn ebenfalls siehst; zu frühe, zu späte und falsche Noten stehen abseits. Tasten, die während des Vorzählens gedrückt werden, hinterlassen keinen Schatten.
 - **Note am Cursor pulsieren lassen** lässt sie einmal anschwellen und schrumpfen. Bei Warte auf mich atmet der Akkord, auf den die Musik wartet, bis du ihn spielst.
@@ -119,12 +119,12 @@ Wo die Melodie keine Zeichen einer Art hat, folgt diese Wertung den Noten, die d
 
 ## Einen Durchlauf aufnehmen und wieder ansehen
 
-Setze den Haken bei **Diesen Durchlauf aufnehmen** über *Üben beginnen* und übe dann wie gewohnt. Wenn der Durchlauf endet, wird er gespeichert, sofern du etwas gespielt hast. Ein Neustart verwirft die unfertige Aufnahme. Eine Aufnahme wächst nach 30 Minuten nicht weiter.
+Setze den Haken bei **Diesen Durchlauf aufnehmen** im Bereich links und übe dann wie gewohnt. Wenn der Durchlauf endet, wird er gespeichert, sofern du etwas gespielt hast. Ein Neustart verwirft die unfertige Aufnahme. Eine Aufnahme wächst nach 30 Minuten nicht weiter.
 
 **Aufnahmen…** öffnet die gespeicherten Durchläufe:
 
 - Wähle links einen aus. **Umbenennen…** gibt ihm einen Namen; **Löschen** entfernt ihn vom Computer.
-- **Wiedergeben** lässt die Partitur so laufen, wie sie lief: der Cursor, die Farbe jeder Note, wie sie bewertet wurde, die gespielten Noten als Schatten und die gewählten Effekte. Ziehe den Regler zu einem beliebigen Moment.
+- **Wiedergeben** lässt die Partitur so laufen, wie sie lief: der Cursor, die Farbe jeder Note, wie sie bewertet wurde, die gespielten Noten als Schatten und die gewählten Effekte. Ziehe den Regler zu einem beliebigen Moment, oder klicke in die Partitur, um dorthin zu springen, wo der Durchlauf an dieser Stelle war.
 - Die Liste unter der Partitur enthält jede Note, die zu früh, zu spät, falsch oder ausgelassen war, mit Zeit und Takt. Ein Klick auf eine springt eine Sekunde davor.
 - Du hörst die anderen Notensysteme und das Metronom so, wie sie klangen. Mit dem Mikrofon hörst du deine eigene Aufnahme, mit einem Keyboard die gespielten Noten im Klang des Programms.
 - **Audio exportieren…** schreibt diese Mischung als WAV oder MP3. **Video exportieren…** schreibt ein MP4 der laufenden Partitur mit dem Klang. Dafür muss [ffmpeg](https://ffmpeg.org/) installiert und im PATH sein; Euterpes lädt es nie herunter, und ohne es bleibt die Schaltfläche grau.

@@ -85,7 +85,7 @@ not at all.
 | `tools/accuracy/accuracy_table.py` | Prints the latest numbers of every column, kept in `ACCURACY-TABLE.csv`: a run of `benchmark.py` puts each column it reads there. |
 | `tools/accuracy/release_record.py VERSION RUN` | Publishes what a release reads: `tools/accuracy/releases/VERSION.json` and `ACCURACY.md`. It refuses when a number is lower than in the release before. |
 | `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | New pieces for the benchmark: music composed at random from a seed and engraved by LilyPond, so that the reader is tried on pieces it was never mended on. |
-| `tools/i18n.py extract`, `check` | Collects the interface text into `messages.json`, and reports missing, stale and broken translations. |
+| `tools/i18n.py extract`, `check`, `merge`, `rename` | Collects the interface text into `messages.json`; reports missing, stale and broken translations; adds the translations of a JSON file; keeps the translations of reworded text. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | The icon, and the music font subset. |
 
 The documentation lives in `docs/`; translations in `docs/locales/<code>/`. The site is generated, and built again from `docs/` whenever `main` changes (`.github/workflows/pages.yml`); while the version on `main` is not published yet it waits, and is built when that version is published. Do not edit generated HTML by hand, and commit the rebuilt `website/` with documentation changes. Keep claims to what the code and tests show.

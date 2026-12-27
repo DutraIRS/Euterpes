@@ -31,7 +31,7 @@ Ogni menu ha anche tasti di accesso: premi **Alt**, poi la lettera sottolineata.
 
 | Azione | Scorciatoia |
 |---|---|
-| Riproduci o metti in pausa | Ctrl+Spazio |
+| Riproduci o metti in pausa | Spazio sulla partitura; Ctrl+Spazio ovunque, anche nel testo |
 | Ferma e torna all'inizio (e ferma il metronomo) | Ctrl+. |
 | Riavvia la prova di esercitazione | Ctrl+R |
 | Attiva o disattiva l'altoparlante | Ctrl+Shift+K |
@@ -43,6 +43,9 @@ Ogni menu ha anche tasti di accesso: premi **Alt**, poi la lettera sottolineata.
 |---|---|
 | Ingrandisci | Ctrl+Più o Ctrl+rotellina su |
 | Riduci | Ctrl+Meno o Ctrl+rotellina giù |
+| Adatta la larghezza delle righe di una pagina alla finestra | Ctrl+0 |
+| Vai a una battuta dal suo numero | Ctrl+G |
+| Il menu di ciò che si può fare qui | Tasto Menu o Shift+F10, oppure un clic destro |
 | Mostra una pagina alla volta | Ctrl+Shift+P |
 | Segui il cursore su una riga | Ctrl+Shift+F |
 | La pagina precedente, la pagina successiva | Ctrl+Sinistra, Ctrl+Destra |
@@ -52,6 +55,15 @@ Ogni menu ha anche tasti di accesso: premi **Alt**, poi la lettera sottolineata.
 | Ripeti | Ctrl+Y |
 | Trasporta | Ctrl+Shift+T |
 | Testo alla nota selezionata | Ctrl+L |
+
+## Il testo della partitura
+
+| Azione | Scorciatoia |
+|---|---|
+| Cerca parole nel testo | Ctrl+F |
+| Cerca parole e sostituiscile | Ctrl+H |
+| Il punto trovato successivo, il precedente | F3, Shift+F3 (nella casella di ricerca anche Invio, Shift+Invio) |
+| Chiudi la barra di ricerca | Esc |
 
 ## Modificare sul rigo
 
@@ -84,7 +96,8 @@ Prima clicca una nota. Questi tasti funzionano mentre la partitura ha il focus.
 | Aggiungi/togli dalla selezione | Shift+clic o Ctrl+clic |
 | Sposta una nota | Con lo strumento **Sposta**, trascinala su o giù |
 | Scegli le battute del ciclo | Alt e clic o trascinamento sulle battute |
-| Ingrandimento | Ctrl e rotellina |
+| Ingrandimento, con la nota sotto il puntatore che resta al suo posto | Ctrl e rotellina |
+| Posa lo strumento in mano; senza strumento, apri il menu di ciò che si può fare qui | Clic destro |
 
 ## La casella del testo cantato
 

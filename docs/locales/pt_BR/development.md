@@ -103,7 +103,7 @@ Partituras, metadados e histórico são salvos com `core.files.write_safely`: in
 | `tools/accuracy/accuracy_table.py` | Imprime os números mais recentes de cada coluna, guardados em `ACCURACY-TABLE.csv`: uma execução de `benchmark.py` põe ali cada coluna que lê. |
 | `tools/accuracy/release_record.py VERSION RUN` | Publica o que uma versão lê: `tools/accuracy/releases/VERSION.json` e `ACCURACY.md`. Recusa quando um número é menor que na versão anterior. |
 | `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | Peças novas para o benchmark: música composta ao acaso a partir de uma semente e gravada pelo LilyPond, para que o leitor seja testado em peças nas quais nunca foi corrigido. |
-| `tools/i18n.py extract`, `check` | Reúne o texto da interface em `messages.json` e aponta traduções ausentes, obsoletas e quebradas. |
+| `tools/i18n.py extract`, `check`, `merge`, `rename` | Reúne o texto da interface em `messages.json`; aponta traduções ausentes, obsoletas e quebradas; acrescenta as traduções de um arquivo JSON; mantém as traduções de um texto reescrito. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | O ícone e o subconjunto da fonte musical. |
 
 A documentação fica em `docs/`; traduções, em `docs/locales/<code>/`. O site é gerado, e é

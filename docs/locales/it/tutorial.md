@@ -17,7 +17,7 @@ Preferisci un gioco? *Aiuto ▸ Viaggio di Orfeo* insegna le stesse abilità com
 
 Premi **Ctrl+Spazio** o il pulsante verde Riproduci in basso a sinistra.
 
-**Dovresti vedere** un cursore scorrere sul rigo mentre la musica suona. **Ctrl+Spazio** di nuovo mette in pausa; **Ctrl+.** ferma e torna all'inizio.
+**Dovresti vedere** un cursore scorrere sul rigo mentre la musica suona. **Ctrl+Spazio** di nuovo mette in pausa; **Ctrl+.** ferma e torna all'inizio. Mentre lavori sulla partitura, il tasto **Spazio** da solo fa lo stesso.
 
 Prova la casella **Tempo** accanto a Riproduci: 50 suona a metà velocità. La partitura non cambia; solo la riproduzione è più lenta.
 
@@ -54,7 +54,7 @@ In Modifica scegli **Sposta**, la mano nella scheda Scrivi. Premi su una testa d
 
 ## 8. Usare la palette
 
-Fai clic su un simbolo nel nastro sopra il rigo per armarlo: un altro valore di nota (nella scheda Note), una pausa, un punto, un diesis, un punto di staccato (Segni), *mf*. Resta premuto, il puntatore lo porta sopra la partitura, e la barra in basso dice cosa è armato. Poi fai clic su ogni nota su cui va, oppure trascina il simbolo su una nota. Lo stesso simbolo di nuovo, **Esc** o un clic destro lo disarma.
+Fai clic su un simbolo nel nastro sopra il rigo per armarlo: un altro valore di nota (nella scheda Note), una pausa, un punto, un diesis, un punto di staccato (Segni), *mf*. Resta premuto, il puntatore lo porta sopra la partitura, e la barra in basso dice cosa è armato. Poi fai clic su ogni nota su cui va, oppure trascina il simbolo su una nota. Lo stesso simbolo di nuovo, **Esc** o un clic destro lo disarma. Senza niente in mano, un clic destro apre un menu di ciò che si può fare lì.
 
 Con un valore di nota armato, fai clic su un punto vuoto del rigo per scriverci una nota.
 
@@ -82,13 +82,13 @@ Premi **Ctrl+S** e dai un nome alla partitura. Poi fai clic su **Esporta**, all'
 
 ## 12. Esercitarsi
 
-Apri **Pratica** (**Ctrl+2**). Scegli la tua parte, per esempio *Mano destra*, lascia l'input su *Tasti a schermo e tasti del computer* e premi **Inizia a esercitarti**.
+Apri **Pratica** (**Ctrl+2**). Nel nastro scegli la tua parte, per esempio *Mano destra*, lascia **Impostazioni** su *Tasti a schermo e tasti del computer* e premi **Inizia a esercitarti**.
 
 ![La pagina Pratica](../../../website/assets/screenshots/practice-light.png)
 
 Suona la nota evidenziata sulla tastiera a schermo (o sulla fila A, S, D, F… del computer). Con *Aspettami* la musica aspetta finché non suoni la nota giusta.
 
-**Dovresti vedere** la musica fermarsi a ogni nota e proseguire quando la suoni. Alla fine un riepilogo mostra quante note hai trovato e quante erano a tempo. Con una tastiera MIDI, sceglila sotto *Input*.
+**Dovresti vedere** la musica fermarsi a ogni nota e proseguire quando la suoni. Alla fine un riepilogo mostra quante note hai trovato e quante erano a tempo. Con una tastiera MIDI, premi **Impostazioni** e sceglila sotto *Input*.
 
 ## 13. Ripetere una battuta difficile
 

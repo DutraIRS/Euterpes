@@ -66,6 +66,8 @@ são a mesma configuração: alterá-las em um lugar atualiza o outro.
   vermelho de verde, diz **azul** para no tempo, **amarelo ou ocre** para adiantada ou atrasada e
   **laranja** para errada — um conjunto para temas claros e outro para escuros. Uma nota perdida
   mantém a cor nos dois.
+- **Sob o mouse: dizer o nome da nota sob o mouse**, ativado inicialmente: em Editar, uma pequena
+  etiqueta dá o nome da nota, seu compasso e seu tempo.
 
 Os temas estão na página Aparência, e as cores das notas, para lê-las, estão na página Visão da
 partitura. O controle sobre o qual o teclado age fica sempre visível: botões, caixas de seleção,
@@ -131,5 +133,6 @@ linhas de lista e abas ganham um anel quando têm o foco, e os campos de texto m
 
 Algumas escolhas são lembradas pela página que as usa, não pelas Opções: tamanho e posição da
 janela, arquivos recentes, zoom, texto ao lado da partitura e sua largura, faixa recolhida,
+escolhas de Configuração na aba Praticar à mostra ou recolhidas,
 compassos da repetição, escolhas de cada exercício da página Praticar, andamento e tempos da página Metrônomo, instrumento, nota e comparação da
 página Afinador e progresso da aventura.

@@ -85,7 +85,7 @@ py -3.12 -m venv .venv
 | `tools/accuracy/accuracy_table.py` | تطبع أحدث أرقام كل عمود، المحفوظة في `ACCURACY-TABLE.csv`: كل تشغيل لـ `benchmark.py` يضع فيه كل عمود يقرؤه. |
 | `tools/accuracy/release_record.py VERSION RUN` | تنشر ما يقرؤه إصدار: `tools/accuracy/releases/VERSION.json` و`ACCURACY.md`. وترفض إذا كان رقم أدنى مما في الإصدار السابق. |
 | `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | قطع جديدة للمعيار: موسيقى مؤلفة عشوائيًا من بذرة ومنقوشة بـ LilyPond، ليُجرَّب القارئ على قطع لم يُصلَح عليها قط. |
-| `tools/i18n.py extract`، `check` | تجمع نصوص الواجهة في `messages.json`، وتبلّغ عن الترجمات الناقصة والقديمة والمعطوبة. |
+| `tools/i18n.py extract`، `check`، `merge`، `rename` | تجمع نصوص الواجهة في `messages.json`؛ وتبلّغ عن الترجمات الناقصة والقديمة والمعطوبة؛ وتضيف ترجمات ملف JSON؛ وتحتفظ بترجمات النص المعاد صوغه. |
 | `tools/make_icon.py`، `make_smufl_subset.py` | الأيقونة، والمجموعة الفرعية من خط الموسيقى. |
 
 يوجد التوثيق في `docs/`؛ والترجمات في `docs/locales/<code>/`. الموقع مولَّد، ويُبنى من جديد من `docs/` كلما تغيّر `main` (`.github/workflows/pages.yml`)؛ وما دام إصدار `main` لم يُنشر بعد فإن البناء ينتظر، ويجري عند نشره. لا تعدّل HTML المولَّد يدويًا، وأودِع `website/` بعد إعادة بنائه مع تغييرات التوثيق. اقتصر في ادعاءاتك على ما تُظهره الشيفرة والاختبارات.

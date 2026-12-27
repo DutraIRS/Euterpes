@@ -8,7 +8,11 @@ In Euterpes una partitura è un file di testo LilyPond `.ly`. La scrivi in due m
 
 Euterpes non conserva mai una copia separata della musica da riscrivere poi nel file. Quando fai clic o trascini sul rigo, il programma calcola una piccola modifica al testo e la applica, come se l'avessi digitata tu. Tutto il resto del file rimane esattamente come l'hai scritto: commenti, spazi, comandi che Euterpes non conosce. Le annotazioni a mano libera e di testo sono un'eccezione: vengono conservate in un file separato accanto alla partitura.
 
-Questo significa anche che **Ctrl+Z** annulla una modifica sul rigo come qualsiasi digitazione, un passo per ogni azione. Le frecce **Annulla** e **Ripeti** stanno all'estrema sinistra del nastro, prima delle sue schede, accanto a Nuovo, Apri e Salva, così ci sono qualunque scheda sia aperta; sono grigie finché non c'è nulla da annullare o ripetere.
+Questo significa anche che **Ctrl+Z** annulla una modifica sul rigo come qualsiasi digitazione, un passo per ogni azione. Le frecce **Annulla** e **Ripeti** stanno all'estrema sinistra del nastro, prima delle sue schede, accanto a Nuovo, Apri e Salva, così ci sono qualunque scheda sia aperta; sono grigie finché non c'è nulla da annullare o ripetere. Appoggia il mouse su una di esse per leggere quale passo compie; la barra in basso dice cosa è stato annullato o ripristinato. Ciò che digiti subito dopo una modifica sul rigo è un passo a sé.
+
+## Una nuova partitura
+
+*File ▸ Nuovo* (**Ctrl+N**) offre una partitura vuota, o una **come quella aperta**: gli stessi righi, strumenti, chiavi, tonalità e tempo, con tante battute quante ne chiedi e una pausa in ciascuna.
 
 ## Scrivere nel testo
 
@@ -28,9 +32,11 @@ Digita LilyPond. Una partitura minima:
 
 Smetti di digitare per un momento e il rigo segue. La barra in basso suona la musica che vedi.
 
-**Problemi.** Ciò che Euterpes non riesce a leggere è sottolineato nel testo. Appoggia il mouse sulla sottolineatura per leggerne il motivo. Un segno nella barra in basso conta i problemi; cliccalo per andare al successivo. Un problema non impedisce al resto della partitura di essere mostrato e suonato. Le cose che il lettore conserva ma non disegna non sono problemi. [Testo della partitura](score-text.md) elenca ciò che viene capito.
+**Problemi.** Ciò che Euterpes non riesce a leggere è sottolineato nel testo. Appoggia il mouse sulla sottolineatura per leggerne il motivo. Un segno nella barra in basso conta i problemi; cliccalo per andare al successivo, o tieni premuto **Maiusc** e clicca per andare al precedente. Una finestra dice cosa non va in quel punto e ha anche *Problema precedente* e *Problema successivo*. Un problema non impedisce al resto della partitura di essere mostrato e suonato. Le cose che il lettore conserva ma non disegna non sono problemi. [Testo della partitura](score-text.md) elenca ciò che viene capito.
 
-**Testo e rigo insieme.** Clicca una nota sul rigo e il suo testo viene selezionato. Sposta il cursore del testo e la sua nota viene evidenziata.
+**Testo e rigo insieme.** Clicca una nota sul rigo e il suo testo viene selezionato. Sposta il cursore del testo e la sua nota viene evidenziata. Ciò che una modifica sul rigo ha cambiato nel testo resta colorato finché non fai qualcos'altro.
+
+**Trovare parole e battute.** **Ctrl+F** apre sotto il testo una barra che vi cerca le parole, e la partitura mostra ogni punto; **F3** va al successivo e **Maiusc+F3** al precedente. **Ctrl+H** inoltre le sostituisce, una o tutte; tutte insieme sono un solo passo per Annulla. **Ctrl+G** chiede il numero di una battuta e ci va, nel testo e sulla partitura. Tutti e tre sono nel menu *Modifica*.
 
 **Nascondere il testo.** **Ctrl+T**, la linguetta sul divisore accanto al testo, o **Testo** nella scheda Vista fanno scorrere il testo via a sinistra e lo riportano, alla larghezza in cui l'avevi lasciato. *Visualizza ▸ Mostra il testo* fa lo stesso. Trascina il divisore per allargare o restringere il testo. La dimensione del testo si imposta in *Opzioni ▸ Aspetto ▸ Dimensione testo dell'editor*.
 
@@ -40,11 +46,22 @@ Smetti di digitare per un momento e il rigo segue. La barra in basso suona la mu
 
 Un brano si apre in **Lettura**: niente di ciò che fai sul rigo lo cambia, né un clic, né un trascinamento, né un
 tasto. Un clic su una nota sposta il punto da cui parte Riproduci, così puoi ascoltare da lì. Premi **E**, o
-*Modifica* nel gruppo **Mouse** della scheda Scrivi, per passare a **Modifica**, dove i clic selezionano e la palette, i tasti e
-i trascinamenti cambiano la partitura, e di nuovo **E** (o *Vista*) per tornare a Lettura. In Modifica il cursore di riproduzione non si muove mai,
-così non è mai d'intralcio. In Lettura, se provi a fare una modifica, la barra in basso dice «Premi E per modificare la partitura»;
-cliccare uno strumento che si arma (un segno, un'alterazione, una durata, Sposta o una modalità Battute)
-passa a Modifica e lo arma lì.
+*Modifica* nel gruppo **Mouse**, a sinistra nel nastro, per passare a **Modifica**, dove i clic selezionano e la palette, i tasti e
+i trascinamenti cambiano la partitura, e di nuovo **E** (o *Vista*) per tornare a Lettura. Questo gruppo
+resta lì in ogni scheda. In Modifica un clic non sposta mai il cursore di riproduzione,
+così non è mai d'intralcio. In Lettura, se provi a fare una modifica, una piccola etichetta nel punto del clic e la barra in basso dicono
+«Premi E per modificare la partitura»; cliccare uno strumento che si arma (un segno, un'alterazione, una durata, Sposta o una modalità
+Battute) passa a Modifica e lo arma lì.
+
+La barra in basso dice sempre che cosa fa ora un clic sulla partitura: Lettura o Modifica, lo strumento in mano, o
+la nota che una legatura di portamento sta ancora aspettando.
+
+In Modifica, appoggia il mouse su una nota per leggerne il nome, la battuta e il movimento («D5 · battuta 14, movimento 2»).
+*Opzioni ▸ Accessibilità ▸ Sotto il mouse* lo disattiva.
+
+**Fai clic destro** sulla partitura, o premi il tasto **Menu**, per ciò che si può fare lì: riprodurre da qui,
+ripetere in ciclo da questa battuta o fino a questa; in Lettura anche esercitarti sul brano, e in Modifica trasportare, scrivere parole,
+trasformare in pausa o duplicare. Mentre hai uno strumento in mano, un clic destro lo posa.
 
 ### Selezionare
 
@@ -54,7 +71,7 @@ passa a Modifica e lo arma lì.
 - **Ctrl+A** seleziona tutte le note e le pause (*Modifica ▸ Seleziona tutte le note*).
 - Clicca sul rigo vuoto, senza un valore di nota scelto nella palette, per deselezionare.
 
-**Da dove parte Riproduci.** In **Lettura**, mentre la musica è ferma o in pausa, un clic su una nota o sul rigo vuoto sposta lì il cursore di riproduzione, e Riproduci parte da lì. In **Modifica** il cursore non si muove mai: i clic selezionano. Il puntatore mostra cosa farà un clic: una croce dove scrive una nota, la freccia normale ovunque altrove (su una nota seleziona; sul rigo vuoto, in Lettura, sposta il cursore di riproduzione). Il cursore del testo serve per il testo che digiti, mai per il rigo.
+**Da dove parte Riproduci.** In **Lettura**, mentre la musica è ferma o in pausa, un clic su una nota o sul rigo vuoto sposta lì il cursore di riproduzione, e Riproduci parte da lì. In **Modifica** i clic selezionano e lasciano il cursore dov'è; lo spostano *Riproduci da qui*, nel menu di un clic destro, e la [striscia sopra la barra in basso](playback.md#riprodurre-una-partitura). Il puntatore mostra cosa farà un clic: una croce dove scrive una nota, la freccia normale ovunque altrove (su una nota seleziona; sul rigo vuoto, in Lettura, sposta il cursore di riproduzione). Il cursore del testo serve per il testo che digiti, mai per il rigo.
 
 ### Spostare
 
@@ -73,7 +90,7 @@ La palette sta sopra il rigo, nelle schede del nastro:
 - **Strumenti**: aggiungi il rigo di uno strumento, controlla le estensioni, estrai una parte e trasporta.
 - **Vista**: ingrandimento, come è mostrata la partitura, le pagine e il testo.
 
-Nuovo, Apri, Salva, Annulla e Ripeti stanno all'estrema sinistra, prima delle schede, e Importa, Registra ed Esporta all'estrema destra, in ogni scheda. In una finestra stretta Importa, Registra ed Esporta mostrano solo le loro icone.
+Nuovo, Apri, Salva, Annulla e Ripeti stanno all'estrema sinistra, prima delle schede, e Importa, Registra ed Esporta all'estrema destra, in ogni scheda. **Taglia**, **Copia**, **Incolla**, **Duplica**, **Elimina** e **Trasporta** stanno dopo Annulla e Ripeti, grigi finché nessuna nota è selezionata. In una finestra stretta Importa, Registra ed Esporta mostrano solo le loro icone, e questi sei cedono il posto alle schede; li ha anche il menu *Modifica*.
 
 ### Annotazioni
 
@@ -175,13 +192,15 @@ Trascina una chiave o un metro dalla palette su una nota per mettere `\clef` o `
 
 ## Suonare mentre scrivi
 
-Riproduci (**Ctrl+Spazio**) in qualsiasi momento. I righi senza note in una riga vengono tolti da quella riga, come chiede il preludio di Rachmaninov, e i clic trovano comunque il rigo giusto.
+Riproduci in qualsiasi momento: **Spazio** mentre lavori sulla partitura, **Ctrl+Spazio** ovunque, anche nel testo. I righi senza note in una riga vengono tolti da quella riga, come chiede il preludio di Rachmaninov, e i clic trovano comunque il rigo giusto.
 
 Le righe della partitura sono spaziate in base a ciò che è disegnato: dove le note, i segni o le parole di un rigo toccano quelli del rigo sotto, quella riga viene ridisegnata con spazio tra loro. Il nome di uno strumento sta a sinistra della prima riga, e il nome breve, se il file lo dà, a sinistra delle successive, lontano dalle graffe; un nome di più parole va su due righe quando questo rende la sua colonna più stretta. Una parola che una legatura di portamento attraverserebbe viene spostata fuori dalla sua strada, e un segno d'ottava su più voci di uno stesso rigo viene disegnato una volta sola.
 
 ## Le pagine della partitura
 
 La partitura può mostrare una pagina alla volta (**Visualizza ▸ Mostra una pagina alla volta**, Ctrl+Shift+P), girando le pagine con **Ctrl+Sinistra** e **Ctrl+Destra** accanto alle frecce di pagina sopra la partitura, oppure seguire il cursore lungo una riga di musica. Una pagina è un foglio di carta: *Opzioni ▸ Vista della partitura ▸ Carta* la sceglie (A3, A4, A5, Letter, Legal o Tabloid, un foglio misurato da te in millimetri, in verticale o in orizzontale) e le pagine vanno a capo alle linee di battuta, così una riga di musica non viene mai tagliata in due. La carta è A4 con margini di 2 cm finché non ne scegli un'altra; *Adatta alla finestra* dà invece alle pagine la dimensione della finestra.
+
+*Visualizza ▸ Adatta alla larghezza* (**Ctrl+0**) regola l'ingrandimento in modo che le righe di una pagina riempiano la finestra da un lato all'altro, con i margini della pagina fuori dalla vista. Anche **Ctrl** e la rotellina ingrandiscono e riducono, e la nota sotto il puntatore resta dov'è.
 
 La pagina a schermo è un'anteprima della stampa: *Esporta come PDF* dispone le sue pagine sulla stessa carta, alla stessa dimensione con cui la stamperebbe una stampante.
 

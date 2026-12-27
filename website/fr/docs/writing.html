@@ -3,7 +3,9 @@
 <p><img loading="lazy" src="../../assets/screenshots/write-light.png" alt="La page Écrire" /></p>
 <h2 id="le-texte-fait-foi">Le texte fait foi</h2>
 <p>Euterpes ne garde jamais une copie séparée de la musique qu'il réécrirait dans le fichier. Quand vous cliquez ou faites glisser sur la portée, le programme calcule une petite modification du texte et l'applique, comme si vous l'aviez tapée. Tout le reste du fichier reste exactement tel que vous l'avez écrit : commentaires, espacement, commandes qu'Euterpes ne connaît pas. Les annotations à main levée et de texte font exception : elles sont conservées dans un fichier annexe séparé.</p>
-<p>Cela signifie aussi que <strong>Ctrl+Z</strong> annule une modification sur la portée comme n'importe quelle saisie, une étape par action. Les flèches <strong>Annuler</strong> et <strong>Rétablir</strong> se trouvent tout à gauche du ruban, avant ses onglets, à côté de Nouveau, Ouvrir et Sauvegarder : elles sont donc là quel que soit l'onglet ouvert ; elles sont grisées tant qu'il n'y a rien à annuler ou à rétablir.</p>
+<p>Cela signifie aussi que <strong>Ctrl+Z</strong> annule une modification sur la portée comme n'importe quelle saisie, une étape par action. Les flèches <strong>Annuler</strong> et <strong>Rétablir</strong> se trouvent tout à gauche du ruban, avant ses onglets, à côté de Nouveau, Ouvrir et Sauvegarder : elles sont donc là quel que soit l'onglet ouvert ; elles sont grisées tant qu'il n'y a rien à annuler ou à rétablir. Posez la souris sur l'une d'elles pour lire quelle étape elle prend ; la barre du bas dit ce qui a été annulé ou rétabli. Ce que vous tapez juste après une modification sur la portée est une étape à part.</p>
+<h2 id="une-nouvelle-partition">Une nouvelle partition</h2>
+<p><em>Fichier ▸ Nouveau</em> (<strong>Ctrl+N</strong>) propose une partition vide, ou une partition <strong>comme celle qui est ouverte</strong> : les mêmes portées, instruments, clés, armure et mesure, avec autant de mesures que vous en demandez et un silence dans chacune.</p>
 <h2 id="ecrire-dans-le-texte">Écrire dans le texte</h2>
 <p>Saisissez du LilyPond. Partition minimale :</p>
 <pre><code class="language-lilypond">\version &quot;2.24.0&quot;
@@ -17,18 +19,27 @@
 }
 </code></pre>
 <p>Arrêtez de taper un instant et la portée suit. La barre du bas joue la musique que vous voyez.</p>
-<p><strong>Problèmes.</strong> Ce qu'Euterpes ne peut pas lire est souligné dans le texte. Posez la souris sur le soulignement pour en lire la raison. Un signe dans la barre du bas compte les problèmes ; cliquez dessus pour aller au suivant. Un problème n'empêche pas le reste de la partition de s'afficher et de se jouer. Ce que le lecteur conserve sans le dessiner n'est pas un problème. <a href="score-text.html">Texte de partition</a> liste ce qui est compris.</p>
-<p><strong>Texte et portée ensemble.</strong> Cliquez sur une note de la portée et son texte est sélectionné. Déplacez le curseur du texte et sa note est mise en évidence.</p>
+<p><strong>Problèmes.</strong> Ce qu'Euterpes ne peut pas lire est souligné dans le texte. Posez la souris sur le soulignement pour en lire la raison. Un signe dans la barre du bas compte les problèmes ; cliquez dessus pour aller au suivant, ou maintenez <strong>Maj</strong> et cliquez pour aller au précédent. Une fenêtre dit ce qui ne va pas à cet endroit et offre aussi <em>Problème précédent</em> et <em>Problème suivant</em>. Un problème n'empêche pas le reste de la partition de s'afficher et de se jouer. Ce que le lecteur conserve sans le dessiner n'est pas un problème. <a href="score-text.html">Texte de partition</a> liste ce qui est compris.</p>
+<p><strong>Texte et portée ensemble.</strong> Cliquez sur une note de la portée et son texte est sélectionné. Déplacez le curseur du texte et sa note est mise en évidence. Ce qu'une modification sur la portée a changé dans le texte reste teinté jusqu'à ce que vous fassiez autre chose.</p>
+<p><strong>Trouver des mots et des mesures.</strong> <strong>Ctrl+F</strong> ouvre sous le texte une barre qui y recherche des mots, et la partition montre chaque endroit ; <strong>F3</strong> va au suivant et <strong>Maj+F3</strong> au précédent. <strong>Ctrl+H</strong> les remplace aussi, un seul ou tous ; tous ensemble ne font qu'une étape pour Annuler. <strong>Ctrl+G</strong> demande le numéro d'une mesure et y va, dans le texte et sur la partition. Les trois sont dans le menu <em>Édition</em>.</p>
 <p><strong>Masquer le texte.</strong> <strong>Ctrl+T</strong>, la languette du séparateur à côté du texte, ou <strong>Texte</strong> dans l'onglet Affichage fait glisser le texte vers la gauche et le ramène, à la largeur où vous l'avez laissé. <em>Affichage ▸ Afficher le texte</em> fait de même. Faites glisser le séparateur pour élargir ou rétrécir le texte. La taille du texte se règle dans <em>Options ▸ Apparence ▸ Taille du texte de l'éditeur</em>.</p>
 <h2 id="ecrire-sur-la-portee">Écrire sur la portée</h2>
 <h3 id="lire-et-modifier">Lire et Modifier</h3>
 <p>Une pièce s'ouvre en mode <strong>Lire</strong> : rien de ce que vous faites sur la portée ne la change, ni un clic, ni un glissement, ni une
 touche. Un clic sur une note déplace le point où Lecture commence, pour que vous puissiez écouter à partir de là. Appuyez sur <strong>E</strong>, ou sur
-<em>Modifier</em> dans le groupe <strong>Souris</strong> de l'onglet Écrire, pour passer en mode <strong>Modifier</strong>, où les clics sélectionnent et où la palette, les touches et
-les glissements modifient la partition, et de nouveau sur <strong>E</strong> (ou sur <em>Affichage</em>) pour revenir à Lire. Le curseur de lecture ne bouge jamais en mode Modifier :
-il ne gêne donc jamais. En mode Lire, une modification tentée affiche « Appuyez sur E pour modifier la partition » dans la
-barre du bas ; cliquer sur un outil qui s'active (un signe, une altération, une durée, Déplacer ou un mode Mesure)
-passe en mode Modifier et l'y active à la place.</p>
+<em>Modifier</em> dans le groupe <strong>Souris</strong>, à gauche du ruban, pour passer en mode <strong>Modifier</strong>, où les clics sélectionnent et où la palette, les touches et
+les glissements modifient la partition, et de nouveau sur <strong>E</strong> (ou sur <em>Affichage</em>) pour revenir à Lire. Ce groupe
+y reste dans tous les onglets. En mode Modifier, un clic ne déplace jamais le curseur de lecture :
+il ne gêne donc jamais. En mode Lire, une modification tentée affiche « Appuyez sur E pour modifier la partition » dans une
+petite étiquette à l'endroit du clic et dans la barre du bas ; cliquer sur un outil qui s'active (un signe, une altération, une
+durée, Déplacer ou un mode Mesure) passe en mode Modifier et l'y active à la place.</p>
+<p>La barre du bas dit toujours ce que fait maintenant un clic sur la partition : Lire ou Modifier, l'outil en main, ou
+la note qu'une liaison d'expression attend encore.</p>
+<p>En mode Modifier, posez la souris sur une note pour lire son nom, sa mesure et son temps (« D5 · mesure 14, temps 2 »).
+<em>Options ▸ Accessibilité ▸ Sous la souris</em> désactive cela.</p>
+<p><strong>Faites un clic droit</strong> sur la partition, ou appuyez sur la touche <strong>Menu</strong>, pour voir ce qu'on peut faire à cet endroit : jouer à partir d'ici,
+boucler à partir de cette mesure ou jusqu'à elle ; en mode Lire, aussi travailler le morceau, et en mode Modifier, transposer, écrire des mots,
+remplacer par un silence ou dupliquer. Tant qu'un outil est en main, un clic droit le pose à la place.</p>
 <h3 id="selectionner">Sélectionner</h3>
 <ul>
 <li>Cliquez sur une note ou un silence pour le sélectionner. Un clic sur une note la fait aussi entendre.</li>
@@ -37,7 +48,7 @@ passe en mode Modifier et l'y active à la place.</p>
 <li><strong>Ctrl+A</strong> sélectionne toutes les notes et tous les silences (<em>Édition ▸ Sélectionner toutes les notes</em>).</li>
 <li>Cliquez sur la portée vide, sans valeur de note choisie dans la palette, pour désélectionner.</li>
 </ul>
-<p><strong>Où Lecture commence.</strong> En mode <strong>Lire</strong>, quand la musique est arrêtée ou en pause, un clic sur une note ou sur la portée vide y déplace le curseur de lecture, et Lecture part de là. En mode <strong>Modifier</strong>, le curseur ne bouge jamais : les clics sélectionnent. Le pointeur montre ce que fera un clic : une croix là où il écrit une note, la flèche simple partout ailleurs (sur une note, il sélectionne ; sur la portée vide, il déplace le curseur de lecture en mode Lire). Le curseur du texte sert au texte que vous tapez, jamais à la portée.</p>
+<p><strong>Où Lecture commence.</strong> En mode <strong>Lire</strong>, quand la musique est arrêtée ou en pause, un clic sur une note ou sur la portée vide y déplace le curseur de lecture, et Lecture part de là. En mode <strong>Modifier</strong>, les clics sélectionnent et laissent le curseur où il est ; <em>Jouer à partir d'ici</em>, dans le menu d'un clic droit, et la <a href="playback.html#jouer-une-partition">bande au-dessus de la barre du bas</a> le déplacent. Le pointeur montre ce que fera un clic : une croix là où il écrit une note, la flèche simple partout ailleurs (sur une note, il sélectionne ; sur la portée vide, il déplace le curseur de lecture en mode Lire). Le curseur du texte sert au texte que vous tapez, jamais à la portée.</p>
 <h3 id="deplacer">Déplacer</h3>
 <ul>
 <li>Avec l'outil <strong>Déplacer</strong> armé (la main du groupe <strong>Souris</strong>), appuyez sur une note et faites-la glisser vers le haut ou le bas. Elle avance degré par degré sur la portée ; la lâcher change la hauteur dans le texte. Avec plusieurs notes sélectionnées, appuyez sur l'une d'elles pour les déplacer toutes.</li>
@@ -54,7 +65,7 @@ passe en mode Modifier et l'y active à la place.</p>
 <li><strong>Instruments</strong> : ajouter la portée d'un instrument, vérifier les étendues, extraire une partie et transposer.</li>
 <li><strong>Affichage</strong> : le zoom, la façon dont la partition est affichée, les pages et le texte.</li>
 </ul>
-<p>Nouveau, Ouvrir, Sauvegarder, Annuler et Rétablir se trouvent tout à gauche, avant les onglets, et Importer, Enregistrer et Exporter tout à droite, sur chaque onglet. Dans une fenêtre étroite, Importer, Enregistrer et Exporter n'affichent que leur icône.</p>
+<p>Nouveau, Ouvrir, Sauvegarder, Annuler et Rétablir se trouvent tout à gauche, avant les onglets, et Importer, Enregistrer et Exporter tout à droite, sur chaque onglet. <strong>Couper</strong>, <strong>Copier</strong>, <strong>Coller</strong>, <strong>Dupliquer</strong>, <strong>Supprimer</strong> et <strong>Transposer</strong> se trouvent après Annuler et Rétablir, grisés tant qu'aucune note n'est sélectionnée. Dans une fenêtre étroite, Importer, Enregistrer et Exporter n'affichent que leur icône, et ces six boutons cèdent la place aux onglets ; le menu <em>Édition</em> les contient aussi.</p>
 <h3 id="annotations">Annotations</h3>
 <p>Dans l'onglet <strong>Écrire</strong>, choisissez <strong>À main levée</strong> dans <strong>Annotations</strong> puis faites glisser pour
 dessiner, ou choisissez <strong>Bloc de texte</strong> puis cliquez pour saisir plusieurs lignes. Les blocs de
@@ -274,7 +285,7 @@ cette note.</p>
 <h2 id="tonalites-chiffrages-de-mesure-et-cles">Tonalités, chiffrages de mesure et clés</h2>
 <p>Faites glisser une clé ou un chiffrage de mesure de la palette sur une note pour mettre <code>\clef</code> ou <code>\time</code> avant elle. Pour une nouvelle tonalité, choisissez-en une dans le groupe <strong>Tonalité</strong> de l'onglet Partition et cliquez sur une note (sept tonalités courantes, ou <em>Une autre tonalité…</em> pour les trente) ; elle est écrite <code>\key d \major</code> au début de cette mesure. Un changement de tonalité ou de chiffrage de mesure va à toutes les portées de la partition, et la portée d'un instrument transpositeur reçoit la tonalité qu'il lit (ré majeur en sons réels est mi majeur pour une clarinette en si bémol) ; une clé ne change que sa propre portée. Ajoutez des portées d'instruments entières avec <strong>Ajouter un instrument</strong> de l'onglet Instruments (<a href="composition.html">Composition</a>).</p>
 <h2 id="jouer-pendant-lecriture">Jouer pendant l'écriture</h2>
-<p>Lancez la lecture (<strong>Ctrl+Espace</strong>) à tout moment. Les portées sans aucune note dans une ligne sont omises de cette ligne, comme le demande le prélude de Rachmaninov, et les clics trouvent toujours la bonne portée.</p>
+<p>Lancez la lecture à tout moment : <strong>Espace</strong> pendant que vous travaillez sur la partition, <strong>Ctrl+Espace</strong> partout, dans le texte aussi. Les portées sans aucune note dans une ligne sont omises de cette ligne, comme le demande le prélude de Rachmaninov, et les clics trouvent toujours la bonne portée.</p>
 <p>Les lignes de la partition sont espacées selon ce qui est dessiné : lorsqu'une note, une marque ou un
 mot d'une portée touche ceux de la portée du dessous, la ligne est redessinée avec assez d'espace.
 Le nom d'un instrument figure à gauche de la première ligne, et son nom court, si le fichier en
@@ -284,6 +295,7 @@ phrasé traverserait est écarté, et un signe d'octave portant sur plusieurs vo
 n'est dessiné qu'une fois.</p>
 <h2 id="les-pages-de-la-partition">Les pages de la partition</h2>
 <p>La partition peut afficher une page à la fois (<strong>Affichage ▸ Afficher une page à la fois</strong>, Ctrl+Maj+P), en tournant les pages avec <strong>Ctrl+Gauche</strong> et <strong>Ctrl+Droite</strong> ou avec les flèches de page au-dessus de la partition, ou suivre le curseur sur une seule ligne de musique. Une page est une feuille de papier : <em>Options ▸ Vue partition ▸ Papier</em> le choisit (A3, A4, A5, Letter, Legal ou Tabloid, une feuille mesurée vous-même en millimètres, en portrait ou en paysage), et les pages se coupent aux barres de mesure, si bien qu'une ligne de musique n'est jamais coupée en deux. Le papier est A4 avec des marges de 2 cm tant que vous n'en choisissez pas un autre ; <em>Ajuster à la fenêtre</em> donne plutôt aux pages la taille de la fenêtre.</p>
+<p><em>Affichage ▸ Ajuster à la largeur</em> (<strong>Ctrl+0</strong>) règle le zoom pour que les lignes d'une page remplissent la fenêtre d'un bord à l'autre, les marges de la page restant hors de vue. <strong>Ctrl</strong> et la molette zooment aussi, et la note sous le pointeur reste où elle est.</p>
 <p>La page à l'écran est un aperçu de l'impression : <em>Exporter en PDF</em> dispose ses pages sur le même papier, à la taille à laquelle une imprimante les imprimerait.</p>
 <h2 id="gravure-de-qualite-imprimerie">Gravure de qualité imprimerie</h2>
 <p>La portée que vous modifiez est la gravure rapide propre à Euterpes. Si <a href="https://lilypond.org/">LilyPond</a> est installé, <em>Exporter</em> propose aussi des PDF, PNG et SVG gravés par LilyPond, et un aperçu avant impression. LilyPond est cherché aux endroits habituels ; sinon, indiquez où il se trouve dans les Options. Quand LilyPond ne peut pas graver une partition, une fenêtre montre ce qu'il a dit, avec un bouton <strong>Aller à la ligne</strong>. Voir <a href="lilypond.html">Gravure avec LilyPond</a>.</p>

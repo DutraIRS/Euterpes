@@ -80,7 +80,7 @@ CI はさらに、依存パッケージの既知の脆弱性を監査し（`pip-
 | `tools/accuracy/accuracy_table.py` | `ACCURACY-TABLE.csv` に保存された各列の最新の数値を表示します。`benchmark.py` を実行すると、読んだ列がそこに記録されます。 |
 | `tools/accuracy/release_record.py VERSION RUN` | リリースの読み取り結果を公開します：`tools/accuracy/releases/VERSION.json` と `ACCURACY.md`。数値が前のリリースより低い場合は拒否します。 |
 | `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | ベンチマーク用の新しい曲：シードからランダムに作曲し、LilyPond で組版した音楽。読み取りを、一度も調整に使っていない曲で試すためのものです。 |
-| `tools/i18n.py extract`、`check` | インターフェースの文字列を `messages.json` に集め、未翻訳、古い翻訳、壊れた翻訳を報告します。 |
+| `tools/i18n.py extract`、`check`、`merge`、`rename` | インターフェースの文字列を `messages.json` に集めます。未翻訳、古い翻訳、壊れた翻訳を報告します。JSON ファイルの翻訳を加えます。言い換えた文字列の翻訳を引き継ぎます。 |
 | `tools/make_icon.py`、`make_smufl_subset.py` | アイコンと、音楽フォントのサブセット。 |
 
 ドキュメントは `docs/` に、翻訳は `docs/locales/<code>/` にあります。サイトは生成物で、`main` が変わるたびに `docs/` から作り直されます（`.github/workflows/pages.yml`）。ただし、`main` のバージョンがまだ公開されていない間は作り直されず、公開されたときに作り直されます。生成された HTML を手で編集せず、ドキュメントを変更したら再生成した `website/` も一緒にコミットしてください。説明は、コードとテストで確認できることに限ってください。

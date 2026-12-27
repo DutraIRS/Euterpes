@@ -31,7 +31,7 @@ Cada menú también tiene teclas de acceso: pulsa **Alt** y luego la letra subra
 
 | Acción | Atajo |
 |---|---|
-| Reproducir o pausar | Ctrl+Espacio |
+| Reproducir o pausar | Espacio en la partitura; Ctrl+Espacio en cualquier sitio, también en el texto |
 | Detener y volver al inicio (también detiene el metrónomo) | Ctrl+. |
 | Reiniciar la práctica | Ctrl+R |
 | Silenciar o reactivar el altavoz | Ctrl+Mayús+K |
@@ -43,6 +43,9 @@ Cada menú también tiene teclas de acceso: pulsa **Alt** y luego la letra subra
 |---|---|
 | Ampliar | Ctrl+Más o Ctrl+rueda arriba |
 | Reducir | Ctrl+Menos o Ctrl+rueda abajo |
+| Ajustar el ancho de las líneas de una página a la ventana | Ctrl+0 |
+| Ir a un compás por su número | Ctrl+G |
+| El menú de lo que se puede hacer aquí | Tecla Menú o Mayús+F10, o un clic derecho |
 | Mostrar una página cada vez | Ctrl+Mayús+P |
 | Seguir el cursor en una línea | Ctrl+Mayús+F |
 | La página anterior, la página siguiente | Ctrl+Izquierda, Ctrl+Derecha |
@@ -52,6 +55,15 @@ Cada menú también tiene teclas de acceso: pulsa **Alt** y luego la letra subra
 | Rehacer | Ctrl+Y |
 | Transponer | Ctrl+Mayús+T |
 | Letra en la nota seleccionada | Ctrl+L |
+
+## El texto de la partitura
+
+| Acción | Atajo |
+|---|---|
+| Buscar palabras en el texto | Ctrl+F |
+| Buscar palabras y reemplazarlas | Ctrl+H |
+| El siguiente lugar encontrado, el anterior | F3, Mayús+F3 (en el cuadro de búsqueda también Intro, Mayús+Intro) |
+| Cerrar la barra de búsqueda | Esc |
 
 ## Edición en el pentagrama
 
@@ -84,7 +96,8 @@ Haz clic primero en una nota. Estas teclas funcionan mientras el pentagrama tien
 | Añadir o quitar de la selección | Mayús+clic o Ctrl+clic |
 | Mover una nota | Con la herramienta **Mover**, arrastrarla hacia arriba o hacia abajo |
 | Elegir compases para un bucle | Alt y clic o arrastre sobre los compases |
-| Ampliar o reducir | Ctrl+rueda |
+| Ampliar o reducir, sin que la nota bajo el puntero cambie de sitio | Ctrl+rueda |
+| Soltar la herramienta en mano; sin ninguna, abrir el menú de lo que se puede hacer aquí | Clic derecho |
 
 ## El cuadro de la letra
 

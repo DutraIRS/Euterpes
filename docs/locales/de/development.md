@@ -85,7 +85,7 @@ oder gar nicht.
 | `tools/accuracy/accuracy_table.py` | Gibt die neuesten Zahlen jeder Spalte aus, die in `ACCURACY-TABLE.csv` stehen: Ein Lauf von `benchmark.py` trägt jede Spalte, die er liest, dort ein. |
 | `tools/accuracy/release_record.py VERSION RUN` | Veröffentlicht, was eine Version liest: `tools/accuracy/releases/VERSION.json` und `ACCURACY.md`. Es weigert sich, wenn eine Zahl niedriger ist als in der Version davor. |
 | `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | Neue Stücke für den Benchmark: zufällig aus einem Startwert komponierte und von LilyPond gesetzte Musik, damit der Leser an Stücken geprüft wird, an denen er nie nachgebessert wurde. |
-| `tools/i18n.py extract`, `check` | Sammelt die Texte der Oberfläche in `messages.json` und meldet fehlende, veraltete und fehlerhafte Übersetzungen. |
+| `tools/i18n.py extract`, `check`, `merge`, `rename` | Sammelt die Texte der Oberfläche in `messages.json`; meldet fehlende, veraltete und fehlerhafte Übersetzungen; fügt die Übersetzungen einer JSON-Datei hinzu; behält die Übersetzungen umformulierter Texte. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | Das Symbol und die Teilmenge der Notenschrift. |
 
 Die Dokumentation liegt in `docs/`, die Übersetzungen in `docs/locales/<code>/`. Die Website wird generiert und bei jeder Änderung an `main` neu aus `docs/` gebaut (`.github/workflows/pages.yml`); solange die Version auf `main` noch nicht veröffentlicht ist, wartet der Bau und läuft erst mit ihrer Veröffentlichung. Bearbeite generiertes HTML nicht von Hand, und committe das neu gebaute `website/` zusammen mit Änderungen an der Dokumentation. Beschränke Aussagen auf das, was Code und Tests zeigen.

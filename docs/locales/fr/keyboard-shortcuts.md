@@ -31,7 +31,7 @@ Chaque menu possède également des touches d'accès : appuyez sur **Alt**, puis
 
 | Action | Raccourci |
 |---|---|
-| Lire ou mettre en pause | Ctrl+Espace |
+| Lire ou mettre en pause | Espace sur la partition ; Ctrl+Espace partout, dans le texte aussi |
 | Arrêter et revenir au début (et arrêter le métronome) | Ctrl+. |
 | Recommencer la séance d'exercice | Ctrl+R |
 | Couper ou réactiver le haut-parleur | Ctrl+Maj+K |
@@ -43,6 +43,9 @@ Chaque menu possède également des touches d'accès : appuyez sur **Alt**, puis
 |---|---|
 | Zoom avant | Ctrl+Plus ou Ctrl et molette vers le haut |
 | Zoom arrière | Ctrl+Moins ou Ctrl et molette vers le bas |
+| Ajuster la largeur des lignes d'une page à la fenêtre | Ctrl+0 |
+| Aller à une mesure par son numéro | Ctrl+G |
+| Le menu de ce qu'on peut faire ici | Touche Menu ou Maj+F10, ou un clic droit |
 | Afficher une page à la fois | Ctrl+Maj+P |
 | Suivre le curseur sur une ligne | Ctrl+Maj+F |
 | La page précédente, la page suivante | Ctrl+Gauche, Ctrl+Droite |
@@ -52,6 +55,15 @@ Chaque menu possède également des touches d'accès : appuyez sur **Alt**, puis
 | Rétablir | Ctrl+Y |
 | Transposer | Ctrl+Maj+T |
 | Paroles à la note sélectionnée | Ctrl+L |
+
+## Le texte de la partition
+
+| Action | Raccourci |
+|---|---|
+| Rechercher des mots dans le texte | Ctrl+F |
+| Rechercher des mots et les remplacer | Ctrl+H |
+| L'endroit trouvé suivant, le précédent | F3, Maj+F3 (dans la zone de recherche, aussi Entrée, Maj+Entrée) |
+| Fermer la barre de recherche | Échap |
 
 ## Modifier sur la portée
 
@@ -84,7 +96,8 @@ Cliquez d'abord sur une note. Ces touches fonctionnent lorsque la partition a le
 | Ajouter à la sélection ou en retirer | Maj+clic ou Ctrl+clic |
 | Déplacer une note | Avec l'outil **Déplacer**, la faire glisser vers le haut ou le bas |
 | Choisir les mesures à répéter | Alt et clic, ou glisser sur les mesures |
-| Zoom | Ctrl et molette |
+| Zoom, la note sous le pointeur restant à sa place | Ctrl et molette |
+| Poser l'outil en main ; sans outil, ouvrir le menu de ce qu'on peut faire ici | Clic droit |
 
 ## La zone des paroles
 

@@ -31,7 +31,7 @@ Jedes Menü hat Zugriffstasten: Drücke **Alt** und anschließend den unterstric
 
 | Aktion | Kürzel |
 |---|---|
-| Wiedergabe oder Pause | Strg+Leertaste |
+| Wiedergabe oder Pause | Leertaste in der Partitur; Strg+Leertaste überall, auch im Text |
 | Stoppen und zum Anfang zurückkehren (auch Metronom stoppen) | Strg+. |
 | Übungsdurchlauf neu starten | Strg+R |
 | Lautsprecher stumm schalten oder einschalten | Strg+Umschalt+K |
@@ -43,6 +43,9 @@ Jedes Menü hat Zugriffstasten: Drücke **Alt** und anschließend den unterstric
 |---|---|
 | Vergrößern | Strg+Plus oder Strg+Mausrad nach oben |
 | Verkleinern | Strg+Minus oder Strg+Mausrad nach unten |
+| Die Breite der Zeilen einer Seite an das Fenster anpassen | Strg+0 |
+| Über seine Nummer zu einem Takt gehen | Strg+G |
+| Das Menü mit allem, was hier möglich ist | Menütaste oder Umschalt+F10 oder ein Rechtsklick |
 | Eine Seite nach der anderen zeigen | Strg+Umschalt+P |
 | Dem Cursor in einer Zeile folgen | Strg+Umschalt+F |
 | Die vorherige, die nächste Seite | Strg+Links, Strg+Rechts |
@@ -52,6 +55,15 @@ Jedes Menü hat Zugriffstasten: Drücke **Alt** und anschließend den unterstric
 | Wiederherstellen | Strg+Y |
 | Transponieren | Strg+Umschalt+T |
 | Liedtext an der gewählten Note | Strg+L |
+
+## Der Text der Partitur
+
+| Aktion | Kürzel |
+|---|---|
+| Wörter im Text suchen | Strg+F |
+| Wörter suchen und ersetzen | Strg+H |
+| Die nächste Fundstelle, die vorherige | F3, Umschalt+F3 (im Suchfeld auch Eingabetaste, Umschalt+Eingabetaste) |
+| Die Suchleiste schließen | Esc |
 
 ## Direkt im Notensystem bearbeiten
 
@@ -84,7 +96,8 @@ Klicke zuerst auf eine Note. Diese Tasten funktionieren, während das Notensyste
 | Auswahl erweitern oder verkleinern | Umschalt+Klick oder Strg+Klick |
 | Note verschieben | Mit dem Werkzeug **Verschieben** nach oben oder unten ziehen |
 | Takte für eine Schleife wählen | Alt gedrückt halten und Takte anklicken oder darüber ziehen |
-| Zoom | Strg und Mausrad |
+| Zoom, wobei die Note unter dem Mauszeiger an ihrem Platz bleibt | Strg und Mausrad |
+| Das Werkzeug in der Hand ablegen; ohne Werkzeug das Menü mit allem öffnen, was hier möglich ist | Rechtsklick |
 
 ## Das Liedtextfeld
 
