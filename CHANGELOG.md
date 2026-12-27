@@ -262,6 +262,9 @@ All notable changes to Euterpes are documented here. The format follows
   theme's entry on Linux, and the tuner page says where a muted microphone is let in.
 - Guides: the Android page tells of the app as it is now, in all eleven languages: the phone on its
   side, aiming a note, Back, PDFs read on the phone, a phone's views in its menu.
+- Website and guides: the pictures show the program as it is now; they were of 7 December.
+  `tools/screenshots.py` opens the Epitaph of Seikilos as the program itself does, fitted to the
+  window, and shows its page in the library.
 - Translations: **124 entries corrected in German, Spanish, French, Italian and Portuguese**,
   all 1496 read again: keys of music said "keys of a keyboard" in four languages, ties and
   slurs are told apart, the staff is "Notensystem" and "rigo", the bar line "stanghetta", and
