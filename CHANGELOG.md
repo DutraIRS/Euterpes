@@ -129,6 +129,9 @@ All notable changes to Euterpes are documented here. The format follows
   second violins, which share a brace, read "Right hand" and "Left hand".
 - **A key in a list is written as its language writes keys**, where a key is chosen to transpose to
   and over a melody of the Dictation tab: "C-Dur" and "C長調", which were "C Dur" and "C 長調".
+- Scans: **a page's picture written again at once is read again**. The one kept in memory was known
+  only by when its file was changed, and on Linux two quick writes can bear the same time; it is
+  known by its size too.
 - A score's text is read in about a tenth less time: notes and their marks were copied where
   nothing in them changed.
 - Engraver: a grace note above or below the staff has its **ledger lines**, the slash of an

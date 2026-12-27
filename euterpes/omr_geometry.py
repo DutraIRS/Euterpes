@@ -28,7 +28,7 @@ from euterpes.core.engraving.title_block import UNDER_HEAD
 from euterpes.core.importers.placing import half_width
 from euterpes.core.musicxml_names import NOTE_TYPES
 from euterpes.core.picture_dpi import resolutions
-from euterpes.omr_picture import grey_picture, ink_of, runs_of
+from euterpes.omr_picture import grey_picture, ink_of, runs_of, version_of
 from euterpes.omr_words import Staff
 
 TENTHS = 40.0
@@ -216,7 +216,7 @@ def settled(
     """
     asked = tuple(map(tuple, lines))
     if isinstance(page, str | Path):
-        staves, exact = _settled_in(str(page), Path(page).stat().st_mtime_ns, asked, space)
+        staves, exact = _settled_in(str(page), version_of(page), asked, space)
     else:
         staves, exact = _settled_on(page, asked, space)
     return [list(line) for line in staves], exact
@@ -227,8 +227,10 @@ type _Staves = tuple[tuple[Staff, ...], ...]
 
 
 @lru_cache(maxsize=1)
-def _settled_in(path: str, _changed: int, lines: _Staves, space: float) -> tuple[_Staves, float]:
-    """:func:`settled` for a file, known by when it was changed: a page asks it again and again."""
+def _settled_in(
+    path: str, _version: tuple[int, int], lines: _Staves, space: float
+) -> tuple[_Staves, float]:
+    """:func:`settled` for a file, known by its version: a page asks it again and again."""
     return _settled_on(path, lines, space)
 
 

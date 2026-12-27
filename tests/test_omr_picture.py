@@ -97,3 +97,13 @@ def test_a_shape_that_is_not_the_same_turned_round_opens_what_it_fits_into():
     ink = numpy.zeros((12, 12), numpy.uint8)
     ink[4:7, 5:8] = 255 * corner
     assert (opened(ink, corner) == ink).all()
+
+
+def test_a_page_written_again_within_a_tick_of_the_clock_is_read_again(tmp_path):
+    page = _saved(tmp_path / "page.png", numpy.full((4, 4), 255, "uint8"))
+    assert grey_picture(page).shape == (4, 4)
+    before = page.stat()
+    _saved(page, numpy.zeros((40, 40), "uint8"))
+    os.utime(page, ns=(before.st_atime_ns, before.st_mtime_ns))
+    assert page.stat().st_size != before.st_size
+    assert grey_picture(page).shape == (40, 40)
