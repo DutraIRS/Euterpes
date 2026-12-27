@@ -2293,6 +2293,25 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         flash(context.getString(if (editing) R.string.editing_on else R.string.editing_off), Page.WRITE)
     }
 
+    /** Whether Back has something to undo in the app before it leaves it. */
+    val stepsBack: Boolean
+        get() = page != Page.WRITE || annotationMode != null || armed != null || editing ||
+            (compact && textView)
+
+    /** Android's Back: one step out, the tool in hand first, then the text, Edit and the page. */
+    fun stepBack() {
+        when {
+            page != Page.WRITE -> page = Page.WRITE
+            annotationMode != null -> {
+                annotationMode = null
+                selectedAnnotation = null
+            }
+            armed != null -> stopTool()
+            compact && textView -> textView = false
+            editing -> toggleEditing()
+        }
+    }
+
     /**
      * A palette symbol or a ribbon button, as on the desktop: a changing tool arms (the same
      * again puts it down) and a selection command acts on the notes chosen.

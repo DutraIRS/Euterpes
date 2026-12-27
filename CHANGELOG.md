@@ -43,6 +43,9 @@ All notable changes to Euterpes are documented here. The format follows
   pieces. `benchmark_table.py`, `scoreboard.py` and the old lists of sets are gone.
 - Android: the app opens the piece that was open last time, unless Options says not to. The
   option was there, off.
+- Android: **Back goes one step out before it leaves the app**: another page to Write, then the
+  tool in hand, the text, and Edit. It left the app from every page, unless a panel of choices
+  was open.
 
 ### Fixed
 

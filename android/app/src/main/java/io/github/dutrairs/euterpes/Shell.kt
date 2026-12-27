@@ -2,6 +2,7 @@ package io.github.dutrairs.euterpes
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -94,6 +95,7 @@ fun App(state: AppState) {
             constraints.maxWidth.toDp() >= COMPACT_WIDTH && constraints.maxHeight.toDp() < COMPACT_HEIGHT
         }
         SideEffect { state.useLayout(compact, low) }
+        BackHandler(enabled = state.stepsBack) { state.stepBack() } // a page's own comes before it
         CompositionLocalProvider(LocalCompact provides compact, LocalLow provides low) {
             if (compact) PhoneApp(state) else TabletApp(state)
             QuestLayer(state)
