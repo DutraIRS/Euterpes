@@ -942,7 +942,6 @@
   "Rhythm": "리듬",
   "Right": "정확함",
   "Right hand": "오른손",
-  "Right-click to make, rename or remove categories and pieces; drag them to move them. Changes made to the folders outside Euterpes show here too.": "마우스 오른쪽 버튼으로 카테고리와 곡을 만들거나 이름을 바꾸거나 제거하고, 끌어서 이동하세요. Euterpes 밖에서 폴더를 변경한 내용도 여기에 표시됩니다.",
   "Ritardando: slowing down": "Ritardando: 점점 느리게",
   "Romantic": "낭만",
   "Round rhythm to": "리듬 반올림 단위",
@@ -1579,5 +1578,9 @@
   "LaTeX block: click where it goes (Esc or the icon to stop)": "LaTeX 블록: 놓을 곳을 클릭하세요(종료하려면 Esc 또는 아이콘 사용)",
   "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "주석: 클릭하면 선택하고, 끌면 옮기고, Del로 지웁니다(종료하려면 Esc 또는 아이콘 사용)",
   "Play or pause (Space on the score, Ctrl+Space anywhere)": "재생 또는 일시 정지(악보에서는 Space, 어디서나 Ctrl+Space)",
-  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "재생 버튼은 창 하단 막대의 왼쪽에 있습니다. 악보에서는 Space, 어디서나 Ctrl+Space를 눌러도 재생됩니다."
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "재생 버튼은 창 하단 막대의 왼쪽에 있습니다. 악보에서는 Space, 어디서나 Ctrl+Space를 눌러도 재생됩니다.",
+  "Right-click a category or a piece to rename or remove it; drag it to move it.": "카테고리나 곡을 마우스 오른쪽 버튼으로 클릭하면 이름을 바꾸거나 제거할 수 있고, 끌면 옮길 수 있습니다.",
+  "Changes made to the folders outside Euterpes show here too.": "Euterpes 밖에서 폴더를 변경한 내용도 여기에 표시됩니다.",
+  "Put a score, a PDF or picture of one, or a recording in the library": "악보, 악보의 PDF나 그림, 또는 녹음을 라이브러리에 넣습니다",
+  "Make a category inside the one chosen, or at the top when none is": "선택한 카테고리 안에, 선택한 것이 없으면 맨 위에 카테고리를 만듭니다"
 }

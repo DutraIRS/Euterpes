@@ -972,7 +972,6 @@
   "Rhythm": "Ритм",
   "Right": "Верно",
   "Right hand": "Правая рука",
-  "Right-click to make, rename or remove categories and pieces; drag them to move them. Changes made to the folders outside Euterpes show here too.": "Нажмите правой кнопкой мыши, чтобы создать, переименовать или удалить категорию или произведение; перетащите, чтобы переместить. Изменения в папках вне Euterpes тоже отображаются здесь.",
   "Ritardando: slowing down": "Ритардандо: замедление",
   "Romantic": "Романтизм",
   "Round rhythm to": "Округлять ритм до",
@@ -1659,5 +1658,9 @@
   "LaTeX block: click where it goes (Esc or the icon to stop)": "Блок LaTeX: нажмите туда, где он нужен (Esc или значок, чтобы выключить)",
   "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "Аннотации: щелчок выбирает, перетаскивание передвигает, Del удаляет (Esc или значок, чтобы выключить)",
   "Play or pause (Space on the score, Ctrl+Space anywhere)": "Играть или пауза (пробел на партитуре, Ctrl+Space где угодно)",
-  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "«Играть» — слева на нижней панели окна. Пробел на партитуре тоже запускает музыку, а Ctrl+Space — где угодно."
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "«Играть» — слева на нижней панели окна. Пробел на партитуре тоже запускает музыку, а Ctrl+Space — где угодно.",
+  "Right-click a category or a piece to rename or remove it; drag it to move it.": "Нажмите правой кнопкой мыши на категорию или произведение, чтобы переименовать или удалить; перетащите, чтобы переместить.",
+  "Changes made to the folders outside Euterpes show here too.": "Изменения в папках вне Euterpes тоже отображаются здесь.",
+  "Put a score, a PDF or picture of one, or a recording in the library": "Поместить в библиотеку партитуру, её PDF или изображение либо запись",
+  "Make a category inside the one chosen, or at the top when none is": "Создать категорию внутри выбранной или на верхнем уровне, если ничего не выбрано"
 }

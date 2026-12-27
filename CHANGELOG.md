@@ -50,6 +50,8 @@ All notable changes to Euterpes are documented here. The format follows
 - The first note clicked in Read is told, at the hand, what a click does and that E edits.
 - **Space plays and pauses** wherever the score has the keys: from the start, in Dictation and in a
   recorded run too. In the text it is a space, and Ctrl+Space plays from anywhere, as before.
+- Library: a **New category…** button beside *Add a piece…*. Categories were made only from the
+  menu of a right-click, which the tree now tells of when the mouse rests on it.
 - **One benchmark for the import of printed music**: one train set and one test set, each of
   scans, synthetic pieces and PDFs, defined in `tools/accuracy/benchmark.json`, in place of the
   many sets drawn one after another. `tools/accuracy/benchmark.py` reads it, each piece in a

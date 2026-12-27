@@ -942,7 +942,6 @@
   "Rhythm": "リズム",
   "Right": "正確",
   "Right hand": "右手",
-  "Right-click to make, rename or remove categories and pieces; drag them to move them. Changes made to the folders outside Euterpes show here too.": "右クリックでカテゴリや曲の作成・名前変更・削除ができ、ドラッグで移動できます。Euterpes の外でフォルダに加えた変更もここに表示されます。",
   "Ritardando: slowing down": "Ritardando: 次第に遅く",
   "Romantic": "ロマン派",
   "Round rhythm to": "リズムの丸め単位",
@@ -1579,5 +1578,9 @@
   "LaTeX block: click where it goes (Esc or the icon to stop)": "LaTeX ブロック：置く場所をクリックします（Esc かアイコンで解除）",
   "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "注釈：クリックで選択、ドラッグで移動、Del で削除（Esc かアイコンで解除）",
   "Play or pause (Space on the score, Ctrl+Space anywhere)": "再生/一時停止（楽譜上では Space、どこでも Ctrl+Space）",
-  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "再生はウィンドウ下部のバーの左端にあります。楽譜上では Space、どこでも Ctrl+Space でも再生できます。"
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "再生はウィンドウ下部のバーの左端にあります。楽譜上では Space、どこでも Ctrl+Space でも再生できます。",
+  "Right-click a category or a piece to rename or remove it; drag it to move it.": "カテゴリや曲を右クリックすると名前の変更や削除ができ、ドラッグすると移動できます。",
+  "Changes made to the folders outside Euterpes show here too.": "Euterpes の外でフォルダに加えた変更もここに表示されます。",
+  "Put a score, a PDF or picture of one, or a recording in the library": "楽譜、楽譜の PDF や画像、録音をライブラリに加えます",
+  "Make a category inside the one chosen, or at the top when none is": "選択中のカテゴリの中に、選択がなければ一番上にカテゴリを作ります"
 }

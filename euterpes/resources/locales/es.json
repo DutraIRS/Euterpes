@@ -957,7 +957,6 @@
   "Rhythm": "Ritmo",
   "Right": "Correcta",
   "Right hand": "Mano derecha",
-  "Right-click to make, rename or remove categories and pieces; drag them to move them. Changes made to the folders outside Euterpes show here too.": "Clic derecho para crear, renombrar o eliminar categorías y piezas; arrástralas para moverlas. Los cambios hechos en las carpetas fuera de Euterpes también se ven aquí.",
   "Ritardando: slowing down": "Ritardando: retardar poco a poco",
   "Romantic": "Romántico",
   "Round rhythm to": "Redondear el ritmo a",
@@ -1619,5 +1618,9 @@
   "LaTeX block: click where it goes (Esc or the icon to stop)": "Bloque LaTeX: pulsa donde va (Esc o el icono para parar)",
   "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "Anotaciones: pulsa una para elegirla, arrástrala para moverla, Supr la borra (Esc o el icono para parar)",
   "Play or pause (Space on the score, Ctrl+Space anywhere)": "Reproducir o pausar (Espacio en la partitura, Ctrl+Espacio en cualquier parte)",
-  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "Reproducir queda a la izquierda de la barra inferior de la ventana. También reproducen Espacio sobre la partitura y Ctrl+Espacio en cualquier parte."
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "Reproducir queda a la izquierda de la barra inferior de la ventana. También reproducen Espacio sobre la partitura y Ctrl+Espacio en cualquier parte.",
+  "Right-click a category or a piece to rename or remove it; drag it to move it.": "Clic derecho en una categoría o una pieza para renombrarla o eliminarla; arrástrala para moverla.",
+  "Changes made to the folders outside Euterpes show here too.": "Los cambios hechos en las carpetas fuera de Euterpes también se ven aquí.",
+  "Put a score, a PDF or picture of one, or a recording in the library": "Poner en la biblioteca una partitura, un PDF o una imagen de ella, o una grabación",
+  "Make a category inside the one chosen, or at the top when none is": "Crear una categoría dentro de la elegida, o arriba si no hay ninguna"
 }

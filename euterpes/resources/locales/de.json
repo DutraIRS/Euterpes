@@ -957,7 +957,6 @@
   "Rhythm": "Rhythmus",
   "Right": "Richtig",
   "Right hand": "Rechte Hand",
-  "Right-click to make, rename or remove categories and pieces; drag them to move them. Changes made to the folders outside Euterpes show here too.": "Mit Rechtsklick Kategorien und Stücke erstellen, umbenennen oder entfernen; zum Verschieben ziehen. Auch außerhalb von Euterpes vorgenommene Ordneränderungen werden hier angezeigt.",
   "Ritardando: slowing down": "Ritardando: langsamer werden",
   "Romantic": "Romantik",
   "Round rhythm to": "Rhythmus runden auf",
@@ -1619,5 +1618,9 @@
   "LaTeX block: click where it goes (Esc or the icon to stop)": "LaTeX-Block: Die Stelle anklicken, an die er kommt (Esc oder Symbol zum Beenden)",
   "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "Anmerkungen: Klicken wählt eine aus, Ziehen verschiebt sie, Entf löscht sie (Esc oder Symbol zum Beenden)",
   "Play or pause (Space on the score, Ctrl+Space anywhere)": "Wiedergabe oder Pause (Leertaste auf der Partitur, Strg+Leertaste überall)",
-  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "Wiedergeben befindet sich links in der Leiste am unteren Fensterrand. Auch die Leertaste auf der Partitur spielt ab, und Strg+Leertaste überall."
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "Wiedergeben befindet sich links in der Leiste am unteren Fensterrand. Auch die Leertaste auf der Partitur spielt ab, und Strg+Leertaste überall.",
+  "Right-click a category or a piece to rename or remove it; drag it to move it.": "Mit Rechtsklick eine Kategorie oder ein Stück umbenennen oder entfernen; zum Verschieben ziehen.",
+  "Changes made to the folders outside Euterpes show here too.": "Auch außerhalb von Euterpes vorgenommene Ordneränderungen werden hier angezeigt.",
+  "Put a score, a PDF or picture of one, or a recording in the library": "Eine Partitur, ein PDF oder Bild davon oder eine Aufnahme in die Bibliothek aufnehmen",
+  "Make a category inside the one chosen, or at the top when none is": "Eine Kategorie in der gewählten anlegen, oder ganz oben, wenn keine gewählt ist"
 }

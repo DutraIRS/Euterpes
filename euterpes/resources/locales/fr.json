@@ -957,7 +957,6 @@
   "Rhythm": "Rythme",
   "Right": "Juste",
   "Right hand": "Main droite",
-  "Right-click to make, rename or remove categories and pieces; drag them to move them. Changes made to the folders outside Euterpes show here too.": "Cliquez avec le bouton droit pour créer, renommer ou supprimer des catégories et des pièces ; faites-les glisser pour les déplacer. Les modifications apportées aux dossiers hors d'Euterpes apparaissent aussi ici.",
   "Ritardando: slowing down": "Ritardando : en ralentissant",
   "Romantic": "Romantique",
   "Round rhythm to": "Quantifier le rythme à",
@@ -1619,5 +1618,9 @@
   "LaTeX block: click where it goes (Esc or the icon to stop)": "Bloc LaTeX : cliquez là où il va (Échap ou l'icône pour arrêter)",
   "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "Annotations : cliquez pour en choisir une, faites-la glisser pour la déplacer, Suppr l'efface (Échap ou l'icône pour arrêter)",
   "Play or pause (Space on the score, Ctrl+Space anywhere)": "Lire ou mettre en pause (Espace sur la partition, Ctrl+Espace partout)",
-  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "Lecture se trouve à gauche de la barre située au bas de la fenêtre. Espace sur la partition lance aussi la lecture, et Ctrl+Espace partout."
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "Lecture se trouve à gauche de la barre située au bas de la fenêtre. Espace sur la partition lance aussi la lecture, et Ctrl+Espace partout.",
+  "Right-click a category or a piece to rename or remove it; drag it to move it.": "Cliquez avec le bouton droit sur une catégorie ou une pièce pour la renommer ou la supprimer ; faites-la glisser pour la déplacer.",
+  "Changes made to the folders outside Euterpes show here too.": "Les modifications apportées aux dossiers hors d'Euterpes apparaissent aussi ici.",
+  "Put a score, a PDF or picture of one, or a recording in the library": "Mettre dans la bibliothèque une partition, un PDF ou une image d'une partition, ou un enregistrement",
+  "Make a category inside the one chosen, or at the top when none is": "Créer une catégorie dans celle choisie, ou tout en haut si aucune ne l'est"
 }

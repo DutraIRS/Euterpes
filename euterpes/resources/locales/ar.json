@@ -1017,7 +1017,6 @@
   "Rhythm": "الإيقاع",
   "Right": "صحيح",
   "Right hand": "اليد اليمنى",
-  "Right-click to make, rename or remove categories and pieces; drag them to move them. Changes made to the folders outside Euterpes show here too.": "انقر بالزر الأيمن لإنشاء الفئات والقطع أو إعادة تسميتها أو إزالتها؛ واسحبها لتحريكها. التغييرات على المجلدات من خارج Euterpes تظهر هنا أيضًا.",
   "Ritardando: slowing down": "Ritardando: تتناقص السرعة تدريجيًا",
   "Romantic": "الرومانسي",
   "Round rhythm to": "تقريب الإيقاع إلى",
@@ -1779,5 +1778,9 @@
   "LaTeX block: click where it goes (Esc or the icon to stop)": "كتلة LaTeX: انقر حيث تريدها (Esc أو الأيقونة للإيقاف)",
   "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "التعليقات: انقر تعليقًا لاختياره، واسحبه لنقله، وDel يحذفه (Esc أو الأيقونة للإيقاف)",
   "Play or pause (Space on the score, Ctrl+Space anywhere)": "تشغيل أو إيقاف مؤقت (Space على المدونة، وCtrl+Space في أي مكان)",
-  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "زر التشغيل في يمين الشريط أسفل النافذة. ويُشغّل Space أيضًا على المدونة، وCtrl+Space في أي مكان."
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "زر التشغيل في يمين الشريط أسفل النافذة. ويُشغّل Space أيضًا على المدونة، وCtrl+Space في أي مكان.",
+  "Right-click a category or a piece to rename or remove it; drag it to move it.": "انقر بالزر الأيمن على فئة أو قطعة لإعادة تسميتها أو إزالتها؛ واسحبها لنقلها.",
+  "Changes made to the folders outside Euterpes show here too.": "التغييرات على المجلدات من خارج Euterpes تظهر هنا أيضًا.",
+  "Put a score, a PDF or picture of one, or a recording in the library": "ضع في المكتبة مدونة، أو ملف PDF أو صورة لها، أو تسجيلًا",
+  "Make a category inside the one chosen, or at the top when none is": "أنشئ فئة داخل الفئة المختارة، أو في الأعلى إن لم تُختر فئة"
 }

@@ -7,7 +7,7 @@ from pathlib import Path
 from PySide6.QtCore import QFile
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QInputDialog, QMessageBox
 
 from euterpes.core.library import LibraryPiece
 from euterpes.services.library import Library
@@ -46,6 +46,22 @@ def test_with_no_library_the_tree_is_empty_and_nothing_can_be_opened(qt):
     assert page._tree.topLevelItemCount() == 0
     assert not page._open_button.isEnabled()
     assert page._open_button.isHidden()  # no greyed-out button where nothing is chosen
+
+
+def test_a_button_makes_a_category_where_the_tree_is_chosen(tmp_path, qt, monkeypatch):
+    page = LibraryPage()
+    page.set_library(_seed(tmp_path, under="piano"))
+    names = iter(["Voice", "Etudes", "Waltzes"])
+    monkeypatch.setattr(QInputDialog, "getText", lambda *_a, **_k: (next(names), True))
+    page._category_button.click()
+    assert (tmp_path / "voice").is_dir(), "nothing chosen: at the top"
+    page.find_item(("piano",)).setSelected(True)
+    page._category_button.click()
+    assert (tmp_path / "piano" / "etudes").is_dir()
+    page._tree.clearSelection()
+    page.find_item(("piano", "a-piece")).setSelected(True)
+    page._category_button.click()
+    assert (tmp_path / "piano" / "waltzes").is_dir(), "beside the piece chosen"
 
 
 def test_the_open_button_shows_only_while_a_piece_is_chosen(tmp_path, qt):

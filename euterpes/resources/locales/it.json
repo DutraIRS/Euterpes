@@ -957,7 +957,6 @@
   "Rhythm": "Ritmo",
   "Right": "Giusta",
   "Right hand": "Mano destra",
-  "Right-click to make, rename or remove categories and pieces; drag them to move them. Changes made to the folders outside Euterpes show here too.": "Clicca col tasto destro per creare, rinominare o rimuovere categorie e pezzi; trascinali per spostarli. Anche le modifiche fatte alle cartelle fuori da Euterpes compaiono qui.",
   "Ritardando: slowing down": "Ritardando: rallentando",
   "Romantic": "Romantico",
   "Round rhythm to": "Arrotonda il ritmo a",
@@ -1619,5 +1618,9 @@
   "LaTeX block: click where it goes (Esc or the icon to stop)": "Blocco LaTeX: clicca dove va messo (Esc o l'icona per fermarsi)",
   "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "Annotazioni: clicca per sceglierne una, trascina per spostarla, Canc la elimina (Esc o l'icona per fermarsi)",
   "Play or pause (Space on the score, Ctrl+Space anywhere)": "Riproduci o metti in pausa (Spazio sulla partitura, Ctrl+Spazio ovunque)",
-  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "Riproduci si trova all'estrema sinistra della barra in fondo alla finestra. Riproducono anche Spazio sulla partitura e Ctrl+Spazio ovunque."
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "Riproduci si trova all'estrema sinistra della barra in fondo alla finestra. Riproducono anche Spazio sulla partitura e Ctrl+Spazio ovunque.",
+  "Right-click a category or a piece to rename or remove it; drag it to move it.": "Clicca col tasto destro una categoria o un pezzo per rinominarlo o rimuoverlo; trascinalo per spostarlo.",
+  "Changes made to the folders outside Euterpes show here too.": "Anche le modifiche fatte alle cartelle fuori da Euterpes compaiono qui.",
+  "Put a score, a PDF or picture of one, or a recording in the library": "Metti nella libreria una partitura, un suo PDF o una sua immagine, o una registrazione",
+  "Make a category inside the one chosen, or at the top when none is": "Crea una categoria dentro quella scelta, o in cima se non ne è scelta nessuna"
 }

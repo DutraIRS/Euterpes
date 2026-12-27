@@ -129,12 +129,10 @@ class LibraryPage(QWidget):
         self._busy.setProperty("role", "secondary")
         self._busy.hide()
         self._empty.setWordWrap(True)
-        self._hint = QLabel(
-            _(
-                "Right-click to make, rename or remove categories and pieces; drag them to move"
-                " them. Changes made to the folders outside Euterpes show here too."
-            )
-        )
+        manage = _("Right-click a category or a piece to rename or remove it; drag it to move it.")
+        self._tree.setToolTip(manage)
+        outside = _("Changes made to the folders outside Euterpes show here too.")
+        self._hint = QLabel(f"{manage}\n{outside}")
         self._hint.setWordWrap(True)
         self._hint.setProperty("role", "secondary")
 
@@ -151,7 +149,15 @@ class LibraryPage(QWidget):
         self._search.setClearButtonEnabled(True)
         self._search.textChanged.connect(lambda _text: self._filter())
         self._add_button = QPushButton(_("Add a piece…"))
+        self._add_button.setToolTip(
+            _("Put a score, a PDF or picture of one, or a recording in the library")
+        )
         self._add_button.clicked.connect(lambda: self.add_requested.emit())
+        self._category_button = QPushButton(_("New category…"))
+        self._category_button.setToolTip(
+            _("Make a category inside the one chosen, or at the top when none is")
+        )
+        self._category_button.clicked.connect(lambda: self._ask_new(self._category_chosen()))
         self._move_button = QPushButton(_("Change library location…"))
         self._move_button.clicked.connect(lambda: self.setup_requested.emit())
 
@@ -160,7 +166,10 @@ class LibraryPage(QWidget):
         found = QVBoxLayout()
         found.addWidget(self._search)
         found.addWidget(self._tree, 1)
-        found.addWidget(self._add_button)
+        making = QHBoxLayout()
+        making.addWidget(self._add_button)
+        making.addWidget(self._category_button)
+        found.addLayout(making)
         found.addWidget(self._move_button)
         row.addLayout(found, 1)
         side = QVBoxLayout()
@@ -190,7 +199,7 @@ class LibraryPage(QWidget):
         self._empty.setVisible(library is None)
         self._hint.setVisible(library is not None)
         self._choose_button.setVisible(library is None)
-        for widget in (self._search, self._add_button, self._move_button):
+        for widget in (self._search, self._add_button, self._category_button, self._move_button):
             widget.setVisible(library is not None)
         if library is not None:
             self._entries = library.entries()
@@ -378,6 +387,14 @@ class LibraryPage(QWidget):
         folder = self.folder_of(parts)
         if folder is not None:
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+
+    def _category_chosen(self) -> tuple[str, ...]:
+        """The category chosen in the tree, or the one that holds the piece chosen."""
+        items = self._tree.selectedItems()
+        if not items:
+            return ()
+        parts: tuple[str, ...] = items[0].data(0, PARTS_ROLE)
+        return parts if items[0].data(0, SLUG_ROLE) is None else parts[:-1]
 
     def _ask_new(self, inside: tuple[str, ...]) -> None:
         name, ok = QInputDialog.getText(self, _("New category"), _("Name"))

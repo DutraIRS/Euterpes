@@ -942,7 +942,6 @@
   "Rhythm": "节奏",
   "Right": "正确",
   "Right hand": "右手",
-  "Right-click to make, rename or remove categories and pieces; drag them to move them. Changes made to the folders outside Euterpes show here too.": "右键单击可创建、重命名或移除分类和乐曲；拖动可移动它们。在 Euterpes 外对文件夹所做的更改也会显示在此处。",
   "Ritardando: slowing down": "Ritardando：渐慢",
   "Romantic": "浪漫主义",
   "Round rhythm to": "将节奏取整到",
@@ -1579,5 +1578,9 @@
   "LaTeX block: click where it goes (Esc or the icon to stop)": "LaTeX 块：单击要放置的位置（按 Esc 或工具图标停止）",
   "Annotations: click one to choose it, drag to move it, Del removes it (Esc or the icon to stop)": "批注：单击选择，拖动移动，按 Del 删除（按 Esc 或工具图标停止）",
   "Play or pause (Space on the score, Ctrl+Space anywhere)": "播放或暂停（在乐谱上按 Space，任何位置按 Ctrl+Space）",
-  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "“播放”位于窗口底栏左侧。在乐谱上按 Space 也可播放，任何位置都可按 Ctrl+Space。"
+  "Play is at the left of the bar along the bottom of the window. Space on the score plays too, and Ctrl+Space anywhere.": "“播放”位于窗口底栏左侧。在乐谱上按 Space 也可播放，任何位置都可按 Ctrl+Space。",
+  "Right-click a category or a piece to rename or remove it; drag it to move it.": "右键单击分类或乐曲可重命名或移除；拖动可移动。",
+  "Changes made to the folders outside Euterpes show here too.": "在 Euterpes 外对文件夹所做的更改也会显示在此处。",
+  "Put a score, a PDF or picture of one, or a recording in the library": "将乐谱、乐谱的 PDF 或图片、录音放入曲库",
+  "Make a category inside the one chosen, or at the top when none is": "在所选分类中新建分类；未选择时建在最上层"
 }
