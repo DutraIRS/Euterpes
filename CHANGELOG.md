@@ -190,6 +190,9 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: **beams and slurs are drawn smooth**. A beam came in a stretch for each of its notes,
   each painted for itself, and showed the seams between them: it is one shape now. A slur is a
   filled outline, not a filled and stroked one.
+- Android: **note lengths are drawn as on the desktop**: outlined boxes one note head thick, each
+  ending where the next note's begins. The app still drew the thin bars of before 1.4.0, from a
+  sum of its own; both take them from the core now.
 - Editing: **a tempo set at a grace note no longer turns it into a full note**, which moved
   the rest of the piece. A clef, key or time signature that replaces one keeps its note
   selected, and a time signature takes the place of the one before the note instead of being
@@ -229,7 +232,7 @@ All notable changes to Euterpes are documented here. The format follows
   all eleven languages: the input delay is started with Calibrate, several staves can be the
   part to play, dragging a note needs the Move tool, the Marks and Score tabs are told as they
   are, the tuner's chart is "Tuning evolution" and its round buttons move a goal note,
-  Horizontal on Android turns the sheets sideways, `--piece` also picks a part of a PDF.
+  Horizontal on an Android tablet turns the sheets sideways, `--piece` also picks a part of a PDF.
 - Guides: the writing, playback, practice, library, options, keyboard and tutorial pages tell of
   what is new above, in all eleven languages. The Japanese, Korean and Chinese pages no longer
   show an asterisk where a name should be in italics (28 places).

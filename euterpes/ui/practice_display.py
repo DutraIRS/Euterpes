@@ -25,15 +25,19 @@ from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 from fractions import Fraction
-from typing import NamedTuple
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen
 
 from euterpes import settings
 from euterpes.core.engraving import Layout
-from euterpes.core.engraving.metrics import Box
-from euterpes.core.engraving.played import PlayedPlaces, bar_end, nearest_staff, spell_midi
+from euterpes.core.engraving.played import (
+    NoteBar,
+    PlayedPlaces,
+    nearest_staff,
+    note_bars,
+    spell_midi,
+)
 from euterpes.core.model import Event, EventKind, Score, Staff
 from euterpes.core.practice import Judgement, Verdict
 from euterpes.services.practice import Played
@@ -62,9 +66,6 @@ BREATH_GROWTH = 0.25
 BAR_HEIGHT = 0.5
 """The thickness of the played-note bar, in staff spaces."""
 
-STAFF_REACH = 12.0
-"""How far above or below a note, in staff spaces, a later note is still on its staff."""
-
 CORNER = 0.22
 """The rounding of a written duration bar's corners, as a share of its thickness."""
 
@@ -76,71 +77,6 @@ BURST_SECONDS = 0.7
 
 _BURSTING = frozenset({Verdict.CORRECT, Verdict.EARLY, Verdict.LATE})
 """The verdicts whose notes burst; the others do not burst, their colour says it."""
-
-
-def _meeting(columns: _Columns, box: Box, event: Event, ends: float) -> float:
-    """Where a written duration bar ends: on the left edge of the bar that follows it.
-
-    The bar stops exactly where the next note's bar begins, so the two share one border with
-    no gap and no overlap. With no note following nearby (a rest, the end of a line), the end
-    the layout gives stands.
-    """
-    middle = box.middle
-    lefts = [
-        left
-        for left, other_middle in columns.starts.get(event.end, ())
-        if left > columns.left[event.id] and abs(other_middle - middle) < STAFF_REACH
-    ]
-    return min(lefts) if lefts else ends
-
-
-class _Columns:
-    """Where each chord's bars begin, and which chords begin at each moment, on one layout."""
-
-    def __init__(self, layout: Layout, events: Mapping[int, Event]) -> None:
-        self.left: dict[int, float] = {}
-        middles: dict[int, float] = {}
-        for box, event_id, note in layout.targets:
-            if note is not None:
-                self.left[event_id] = min(box.left, self.left.get(event_id, box.left))
-                middles[event_id] = box.middle
-        self.starts: dict[Fraction, list[tuple[float, float]]] = {}
-        for event_id, left in self.left.items():
-            event = events.get(event_id)
-            if event is not None:
-                self.starts.setdefault(event.onset, []).append((left, middles[event_id]))
-
-
-class _Bar(NamedTuple):
-    """Where the bar of one note head lies on a layout, in staff spaces.
-
-    Attributes:
-        event_id: The note's event, whose verdict colours the bar.
-        box: The note head: the bar is as thick as the head is high.
-        left: Where the bar begins: the left edge of its chord.
-        right: Where it ends: where the note ends on its line, or on the bar that follows.
-    """
-
-    event_id: int
-    box: Box
-    left: float
-    right: float
-
-
-def _bars(layout: Layout, events: Mapping[int, Event]) -> list[_Bar]:
-    """The bar of every note head of a layout that has room for one, in the order drawn."""
-    columns = _Columns(layout, events)
-    found = []
-    for box, event_id, note in layout.targets:
-        event = events.get(event_id)
-        if note is None or event is None:
-            continue
-        ends = bar_end(layout, event)
-        if ends is None or ends - box.right < 0.4:
-            continue
-        right = _meeting(columns, box, event, ends)
-        found.append(_Bar(event_id, box, columns.left[event_id], right))
-    return found
 
 
 def chosen_effects() -> set[str]:
@@ -195,7 +131,7 @@ class PracticeDisplay:
         self._places = PlayedPlaces()
         self._staves: frozenset[int] = frozenset()
         self._bursts: dict[int, tuple[float, Verdict]] = {}
-        self._bars_kept: tuple[Layout, list[_Bar]] | None = None
+        self._bars_kept: tuple[Layout, list[NoteBar]] | None = None
         """The bars of the layout painted last: worked out once for it, not at every paint."""
 
     @property
@@ -324,11 +260,11 @@ class PracticeDisplay:
         if self.shadow:
             self._paint_shadow(painter, layout, zoom, cursor)
 
-    def _bars_of(self, layout: Layout) -> list[_Bar]:
+    def _bars_of(self, layout: Layout) -> list[NoteBar]:
         """The bars of a layout: found once for it, and again only for another layout."""
         kept = self._bars_kept
         if kept is None or kept[0] is not layout:
-            kept = self._bars_kept = (layout, _bars(layout, self._events))
+            kept = self._bars_kept = (layout, note_bars(layout, self._events))
         return kept[1]
 
     def _paint_bars(

@@ -1,17 +1,19 @@
 r"""Where practice draws on an engraved score: the notes played, and how long notes last.
 
 A played note is placed on the staff it sits nearest the middle of, at the pitch and the moment
-it was played; a duration bar runs from a note head to where its note ends on the line. All in
-staff spaces of the layout, for each interface to paint.
+it was played; a duration bar runs from the left edge of its note's chord to where the note ends
+on the line. All in staff spaces of the layout, for each interface to paint.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
+from typing import NamedTuple
 
 from euterpes.core.engraving.layout import Layout
+from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.notation import staff_position, y_of
 from euterpes.core.model import Event, Staff
 from euterpes.core.pitch import Pitch
@@ -142,3 +144,74 @@ def bar_end(layout: Layout, event: Event) -> float | None:
         return system.stops[-1].x - LINE_END_GAP
     place = layout.cursor(event.end)
     return None if place is None else place.x - COLUMN_GAP
+
+
+STAFF_REACH = 12.0
+"""How far above or below a note, in staff spaces, a later note is still on its staff."""
+SHORTEST_BAR = 0.4
+"""How far past its note head, in staff spaces, a note must end for its bar to be drawn."""
+
+
+class NoteBar(NamedTuple):
+    """Where the duration bar of one note head lies on a layout, in staff spaces.
+
+    Attributes:
+        event_id: The note's event, whose verdict colours the bar.
+        box: The note head: the bar is as thick as the head is high.
+        left: Where the bar begins: the left edge of its chord.
+        right: Where it ends: where the note ends on its line, or on the bar that follows.
+    """
+
+    event_id: int
+    box: Box
+    left: float
+    right: float
+
+
+def note_bars(layout: Layout, events: Mapping[int, Event]) -> list[NoteBar]:
+    """The bar of every note head of a layout that has room for one, in the order drawn."""
+    columns = _Columns(layout, events)
+    found = []
+    for box, event_id, note in layout.targets:
+        event = events.get(event_id)
+        if note is None or event is None:
+            continue
+        ends = bar_end(layout, event)
+        if ends is None or ends - box.right < SHORTEST_BAR:
+            continue
+        right = _meeting(columns, box, event, ends)
+        found.append(NoteBar(event_id, box, columns.left[event_id], right))
+    return found
+
+
+class _Columns:
+    """Where each chord's bars begin, and which chords begin at each moment, on one layout."""
+
+    def __init__(self, layout: Layout, events: Mapping[int, Event]) -> None:
+        self.left: dict[int, float] = {}
+        middles: dict[int, float] = {}
+        for box, event_id, note in layout.targets:
+            if note is not None:
+                self.left[event_id] = min(box.left, self.left.get(event_id, box.left))
+                middles[event_id] = box.middle
+        self.starts: dict[Fraction, list[tuple[float, float]]] = {}
+        for event_id, left in self.left.items():
+            event = events.get(event_id)
+            if event is not None:
+                self.starts.setdefault(event.onset, []).append((left, middles[event_id]))
+
+
+def _meeting(columns: _Columns, box: Box, event: Event, ends: float) -> float:
+    """Where a duration bar ends: on the left edge of the bar that follows it.
+
+    The bar stops exactly where the next note's bar begins, so the two share one border with
+    no gap and no overlap. With no note following nearby (a rest, the end of a line), the end
+    the layout gives stands.
+    """
+    middle = box.middle
+    lefts = [
+        left
+        for left, other_middle in columns.starts.get(event.end, ())
+        if left > columns.left[event.id] and abs(other_middle - middle) < STAFF_REACH
+    ]
+    return min(lefts) if lefts else ends

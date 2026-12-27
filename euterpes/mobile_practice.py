@@ -12,7 +12,7 @@ from typing import cast
 from euterpes.core.engraving import (
     Layout,
 )
-from euterpes.core.engraving.played import PlayedPlaces, bar_end
+from euterpes.core.engraving.played import PlayedPlaces, note_bars
 from euterpes.core.lilypond import parse
 from euterpes.core.looping import bars_region, loop_seconds
 from euterpes.core.metronome import Click, clicks
@@ -197,11 +197,11 @@ def practice_about() -> str:
 
 
 def practice_bars(replay: bool = False) -> str:
-    """A bar after every note head, as long as its note lasts.
+    """A bar over every note head, as long as its note lasts: the bars the desktop draws.
 
     On the sheets last engraved, or with ``replay`` on those of the recording shown.
 
-    Returns JSON rows ``[event, page, x, end, y]`` in staff spaces of the sheet.
+    Returns JSON rows ``[event, page, left, top, right, bottom]`` in staff spaces of the sheet.
     """
     if replay:
         replayed = state().replay
@@ -216,17 +216,14 @@ def practice_bars(replay: bool = False) -> str:
     layout, sheets = laid
     events = {event.id: event for event in score.events() if not event.grace}
     rows = []
-    for box, event_id, note in layout.targets:
-        event = events.get(event_id)
-        end = None if note is None or event is None else bar_end(layout, event)
-        if event is None or end is None or end - box.right < 0.4:
-            continue
-        index = layout.system_of(event.onset)
+    for event_id, box, left, right in note_bars(layout, events):
+        index = layout.system_of(events[event_id].onset)
         if index is None:
             continue
         page, dy = _on_sheet(sheets, index)
-        x, y = box.right + sheets.dx(page), (box.top + box.bottom) / 2 + dy
-        rows.append([event_id, page, _r(x), _r(end + sheets.dx(page)), _r(y)])
+        dx = sheets.dx(page)
+        edges = (left + dx, box.top + dy, right + dx, box.bottom + dy)
+        rows.append([event_id, page, *map(_r, edges)])
     return json.dumps(rows)
 
 

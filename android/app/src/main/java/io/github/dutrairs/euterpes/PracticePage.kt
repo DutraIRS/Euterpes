@@ -46,6 +46,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlin.math.max
+import kotlin.math.min
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -256,15 +257,10 @@ private fun DrawScope.paintPractice(
     fun shows(at: Float) = at > -4 * z && at < size.height + 4 * z
     if (look.bars && withBars) {
         for (bar in picture.bars) {
-            val middle = y(bar.page, bar.y)
-            if (!shows(middle)) continue
+            val top = y(bar.page, bar.place.top)
+            if (!shows(top)) continue
             val colour = picture.marks[bar.event]?.let { verdictColour(it, score) } ?: score.accent
-            drawRoundRect(
-                colour.copy(alpha = 0.47f),
-                Offset(across(bar.page, bar.x), middle - BAR_HEIGHT * z / 2),
-                Size((bar.end - bar.x) * z, BAR_HEIGHT * z),
-                CornerRadius(BAR_HEIGHT * z / 2),
-            )
+            paintLengthBar(Offset(across(bar.page, bar.place.left), top), bar.place.size * z, z, colour)
         }
     }
     if (look.shadow) {
@@ -299,11 +295,19 @@ private fun DrawScope.paintPractice(
     }
 }
 
+/** A duration bar: a box one note head thick, with an outline that shows where it ends. */
+private fun DrawScope.paintLengthBar(corner: Offset, room: Size, z: Float, colour: Color) {
+    val rounding = CornerRadius(min(room.height * CORNER, room.width / 2))
+    drawRoundRect(colour.copy(alpha = 0.22f), corner, room, rounding)
+    drawRoundRect(colour, corner, room, rounding, Stroke(max(z * 0.12f, 1.5f)))
+}
+
 /** The colour of the shadow of what was played, as the desktop's light score has it. */
 private val Shade = Color(0xFF1F6FEB)
 
 private const val RING = 0.85f
 private const val BAR_HEIGHT = 0.5f
+private const val CORNER = 0.22f
 private const val BURST_HEAD = 0.9f
 
 /** What the score shows of the playing. */

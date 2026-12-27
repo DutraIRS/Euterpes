@@ -243,16 +243,16 @@ def _with_bars(width):
 def test_the_bars_of_a_layout_are_found_once_however_often_it_is_painted(qt, monkeypatch):
     from PySide6.QtGui import QImage, QPainter
 
-    from euterpes.ui import practice_display
+    from euterpes.core.engraving import played
 
     asked = []
-    find = practice_display.bar_end
+    find = played.bar_end
 
     def counted(layout, event):
         asked.append(event.id)
         return find(layout, event)
 
-    monkeypatch.setattr(practice_display, "bar_end", counted)
+    monkeypatch.setattr(played, "bar_end", counted)
     display, layout = _with_bars(40)
     image = QImage(600, 300, QImage.Format.Format_ARGB32)
 

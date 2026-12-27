@@ -1267,7 +1267,12 @@ def test_the_input_delay_is_measured_from_taps_with_the_clicks():
 def test_played_notes_and_note_lengths_are_placed_on_the_sheets(practice):
     mobile.engrave()
     bars = json.loads(mobile.practice_bars())
-    assert len(bars) >= 4 and all(row[3] > row[2] for row in bars)
+    assert len(bars) >= 4
+    for _event, _page, left, top, right, bottom in bars:
+        assert right > left
+        assert bottom - top == pytest.approx(1.0, abs=0.1)  # as thick as a note head is high
+    met = {left for _event, _page, left, *_ in bars}
+    assert sum(right in met for *_, right, _bottom in bars) >= 2, "a bar ends on the next one"
     state = _run()
     assert state["sounding"] if state["position"] >= 0 else "sounding" not in state
     practice.time += 0.5
