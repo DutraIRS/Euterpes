@@ -68,16 +68,17 @@ private fun PhoneDictation(state: AppState, practice: PracticeRun) {
     ScoreAndTools(
         heading = {
             PracticeTabs(practice)
-            StepLines(state, d)
+            if (!beside) StepLines(state, d)
         },
         score = {
             Staves(state, d)
             DictationOutcome(state, d)
         },
         tools = {
-            if (beside) {
+            if (beside) { // the height is short there: what is written with comes first
                 PhoneButtons(d)
                 AnswerTools(state, d)
+                StepLines(state, d)
                 PhoneChoices(state, d)
             } else {
                 if (options) PhoneChoices(state, d) else AnswerTools(state, d)

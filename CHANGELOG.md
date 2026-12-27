@@ -170,6 +170,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: **every button of Dictation is in sight** on an upright phone, on two lines; Clear, New
   melody and Options stood past the edge, and nothing told of them. A row that does scroll
   sideways (the ribbon's sections, the tabs of Options) fades out at the edge it goes on past.
+  On a phone on its side the note values come before the words that say what to do: they stood
+  at the bottom edge, with the tie below it.
 - Android: with a note of Dictation's answer chosen, the words that say what the tool in hand does
   stay whole on a phone. The arrows beside them left them a word or two.
 - Android: with 3/4 in hand only its own button is lit; "…" (another metre, another key, other
