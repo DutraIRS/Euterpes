@@ -952,7 +952,7 @@
  "Bar check failed: the bar is not full here": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:2452"
+   "euterpes/core/lilypond/interpreter.py:2450"
   ]
  },
  "Bar of beats": {
@@ -1605,7 +1605,7 @@
  "Constant speed": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:141"
+   "euterpes/ui/transport_bar.py:142"
   ]
  },
  "contemplative": {
@@ -1752,7 +1752,7 @@
  "Count-in before playing": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:482"
+   "euterpes/ui/transport_bar.py:532"
   ]
  },
  "Count-in before playing, in bars": {
@@ -2096,7 +2096,7 @@
  "Double-click a tab to fold the ribbon away; click one to bring it back": {
   "plural": null,
   "where": [
-   "euterpes/ui/ribbon.py:301"
+   "euterpes/ui/ribbon.py:305"
   ]
  },
  "Down": {
@@ -3486,7 +3486,7 @@
  "Left hand": {
   "plural": null,
   "where": [
-   "euterpes/services/staff_names.py:34"
+   "euterpes/services/staff_names.py:37"
   ]
  },
  "Legato": {
@@ -3746,7 +3746,7 @@
  "Listening: click to mute the microphone": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:385"
+   "euterpes/ui/transport_bar.py:435"
   ]
  },
  "Lock the wheel on the note it shows, and measure the sound against that note": {
@@ -3986,7 +3986,7 @@
    "euterpes/ui/metronome_page.py:102",
    "euterpes/ui/nav_rail.py:17",
    "euterpes/ui/recording_dialog.py:78",
-   "euterpes/ui/transport_bar.py:195"
+   "euterpes/ui/transport_bar.py:204"
   ]
  },
  "Metronome is beside the tempo, in the bar along the bottom.": {
@@ -4041,13 +4041,13 @@
  "Microphone muted: click to allow listening": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:382"
+   "euterpes/ui/transport_bar.py:432"
   ]
  },
  "Microphone off: click to keep it muted": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:388"
+   "euterpes/ui/transport_bar.py:438"
   ]
  },
  "MIDI files timed in SMPTE frames are not supported": {
@@ -4670,7 +4670,7 @@
  "Octave check failed; corrected": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:2276",
+   "euterpes/core/lilypond/interpreter.py:2274",
    "euterpes/core/lilypond/interpreter.py:1023"
   ]
  },
@@ -4679,7 +4679,7 @@
   "where": [
    "euterpes/ui/metronome_page.py:174",
    "euterpes/ui/option_pages.py:509",
-   "euterpes/ui/transport_bar.py:486"
+   "euterpes/ui/transport_bar.py:536"
   ]
  },
  "Ogg export needs the soundfile package, which this installation lacks.": {
@@ -4884,7 +4884,7 @@
  "Open the Metronome page (Ctrl+4)": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:480"
+   "euterpes/ui/transport_bar.py:530"
   ]
  },
  "Open the soundfonts folder": {
@@ -5303,7 +5303,7 @@
  "Play or pause (Space on the score, Ctrl+Space anywhere)": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:133"
+   "euterpes/ui/transport_bar.py:134"
   ]
  },
  "Play the rhythm here, or on any key, holding each note its length": {
@@ -5365,7 +5365,7 @@
  "Playing sound: click to mute": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:434"
+   "euterpes/ui/transport_bar.py:484"
   ]
  },
  "Polonaise in F major": {
@@ -5801,7 +5801,7 @@
  "Rendering the sound": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:156"
+   "euterpes/ui/transport_bar.py:165"
   ]
  },
  "Rendering {name}: this can take a few seconds…": {
@@ -5819,7 +5819,7 @@
  "Repeat bars: those of the selected notes, or else the bars chosen with Alt and a drag over the score (or in the Practice panel). They are shaded on the score.": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:83"
+   "euterpes/ui/transport_bar.py:84"
   ]
  },
  "Repeat full instrument names when there is no short name": {
@@ -5856,7 +5856,7 @@
  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:411"
+   "euterpes/ui/transport_bar.py:461"
   ]
  },
  "Repeats": {
@@ -5981,7 +5981,7 @@
  "Right hand": {
   "plural": null,
   "where": [
-   "euterpes/services/staff_names.py:33"
+   "euterpes/services/staff_names.py:36"
   ]
  },
  "Right-click a category or a piece to rename or remove it; drag it to move it.": {
@@ -6282,7 +6282,7 @@
  "Show it behind the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:138"
+   "euterpes/ui/transport_bar.py:139"
   ]
  },
  "Show note lengths as bars": {
@@ -6318,7 +6318,7 @@
  "Show the next problem in the text; with Shift, the one before": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:169"
+   "euterpes/ui/transport_bar.py:178"
   ]
  },
  "Show the notes I played, as shadows": {
@@ -6410,15 +6410,15 @@
  "Size": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:521"
+   "euterpes/ui/transport_bar.py:571"
   ]
  },
  "Size of the metronome behind the score": {
   "plural": null,
   "where": [
    "euterpes/ui/option_pages.py:711",
-   "euterpes/ui/transport_bar.py:507",
-   "euterpes/ui/transport_bar.py:508"
+   "euterpes/ui/transport_bar.py:557",
+   "euterpes/ui/transport_bar.py:558"
   ]
  },
  "Size of the program": {
@@ -6518,7 +6518,7 @@
  "Sound muted: click to hear it again": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:432"
+   "euterpes/ui/transport_bar.py:482"
   ]
  },
  "Sound of the music": {
@@ -6536,7 +6536,7 @@
  "Sound on: click to mute": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:436"
+   "euterpes/ui/transport_bar.py:486"
   ]
  },
  "Sound the note on the wheel once, dying away": {
@@ -6592,7 +6592,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/option_pages.py:612",
-   "euterpes/ui/transport_bar.py:194"
+   "euterpes/ui/transport_bar.py:203"
   ]
  },
  "Spacing": {
@@ -6634,7 +6634,7 @@
  "staff": {
   "plural": null,
   "where": [
-   "euterpes/services/staff_names.py:37"
+   "euterpes/services/staff_names.py:40"
   ]
  },
  "Staff": {
@@ -6653,7 +6653,7 @@
  "Staff {number} ({clef})": {
   "plural": null,
   "where": [
-   "euterpes/services/staff_names.py:38"
+   "euterpes/services/staff_names.py:41"
   ]
  },
  "Standard: {name}": {
@@ -6708,7 +6708,7 @@
  "Start the metronome (its page and the count-in: the arrow, or Ctrl+4)": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:553"
+   "euterpes/ui/transport_bar.py:603"
   ]
  },
  "Start, or stop, a run (Space)": {
@@ -6754,7 +6754,7 @@
  "Stop and go back to the start (Ctrl+.)": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:134"
+   "euterpes/ui/transport_bar.py:135"
   ]
  },
  "Stop and make the score": {
@@ -6967,7 +6967,7 @@
    "euterpes/ui/metronome_page.py:132",
    "euterpes/ui/practice_panel.py:204",
    "euterpes/ui/tempo_dialog.py:37",
-   "euterpes/ui/transport_bar.py:142",
+   "euterpes/ui/transport_bar.py:143",
    "euterpes/ui/window_ribbon.py:609"
   ]
  },
@@ -6986,7 +6986,7 @@
  "Tempo, in per cent of the written tempo. Type a number and press Enter to apply it.": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:188"
+   "euterpes/ui/transport_bar.py:197"
   ]
  },
  "Tenor clef": {
@@ -7432,7 +7432,7 @@
  "The metronome ticks: click to stop it (its page: the arrow, or Ctrl+4)": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:551"
+   "euterpes/ui/transport_bar.py:601"
   ]
  },
  "The microphone could not be opened: {error}": {
@@ -8079,7 +8079,7 @@
  "There is no voice called {name} to sing these lyrics to": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:2190"
+   "euterpes/core/lilypond/interpreter.py:2188"
   ]
  },
  "There is nothing copied to paste": {
@@ -8103,7 +8103,7 @@
  "These lyrics have no music before them": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:2171"
+   "euterpes/core/lilypond/interpreter.py:2169"
   ]
  },
  "These notes already have a slur and a phrasing slur": {
@@ -8468,7 +8468,7 @@
  "Transposing needs more than a double accidental; not transposed": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:2284"
+   "euterpes/core/lilypond/interpreter.py:2282"
   ]
  },
  "Tre corde: lift the soft pedal": {
@@ -9143,7 +9143,7 @@
  "{bars} bar": {
   "plural": "{bars} bars",
   "where": [
-   "euterpes/ui/transport_bar.py:485"
+   "euterpes/ui/transport_bar.py:535"
   ]
  },
  "{cents} ¢ at {time}": {
@@ -9437,7 +9437,7 @@
  "{name}: bar lines given: {given}; bars on the line: {bars}": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:2444"
+   "euterpes/core/lilypond/interpreter.py:2442"
   ]
  },
  "{name}: {reason}": {

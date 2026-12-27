@@ -120,6 +120,8 @@ All notable changes to Euterpes are documented here. The format follows
 - **The window can be as low as 480 pixels**: the Dictation page, even unseen, kept it from being
   lower than 725 on the Practice page and 629 elsewhere, more than a small screen has at 150 %. The
   exercises scroll now, and a low window opens the Practice page with the piano folded down.
+- **In the narrowest window the bottom bar is whole**: the tempo stood over the metronome's button
+  and "Bar 1" was cut. The bar gives up the time, then, and tells only the bar.
 - Engraver: a grace note above or below the staff has its **ledger lines**, the slash of an
   acciaccatura stands on its stem and flag, where it had crossed the head, and grace notes that
   sound together on two staves share their room, where each staff's had taken its own.

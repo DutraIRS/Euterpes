@@ -9,10 +9,11 @@ whatever page, the button's icon is a small swinging pendulum.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from enum import Enum
 
-from PySide6.QtCore import QElapsedTimer, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QElapsedTimer, QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QIcon, QPixmap, QResizeEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -142,6 +143,14 @@ class TransportBar(QWidget):
         self._caption = QLabel(_("Tempo"))
         self._narrowest = 0
         """The width the bar needs once all it can do without is gone."""
+        self._measured: tuple[int, ...] = ()
+        """The sizes of the parts that width was found with."""
+        self._place = ""
+        """Where playback is, by its bar and time."""
+        self._timed = True
+        """Whether there is room to tell that time."""
+        self._fitted = 0
+        """The width the row took when it was last fitted: it is fitted again at any other."""
         self.strip = SeekStrip(self)
         """The whole piece along the bar's upper edge: a click or a drag goes to a bar."""
         self.pendulum = PendulumView(compact=True)
@@ -241,6 +250,7 @@ class TransportBar(QWidget):
             lambda shown: _show_words(self._metronome, shown),
             lambda shown: _show_words(self._loop, shown),
             self._ask_room,
+            self._show_time,
         )
 
     def _ask_room(self, enough: bool) -> None:
@@ -248,34 +258,73 @@ class TransportBar(QWidget):
         for words in (self._situation, self._message):
             words.setMinimumWidth(SENTENCE_WIDTH if enough else WORD_WIDTH)
 
+    def _show_time(self, shown: bool) -> None:
+        """Tell where playback is by its bar and time, or by its bar alone."""
+        self._timed = shown
+        text = self._place if shown else self._bar_alone()
+        self._where.setText(text)
+        # Every digit has the room of a 0, so the row keeps still while the time runs.
+        self._where.setMinimumWidth(self._width_of(re.sub(r"\d", "0", text)))
+
+    def _width_of(self, place: str) -> int:
+        return self._where.fontMetrics().horizontalAdvance(place)
+
+    def _bar_alone(self) -> str:
+        """Where playback is, without the time: every language parts the two with a dot."""
+        return self._place.partition(" · ")[0]
+
+    def _needed(self) -> int:
+        """The width the row takes, with room for a message even while there is none."""
+        layout = self.layout()
+        needed = layout.minimumSize().width()
+        if self._situation.isHidden() and self._message.isHidden():
+            needed += self._message.minimumWidth() + layout.spacing()
+        return needed
+
     def _fit_width(self, available: int) -> None:
         """Do without what can wait, in turn, until the row fits in ``available`` pixels.
 
         A window must be able to take half a small screen, so the bar's width is not what all its
         words need.
         """
-        layout = self.layout()
         stages = self._stages()
         for stage in stages:
             stage(True)
         for stage in stages:
-            if layout.minimumSize().width() <= available:
-                return
+            if self._needed() <= available:
+                break
             stage(False)
+        self._fitted = self._needed()
+
+    def event(self, event: QEvent) -> bool:
+        """Fit the row again when something in it came, went or took another size."""
+        if event.type() == QEvent.Type.LayoutRequest and self._needed() != self._fitted:
+            self._fit_width(self.width())
+            self.layout().activate()  # placed now: no frame shows the parts over each other
+        return super().event(event)
 
     def _measure_narrowest(self) -> int:
-        """The width with every stage gone, taken once the row is built."""
-        stages = self._stages()
-        for stage in stages:
+        """The width with every stage gone, and room for the number of any bar."""
+        for part in self.findChildren(QWidget):
+            part.ensurePolished()  # the style sheet makes the buttons wider
+        for stage in self._stages():
             stage(False)
-        narrowest = self.layout().minimumSize().width()
-        for stage in stages:
-            stage(True)
+        self._where.setMinimumWidth(self._width_of(re.sub(r"[\d–]+", "0000", self._bar_alone())))
+        narrowest = self._needed()
+        self._fit_width(self.width())
         return narrowest
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt's name
-        """As narrow as the bar can go, so that the window can be."""
-        if not self._narrowest:
+        """As narrow as the bar can go, so that the window can be.
+
+        Measured again when its parts take another size, as they do once they are styled, and
+        when one comes that stays while it lasts, such as the sign of a problem.
+        """
+        sizes = [part.minimumSizeHint().width() for part in (self._play, self._tempo, self._mic)]
+        passing = (self.imports, self._render_bar, self._problems)
+        parts = (bool(self._place), *sizes, *(part.isHidden() for part in passing))
+        if parts != self._measured:
+            self._measured = parts
             self._narrowest = self._measure_narrowest()
         return QSize(self._narrowest, super().minimumSizeHint().height())
 
@@ -319,7 +368,8 @@ class TransportBar(QWidget):
             self._play.setProperty("glyph", name)
             colour = theme.current().success if name == "play" else None
             self._play.setIcon(icons.icon(name, colour))
-        self._where.setText(where)
+        self._place = where
+        self._show_time(self._timed)
 
     def flash(self, text: str, milliseconds: int = 5000) -> None:
         """Show a short message for a few seconds, such as where a file was saved.
