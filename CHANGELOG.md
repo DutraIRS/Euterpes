@@ -94,6 +94,8 @@ All notable changes to Euterpes are documented here. The format follows
   sideways (the ribbon's sections, the tabs of Options) fades out at the edge it goes on past.
 - Android: with a note of Dictation's answer chosen, the words that say what the tool in hand does
   stay whole on a phone. The arrows beside them left them a word or two.
+- Android: with 3/4 in hand only its own button is lit; "…" (another metre, another key, other
+  words) was lit beside it. It is lit while what you wrote there is in hand.
 - Dictation tells you to write the melody on the staff, no longer on "the staff below": on a phone
   on its side the staff stands beside the words.
 - Android: the message about a text with problems counts them as each language does ("1 problem",

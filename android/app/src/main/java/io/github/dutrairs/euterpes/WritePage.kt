@@ -691,11 +691,7 @@ private fun isMusic(glyph: String) = glyph.isNotEmpty() && glyph.all { it.code i
 /** One palette symbol: its glyph in Bravura, or its words; a long press names it. */
 @Composable
 private fun SymbolButton(state: AppState, symbol: Symbol) {
-    val armed = state.armed
-    // A symbol that asks first arms what was written: it is pressed while that is.
-    val pressed = armed == symbol.command ||
-        (symbol.command in AppState.ASKED && armed != null &&
-            armed.substringBefore(' ') == symbol.command.substringBefore(' '))
+    val pressed = state.palette?.isLit(symbol.command, state.armed) == true
     SymbolKey(symbol, pressed, { state.command(symbol.command) }, { state.flash(symbol.tip) })
 }
 

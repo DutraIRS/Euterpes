@@ -3539,6 +3539,18 @@ class PaletteData(
     /** The groups of a ribbon tab: "write", "marks" or "score". */
     fun tab(name: String) = groups.filter { it.tab == name }
 
+    private val shown = groups.flatMap { it.symbols }.mapTo(HashSet()) { it.command }
+
+    /**
+     * True while the button of [command] is lit: the [armed] tool is its own or, for a button that
+     * asks first ("…"), what was written in answer, unless that has a button to itself.
+     */
+    fun isLit(command: String, armed: String?): Boolean {
+        if (armed == null || armed == command) return armed != null
+        return command in AppState.ASKED && armed !in shown &&
+            armed.substringBefore(' ') == command.substringBefore(' ')
+    }
+
     companion object {
         fun parse(json: String): PaletteData {
             val root = JSONObject(json)
