@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -121,7 +120,7 @@ private fun AnswerTools(state: AppState, d: Dictation) {
         }
     }
     if (beside) sections() // read from the top down there; near the thumb under a score
-    AnswerHint(state, d)
+    AnswerHint(d)
     val group = d.tools.firstOrNull { it.caption == d.section }
     if (group != null) {
         FlowRow(
@@ -195,7 +194,7 @@ private fun TabletDictation(state: AppState, practice: PracticeRun) {
         ) {
             for (group in d.tools) ToolGroup(state, d, group)
         }
-        AnswerHint(state, d)
+        AnswerHint(d)
         StepLines(state, d)
         Staves(state, d)
         DictationOutcome(state, d)
@@ -346,23 +345,16 @@ private fun ColumnScope.Staves(state: AppState, d: Dictation) {
 }
 
 /**
- * The armed tool and how to put it down, and for the notes chosen, whatever is armed, what the
- * desktop's keys do to them: a step up or down (the arrows), an octave (Ctrl and the arrows), and
- * Delete, which turns them into rests.
+ * The armed tool and how to put it down, and the moves of the notes chosen, whatever is armed. A
+ * phone has them on a line of their own: beside them the words would have no room.
  */
 @Composable
-private fun AnswerHint(state: AppState, d: Dictation) {
+private fun AnswerHint(d: Dictation) {
     val palette = colours
     val armed = d.armed
     val some = d.chosen.isNotEmpty()
-    if (armed == null && !some) return
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(if (armed != null) palette.accentSubtle else Color.Transparent)
-            .padding(start = 12.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val apart = armed == null || LocalCompact.current
+    Column(Modifier.fillMaxWidth().background(if (armed != null) palette.accentSubtle else Color.Transparent)) {
         if (armed != null) {
             val name = d.tools.flatMap { it.symbols }.firstOrNull { it.command == armed }?.name ?: armed
             val hint = when {
@@ -371,30 +363,28 @@ private fun AnswerHint(state: AppState, d: Dictation) {
                 armed == "legato" -> stringResource(R.string.armed_span, name)
                 else -> stringResource(R.string.armed_tool, name)
             }
-            Text(
-                hint,
-                Modifier
-                    .weight(1f)
-                    .clickable { state.flash(hint) } // cut short beside the buttons: a tap says it all
-                    .padding(vertical = 6.dp),
-                color = palette.text,
-                fontSize = 13.sp,
-                maxLines = if (some) 2 else 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-        } else {
-            Spacer(Modifier.weight(1f))
-        }
-        if (some) {
-            for ((icon, words, command) in MOVES) {
-                ToolButton(icon, stringResource(words), { d.move(command) })
+            Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(hint, Modifier.weight(1f).padding(vertical = 6.dp), color = palette.text, fontSize = 13.sp)
+                if (some && !apart) Moves(d)
+                SmallTool(stringResource(R.string.stop_tool), stringResource(R.string.stop_tool), d::stopTool)
             }
-            ToolButton("clear", stringResource(R.string.delete), d::delete)
         }
-        if (armed != null) {
-            SmallTool(stringResource(R.string.stop_tool), stringResource(R.string.stop_tool), d::stopTool)
+        if (some && apart) {
+            Row(Modifier.fillMaxWidth().padding(end = 4.dp), Arrangement.End) { Moves(d) }
         }
     }
+}
+
+/**
+ * What the desktop's keys do to the notes chosen: a step up or down (the arrows), an octave (Ctrl
+ * and the arrows), and Delete, which turns them into rests.
+ */
+@Composable
+private fun Moves(d: Dictation) {
+    for ((icon, words, command) in MOVES) {
+        ToolButton(icon, stringResource(words), { d.move(command) })
+    }
+    ToolButton("clear", stringResource(R.string.delete), d::delete)
 }
 
 /** The moves of the notes chosen, as the Write page's Selection group has them. */
