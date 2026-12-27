@@ -48,6 +48,10 @@ All notable changes to Euterpes are documented here. The format follows
   release, and the release runs it once its files are up and the snap is in its store. The
   hourly check of the Microsoft Store, which ran for ever, is turned on by a release and turns
   itself off once the Store offers that release and the website tells Windows copies of it.
+- Android: **the music in view stays in view** when the screen turns, Edit or the text opens beside
+  the score, the view changes between pages, scroll and follow, or constant speed or an option of
+  the score lays it out again: all went back to the first bar, or to bars further on. A line
+  scrolled to has room over it for its slurs, fingerings and tempo.
 - Android: **a piece opened shows at once that it is being opened**. The Write page comes up empty
   under the piece's title 0.6 s after the tap; the score open before stayed, for 6 s with a long
   piece, as if the tap had been missed. At the start the page no longer says "Untitled" and

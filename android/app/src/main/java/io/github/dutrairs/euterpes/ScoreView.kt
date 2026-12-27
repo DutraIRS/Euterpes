@@ -145,10 +145,16 @@ class ScoreViewState {
         ((width - (spread(sheets) + 1) * rim(sheets)) / (spread(sheets) * sheets.paper))
             .coerceIn(MIN_ZOOM, MAX_ZOOM)
 
-    /** The zoom at which the paper chosen is as wide as the view: where the music starts out. */
+    /**
+     * Take the zoom at which the paper chosen is as wide as the view, where the music starts out,
+     * with the same music in view: the text or the tools opened beside it do not lose the place.
+     */
     fun fit(sheets: Sheets) {
         if (width <= 0) return
-        zoom = fitted(sheets)
+        val scale = fitted(sheets) / zoom
+        zoom *= scale
+        scrollX *= scale
+        scrollY *= scale
         clamp(sheets)
     }
 
@@ -218,6 +224,29 @@ class ScoreViewState {
         return sheets.headNear(page, point.x, point.y, reach)?.second
     }
 
+    /** The moment of the first music in view, or null while the score stands at its very top. */
+    fun momentShown(sheets: Sheets): Float? {
+        if (scrollX <= 0f && scrollY <= 0f) return null
+        return sheets.cursor.firstOrNull { row ->
+            if (sheets.view == FOLLOW) {
+                sheetLeft(sheets, row.page) + row.x * zoom >= 0
+            } else {
+                sheetTop(sheets, row.page) + row.bottom * zoom > 0
+            }
+        }?.seconds
+    }
+
+    /** Scroll so that the music of a moment comes first in view. */
+    fun showFrom(sheets: Sheets, moment: Float) {
+        val row = sheets.cursorAt(moment) ?: return
+        if (sheets.view == FOLLOW) {
+            scrollX = row.x * zoom - anchor(sheets, row.x)
+        } else {
+            scrollY += sheetTop(sheets, row.page) + (row.top - REVEAL) * zoom
+        }
+        clamp(sheets)
+    }
+
     /** The address of words linked under a point of the view, or null. */
     fun linkAt(sheets: Sheets, at: Offset): String? {
         if (at.x < heldEdge(sheets)) return null
@@ -267,7 +296,7 @@ class ScoreViewState {
         }
         val top = sheetTop(sheets, row.page) + row.top * zoom
         val bottom = sheetTop(sheets, row.page) + row.bottom * zoom
-        if (top < 0 || bottom > height) scrollY += top - REVEAL
+        if (top < 0 || bottom > height) scrollY += top - REVEAL * zoom
         val x = sheetLeft(sheets, row.page) + row.x * zoom
         if (x < 0 || x > width) scrollX += x - width / 4f
         clamp(sheets)
@@ -286,7 +315,9 @@ class ScoreViewState {
     companion object {
         const val MIN_ZOOM = 2f
         const val MAX_ZOOM = 40f
-        const val REVEAL = 24f
+
+        /** The room left over a line of music scrolled to, for what stands over its staff, in staff spaces. */
+        const val REVEAL = 5f
 
         /** The least room between the held signs and the cursor in follow, in staff spaces. */
         const val FOLLOW_LEAD = 5f

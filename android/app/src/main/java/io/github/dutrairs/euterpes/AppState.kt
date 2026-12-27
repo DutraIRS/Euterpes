@@ -532,7 +532,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             loadPalette() // the keys' names follow letters or solfège
             loadNoteNames()
             loadStrings()
-            if (sheets != null) engrave(keepView = !refit)
+            if (sheets != null) inPlace { engrave(keepView = !refit) }
         }
     }
 
@@ -1777,20 +1777,29 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun reflow(line: Float) {
         val shown = sheets ?: return
         if (options.view != SCROLL || engraving || kotlin.math.abs(shown.line - line) < 0.5f) return
-        scope.launch { engrave(keepView = true) }
+        scope.launch { inPlace { engrave(keepView = true) } }
+    }
+
+    /** Make a [change] of how the score is laid out; the music first in view is still first after it. */
+    private inline fun inPlace(change: () -> Unit) {
+        val moment = sheets?.let(view::momentShown)
+        change()
+        val now = sheets ?: return
+        if (view.fitting) view.fit(now)
+        if (moment != null) view.showFrom(now, moment)
     }
 
     /** Show the score as pages, one long scroll, or one line that follows the music. */
     fun showAs(chosen: String) {
         if (options.view == chosen) return
         options.view = chosen
-        scope.launch { engrave() }
+        scope.launch { inPlace { engrave() } }
     }
 
     /** Space the notes by time, so the cursor moves at one speed, or as an engraver does. */
     fun setConstantSpeed(on: Boolean) {
         options.constantSpeed = on
-        scope.launch { engrave(keepView = true) }
+        scope.launch { inPlace { engrave(keepView = true) } }
     }
 
     /** Take the phone's or the tablet's layout, engraving the score again for its paper. */
@@ -1800,12 +1809,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         paletteTab = -1
         practice.games.paperChanged()
         practice.dictation.paperChanged()
-        if (sheets != null && !engraving) {
-            scope.launch {
-                engrave()
-                view.fitting = true
-            }
-        }
+        if (sheets != null && !engraving) scope.launch { inPlace { engrave() } }
     }
 
     // Editing ------------------------------------------------------------------------------
