@@ -60,11 +60,12 @@ class MainActivity : ComponentActivity() {
                         } while (state.moving || state.settling)
                     }
                 }
-                // The screen stays lit while anything sounds, listens or is practiced, and while a
-                // recording into notation goes on: a dark screen sends the app to the background,
-                // which stops them all, and playing an instrument touches no screen.
+                // The screen stays lit while anything sounds, listens or is practiced, while a
+                // recording into notation goes on, and while a page is read, for minutes: a dark
+                // screen sends the app to the background, which stops them all, and playing an
+                // instrument touches no screen.
                 val window = androidx.compose.ui.platform.LocalView.current
-                val awake = state.moving || state.recorder.running
+                val awake = state.moving || state.recorder.running || state.scanning
                 androidx.compose.runtime.DisposableEffect(awake) {
                     window.keepScreenOn = awake
                     onDispose { window.keepScreenOn = false }

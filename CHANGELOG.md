@@ -71,6 +71,8 @@ All notable changes to Euterpes are documented here. The format follows
   under the piece's title 0.6 s after the tap; the score open before stayed, for 6 s with a long
   piece, as if the tap had been missed. At the start the page no longer says "Untitled" and
   "Engraving…" while the first piece is read.
+- Android: the screen stays lit while a scanned page is read or a recording listened to. It went
+  dark in the middle, and Android may stop an app that is out of sight.
 - Android: with a dark theme chosen in the app and a light one in the system, the clock and the
   battery were dark on dark; they follow the app's theme.
 - Android, in Arabic: the arrows of the keyboard, the tuner, the pages and the lyrics box point the
