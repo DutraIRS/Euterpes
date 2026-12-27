@@ -84,8 +84,8 @@ fun Modifier.panel(most: Dp): Modifier =
 @Composable
 fun PhoneApp(state: AppState) {
     val palette = colours
-    // While words are typed on the score, the bars make room for it above the keyboard.
-    val typing = state.page == Page.WRITE && state.entry != null
+    // While words are typed on the score, or its text, the bars make room for it above the keyboard.
+    val typing = state.page == Page.WRITE && (state.entry != null || (state.textShown && keyboardShown()))
     val frame = Modifier.fillMaxSize().background(palette.sidebar).safeDrawingPadding()
     if (LocalLow.current) {
         Row(frame) {

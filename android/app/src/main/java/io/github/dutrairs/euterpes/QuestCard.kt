@@ -129,9 +129,10 @@ fun QuestLayer(state: AppState) {
     }
 }
 
+/** Whether the keyboard on the screen is up. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun keyboardShown() = WindowInsets.isImeVisible
+fun keyboardShown() = WindowInsets.isImeVisible
 
 /** A gently pulsing outline round a control, then a still one; touches pass through it. */
 @Composable

@@ -23,6 +23,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.TextLayoutResult
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlin.math.ceil
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
@@ -940,14 +942,28 @@ private fun TextPanel(state: AppState, modifier: Modifier) {
             sideways.animateScrollTo((layout.getHorizontalPosition(at, true) - margin).toInt().coerceAtLeast(0))
         }
     }
+    // The place written at stays in sight: as the cursor moves, and as the keyboard takes its room.
+    var focused by remember { mutableStateOf(false) }
+    val padding = with(LocalDensity.current) { TEXT_PADDING.toPx() }
+    LaunchedEffect(focused, field.selection, down.viewportSize) {
+        if (!focused) return@LaunchedEffect
+        val length = field.text.length
+        val layout = snapshotFlow { laid }.filterNotNull().first { it.layoutInput.text.length == length }
+        val place = layout.getCursorRect(field.selection.end.coerceIn(0, length)).translate(padding, padding)
+        down.scrollTo(scrolledToSee(place.top - margin / 2, place.bottom + margin / 2, down.value, down.viewportSize))
+        if (!state.options.editorWrap) {
+            sideways.scrollTo(scrolledToSee(place.left - margin, place.right + margin, sideways.value, sideways.viewportSize))
+        }
+    }
     Box(
         modifier
             .background(palette.surface)
             .verticalScroll(down)
             .then(along)
-            .padding(12.dp),
+            .padding(TEXT_PADDING),
     ) {
         key(state.textVersion) { BasicTextField(
+            modifier = Modifier.onFocusChanged { focused = it.isFocused },
             value = field,
             onValueChange = {
                 val moved = it.text == field.text && it.selection != field.selection
@@ -963,6 +979,16 @@ private fun TextPanel(state: AppState, modifier: Modifier) {
         ) }
     }
 }
+
+/** The room round the text in its panel. */
+private val TEXT_PADDING = 12.dp
+
+/**
+ * Where to scroll, from [now], for what lies between [start] and [end] to be in a view of a
+ * [size], moving as little as can be. Of what is longer than the view, its start is shown.
+ */
+fun scrolledToSee(start: Float, end: Float, now: Int, size: Int): Int =
+    now.coerceAtLeast(ceil(end - size).toInt()).coerceAtMost(start.toInt()).coerceAtLeast(0)
 
 /** The text coloured as the desktop's editor colours it; a large score's text is coloured again only when it changed. */
 private class Highlighter(private val syntax: Syntax, private val plain: Color) {

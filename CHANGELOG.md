@@ -76,6 +76,9 @@ All notable changes to Euterpes are documented here. The format follows
   under the piece's title 0.6 s after the tap; the score open before stayed, for 6 s with a long
   piece, as if the tap had been missed. At the start the page no longer says "Untitled" and
   "Engraving…" while the first piece is read.
+- Android: **the text being typed stays in sight**. The keyboard opened over the line that was
+  tapped, and on a phone on its side one typed blind; the text now moves to it, and a phone's bars
+  make room while the keyboard is up.
 - Android: the screen stays lit while a scanned page is read or a recording listened to. It went
   dark in the middle, and Android may stop an app that is out of sight.
 - Android: with a dark theme chosen in the app and a light one in the system, the clock and the
