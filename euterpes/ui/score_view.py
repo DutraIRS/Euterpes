@@ -34,6 +34,7 @@ from PySide6.QtGui import (
     QDragMoveEvent,
     QDropEvent,
     QFontDatabase,
+    QHelpEvent,
     QKeyEvent,
     QMouseEvent,
     QMoveEvent,
@@ -45,7 +46,14 @@ from PySide6.QtGui import (
     QResizeEvent,
     QWheelEvent,
 )
-from PySide6.QtWidgets import QAbstractScrollArea, QApplication, QSizePolicy, QStyle, QWidget
+from PySide6.QtWidgets import (
+    QAbstractScrollArea,
+    QApplication,
+    QSizePolicy,
+    QStyle,
+    QToolTip,
+    QWidget,
+)
 
 from euterpes import settings
 from euterpes.core import note_colours
@@ -271,6 +279,8 @@ class ScoreView(ScoreAnnotations):
         """Whether a span tool holds an anchor: the cross pointer shows it waits (ADR 9 §4)."""
         self.pointer_miniature: Callable[[float], QPixmap | None] | None = None
         """The armed tool's icon carried at the pointer, by the screen's scale; None disarmed."""
+        self.describe: Callable[[int, int | None], str] = lambda _event, _note: ""
+        """What to say of an event, and which note of it, while the mouse rests on it."""
         self.catch_up: Callable[[], None] = lambda: None
         """Called before a press, a key or a drop is taken: a text just typed or undone and not
         yet read is read and shown first, so that what is hit is what the score now says."""
@@ -1443,6 +1453,21 @@ class ScoreView(ScoreAnnotations):
             old, self._pointer_at = self._pointer_at, None
             self._update_miniature(old)
         super().leaveEvent(event)
+
+    def event(self, event: QEvent) -> bool:
+        """Say what the note is that the mouse rests on, for as long as it does."""
+        if event.type() == QEvent.Type.ToolTip and isinstance(event, QHelpEvent):
+            found = self._music_at(QPointF(event.pos()))
+            hit = self._layout.event_at(*found) if self._layout and found else None
+            words = self.describe(hit.event_id, hit.note) if hit is not None else ""
+            if hit is not None and words:
+                around = self.event_rect(hit.event_id)
+                area = around.toAlignedRect() if around is not None else QRect()
+                QToolTip.showText(event.globalPos(), words, self, area)
+            else:
+                QToolTip.hideText()
+            return True
+        return super().event(event)
 
     def refresh_pointer(self) -> None:
         """Re-read the pointer's shape where it now hovers: the armed state changed."""

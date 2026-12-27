@@ -23,6 +23,7 @@ from euterpes import APP_NAME, ORG_NAME
 CALM_MOTION = (
     "ui/calmMotion"  # stop the throb, breathing, shake, bursts, bounce and spotlight pulse
 )
+TELL_NOTE = "ui/tellNote"  # in Edit, name the note the mouse rests on, its bar and its beat
 UI_SCALE = "ui/scalePercent"  # the size of the whole program, 100 to 200; QT_SCALE_FACTOR wins
 THEME = "ui/theme"  # system | light | dark | sepia | midnight | black | contrast
 THEME_COLOUR = "ui/colour/"  # + a name from THEME_COLOURS: "#rrggbb", or "" for the theme's own
@@ -139,6 +140,7 @@ EXPORT_WARN = "export/warnLosses"  # say what a format cannot hold before export
 
 DEFAULTS: dict[str, Any] = {
     CALM_MOTION: False,
+    TELL_NOTE: True,
     UI_SCALE: 100,
     THEME: "system",
     UI_LANGUAGE: "system",

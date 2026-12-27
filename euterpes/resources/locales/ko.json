@@ -1610,5 +1610,10 @@
   "Delete bars": "마디 삭제",
   "Move bars": "마디 이동",
   "Bar {number}": "{number}마디",
-  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "반복 중: {bars}. 클릭하면 멈춥니다. Alt를 누른 채 악보를 드래그하면 다른 마디를 고릅니다."
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "반복 중: {bars}. 클릭하면 멈춥니다. Alt를 누른 채 악보를 드래그하면 다른 마디를 고릅니다.",
+  "{note} · bar {bar}, beat {beat}": "{note} · {bar}마디, {beat}박",
+  "Rest": "쉼표",
+  "Under the mouse": "마우스 아래",
+  "Name the note the mouse rests on": "마우스를 올려 둔 음표의 이름 표시",
+  "In Edit, a small label gives the note's name, its bar and its beat.": "편집에서 작은 표시가 음표의 이름과 마디, 박을 알려 줍니다."
 }

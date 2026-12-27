@@ -375,6 +375,19 @@ def beats(score: Score) -> tuple[Beat, ...]:
     return tuple(beat for bar in score.bars for beat in _bar_beats(score, bar))
 
 
+def beat_at(score: Score, position: Fraction) -> tuple[Bar, Fraction] | None:
+    """The bar a written position is in, and the beat it is on, as they are counted aloud.
+
+    1 is the first beat and 5/2 halfway from the second to the third. None outside the piece.
+    """
+    bar = score.bar_at(position)
+    if bar is None:
+        return None
+    time = score.time_at(bar.start)
+    gone = gone_by(score.bars, bar.index, time.bar_length) + position - bar.start
+    return bar, 1 + gone / beat_unit(time)
+
+
 def _bar_beats(score: Score, bar: Bar) -> Iterator[Beat]:
     """The beats of one bar."""
     time = score.time_at(bar.start)

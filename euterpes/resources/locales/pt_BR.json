@@ -1650,5 +1650,10 @@
   "Delete bars": "Excluir compassos",
   "Move bars": "Mover compassos",
   "Bar {number}": "Compasso {number}",
-  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "Repetindo: {bars}. Clique para parar; Alt e arrastar sobre a partitura escolhe outros."
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "Repetindo: {bars}. Clique para parar; Alt e arrastar sobre a partitura escolhe outros.",
+  "{note} · bar {bar}, beat {beat}": "{note} · compasso {bar}, tempo {beat}",
+  "Rest": "Pausa",
+  "Under the mouse": "Sob o mouse",
+  "Name the note the mouse rests on": "Dizer o nome da nota sob o mouse",
+  "In Edit, a small label gives the note's name, its bar and its beat.": "No modo Editar, uma pequena etiqueta dá o nome da nota, o compasso e o tempo."
 }

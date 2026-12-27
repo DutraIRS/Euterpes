@@ -1650,5 +1650,10 @@
   "Delete bars": "Supprimer des mesures",
   "Move bars": "Déplacer des mesures",
   "Bar {number}": "Mesure {number}",
-  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "En boucle : {bars}. Cliquez pour arrêter ; Alt et glisser sur la partition en choisit d'autres."
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "En boucle : {bars}. Cliquez pour arrêter ; Alt et glisser sur la partition en choisit d'autres.",
+  "{note} · bar {bar}, beat {beat}": "{note} · mesure {bar}, temps {beat}",
+  "Rest": "Silence",
+  "Under the mouse": "Sous la souris",
+  "Name the note the mouse rests on": "Nommer la note sur laquelle la souris s'arrête",
+  "In Edit, a small label gives the note's name, its bar and its beat.": "En mode Modifier, une petite étiquette donne le nom de la note, sa mesure et son temps."
 }

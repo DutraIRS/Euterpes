@@ -1650,5 +1650,10 @@
   "Delete bars": "Elimina battute",
   "Move bars": "Sposta battute",
   "Bar {number}": "Battuta {number}",
-  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "In ripetizione: {bars}. Fai clic per fermare; Alt e trascinamento sulla partitura ne sceglie altre."
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "In ripetizione: {bars}. Fai clic per fermare; Alt e trascinamento sulla partitura ne sceglie altre.",
+  "{note} · bar {bar}, beat {beat}": "{note} · battuta {bar}, movimento {beat}",
+  "Rest": "Pausa",
+  "Under the mouse": "Sotto il mouse",
+  "Name the note the mouse rests on": "Nomina la nota su cui si ferma il mouse",
+  "In Edit, a small label gives the note's name, its bar and its beat.": "In Modifica, una piccola etichetta dà il nome della nota, la battuta e il movimento."
 }

@@ -1650,5 +1650,10 @@
   "Delete bars": "Takte löschen",
   "Move bars": "Takte verschieben",
   "Bar {number}": "Takt {number}",
-  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "Wird wiederholt: {bars}. Klicken beendet es; Alt und Ziehen über die Partitur wählt andere."
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "Wird wiederholt: {bars}. Klicken beendet es; Alt und Ziehen über die Partitur wählt andere.",
+  "{note} · bar {bar}, beat {beat}": "{note} · Takt {bar}, Schlag {beat}",
+  "Rest": "Pause",
+  "Under the mouse": "Unter der Maus",
+  "Name the note the mouse rests on": "Die Note benennen, auf der die Maus ruht",
+  "In Edit, a small label gives the note's name, its bar and its beat.": "Beim Bearbeiten nennt ein kleines Schild den Namen der Note, ihren Takt und ihren Schlag."
 }

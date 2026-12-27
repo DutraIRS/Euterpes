@@ -21,6 +21,7 @@ from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication
 
+from euterpes import settings
 from euterpes.core.anchors import renumbered
 from euterpes.core.duration import Duration
 from euterpes.core.editing.bar_tools import BarHost, BarTools
@@ -59,6 +60,7 @@ from euterpes.ui.palette import BAR_AND_MOVE, Palette
 from euterpes.ui.score_view import ScoreView
 from euterpes.ui.staff_writing import (
     beat_target,
+    described,
     dragged_pitch,
     home_voice,
     letter_pitch,
@@ -182,12 +184,19 @@ class StaffEditor(QObject):
         view.text_armed = lambda: self.armed in ("lyrics", "chord")
         view.span_waiting = lambda: self.anchor is not None
         view.pointer_miniature = self._miniature
+        view.describe = self._describe
         palette.chosen.connect(self.tool)
         palette.tool_chosen.connect(self.tool)
 
     def _writes(self) -> bool:
         """Whether a click writes a note: Edit state, the value tool armed, no practice going."""
         return self.state is ScoreState.EDIT and self._palette.value is not None and not self.locked
+
+    def _describe(self, event_id: int, note: int | None) -> str:
+        """What the note under the mouse is, in Edit; in Read a click is about where Play starts."""
+        if self.state is ScoreState.READ or self.locked or not settings.get(settings.TELL_NOTE):
+            return ""
+        return described(self._document().score, event_id, note)
 
     def _miniature(self, ratio: float) -> QPixmap | None:
         """The armed tool's icon at the pointer, but not for the hand, Bar and typing tools.

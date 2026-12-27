@@ -1610,5 +1610,10 @@
   "Delete bars": "小節の削除",
   "Move bars": "小節の移動",
   "Bar {number}": "第{number}小節",
-  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "繰り返し中：{bars}。クリックで停止します。Altを押しながら楽譜をドラッグすると、別の小節を選べます。"
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "繰り返し中：{bars}。クリックで停止します。Altを押しながら楽譜をドラッグすると、別の小節を選べます。",
+  "{note} · bar {bar}, beat {beat}": "{note} · 第{bar}小節 {beat}拍目",
+  "Rest": "休符",
+  "Under the mouse": "マウスの下",
+  "Name the note the mouse rests on": "マウスを置いた音符の名前を表示する",
+  "In Edit, a small label gives the note's name, its bar and its beat.": "編集モードでは、小さなラベルに音符の名前、小節、拍が表示されます。"
 }

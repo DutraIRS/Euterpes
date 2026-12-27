@@ -27,6 +27,8 @@ All notable changes to Euterpes are documented here. The format follows
 - **A strip over the bottom bar shows the whole piece and how far it is**, with the bars that repeat
   shaded. A click goes to a bar and a drag moves through the piece, while it plays too, and the
   score follows; the bar under the pointer is named.
+- **In Edit, the note the mouse rests on is named**: "D5 · bar 14, beat 2". Its name could be learnt
+  only by a click. *Options ▸ Accessibility* switches it off.
 - Android: **Import reads PDFs**, and a PDF can be shared to Euterpes from another app. Android
   draws the pages, homr reads them on the phone one after the other, and they make one score. A
   PDF was refused as a kind of file that cannot be read. The window that waits shows how much is

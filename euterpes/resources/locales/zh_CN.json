@@ -1610,5 +1610,10 @@
   "Delete bars": "删除小节",
   "Move bars": "移动小节",
   "Bar {number}": "第 {number} 小节",
-  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "正在循环：{bars}。单击停止；按住 Alt 在乐谱上拖动可选择其他小节。"
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "正在循环：{bars}。单击停止；按住 Alt 在乐谱上拖动可选择其他小节。",
+  "{note} · bar {bar}, beat {beat}": "{note} · 第 {bar} 小节，第 {beat} 拍",
+  "Rest": "休止符",
+  "Under the mouse": "鼠标下方",
+  "Name the note the mouse rests on": "显示鼠标停留处音符的名称",
+  "In Edit, a small label gives the note's name, its bar and its beat.": "在编辑模式下，小标签会显示音符的名称、所在小节和拍子。"
 }

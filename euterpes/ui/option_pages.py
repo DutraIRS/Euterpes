@@ -376,6 +376,17 @@ _ACCESSIBILITY: tuple[Row, ...] = (
         ),
     ),
     Group(
+        N_("Under the mouse"),
+        (
+            Switch(
+                name="tell_note",
+                key=settings.TELL_NOTE,
+                label=N_("Name the note the mouse rests on"),
+                tip=N_("In Edit, a small label gives the note's name, its bar and its beat."),
+            ),
+        ),
+    ),
+    Group(
         N_("How a note went"),
         (
             Choice(

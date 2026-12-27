@@ -1690,5 +1690,10 @@
   "Delete bars": "Удалить такты",
   "Move bars": "Переместить такты",
   "Bar {number}": "Такт {number}",
-  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "Повторяется: {bars}. Щёлкните, чтобы остановить; Alt и протягивание по партитуре выбирают другие."
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "Повторяется: {bars}. Щёлкните, чтобы остановить; Alt и протягивание по партитуре выбирают другие.",
+  "{note} · bar {bar}, beat {beat}": "{note} · такт {bar}, доля {beat}",
+  "Rest": "Пауза",
+  "Under the mouse": "Под указателем мыши",
+  "Name the note the mouse rests on": "Называть ноту, на которой остановилась мышь",
+  "In Edit, a small label gives the note's name, its bar and its beat.": "В режиме правки небольшая подпись называет ноту, её такт и долю."
 }

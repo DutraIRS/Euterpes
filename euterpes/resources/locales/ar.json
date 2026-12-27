@@ -1810,5 +1810,10 @@
   "Delete bars": "حذف المازورات",
   "Move bars": "نقل المازورات",
   "Bar {number}": "المازورة {number}",
-  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "يتكرّر الآن: {bars}. انقر للإيقاف؛ والسحب على المدونة مع Alt يختار غيرها."
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "يتكرّر الآن: {bars}. انقر للإيقاف؛ والسحب على المدونة مع Alt يختار غيرها.",
+  "{note} · bar {bar}, beat {beat}": "{note} · المازورة {bar}، النبضة {beat}",
+  "Rest": "سكتة",
+  "Under the mouse": "تحت مؤشر الفأرة",
+  "Name the note the mouse rests on": "تسمية النوتة التي تستقر عليها الفأرة",
+  "In Edit, a small label gives the note's name, its bar and its beat.": "في وضع التحرير، تعرض لصيقة صغيرة اسم النوتة ومازورتها ونبضتها."
 }
