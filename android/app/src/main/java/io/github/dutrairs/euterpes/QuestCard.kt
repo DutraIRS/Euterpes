@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -94,7 +95,7 @@ fun QuestLayer(state: AppState) {
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
         val compact = LocalCompact.current
         val density = LocalDensity.current
-        val most = maxHeight * 0.6f
+        val most = maxHeight * if (LocalLow.current) 0.7f else 0.6f
         // Away from the control: a phone's card goes to the top when it stands low in the
         // window; a tablet's stays in a lower corner, the other one when the control is under
         // it, as on the desktop.
@@ -180,7 +181,7 @@ private fun Card(state: AppState, card: QuestCardData, most: androidx.compose.ui
     }
     Column(
         Modifier
-            .widthIn(max = if (compact) 460.dp else 384.dp)
+            .widthIn(max = if (LocalLow.current) 540.dp else if (compact) 460.dp else 384.dp)
             .fillMaxWidth()
             .onGloballyPositioned { quest.cardBounds = it.boundsInRoot() }
             .shadow(10.dp, shape)
@@ -206,69 +207,99 @@ private fun Card(state: AppState, card: QuestCardData, most: androidx.compose.ui
             }
             ToolButton("clear", stringResource(R.string.close), { quest.press(card.close) })
         }
-        Column(Modifier.heightIn(max = most).verticalScroll(rememberScrollState())) {
-            if (open && !keyboard) Hero(card, if (compact) 96 else 128)
-            Column(
-                Modifier.padding(start = 16.dp, end = 16.dp, top = if (open) 10.dp else 0.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+        // A phone on its side is low: the picture stands beside the words, not above them.
+        val beside = LocalLow.current && open && !keyboard
+        Row(Modifier.heightIn(max = most)) {
+            if (beside) Hero(card, Modifier.width(120.dp).fillMaxHeight())
+            Column(Modifier.weight(1f)) {
                 if (open) {
-                    Text(card.title, color = palette.text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                    for (line in card.story) {
-                        Text(line, color = palette.textSecondary, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Justify)
+                    // The story alone scrolls: the task and the buttons are always in sight.
+                    Column(Modifier.weight(1f, fill = beside).verticalScroll(rememberScrollState())) {
+                        if (!beside && !keyboard) Hero(card, Modifier.fillMaxWidth().height(if (compact) 96.dp else 128.dp))
+                        Story(card)
                     }
                 }
-                if (card.task.isNotEmpty()) {
-                    val accent = palette.accent
-                    Text(
-                        card.task,
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(palette.accentSubtle)
-                            .drawBehind { drawRect(accent, size = Size(3.dp.toPx(), size.height)) }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        color = palette.text,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                if (open && card.hint.isNotEmpty()) {
-                    if (hint) {
-                        Text(card.hint, color = palette.textSecondary, fontSize = 13.sp, lineHeight = 18.sp)
-                    } else {
-                        Text(
-                            stringResource(R.string.quest_hint),
-                            Modifier.clickable { hint = true }.padding(vertical = 4.dp),
-                            color = palette.accent,
-                            fontSize = 13.sp,
-                        )
-                    }
-                }
-                if (open) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Dots(card.dots)
-                        Spacer(Modifier.weight(1f))
-                        card.secondary?.let { (label, button) ->
-                            PushButton(label, { quest.press(button) })
-                        }
-                        card.primary?.let { (label, button) ->
-                            Spacer(Modifier.width(8.dp))
-                            PushButton(label, { quest.press(button) }, tone = Tone.ACCENT)
+                Column(
+                    Modifier
+                        .verticalScroll(rememberScrollState()) // letters so large that these alone fill the card
+                        .padding(start = 16.dp, end = 16.dp, top = if (open) 8.dp else 0.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (card.task.isNotEmpty()) Task(card.task)
+                    if (open && card.hint.isNotEmpty()) {
+                        if (hint) {
+                            Text(card.hint, color = palette.textSecondary, fontSize = 13.sp, lineHeight = 18.sp)
+                        } else {
+                            Text(
+                                stringResource(R.string.quest_hint),
+                                Modifier.clickable { hint = true }.padding(vertical = 4.dp),
+                                color = palette.accent,
+                                fontSize = 13.sp,
+                            )
                         }
                     }
+                    if (open) Buttons(card, quest)
                 }
             }
         }
     }
 }
 
-/** The picture across the top of the card; a tinted banner with the symbol when there is none. */
+/** The chapter's name and what happens in it. */
 @Composable
-private fun Hero(card: QuestCardData, high: Int) {
+private fun Story(card: QuestCardData) {
     val palette = colours
-    val box = Modifier.fillMaxWidth().height(high.dp)
+    Column(
+        Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(card.title, color = palette.text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+        for (line in card.story) {
+            Text(line, color = palette.textSecondary, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Justify)
+        }
+    }
+}
+
+/** What the reader is to do, set apart from the story. */
+@Composable
+private fun Task(words: String) {
+    val palette = colours
+    val accent = palette.accent
+    Text(
+        words,
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .background(palette.accentSubtle)
+            .drawBehind { drawRect(accent, size = Size(3.dp.toPx(), size.height)) }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        color = palette.text,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        fontWeight = FontWeight.SemiBold,
+    )
+}
+
+/** How far the reader has come, and the card's buttons. */
+@Composable
+private fun Buttons(card: QuestCardData, quest: Quest) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Dots(card.dots)
+        Spacer(Modifier.weight(1f))
+        card.secondary?.let { (label, button) ->
+            PushButton(label, { quest.press(button) })
+        }
+        card.primary?.let { (label, button) ->
+            Spacer(Modifier.width(8.dp))
+            PushButton(label, { quest.press(button) }, tone = Tone.ACCENT)
+        }
+    }
+}
+
+/** The card's picture; a tinted panel with the symbol when there is none. */
+@Composable
+private fun Hero(card: QuestCardData, box: Modifier) {
+    val palette = colours
     if (card.picture != null) {
         Image(card.picture, contentDescription = null, box, contentScale = ContentScale.Crop)
         return

@@ -96,6 +96,9 @@ All notable changes to Euterpes are documented here. The format follows
   stay whole on a phone. The arrows beside them left them a word or two.
 - Android: with 3/4 in hand only its own button is lit; "…" (another metre, another key, other
   words) was lit beside it. It is lit while what you wrote there is in hand.
+- Android: the adventure's card keeps its task and its buttons in sight, and only the story
+  scrolls. On a phone on its side "Begin the adventure" stood below the card's edge; there the
+  picture now stands beside the words.
 - Dictation tells you to write the melody on the staff, no longer on "the staff below": on a phone
   on its side the staff stands beside the words.
 - Android: the message about a text with problems counts them as each language does ("1 problem",
