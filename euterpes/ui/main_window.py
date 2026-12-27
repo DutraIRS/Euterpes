@@ -546,6 +546,7 @@ class MainWindow(QMainWindow):
         self._bar.problems_clicked.connect(self.dialogs.next_problem)
         self._bar.play_pause.connect(self._player_toggle)
         self._bar.stop.connect(self._player_stop)
+        self._bar.strip.sought.connect(self._play_from)
         self._bar.tempo_changed.connect(lambda percent: self._player.set_rate(percent / 100))
         self._bar.metronome_toggled.connect(self._metronome.set_on)
         self._bar.metronome_page_requested.connect(lambda: self.show_page(METRONOME))
@@ -899,6 +900,14 @@ class MainWindow(QMainWindow):
         if not self._player.playing:
             self._player.seek(position)
 
+    def _play_from(self, position: Fraction) -> None:
+        """Go to a place of the piece, on from there if it is playing, and show it."""
+        self._player.seek(position)
+        self._follow_playback()
+        rect = self._view.cursor_rect()
+        if rect is not None:
+            self._view.reveal(rect)
+
     @property
     def score_state(self) -> ScoreState:
         """Whether the score is read-only (Read) or editable (Edit): ED1, ADR 9 §1."""
@@ -1144,16 +1153,17 @@ class MainWindow(QMainWindow):
             rect = self._view.cursor_rect()
             if rect is not None and not self._view.follow_held(rect):
                 self._view.reveal(rect)  # not while the person looks elsewhere (G21)
-        bar = self._document.score.bar_at(position)
-        seconds = max(self._player.shown_position(), 0.0)
+        heard, score, loop = self._player, self._document.score, self._view.loop
         exercise = self._exercise_shown()
         if exercise is not None and exercise.player.score is not None:
             # A game plays on its own player: the bar shows that music's place and state.
-            heard = exercise.player
+            heard, score, loop = exercise.player, exercise.player.score, None
             playing = heard.state is TransportState.PLAYING
-            assert heard.score is not None
-            bar = heard.score.bar_at(heard.shown_written_position())
-            seconds = max(heard.shown_position(), 0.0)
+            position = heard.shown_written_position()
+        self._bar.strip.setEnabled(exercise is None and not self._practice.running)
+        self._bar.strip.show_piece(score.bars, position, loop)
+        bar = score.bar_at(position)
+        seconds = max(heard.shown_position(), 0.0)
         where = _("Bar {bar} · {minutes}:{seconds:04.1f}").format(
             bar=bar.number if bar else "–", minutes=int(seconds // 60), seconds=seconds % 60
         )

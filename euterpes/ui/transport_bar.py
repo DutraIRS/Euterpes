@@ -36,6 +36,8 @@ from euterpes.ui.import_progress import ImportStatus
 from euterpes.ui.metronome_ghost import LARGEST, SMALLEST
 from euterpes.ui.metronome_page import JumpSlider
 from euterpes.ui.pendulum import PendulumView
+from euterpes.ui.seek_strip import HEIGHT as SEEK_HEIGHT
+from euterpes.ui.seek_strip import SeekStrip
 
 
 class MicState(Enum):
@@ -138,6 +140,8 @@ class TransportBar(QWidget):
         self._caption = QLabel(_("Tempo"))
         self._narrowest = 0
         """The width the bar needs once all it can do without is gone."""
+        self.strip = SeekStrip(self)
+        """The whole piece along the bar's upper edge: a click or a drag goes to a bar."""
         self.pendulum = PendulumView(compact=True)
         """Never shown: drawn into the metronome button's icon while a metronome ticks."""
         self.swinging = False
@@ -189,7 +193,7 @@ class TransportBar(QWidget):
         self._metronome.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self._metronome.setMenu(self._metronome_menu())
         row = QHBoxLayout(self)
-        row.setContentsMargins(12, 5, 12, 5)  # room at both ends
+        row.setContentsMargins(12, SEEK_HEIGHT, 12, 5)  # room at both ends, and for the strip
         row.setSpacing(6)
         for widget in (self._play, self._stop, self._loop, self._caption, self._tempo):
             row.addWidget(widget)
@@ -272,8 +276,9 @@ class TransportBar(QWidget):
         return QSize(self._narrowest, super().minimumSizeHint().height())
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
-        """Fit the row to the width it is given."""
+        """Fit the row, and the strip over it, to the width it is given."""
         super().resizeEvent(event)
+        self.strip.setGeometry(0, 0, event.size().width(), SEEK_HEIGHT)
         self._fit_width(event.size().width())
         self._share_room()
 
