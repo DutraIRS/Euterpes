@@ -2970,7 +2970,7 @@
   "plural": null,
   "where": [
    "euterpes/adapters/omr.py:94",
-   "euterpes/mobile_scan.py:107"
+   "euterpes/mobile_scan.py:114"
   ]
  },
  "Horizontal": {
@@ -4581,7 +4581,7 @@
  "only a picture can be read on the phone": {
   "plural": null,
   "where": [
-   "euterpes/mobile_scan.py:143"
+   "euterpes/mobile_scan.py:151"
   ]
  },
  "Only a plain note or rest, outside a tuplet, makes a triplet": {
@@ -7377,7 +7377,7 @@
    "euterpes/adapters/omr.py:269",
    "euterpes/adapters/omr.py:320",
    "euterpes/adapters/omr.py:221",
-   "euterpes/mobile_scan.py:125"
+   "euterpes/mobile_scan.py:133"
   ]
  },
  "The recording could not be saved: {error}": {
@@ -8943,7 +8943,7 @@
   "where": [
    "euterpes/adapters/omr.py:193",
    "euterpes/adapters/omr.py:105",
-   "euterpes/mobile_scan.py:146",
+   "euterpes/mobile_scan.py:154",
    "euterpes/ui/imports.py:82"
   ]
  },
