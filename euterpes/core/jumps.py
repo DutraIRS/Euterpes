@@ -51,19 +51,12 @@ class Jump:
 
 def find_jump(events: list[Event], bars: tuple[Bar, ...], length: Fraction) -> Jump | None:
     """The first D.C. or D.S. written in the score, or None when there is none to follow."""
+    if not any(_JUMP.search(text.text) for event in events for text in event.texts):
+        return None  # nearly every score: its events need not be put in order to say so
     written = sorted(events, key=lambda event: event.onset)
-    found = next(
-        (
-            (event, match)
-            for event in written
-            for t in event.texts
-            if (match := _JUMP.search(t.text))
-        ),
-        None,
+    event, match = next(
+        (event, match) for event in written for t in event.texts if (match := _JUMP.search(t.text))
     )
-    if found is None:
-        return None
-    event, match = found
     at = _bar_end(bars, event.onset, length)
     segnos = [start for start, _end in _signs(written, "segno", bars, length)]
     if match[2] and not segnos:

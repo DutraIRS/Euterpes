@@ -1993,14 +1993,12 @@ class _Interpreter:
         home.next_fingers_beside = None
         diamond = style == "harmonic" or node.marks.harmonic
         notes = tuple(
-            replace(
+            _looking(
                 _note(pitch, node, index, upper),
-                harmonic=diamond or _written_harmonic(node, index),
-                finger_left=left == "left" and _chord_finger(node, index),
-                finger_right=left == "right" and _chord_finger(node, index),
-                head_log=None
-                if node.repeat or index >= len(node.pitches)
-                else node.pitches[index].head_log,
+                diamond or _written_harmonic(node, index),
+                left == "left" and _chord_finger(node, index),
+                left == "right" and _chord_finger(node, index),
+                None if node.repeat or index >= len(node.pitches) else node.pitches[index].head_log,
             )
             for index, pitch in enumerate(pitches)
         )
@@ -2727,6 +2725,16 @@ def _note(pitch: Pitch, node: NoteNode, index: int, upper: bool = True) -> Note:
     )
 
 
+def _looking(note: Note, harmonic: bool, left: bool, right: bool, head_log: int | None) -> Note:
+    """A note of :func:`_note` with the shape of its head and the side its finger stands on.
+
+    Nearly every note has none of them and is handed back as it is: no copy is made.
+    """
+    if not (harmonic or left or right) and head_log is None:
+        return note
+    return replace(note, harmonic=harmonic, finger_left=left, finger_right=right, head_log=head_log)
+
+
 def _unwritten_signs(
     signs: dict[Fraction, Barline], asked: dict[Fraction, Barline], bars: tuple[Bar, ...]
 ) -> tuple[tuple[Fraction, Barline], ...]:
@@ -2938,9 +2946,10 @@ def _one_slur_at_a_time(marks: Marks, voice: _Voice) -> Marks:
     last one of its kind has ended is not drawn, and the one that is open goes on. Nor is the
     second of ``((``.
     """
-    marks = replace(
-        marks, slur_starts=min(marks.slur_starts, 1), phrase_starts=min(marks.phrase_starts, 1)
-    )
+    if marks.slur_starts > 1 or marks.phrase_starts > 1:  # else as they are: no copy to make
+        marks = replace(
+            marks, slur_starts=min(marks.slur_starts, 1), phrase_starts=min(marks.phrase_starts, 1)
+        )
     slur_goes_on = voice.slur_open and not marks.slur_ends
     phrase_goes_on = voice.phrase_open and not marks.phrase_ends
     if slur_goes_on and marks.slur_starts:
