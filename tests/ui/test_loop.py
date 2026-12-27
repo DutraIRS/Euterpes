@@ -106,15 +106,25 @@ def test_alt_and_drag_over_bars_of_the_score_chooses_them(window, qt):
     assert view.loop == (bars[1].start, bars[2].end)
 
 
-def test_the_first_loop_says_at_the_shading_how_bars_are_chosen_and_never_again(window, qt):
+@pytest.mark.parametrize("narrow", [False, True])
+def test_the_first_loop_says_at_the_shading_how_bars_are_chosen_and_never_again(window, qt, narrow):
     shown, _clock = window
-    view = shown._view
+    view, bars = shown._view, shown._document.score.bars
+    bands = view.layout.bands(bars[1].start, bars[2].end)
+    end = view.view_point(max(right for _left, _top, right, _bottom in bands), 0).x()
+    if narrow:  # no room for the words at the right of the bars
+        shown.resize(shown.width() - round(view._sight().right() - end) + 60, 800)
+        qt.processEvents()
     shown._panel.loop.set_bars(2, 3)
     shown._bar.loop_button.click()
-    assert view._tag.isVisible() and "Alt" in view._tag.text()
-    end = max(right for _left, _top, right, _bottom in view.layout.bands(*view.loop))
-    assert abs(view._tag.x() - view.view_point(end, 0).x()) < 60, "at the end of the shaded bars"
-    view._tag.hide()
+    tag = view._tag
+    assert tag.isVisible() and "Alt" in tag.text()
+    assert view._sight().contains(tag.geometry()), "all of it can be read"
+    beside = min(abs(tag.x() - end), abs(tag.geometry().right() - end))  # on the side with room
+    assert beside < 60, "at the end of the shaded bars"
+    if narrow:
+        assert tag.geometry().right() < end
+    tag.hide()
     shown._bar.loop_button.click()
     shown._bar.loop_button.click()
     assert not view._tag.isVisible()
