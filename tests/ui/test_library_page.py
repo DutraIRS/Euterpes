@@ -1,7 +1,6 @@
 """The library page: the folder tree and the chosen piece's details."""
 
 import shutil
-import time
 from pathlib import Path
 
 from PySide6.QtCore import QFile
@@ -13,6 +12,7 @@ from euterpes.core.library import LibraryPiece
 from euterpes.services.library import Library
 from euterpes.ui.library_page import LibraryPage, _piece_lines
 from euterpes.ui.pdf_preview import REST_DELAY_MS
+from tests.waiting import wait_until
 
 
 def test_piece_lines_is_empty_for_no_piece():
@@ -225,14 +225,6 @@ def test_dropping_a_piece_on_a_category_moves_it_there(tmp_path, qt):
     assert _tree_names(page) == [("Baroque", [("\U0001f4c3 A Piece", [])])]
 
 
-def _wait(qt, condition, seconds=5.0):
-    end = time.monotonic() + seconds
-    while not condition() and time.monotonic() < end:
-        qt.processEvents()
-        time.sleep(0.01)
-    return condition()
-
-
 def test_a_piece_renamed_on_the_page_is_renamed_on_disk(tmp_path, qt):
     library = _seed_apart(tmp_path)
     page = LibraryPage()
@@ -284,11 +276,11 @@ def test_changes_made_on_disk_outside_euterpes_show_on_the_page(tmp_path, qt):
     page.find_item(("a-piece",)).setSelected(True)
 
     (library.root / "romantic").mkdir()
-    assert _wait(qt, lambda: page.find_item(("romantic",)) is not None)
+    assert wait_until(qt, lambda: page.find_item(("romantic",)) is not None)
     shutil.move(str(library.root / "a-piece"), str(library.root / "romantic" / "a-piece"))
-    assert _wait(qt, lambda: _tree_names(page) == [("Romantic", [("\U0001f4c3 A Piece", [])])])
+    assert wait_until(qt, lambda: _tree_names(page) == [("Romantic", [("\U0001f4c3 A Piece", [])])])
     shutil.rmtree(library.root / "romantic")
-    assert _wait(qt, lambda: _tree_names(page) == [])
+    assert wait_until(qt, lambda: _tree_names(page) == [])
 
 
 def test_the_page_keeps_the_chosen_piece_when_it_is_drawn_again(tmp_path, qt):
@@ -327,7 +319,7 @@ def test_a_piece_with_a_pdf_shows_its_pages_and_one_without_shows_none(tmp_path,
     pdf = library.root / "b-piece" / "b-piece.pdf"
     assert pages.asked == [(pdf, 1)]  # the first page at once
     assert page._preview.page_count == 1 and page._preview.isVisible()
-    assert _wait(qt, lambda: len(pages.asked) > 1)  # the rest, a moment later
+    assert wait_until(qt, lambda: len(pages.asked) > 1)  # the rest, a moment later
     assert pages.asked[1] == (pdf, 12) and page._preview.page_count == 2
 
     page._tree.clearSelection()
