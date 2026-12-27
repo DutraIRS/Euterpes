@@ -85,6 +85,9 @@ All notable changes to Euterpes are documented here. The format follows
   the last staff was, with half a minute of words and other signs still to come.
 - Android: on an upright phone the playback bar shows the time under the bar's number, both whole.
   They stood side by side and were cut ("Bar 1 ·…") in most languages, or with a warning beside.
+- Android: **Undo and Redo bring the note they changed into sight**, and choose it unless a tool is
+  in hand, as the desktop's do. Nothing was chosen after them, so that another try began with
+  finding the note again.
 - Android: the Metronome page says that the metronome behind the score shows while it ticks, and a
   screen reader names the arrows that turn the pages and the − and + of the tempo and of the beats
   per bar, which it called "Slower" and "Faster".

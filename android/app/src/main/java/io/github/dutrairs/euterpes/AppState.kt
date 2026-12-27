@@ -91,6 +91,12 @@ fun caretFollow(event: Int, chosen: List<Int>, followed: Int?): Int? = when {
     else -> null
 }
 
+/**
+ * Where [after] first differs from [before]: at the note Undo or Redo changed, whose choice they
+ * give back, as the desktop's editor puts its cursor there.
+ */
+fun changedAt(before: String, after: String): Int = before.commonPrefixWith(after).length
+
 /** A piece read from a file: its LilyPond text, and a first guess at its title and composer. */
 data class ReadPiece(val text: String, val title: String, val composer: String)
 
@@ -2009,6 +2015,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Choose a note found out of range, or elsewhere, and bring it into view, as a tap on it would. */
     fun showEvent(event: Int) {
         staff { Core.call("staff_choose", JSONArray(listOf(event)).toString()) }
+        reveal(event)
+    }
+
+    private fun reveal(event: Int) {
         val shown = sheets ?: return
         val head = shown.heads[event] ?: return
         view.revealPoint(shown, head.page, head.x, head.y)
@@ -2643,8 +2653,19 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 if (scoreText != before) return@withLock // typed meanwhile: that stays
                 unread = false
                 show(read)
+                showChange(changedAt(before, text))
             }
         }
+    }
+
+    /**
+     * Bring the note written at [place] in the text into view, if there is one, and choose it.
+     * It is only shown while a tool is in hand, which choosing would put down, and out of Edit.
+     */
+    private suspend fun showChange(place: Int) {
+        val event = guarded { Core.call("text_event", place).toInt() } ?: return
+        if (event < 0) return
+        if (editing && armed == null) showEvent(event) else reveal(event)
     }
 
     /** Text typed in the text panel: shown at once, read again once typing pauses. */
