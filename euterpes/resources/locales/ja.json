@@ -1626,5 +1626,7 @@
   "New score": "新しいスコア",
   "An empty score": "空のスコア",
   "Like the one open": "開いているスコアと同じ編成",
-  "The same staves, instruments, clefs, key and time, with a rest in every bar": "譜表、楽器、音部記号、調、拍子は同じで、どの小節も休符です"
+  "The same staves, instruments, clefs, key and time, with a rest in every bar": "譜表、楽器、音部記号、調、拍子は同じで、どの小節も休符です",
+  "Fit the wi&dth": "幅に合わせる(&D)",
+  "The lines already fill the width": "段はすでに幅いっぱいに表示されています"
 }

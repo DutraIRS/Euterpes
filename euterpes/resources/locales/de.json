@@ -1666,5 +1666,7 @@
   "New score": "Neue Partitur",
   "An empty score": "Eine leere Partitur",
   "Like the one open": "Wie die geöffnete",
-  "The same staves, instruments, clefs, key and time, with a rest in every bar": "Dieselben Notensysteme, Instrumente, Schlüssel, Ton- und Taktart, mit einer Pause in jedem Takt"
+  "The same staves, instruments, clefs, key and time, with a rest in every bar": "Dieselben Notensysteme, Instrumente, Schlüssel, Ton- und Taktart, mit einer Pause in jedem Takt",
+  "Fit the wi&dth": "&An Breite anpassen",
+  "The lines already fill the width": "Die Zeilen füllen die Breite schon aus"
 }

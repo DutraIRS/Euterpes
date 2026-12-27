@@ -27,6 +27,8 @@ All notable changes to Euterpes are documented here. The format follows
 - **A strip over the bottom bar shows the whole piece and how far it is**, with the bars that repeat
   shaded. A click goes to a bar and a drag moves through the piece, while it plays too, and the
   score follows; the bar under the pointer is named.
+- **View ▸ Fit the width** (Ctrl+0) zooms so the lines of a page fill the window's width, with the
+  sheet's margins out of sight.
 - **New can begin like the open score**: its staves, instruments, clefs, key and time, with a rest in
   each of as many bars as are asked for, or an empty score as before.
 - **The Practice tab begins with what a run needs**: Start practicing and Restart, which stood under

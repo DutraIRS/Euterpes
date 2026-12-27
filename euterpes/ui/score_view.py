@@ -116,6 +116,9 @@ FIT_MARGIN_SHARE = 0.06
 STAFF_SPACE_MM = DEFAULT_SPACE_MM
 """A staff space on paper, as the printed page has it: the page margin's unit."""
 
+LINES_FILL = 0.97
+"""The share of the width in sight that lines fitted to it take."""
+
 REVEAL_MARGIN = 24
 """Room kept above something scrolled into view, in pixels."""
 
@@ -365,19 +368,42 @@ class ScoreView(ScoreAnnotations):
         spot = None
         if self._layout is not None and not self._follow:  # there the cursor stands still
             spot = score_geometry.spot_at(self._layout, self._panes, point, self._zoom)
-        self.set_zoom(zoom)
         area = self._scroll_area()
-        if spot is None or area is None or self._layout is None:
+        if area is None:
+            self.set_zoom(zoom)
             return
-        # The scroll area takes the view's new size only once it is told of it.
-        QApplication.sendEvent(self, QEvent(QEvent.Type.LayoutRequest))
+        bars = area.horizontalScrollBar(), area.verticalScrollBar()
+        across, down = (bar.value() for bar in bars)  # a smaller score pulls the bars in
+        self.set_zoom(zoom)
+        # The scroll area takes the view's new size, a smaller one too, only once it is told of it.
+        QApplication.sendEvent(area, QEvent(QEvent.Type.LayoutRequest))
+        if spot is None or self._layout is None:
+            return
         now = score_geometry.point_of(spot, self._layout, self._panes, self._zoom)
         if now is not None:
-            for bar, moved in (
-                (area.horizontalScrollBar(), now.x() - point.x()),
-                (area.verticalScrollBar(), now.y() - point.y()),
-            ):
-                bar.setValue(bar.value() + round(moved))
+            bars[0].setValue(across + round(now.x() - point.x()))
+            bars[1].setValue(down + round(now.y() - point.y()))
+
+    def fit_lines(self) -> bool:
+        """Zoom so the lines of a sheet fill the width in sight, the sheet's margins out of it.
+
+        Returns:
+            Whether there is paper to fit; without it the lines fill the width at any zoom.
+        """
+        width = self.physical_sheet()[0] if self._page_mode else 0.0
+        area = self._scroll_area()
+        if width <= 0.0 or area is None:
+            return False
+        margins = self.sheet_margins()
+        room = self._room().width()
+        spaces = width * self._together - margins.left - margins.right
+        gaps = (self._together - 1) * SHEET_GAP
+        self.zoom_at((room * LINES_FILL - gaps) / spaces)
+        here = score_panes.pane_at(self._panes, QPointF(self._sight().center()))
+        if here is not None and here.sheet is not None and self._layout is not None:
+            start = score_panes.music_left(self._layout, self._panes, here, self._zoom)
+            area.horizontalScrollBar().setValue(round(start - room * (1 - LINES_FILL) / 2))
+        return True
 
     def set_cursor(self, position: Fraction | None) -> None:
         """Move the playback cursor to a written position, or hide it."""

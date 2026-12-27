@@ -1666,5 +1666,7 @@
   "New score": "Nova partitura",
   "An empty score": "Uma partitura vazia",
   "Like the one open": "Como a que está aberta",
-  "The same staves, instruments, clefs, key and time, with a rest in every bar": "As mesmas pautas, instrumentos, claves, armadura e compasso, com uma pausa em cada compasso"
+  "The same staves, instruments, clefs, key and time, with a rest in every bar": "As mesmas pautas, instrumentos, claves, armadura e compasso, com uma pausa em cada compasso",
+  "Fit the wi&dth": "Ajustar à &largura",
+  "The lines already fill the width": "As linhas já ocupam toda a largura"
 }

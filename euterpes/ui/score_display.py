@@ -126,6 +126,21 @@ class ScoreDisplay(QObject):
         if width > 0 and room > 0:
             self._view.set_zoom(room * SHEET_FILL / width)  # within the view's own limits
 
+    def fit_lines(self) -> bool:
+        """Zoom so the lines of a page fill the view's width; keep the zoom, as one made by hand.
+
+        Returns:
+            Whether anything could be fitted: False where the lines fill the width already.
+        """
+        if self.zoom_elsewhere(1.0):
+            return True
+        self.settle()
+        if not self._view.fit_lines():
+            return False
+        self.fitting = False
+        settings.put(settings.SCORE_ZOOM, self._view.zoom)
+        return True
+
     # Pages, scroll and follow -------------------------------------------------------------------
 
     def show_as(self, key: str) -> None:

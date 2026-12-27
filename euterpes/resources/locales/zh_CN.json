@@ -1626,5 +1626,7 @@
   "New score": "新建乐谱",
   "An empty score": "空白乐谱",
   "Like the one open": "与已打开的乐谱相同",
-  "The same staves, instruments, clefs, key and time, with a rest in every bar": "相同的谱表、乐器、谱号、调号和拍号，每个小节都是休止符"
+  "The same staves, instruments, clefs, key and time, with a rest in every bar": "相同的谱表、乐器、谱号、调号和拍号，每个小节都是休止符",
+  "Fit the wi&dth": "适应宽度(&D)",
+  "The lines already fill the width": "各行已占满宽度"
 }

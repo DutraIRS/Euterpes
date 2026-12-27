@@ -179,6 +179,12 @@ class _Menus:
             lambda: display.zoom(1 / 1.15),
             keys.ZoomOut,
         )
+
+        def fit() -> None:
+            if not display.fit_lines():
+                self._window.flash(_("The lines already fill the width"))
+
+        self._action(menu, _("Fit the wi&dth"), fit, "Ctrl+0")
         menu.addSeparator()
         pages = self._action(
             menu, _("Show one &page at a time"), display.toggle_page_mode, "Ctrl+Shift+P"

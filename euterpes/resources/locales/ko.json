@@ -1626,5 +1626,7 @@
   "New score": "새 악보",
   "An empty score": "빈 악보",
   "Like the one open": "열려 있는 악보와 같은 편성",
-  "The same staves, instruments, clefs, key and time, with a rest in every bar": "보표, 악기, 음자리표, 조와 박자는 같고 모든 마디가 쉼표입니다"
+  "The same staves, instruments, clefs, key and time, with a rest in every bar": "보표, 악기, 음자리표, 조와 박자는 같고 모든 마디가 쉼표입니다",
+  "Fit the wi&dth": "너비에 맞춤(&D)",
+  "The lines already fill the width": "줄이 이미 너비를 가득 채우고 있습니다"
 }

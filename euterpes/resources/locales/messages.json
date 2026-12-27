@@ -8,7 +8,7 @@
  "&About {name}": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:269"
+   "euterpes/ui/window_menus.py:275"
   ]
  },
  "&Copy notes": {
@@ -26,7 +26,7 @@
  "&Documentation": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:257"
+   "euterpes/ui/window_menus.py:263"
   ]
  },
  "&Edit": {
@@ -50,7 +50,7 @@
  "&Follow the cursor on one line": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:188"
+   "euterpes/ui/window_menus.py:194"
   ]
  },
  "&Go to bar…": {
@@ -105,7 +105,7 @@
  "&Options…": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:268"
+   "euterpes/ui/window_menus.py:274"
   ]
  },
  "&Paste notes": {
@@ -117,7 +117,7 @@
  "&Play or pause": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:230"
+   "euterpes/ui/window_menus.py:236"
   ]
  },
  "&Playback": {
@@ -153,7 +153,7 @@
  "&Restart practice": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:232"
+   "euterpes/ui/window_menus.py:238"
   ]
  },
  "&Save": {
@@ -166,7 +166,7 @@
  "&Stop": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:231"
+   "euterpes/ui/window_menus.py:237"
   ]
  },
  "&Transpose…": {
@@ -731,7 +731,7 @@
  "All parts": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:245"
+   "euterpes/ui/window_menus.py:251"
   ]
  },
  "All staves": {
@@ -1352,7 +1352,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/option_pages.py:247",
-   "euterpes/ui/window_menus.py:261"
+   "euterpes/ui/window_menus.py:267"
   ]
  },
  "Check what was read, and correct it:": {
@@ -2042,7 +2042,7 @@
  "Donate on &Ko-fi…": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:267"
+   "euterpes/ui/window_menus.py:273"
   ]
  },
  "Donate on Ko-fi": {
@@ -2704,6 +2704,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/option_pages.py:65"
+  ]
+ },
+ "Fit the wi&dth": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/window_menus.py:187"
   ]
  },
  "Fit the window": {
@@ -4294,13 +4300,13 @@
  "Mute or unmute the &microphone": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:236"
+   "euterpes/ui/window_menus.py:242"
   ]
  },
  "Mute or unmute the &speaker": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:235"
+   "euterpes/ui/window_menus.py:241"
   ]
  },
  "Mutopia Project (Stelios Samelis), after Breitkopf & Härtel, 1862-1865": {
@@ -4873,7 +4879,7 @@
  "Open the &log folder": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:259"
+   "euterpes/ui/window_menus.py:265"
   ]
  },
  "Open the Metronome page (Ctrl+4)": {
@@ -5037,8 +5043,8 @@
  "Page {page} of {count}": {
   "plural": null,
   "where": [
-   "euterpes/ui/score_display.py:193",
-   "euterpes/ui/score_display.py:197"
+   "euterpes/ui/score_display.py:208",
+   "euterpes/ui/score_display.py:212"
   ]
  },
  "Pages": {
@@ -5884,7 +5890,7 @@
  "Report a &problem…": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:258"
+   "euterpes/ui/window_menus.py:264"
   ]
  },
  "Report on GitHub…": {
@@ -6000,7 +6006,7 @@
  "S&olo": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:233"
+   "euterpes/ui/window_menus.py:239"
   ]
  },
  "Save &As…": {
@@ -6283,7 +6289,7 @@
  "Show one &page at a time": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:184"
+   "euterpes/ui/window_menus.py:190"
   ]
  },
  "Show or hide the text of the score (Ctrl+T)": {
@@ -7088,7 +7094,7 @@
  "The &next page": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:192"
+   "euterpes/ui/window_menus.py:198"
   ]
  },
  "the 8va and 8vb signs (the notes keep their sound)": {
@@ -7387,6 +7393,12 @@
    "euterpes/ui/library_controller.py:127"
   ]
  },
+ "The lines already fill the width": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/window_menus.py:185"
+  ]
+ },
  "the listening to {name} was stopped": {
   "plural": null,
   "where": [
@@ -7591,7 +7603,7 @@
  "The page be&fore": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_menus.py:191"
+   "euterpes/ui/window_menus.py:197"
   ]
  },
  "The page before (Ctrl+Left)": {

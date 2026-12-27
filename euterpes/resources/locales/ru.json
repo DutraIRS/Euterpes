@@ -1706,5 +1706,7 @@
   "New score": "Новая партитура",
   "An empty score": "Пустая партитура",
   "Like the one open": "Как открытая",
-  "The same staves, instruments, clefs, key and time, with a rest in every bar": "Те же нотные станы, инструменты, ключи, тональность и размер, с паузой в каждом такте"
+  "The same staves, instruments, clefs, key and time, with a rest in every bar": "Те же нотные станы, инструменты, ключи, тональность и размер, с паузой в каждом такте",
+  "Fit the wi&dth": "По &ширине",
+  "The lines already fill the width": "Строки уже занимают всю ширину"
 }

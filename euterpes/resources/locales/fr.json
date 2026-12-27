@@ -1666,5 +1666,7 @@
   "New score": "Nouvelle partition",
   "An empty score": "Une partition vide",
   "Like the one open": "Comme celle qui est ouverte",
-  "The same staves, instruments, clefs, key and time, with a rest in every bar": "Les mêmes portées, instruments, clefs, armure et mesure, avec un silence dans chaque mesure"
+  "The same staves, instruments, clefs, key and time, with a rest in every bar": "Les mêmes portées, instruments, clefs, armure et mesure, avec un silence dans chaque mesure",
+  "Fit the wi&dth": "A&juster à la largeur",
+  "The lines already fill the width": "Les lignes remplissent déjà la largeur"
 }

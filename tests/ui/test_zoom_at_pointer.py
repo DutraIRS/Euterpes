@@ -75,6 +75,22 @@ def test_the_note_under_the_pointer_stays_there(window, qt, up):
         assert after.x() == pytest.approx(before.x(), abs=3)
 
 
+@pytest.mark.parametrize("window", [("A4", True)], ids=["paper"], indirect=True)
+def test_a_sheet_wider_than_the_window_does_not_slip_sideways_as_it_shrinks(window, qt):
+    view = window._view
+    view.set_zoom(18.0)
+    qt.processEvents()
+    for bar in (window._scroll.horizontalScrollBar(), window._scroll.verticalScrollBar()):
+        bar.setValue(bar.maximum() // 2)
+    note = _note_in_the_middle(window)
+    point = view.event_rect(note).center()
+    before = _on_screen(window, point)
+    view.zoom_at(15.0, point)
+    qt.processEvents()
+    after = _on_screen(window, view.event_rect(note).center())
+    assert (after - before).manhattanLength() <= 4
+
+
 def test_the_buttons_keep_the_middle(window, qt):
     bar = window._scroll.verticalScrollBar()
     bar.setValue(bar.maximum() // 2)
