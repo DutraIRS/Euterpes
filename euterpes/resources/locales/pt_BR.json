@@ -1662,5 +1662,9 @@
   "Practice this piece": "Praticar esta peça",
   "Make a rest": "Transformar em pausa",
   "Setup": "Configuração",
-  "What you play on, how late it is heard, and what the score shows of your playing": "No que você toca, com quanto atraso se ouve e o que a partitura mostra da sua execução"
+  "What you play on, how late it is heard, and what the score shows of your playing": "No que você toca, com quanto atraso se ouve e o que a partitura mostra da sua execução",
+  "New score": "Nova partitura",
+  "An empty score": "Uma partitura vazia",
+  "Like the one open": "Como a que está aberta",
+  "The same staves, instruments, clefs, key and time, with a rest in every bar": "As mesmas pautas, instrumentos, claves, armadura e compasso, com uma pausa em cada compasso"
 }

@@ -1622,5 +1622,9 @@
   "Practice this piece": "练习此曲",
   "Make a rest": "改为休止符",
   "Setup": "设置",
-  "What you play on, how late it is heard, and what the score shows of your playing": "用什么演奏、声音延迟多少，以及乐谱显示演奏的哪些内容"
+  "What you play on, how late it is heard, and what the score shows of your playing": "用什么演奏、声音延迟多少，以及乐谱显示演奏的哪些内容",
+  "New score": "新建乐谱",
+  "An empty score": "空白乐谱",
+  "Like the one open": "与已打开的乐谱相同",
+  "The same staves, instruments, clefs, key and time, with a rest in every bar": "相同的谱表、乐器、谱号、调号和拍号，每个小节都是休止符"
 }

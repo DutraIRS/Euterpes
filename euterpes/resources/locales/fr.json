@@ -1662,5 +1662,9 @@
   "Practice this piece": "Travailler ce morceau",
   "Make a rest": "Remplacer par un silence",
   "Setup": "Réglages",
-  "What you play on, how late it is heard, and what the score shows of your playing": "Sur quoi vous jouez, avec quel retard c'est entendu et ce que la partition montre de votre jeu"
+  "What you play on, how late it is heard, and what the score shows of your playing": "Sur quoi vous jouez, avec quel retard c'est entendu et ce que la partition montre de votre jeu",
+  "New score": "Nouvelle partition",
+  "An empty score": "Une partition vide",
+  "Like the one open": "Comme celle qui est ouverte",
+  "The same staves, instruments, clefs, key and time, with a rest in every bar": "Les mêmes portées, instruments, clefs, armure et mesure, avec un silence dans chaque mesure"
 }

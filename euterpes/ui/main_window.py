@@ -1201,7 +1201,7 @@ class MainWindow(QMainWindow):
     # Files and windows --------------------------------------------------------------------------
 
     def new_file(self) -> None:
-        """Start an empty score."""
+        """Start a new score."""
         self.files.new_file()
 
     def open_path(self, path: Path) -> None:

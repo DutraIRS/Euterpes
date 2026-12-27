@@ -1702,5 +1702,9 @@
   "Practice this piece": "Разучивать эту пьесу",
   "Make a rest": "Заменить паузой",
   "Setup": "Настройка",
-  "What you play on, how late it is heard, and what the score shows of your playing": "На чём вы играете, с какой задержкой это слышно и что из вашей игры показывают ноты"
+  "What you play on, how late it is heard, and what the score shows of your playing": "На чём вы играете, с какой задержкой это слышно и что из вашей игры показывают ноты",
+  "New score": "Новая партитура",
+  "An empty score": "Пустая партитура",
+  "Like the one open": "Как открытая",
+  "The same staves, instruments, clefs, key and time, with a rest in every bar": "Те же нотные станы, инструменты, ключи, тональность и размер, с паузой в каждом такте"
 }

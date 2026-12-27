@@ -764,6 +764,12 @@
    "euterpes/ui/option_pages.py:633"
   ]
  },
+ "An empty score": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/new_score_dialog.py:27"
+  ]
+ },
  "An optional adventure · about 10 minutes": {
   "plural": null,
   "where": [
@@ -1006,6 +1012,7 @@
    "euterpes/ui/exercises.py:138",
    "euterpes/ui/exercises.py:178",
    "euterpes/ui/exercises.py:179",
+   "euterpes/ui/new_score_dialog.py:43",
    "euterpes/ui/palette.py:363"
   ]
  },
@@ -1708,7 +1715,7 @@
  "Could not open {name}: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:218",
+   "euterpes/ui/file_controller.py:231",
    "euterpes/ui/practice_controller.py:237"
   ]
  },
@@ -1721,7 +1728,7 @@
  "Could not save {name}: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:309"
+   "euterpes/ui/file_controller.py:322"
   ]
  },
  "Could not use this file: {reason}": {
@@ -2423,7 +2430,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/export_checks.py:125",
-   "euterpes/ui/file_controller.py:113",
+   "euterpes/ui/file_controller.py:116",
    "euterpes/ui/window_ribbon.py:223"
   ]
  },
@@ -3167,7 +3174,7 @@
  "Imported {name}: save it to keep it": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:414"
+   "euterpes/ui/file_controller.py:427"
   ]
  },
  "In Edit, a small label gives the note's name, its bar and its beat.": {
@@ -3623,6 +3630,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/soundfont_downloads.py:35"
+  ]
+ },
+ "Like the one open": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/new_score_dialog.py:28"
   ]
  },
  "LilyPond": {
@@ -4435,6 +4448,12 @@
    "euterpes/ui/exercises.py:640"
   ]
  },
+ "New score": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/new_score_dialog.py:26"
+  ]
+ },
  "Next problem": {
   "plural": null,
   "where": [
@@ -4812,7 +4831,7 @@
  "Open a score": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:204"
+   "euterpes/ui/file_controller.py:217"
   ]
  },
  "Open a score (Ctrl+O)": {
@@ -4902,7 +4921,7 @@
  "Opened {name}: save it to keep your changes": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:240"
+   "euterpes/ui/file_controller.py:253"
   ]
  },
  "Opening the file here again will not bring these back: the copy of the score kept inside exported files is turned off in Options.": {
@@ -6023,13 +6042,13 @@
  "Save the changes to {name}?": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:171"
+   "euterpes/ui/file_controller.py:174"
   ]
  },
  "Save the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:287"
+   "euterpes/ui/file_controller.py:300"
   ]
  },
  "Save the score (Ctrl+S)": {
@@ -7688,6 +7707,12 @@
    "euterpes/ui/settings_dialog.py:361"
   ]
  },
+ "The same staves, instruments, clefs, key and time, with a rest in every bar": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/new_score_dialog.py:30"
+  ]
+ },
  "The score": {
   "plural": null,
   "where": [
@@ -9262,7 +9287,7 @@
  "{name} has been changed by another program. Save over it? The changed file is first kept beside it as {copy}.": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:331"
+   "euterpes/ui/file_controller.py:344"
   ]
  },
  "{name} hit an error it does not know how to handle.": {
@@ -9304,7 +9329,7 @@
  "{name} is not a file of music Euterpes can open or import.": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:399"
+   "euterpes/ui/file_controller.py:412"
   ]
  },
  "{name} is not a file that can be imported": {
