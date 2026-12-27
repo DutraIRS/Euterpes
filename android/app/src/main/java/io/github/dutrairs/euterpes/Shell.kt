@@ -70,8 +70,8 @@ val RailPages = listOf(
 
 /**
  * Everything on screen, laid out for the screen's size: a tablet's as the desktop's, a phone's
- * (narrower than 600 dp, or lower than 480 dp) with the pages along the bottom. Turning a
- * tablet, or unfolding a phone, switches between them at once.
+ * (narrower than 600 dp, or lower than 480 dp) with the pages along the bottom, or along the
+ * left while it lies on its side. Turning the screen, or unfolding a phone, switches at once.
  */
 @Composable
 fun App(state: AppState) {
@@ -89,8 +89,12 @@ fun App(state: AppState) {
         val compact = with(density) {
             constraints.maxWidth.toDp() < COMPACT_WIDTH || constraints.maxHeight.toDp() < COMPACT_HEIGHT
         }
-        SideEffect { state.useCompact(compact) }
-        CompositionLocalProvider(LocalCompact provides compact) {
+        // Wide enough for the tools beside the score, and too low for them under it.
+        val low = with(density) {
+            constraints.maxWidth.toDp() >= COMPACT_WIDTH && constraints.maxHeight.toDp() < COMPACT_HEIGHT
+        }
+        SideEffect { state.useLayout(compact, low) }
+        CompositionLocalProvider(LocalCompact provides compact, LocalLow provides low) {
             if (compact) PhoneApp(state) else TabletApp(state)
             QuestLayer(state)
             // The windows are laid out for the same screen as the pages beneath them.

@@ -72,8 +72,20 @@ fun LibraryPage(state: AppState) {
     Column(Modifier.fillMaxSize().pagePadding()) {
         PageTitle(stringResource(R.string.page_library))
         Spacer(Modifier.height(if (compact) 0.dp else 12.dp))
-        // A tablet sets three columns, as the desktop; a phone the details under the tree.
-        if (compact) {
+        // A tablet sets three columns, as the desktop; a phone the details under the tree, or
+        // beside it on its side.
+        if (LocalLow.current) {
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Tree(state, root, shut, Modifier.weight(1f).fillMaxHeight())
+                Column(
+                    Modifier.weight(0.8f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Search(state)
+                    if (state.chosenPiece != null) Details(state, Modifier.fillMaxWidth()) else AddButtons(state)
+                }
+            }
+        } else if (compact) {
             Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Search(state)
                 Tree(state, root, shut, Modifier.weight(1f).fillMaxWidth())

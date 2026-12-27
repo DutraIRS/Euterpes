@@ -20,6 +20,11 @@ All notable changes to Euterpes are documented here. The format follows
   the records in `tools/accuracy/releases/` and refuses a release in which a number fell, unless
   the project's owner accepts the loss with a reason that the record shows. The tests ask for the
   record of the version being released. The first record is that of the release after 1.4.1.
+- Android: **a layout for a phone on its side**. The pages stand along the left, the title and the
+  playback controls share one bar, and the tools stand beside the music: the ribbon in Edit, the
+  choices and buttons of Practice, Rhythm, Sight-reading and Dictation, the metronome's controls
+  beside its picture, a piece's details beside the library's tree. The score is laid out for the
+  wide screen. The upright phone's bars left the music hardly any height there.
 - Android: **hold a finger on the staff to aim a note before it is written**. With a note value in
   hand the note shows on its line or space with its name above the finger, sounds at each new
   pitch, goes up and down at half the finger's speed, and is written where it shows once the

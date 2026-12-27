@@ -269,6 +269,15 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var compact by mutableStateOf(false)
         private set
 
+    /** Whether that phone lies on its side: a wide and low score, its tools beside it. */
+    private var low = false
+
+    /** The paper music beside or over its tools is engraved on: Options' sheet, or a phone's strip. */
+    val strip: Triple<Double, Double, Double> get() = if (compact) PHONE_PAPER else options.sheet
+
+    /** The open score's, which on a phone on its side has the width of the screen. */
+    private val sheet get() = if (compact && low) LOW_PAPER else strip
+
     /** The name of the piece being opened, whose music is not here yet, or null. */
     var opening by mutableStateOf<String?>(null)
         private set
@@ -1718,23 +1727,25 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }.getOrNull() ?: uri.lastPathSegment.orEmpty()
 
     /**
-     * Engrave the open score; a new score starts fitted at its top, an edited one stays put.
-     * A tablet shows A4 sheets, as the desktop; a phone a narrow strip of paper, so the staff
-     * keeps a readable size and the music reflows to the screen.
+     * What the engraving shown was asked for: the same again is not engraved again.
      */
     private var shownEngraving: EngravingRequest? = null
 
     /** The engravings under way: the score is being drawn anew while there is any. */
     private var drawing = 0
 
+    /**
+     * Engrave the open score; a new score starts fitted at its top, an edited one stays put.
+     * A tablet shows A4 sheets, as the desktop; a phone a strip of paper, so the staff keeps a
+     * readable size and the music reflows to the screen.
+     */
     private suspend fun engrave(keepView: Boolean = false) {
         drawing++
         engraving = true
         try {
-            var paper: Boolean
             do {
-                paper = compact
-                val (width, height, margin) = if (paper) PHONE_PAPER else options.sheet
+                val paper = sheet
+                val (width, height, margin) = paper
                 val line = lineFor()
                 val annotations = annotationJson(annotationData)
                 val request = EngravingRequest(
@@ -1745,19 +1756,19 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 val json = guarded {
                     Core.call(
                         "engrave", width, height, margin, measurer, options.view, line,
-                        options.constantSpeed, true, annotations, paper,
+                        options.constantSpeed, true, annotations, compact,
                     )
                 }
                 if (json != null) {
                     sheets = withContext(Dispatchers.Default) { Sheets.parse(json) }
                     shownEngraving = request
-                    if (!keepView || paper != compact) {
+                    if (!keepView || paper != sheet) {
                         view.fitting = true
                         view.scrollX = 0f
                         view.scrollY = 0f
                     }
                 }
-            } while (paper != compact) // the screen changed size while engraving
+            } while (paper != sheet) // the screen changed size while engraving
         } finally {
             if (--drawing == 0) engraving = false
         }
@@ -1802,14 +1813,22 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         scope.launch { inPlace { engrave(keepView = true) } }
     }
 
-    /** Take the phone's or the tablet's layout, engraving the score again for its paper. */
-    fun useCompact(value: Boolean) {
-        if (value == compact) return
-        compact = value
-        paletteTab = -1
-        practice.games.paperChanged()
-        practice.dictation.paperChanged()
-        if (sheets != null && !engraving) scope.launch { inPlace { engrave() } }
+    /**
+     * Take the layout of the screen as it is now, a tablet's or a phone's, upright or on its
+     * side, and engrave the score again for its paper, at the music that was in view.
+     */
+    fun useLayout(phone: Boolean, onSide: Boolean) {
+        if (phone == compact && onSide == low) return
+        val strips = phone != compact
+        compact = phone
+        low = onSide
+        if (strips) {
+            paletteTab = -1
+            practice.games.paperChanged()
+            practice.dictation.paperChanged()
+        }
+        if (sheets == null || engraving) return // an engraving under way goes on to this paper
+        scope.launch { inPlace { engrave() } }
     }
 
     // Editing ------------------------------------------------------------------------------
@@ -3404,6 +3423,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
          * in millimetres, is twice as large on a screen 360 to 420 dp wide.
          */
         val PHONE_PAPER = Triple(100.0, 170.0, 6.0)
+
+        /** The same on its side: wider, so a line holds more bars, but not too small beside the tools. */
+        val LOW_PAPER = Triple(150.0, 170.0, 6.0)
     }
 }
 

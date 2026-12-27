@@ -142,54 +142,64 @@ private fun TabletPractice(state: AppState, practice: PracticeRun) {
 
 @Composable
 private fun PhonePractice(state: AppState, practice: PracticeRun) {
-    val palette = colours
+    // Beside the score there is room for the choices all the time; under it they fold away.
+    val beside = LocalLow.current
     var options by remember { mutableStateOf(false) }
-    BackHandler(enabled = options) { options = false } // Back closes the panel, not the app
-    Column(Modifier.fillMaxSize()) {
-        PracticeTabs(practice)
-        ScoreView(state, Modifier.weight(1f).fillMaxWidth(), practiceOverlay(practice))
-        if (options) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 300.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+    BackHandler(enabled = options && !beside) { options = false } // Back closes the panel, not the app
+    ScoreAndTools(
+        heading = { PracticeTabs(practice) },
+        score = { ScoreView(state, Modifier.weight(1f).fillMaxWidth(), practiceOverlay(practice)) },
+        tools = {
+            if (!beside && options) PhoneChoices(state, practice)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Section(R.string.practice_part) { PartChoices(practice) }
-                Section(R.string.tempo) { TempoChoices(practice) }
-                Section(R.string.practice_input) { InputChoices(practice) }
-                Section(R.string.on_the_score) { ScoreChoices(practice.look) }
-                Section(R.string.practice_loop) { LoopChoices(practice) }
-                Section(R.string.practice_record) { RecordChoices(state, practice) }
-                CheckRow(stringResource(R.string.piano), practice.pianoShown, { practice.pianoShown = it })
-                Results(practice)
-                Suggestions(practice)
+                Buttons(state, practice)
+                HowItWent(practice, Modifier.weight(1f))
+                if (!beside) PushButton(stringResource(R.string.options), { options = !options }, checked = options)
             }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Buttons(state, practice)
-            val summary = practice.summary
-            Text(
-                listOfNotNull(
-                    if (summary.expected > 0) "${summary.accuracy} %" else null,
-                    practice.last?.let { lastText(it) },
-                ).joinToString(" · "),
-                Modifier.weight(1f),
-                color = practice.last?.let { verdictColour(it.verdict, palette) } ?: palette.text,
-                fontSize = 14.sp,
-                maxLines = 1,
-                textAlign = TextAlign.End,
-            )
-            PushButton(stringResource(R.string.options), { options = !options }, checked = options)
-        }
-        // Closed while the choices are open: the score keeps some room.
-        if (practice.pianoShown && !options) Piano(practice, Modifier.fillMaxWidth().height(110.dp))
+            if (beside) PhoneChoices(state, practice)
+        },
+        foot = {
+            // Closed while the choices are open under the score: it keeps some room.
+            if (practice.pianoShown && (beside || !options)) Piano(practice, Modifier.fillMaxWidth().height(110.dp))
+        },
+    )
+}
+
+/** The run so far in a few words: how much of it was right, and the last note. */
+@Composable
+private fun HowItWent(practice: PracticeRun, modifier: Modifier) {
+    val palette = colours
+    val summary = practice.summary
+    Text(
+        listOfNotNull(
+            if (summary.expected > 0) "${summary.accuracy} %" else null,
+            practice.last?.let { lastText(it) },
+        ).joinToString(" · "),
+        modifier,
+        color = practice.last?.let { verdictColour(it.verdict, palette) } ?: palette.text,
+        fontSize = 14.sp,
+        maxLines = 1,
+        textAlign = TextAlign.End,
+    )
+}
+
+/** Everything a phone's run can be set to, and how the last one went. */
+@Composable
+private fun PhoneChoices(state: AppState, practice: PracticeRun) {
+    Column(Modifier.fillMaxWidth().panel(300.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Section(R.string.practice_part) { PartChoices(practice) }
+        Section(R.string.tempo) { TempoChoices(practice) }
+        Section(R.string.practice_input) { InputChoices(practice) }
+        Section(R.string.on_the_score) { ScoreChoices(practice.look) }
+        Section(R.string.practice_loop) { LoopChoices(practice) }
+        Section(R.string.practice_record) { RecordChoices(state, practice) }
+        CheckRow(stringResource(R.string.piano), practice.pianoShown, { practice.pianoShown = it })
+        Results(practice)
+        Suggestions(practice)
     }
 }
 

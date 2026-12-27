@@ -110,6 +110,7 @@ fun QuestLayer(state: AppState) {
         // phone of the ribbon that Edit adds over the lower ones.
         val ribbon = with(density) { (quest.targets["ribbon"]?.height ?: 0f).toDp() }
         val clear = when {
+            LocalLow.current -> Modifier.padding(start = RAIL_WIDTH + 12.dp, end = 12.dp, top = 52.dp, bottom = 8.dp)
             compact -> Modifier.padding(start = 12.dp, end = 12.dp, top = 56.dp, bottom = 128.dp + ribbon)
             else -> Modifier.padding(start = 112.dp, end = 16.dp, top = 16.dp, bottom = 72.dp)
         }

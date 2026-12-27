@@ -4,17 +4,21 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -62,51 +66,72 @@ import kotlin.math.sin
 /** How far the stick swings each way, in degrees, as the desktop's pendulum.py. */
 private const val SWING_DEGREES = 28f
 
-/** The Metronome page, as on the desktop: the pendulum, the tempo, and the controls under it. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * The Metronome page, as on the desktop: the pendulum, the tempo, and the controls under it; on a
+ * phone on its side, too low for that, the controls beside it.
+ */
 @Composable
 fun MetronomePage(state: AppState) {
+    if (LocalLow.current) {
+        Row(Modifier.fillMaxSize().pagePadding(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Beat(state, Modifier.weight(1f).fillMaxHeight())
+            Column(
+                Modifier.weight(1.4f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) { Controls(state) }
+        }
+    } else {
+        Column(Modifier.fillMaxSize().pagePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Beat(state, Modifier.weight(1f).fillMaxWidth())
+            Controls(state)
+        }
+    }
+}
+
+/** The beat in the view chosen: the pendulum, or one of the others. */
+@Composable
+private fun Beat(state: AppState, modifier: Modifier) {
+    if (state.beatView == BeatView.PENDULUM) Pendulum(state, modifier) else BeatShown(state, state.beatView, modifier)
+}
+
+/** The tempo and everything the metronome can be set to. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Controls(state: AppState) {
     val palette = colours
-    Column(
-        Modifier.fillMaxSize().pagePadding(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        if (state.beatView == BeatView.PENDULUM) {
-            Pendulum(state, Modifier.weight(1f).fillMaxWidth())
-        } else {
-            BeatShown(state, state.beatView, Modifier.weight(1f).fillMaxWidth())
-        }
-        Text(
-            stringResource(R.string.per_minute, state.perMinute),
-            color = palette.text,
-            fontSize = 56.sp,
-            fontWeight = FontWeight.Bold,
+    Text(
+        stringResource(R.string.per_minute, state.perMinute),
+        color = palette.text,
+        fontSize = 56.sp,
+        fontWeight = FontWeight.Bold,
+    )
+    Text(state.tempoWord, color = palette.textSecondary, fontSize = 15.sp)
+    Spacer(Modifier.height(10.dp))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        PushButton("−", { state.changePerMinute(state.perMinute - 1) })
+        Slider(
+            value = state.perMinute.toFloat(),
+            onValueChange = { state.changePerMinute(it.roundToInt(), restart = false) },
+            onValueChangeFinished = { state.changePerMinute(state.perMinute) },
+            valueRange = AppState.SLOWEST.toFloat()..AppState.FASTEST.toFloat(),
+            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+            colors = SliderDefaults.colors(
+                thumbColor = palette.accent,
+                activeTrackColor = palette.accent,
+                inactiveTrackColor = palette.borderStrong,
+            ),
         )
-        Text(state.tempoWord, color = palette.textSecondary, fontSize = 15.sp)
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PushButton("−", { state.changePerMinute(state.perMinute - 1) })
-            Slider(
-                value = state.perMinute.toFloat(),
-                onValueChange = { state.changePerMinute(it.roundToInt(), restart = false) },
-                onValueChangeFinished = { state.changePerMinute(state.perMinute) },
-                valueRange = AppState.SLOWEST.toFloat()..AppState.FASTEST.toFloat(),
-                modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-                colors = SliderDefaults.colors(
-                    thumbColor = palette.accent,
-                    activeTrackColor = palette.accent,
-                    inactiveTrackColor = palette.borderStrong,
-                ),
-            )
-            PushButton("+", { state.changePerMinute(state.perMinute + 1) })
-        }
-        Spacer(Modifier.height(10.dp))
-        // One row on a tablet; on a phone the controls wrap onto two.
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(stringResource(R.string.beats_per_bar), Modifier.align(Alignment.CenterVertically), color = palette.text, fontSize = 14.sp)
+        PushButton("+", { state.changePerMinute(state.perMinute + 1) })
+    }
+    Spacer(Modifier.height(10.dp))
+    // One row on a tablet; on a phone the controls wrap onto two.
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val level = Modifier.align(Alignment.CenterVertically)
+        Row(level, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.beats_per_bar), color = palette.text, fontSize = 14.sp)
             Stepper(
                 state.beatsPerBar.toString(),
                 { state.changeBeats(state.beatsPerBar - 1) },
@@ -115,29 +140,33 @@ fun MetronomePage(state: AppState) {
                 stringResource(R.string.faster),
                 width = 40.dp,
             )
-            CheckRow(stringResource(R.string.accent_first), state.accentFirst, state::changeAccent)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.show_beat), color = palette.text, fontSize = 14.sp)
-                Spacer(Modifier.width(8.dp))
-                Choice(
-                    BeatView.entries.map { stringResource(it.label) },
-                    state.beatView.ordinal,
-                    { state.chooseBeatView(BeatView.entries[it]) },
-                )
-            }
-            PushButton(stringResource(R.string.tap), { state.tapTempo() })
-            PushButton(
-                stringResource(if (state.metronomeOn) R.string.stop_short else R.string.start),
-                { state.setMetronome(!state.metronomeOn) },
-                tone = Tone.ACCENT,
+        }
+        Box(level) { CheckRow(stringResource(R.string.accent_first), state.accentFirst, state::changeAccent) }
+        Row(level, verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.show_beat), color = palette.text, fontSize = 14.sp)
+            Spacer(Modifier.width(8.dp))
+            Choice(
+                BeatView.entries.map { stringResource(it.label) },
+                state.beatView.ordinal,
+                { state.chooseBeatView(BeatView.entries[it]) },
             )
         }
-        Spacer(Modifier.height(10.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(stringResource(R.string.count_in), Modifier.align(Alignment.CenterVertically), color = palette.text, fontSize = 14.sp)
+        PushButton(stringResource(R.string.tap), { state.tapTempo() }, level)
+        PushButton(
+            stringResource(if (state.metronomeOn) R.string.stop_short else R.string.start),
+            { state.setMetronome(!state.metronomeOn) },
+            level,
+            tone = Tone.ACCENT,
+        )
+    }
+    Spacer(Modifier.height(10.dp))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        val level = Modifier.align(Alignment.CenterVertically)
+        Row(level, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.count_in), color = palette.text, fontSize = 14.sp)
             Stepper(
                 if (state.countIn == 0) {
                     stringResource(R.string.off)
@@ -149,14 +178,14 @@ fun MetronomePage(state: AppState) {
                 stringResource(R.string.fewer_bars),
                 stringResource(R.string.more_bars),
             )
-            CheckRow(stringResource(R.string.behind_score), state.behindScore, state::showBehindScore)
-            if (state.behindScore) BehindScoreSize(state)
         }
-        Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.metronome_with_score), color = palette.textSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
-        val hint = if (state.beatView == BeatView.PENDULUM) R.string.metronome_hint else R.string.beat_view_hint
-        Text(stringResource(hint), color = palette.textMuted, fontSize = 13.sp, textAlign = TextAlign.Center)
+        Box(level) { CheckRow(stringResource(R.string.behind_score), state.behindScore, state::showBehindScore) }
+        if (state.behindScore) BehindScoreSize(state)
     }
+    Spacer(Modifier.height(4.dp))
+    Text(stringResource(R.string.metronome_with_score), color = palette.textSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
+    val hint = if (state.beatView == BeatView.PENDULUM) R.string.metronome_hint else R.string.beat_view_hint
+    Text(stringResource(hint), color = palette.textMuted, fontSize = 13.sp, textAlign = TextAlign.Center)
 }
 
 /** How big the metronome behind the score is, from a fifth of the view to all of it. */

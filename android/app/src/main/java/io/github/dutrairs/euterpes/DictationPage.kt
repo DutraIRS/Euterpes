@@ -63,76 +63,100 @@ fun DictationPage(state: AppState, practice: PracticeRun) {
     if (LocalCompact.current) PhoneDictation(state, practice) else TabletDictation(state, practice)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PhoneDictation(state: AppState, practice: PracticeRun) {
     val d = practice.dictation
+    val beside = LocalLow.current
     var options by remember { mutableStateOf(false) }
-    BackHandler(enabled = options) { options = false } // Back closes the panel, not the app
-    Column(Modifier.fillMaxSize()) {
-        PracticeTabs(practice)
-        StepLines(state, d)
-        Staves(state, d)
-        DictationOutcome(state, d)
-        if (options) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 280.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                LevelChoice(d, Modifier.fillMaxWidth())
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    BarsChoice(d)
-                    ClefChoice(d)
-                    FirstNoteRow(state, d)
+    BackHandler(enabled = options && !beside) { options = false } // Back closes the panel, not the app
+    ScoreAndTools(
+        heading = {
+            PracticeTabs(practice)
+            StepLines(state, d)
+        },
+        score = {
+            Staves(state, d)
+            DictationOutcome(state, d)
+        },
+        tools = {
+            if (beside) {
+                PhoneButtons(d)
+                AnswerTools(state, d)
+                PhoneChoices(state, d)
+            } else {
+                if (options) PhoneChoices(state, d) else AnswerTools(state, d)
+                PhoneButtons(d) {
+                    PushButton(stringResource(R.string.options), { options = !options }, checked = options)
                 }
             }
-        } else {
-            AnswerHint(state, d)
-            val group = d.tools.firstOrNull { it.caption == d.section }
-            if (group != null) {
-                FlowRow(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 160.dp)
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    for (symbol in group.symbols) ToolKey(state, d, symbol, large = true)
-                }
-            }
-            if (d.tools.isNotEmpty()) {
-                // A second tap on the section lit folds the tools away, as on the Write page.
-                SectionRow(d.tools.map { it.caption }, d.section ?: "") {
-                    d.section = if (d.section == it) null else it
-                }
+        },
+    )
+}
+
+/** What melody is made, folded under Options on a phone held upright. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PhoneChoices(state: AppState, d: Dictation) {
+    Column(
+        Modifier.fillMaxWidth().panel(280.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LevelChoice(d, Modifier.fillMaxWidth())
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            BarsChoice(d)
+            ClefChoice(d)
+            FirstNoteRow(state, d)
+        }
+    }
+}
+
+/** The writing tools, a section at a time, and what the one in hand does. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AnswerTools(state: AppState, d: Dictation) {
+    val beside = LocalLow.current
+    val sections = @Composable {
+        if (d.tools.isNotEmpty()) {
+            // A second tap on the section lit folds the tools away, as on the Write page.
+            SectionRow(d.tools.map { it.caption }, d.section ?: "") {
+                d.section = if (d.section == it) null else it
             }
         }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+    }
+    if (beside) sections() // read from the top down there; near the thumb under a score
+    AnswerHint(state, d)
+    val group = d.tools.firstOrNull { it.caption == d.section }
+    if (group != null) {
+        FlowRow(
+            Modifier.fillMaxWidth().panel(160.dp).padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            PlayButton(d)
-            CheckButton(d)
-            PlayYoursButton(d)
-            UndoButton(d)
-            RedoButton(d)
-            ClearButton(d)
-            NewMelodyButton(d)
-            PushButton(stringResource(R.string.options), { options = !options }, checked = options)
+            for (symbol in group.symbols) ToolKey(state, d, symbol, large = true)
         }
+    }
+    if (!beside) sections()
+}
+
+/** Dictation's buttons in a line that scrolls, [more] at its end. */
+@Composable
+private fun PhoneButtons(d: Dictation, more: @Composable () -> Unit = {}) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        PlayButton(d)
+        CheckButton(d)
+        PlayYoursButton(d)
+        UndoButton(d)
+        RedoButton(d)
+        ClearButton(d)
+        NewMelodyButton(d)
+        more()
     }
 }
 

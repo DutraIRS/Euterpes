@@ -424,7 +424,7 @@ class Dictation(
      * paper); a change to the answer keeps the zoom and the place it is written at.
      */
     private suspend fun engrave(which: String, fit: Boolean = true) {
-        val (width, height, margin) = if (state.compact) AppState.PHONE_PAPER else state.options.sheet
+        val (width, height, margin) = state.strip
         val json = state.guarded {
             Core.call("dictation_engrave", which, width, height, margin, measurer, "scroll", 0.0)
         }

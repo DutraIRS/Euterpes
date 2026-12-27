@@ -114,64 +114,88 @@ fun WritePage(state: AppState) {
 }
 
 /**
- * The Write page on a phone: the score, or the text in its place, and the ribbon's tabs along the
- * foot. A tab opens a second row, the names of its sections, and above it the symbols of the one
- * chosen, the score still in sight, so a symbol can be tapped and then a note, as on the tablet;
- * a second tap on the tab closes both.
+ * The Write page on a phone: the score, or the text in its place, and in Edit the ribbon under it,
+ * or beside it on a phone on its side.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PhoneWritePage(state: AppState) {
-    val palette = colours
-    val border = palette.border
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (state.textView) {
-                TextPanel(state, Modifier.fillMaxSize().questTarget(state, "text"))
-            } else {
-                ScoreView(state, Modifier.fillMaxSize().questTarget(state, "score"))
+    // Out of Edit the score is only read: the tabs go, and the music has the room.
+    // While words are typed, the score has it too.
+    val tools = state.editing && state.entry == null
+    ScoreAndTools(
+        score = {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (state.textView) {
+                    TextPanel(state, Modifier.fillMaxSize().questTarget(state, "text"))
+                } else {
+                    ScoreView(state, Modifier.fillMaxSize().questTarget(state, "score"))
+                }
             }
-        }
-        // Out of Edit the score is only read: the tabs go, and the music has the room.
-        // While words are typed, the score has it too.
-        if (!state.editing || state.entry != null) return@Column
-        Column(Modifier.questTarget(state, "ribbon")) {
+        },
+        tools = if (tools) ({ PhoneRibbon(state) }) else null,
+    )
+}
+
+/**
+ * A phone's ribbon. Under the score its tabs run along the foot: a tab opens a second row, the
+ * names of its sections, and above it the symbols of the one chosen, the score still in sight, so
+ * a symbol can be tapped and then a note, as on the tablet; a second tap on the tab closes both.
+ * Beside the score there is room for all of it, and it is read from the top down.
+ */
+@Composable
+private fun PhoneRibbon(state: AppState) {
+    val beside = LocalLow.current
+    val open = if (beside) state.paletteTab.coerceAtLeast(0) else state.paletteTab
+    val sections = if (open >= 0) sectionsOf(state, open) else emptyList()
+    // At first the Write tab shows its note values, past Mouse and Bars in the row.
+    val first = state.palette?.tab("write")?.firstOrNull()?.caption.takeIf { open == 0 }
+    val section = state.paletteSections[open]?.takeIf { it in sections } ?: first ?: sections.firstOrNull()
+    val names = @Composable { if (section != null) SectionRow(sections, section) { state.paletteSections[open] = it } }
+    val tabs = @Composable { TabRow(open) { state.paletteTab = if (open == it && !beside) -1 else it } }
+    Column(Modifier.questTarget(state, "ribbon")) {
+        if (beside) {
+            tabs()
+            names()
             HintLine(state)
-            val open = state.paletteTab
-            if (open >= 0) {
-                val sections = sectionsOf(state, open)
-                // At first the Write tab shows its note values, past Mouse and Bars in the row.
-                val first = state.palette?.tab("write")?.firstOrNull()?.caption.takeIf { open == 0 }
-                val section = state.paletteSections[open]?.takeIf { it in sections }
-                    ?: first ?: sections.firstOrNull()
-                FlowRow(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 200.dp)
-                        .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 4.dp, vertical = 4.dp),
-                    horizontalArrangement = if (section == null) Arrangement.Start else Arrangement.Center,
-                ) {
-                    CompositionLocalProvider(LocalSection provides section) { RibbonTabContent(state, open) }
-                }
-                if (section != null) SectionRow(sections, section) { state.paletteSections[open] = it }
-            }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 6.dp),
-            ) {
-                Tabs.forEachIndexed { index, label ->
-                    RibbonTab(stringResource(label), open == index) {
-                        state.paletteTab = if (open == index) -1 else index
-                    }
-                }
-            }
+            OpenSection(state, open, section)
+            return@Column
+        }
+        HintLine(state)
+        if (open >= 0) {
+            OpenSection(state, open, section)
+            names()
+        }
+        tabs()
+    }
+}
+
+/** The symbols of a tab's [section], or all of a tab without sections. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OpenSection(state: AppState, tab: Int, section: String?) {
+    FlowRow(
+        Modifier.fillMaxWidth().ruledAbove().panel(200.dp).padding(4.dp),
+        horizontalArrangement = if (section == null) Arrangement.Start else Arrangement.Center,
+    ) {
+        CompositionLocalProvider(LocalSection provides section) { RibbonTabContent(state, tab) }
+    }
+}
+
+/** The phone's ribbon tabs in one row, the [open] one lit. */
+@Composable
+private fun TabRow(open: Int, choose: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().ruledAbove().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp)) {
+        Tabs.forEachIndexed { index, label ->
+            RibbonTab(stringResource(label), open == index) { choose(index) }
         }
     }
+}
+
+/** A line along the top, between a row of the phone's ribbon and what stands over it. */
+@Composable
+private fun Modifier.ruledAbove(): Modifier {
+    val border = colours.border
+    return drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
 }
 
 /** The one section of a tab to show, by its caption, or null for every group of it. */
@@ -203,13 +227,8 @@ private fun sectionsOf(state: AppState, tab: Int): List<String> {
 @OptIn(ExperimentalFoundationApi::class)
 fun SectionRow(sections: List<String>, chosen: String, choose: (String) -> Unit) {
     val palette = colours
-    val border = palette.border
     Row(
-        Modifier
-            .fillMaxWidth()
-            .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().ruledAbove().horizontalScroll(rememberScrollState()).padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         for (name in sections) {
