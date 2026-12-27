@@ -1808,5 +1808,7 @@
   "Duplicate bars": "تكرار المازورات",
   "Empty bars": "إفراغ المازورات",
   "Delete bars": "حذف المازورات",
-  "Move bars": "نقل المازورات"
+  "Move bars": "نقل المازورات",
+  "Bar {number}": "المازورة {number}",
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "يتكرّر الآن: {bars}. انقر للإيقاف؛ والسحب على المدونة مع Alt يختار غيرها."
 }

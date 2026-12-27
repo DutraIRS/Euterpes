@@ -1608,5 +1608,7 @@
   "Duplicate bars": "复制小节副本",
   "Empty bars": "清空小节",
   "Delete bars": "删除小节",
-  "Move bars": "移动小节"
+  "Move bars": "移动小节",
+  "Bar {number}": "第 {number} 小节",
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "正在循环：{bars}。单击停止；按住 Alt 在乐谱上拖动可选择其他小节。"
 }

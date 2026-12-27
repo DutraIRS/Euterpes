@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 )
 
 from euterpes.core.metronome import LONGEST_COUNT_IN, Swing
-from euterpes.i18n import _, n_
+from euterpes.i18n import N_, _, n_
 from euterpes.ui import icons, theme
 from euterpes.ui.brief_label import BriefLabel
 from euterpes.ui.import_progress import ImportStatus
@@ -60,6 +60,15 @@ def _tool(name: str, tip: str, checkable: bool = False) -> QToolButton:
     return button
 
 
+def _show_words(button: QToolButton, shown: bool) -> None:
+    """Show what a button is called beside its icon, if it has a name, or the icon alone."""
+    styles = Qt.ToolButtonStyle
+    named = shown and bool(button.text())
+    button.setToolButtonStyle(
+        styles.ToolButtonTextBesideIcon if named else styles.ToolButtonIconOnly
+    )
+
+
 TEMPO_BOX_EXTRA = 44
 """Pixels added to the width of "400 %" for the Tempo box: padding, text margin and arrows."""
 
@@ -67,6 +76,11 @@ TEMPO_RANGE = (25, 400)
 """The slowest and fastest playing, in per cent of the written tempo. Every cue is given its
 exact clock time ahead of playing, so the fastest is limited by ears, not by the scheduler."""
 
+
+LOOP_TIP = N_(
+    "Repeat bars: those of the selected notes, or else the bars chosen with Alt and a"
+    " drag over the score (or in the Practice panel). They are shaded on the score."
+)
 
 ROOM_FOR_BOTH = 1200
 """The width, in pixels, from which a message stands beside what a click does now."""
@@ -119,14 +133,7 @@ class TransportBar(QWidget):
         self._count_ins: list[QAction] = []
         self._ghost = QCheckBox(_("Show it behind the score"))
         self._ghost_size = JumpSlider(Qt.Orientation.Horizontal)
-        self._loop = _tool(
-            "loop",
-            _(
-                "Repeat bars: those of the selected notes, or else the bars chosen with Alt and a"
-                " drag over the score (or in the Practice panel). They are shaded on the score."
-            ),
-            checkable=True,
-        )
+        self._loop = _tool("loop", _(LOOP_TIP), checkable=True)
         self._constant = QCheckBox(_("Constant speed"))
         self._caption = QLabel(_("Tempo"))
         self._narrowest = 0
@@ -178,7 +185,7 @@ class TransportBar(QWidget):
         self._fit_tempo()
         self._constant.setToolTip(_("Space the notes by time, so the cursor moves at one speed"))
         self._metronome.setText(_("Metronome"))
-        self._metronome.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        _show_words(self._metronome, True)
         self._metronome.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self._metronome.setMenu(self._metronome_menu())
         row = QHBoxLayout(self)
@@ -223,11 +230,8 @@ class TransportBar(QWidget):
         return (
             self._constant.setVisible,  # also a choice in Options
             self._caption.setVisible,  # the box's tip says what it is
-            lambda shown: self._metronome.setToolButtonStyle(
-                Qt.ToolButtonStyle.ToolButtonTextBesideIcon
-                if shown
-                else Qt.ToolButtonStyle.ToolButtonIconOnly
-            ),
+            lambda shown: _show_words(self._metronome, shown),
+            lambda shown: _show_words(self._loop, shown),
             self._ask_room,
         )
 
@@ -377,11 +381,25 @@ class TransportBar(QWidget):
         """What the microphone button shows."""
         return self._mic_state
 
-    def show_loop(self, on: bool) -> None:
-        """Show the Loop button pressed or not, without emitting a signal."""
+    def show_loop(self, on: bool, bars: str = "") -> None:
+        """Show the Loop button pressed or not, without emitting a signal.
+
+        Args:
+            on: Whether bars are to be repeated.
+            bars: Which, in words, shown on the button: a loop is heard on every page, and its
+                shading is seen only where the score shows those bars.
+        """
         self._loop.blockSignals(True)
         self._loop.setChecked(on)
         self._loop.blockSignals(False)
+        if bars == self._loop.text():
+            return
+        self._loop.setText(bars)
+        told = _("Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.")
+        self._loop.setToolTip(told.format(bars=bars) if bars else _(LOOP_TIP))
+        self._loop.setAccessibleName(self._loop.toolTip())
+        self._fit_width(self.width())
+        self._share_room()
 
     @property
     def loop_button(self) -> QWidget:

@@ -1608,5 +1608,7 @@
   "Duplicate bars": "마디 복제",
   "Empty bars": "마디 비우기",
   "Delete bars": "마디 삭제",
-  "Move bars": "마디 이동"
+  "Move bars": "마디 이동",
+  "Bar {number}": "{number}마디",
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "반복 중: {bars}. 클릭하면 멈춥니다. Alt를 누른 채 악보를 드래그하면 다른 마디를 고릅니다."
 }

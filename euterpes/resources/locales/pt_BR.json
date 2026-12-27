@@ -1648,5 +1648,7 @@
   "Duplicate bars": "Duplicar compassos",
   "Empty bars": "Esvaziar compassos",
   "Delete bars": "Excluir compassos",
-  "Move bars": "Mover compassos"
+  "Move bars": "Mover compassos",
+  "Bar {number}": "Compasso {number}",
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "Repetindo: {bars}. Clique para parar; Alt e arrastar sobre a partitura escolhe outros."
 }

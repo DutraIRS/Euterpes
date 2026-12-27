@@ -1608,5 +1608,7 @@
   "Duplicate bars": "小節の複製",
   "Empty bars": "小節を空にする",
   "Delete bars": "小節の削除",
-  "Move bars": "小節の移動"
+  "Move bars": "小節の移動",
+  "Bar {number}": "第{number}小節",
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "繰り返し中：{bars}。クリックで停止します。Altを押しながら楽譜をドラッグすると、別の小節を選べます。"
 }

@@ -1648,5 +1648,7 @@
   "Duplicate bars": "Dupliquer des mesures",
   "Empty bars": "Vider des mesures",
   "Delete bars": "Supprimer des mesures",
-  "Move bars": "Déplacer des mesures"
+  "Move bars": "Déplacer des mesures",
+  "Bar {number}": "Mesure {number}",
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "En boucle : {bars}. Cliquez pour arrêter ; Alt et glisser sur la partition en choisit d'autres."
 }

@@ -1648,5 +1648,7 @@
   "Duplicate bars": "Takte duplizieren",
   "Empty bars": "Takte leeren",
   "Delete bars": "Takte löschen",
-  "Move bars": "Takte verschieben"
+  "Move bars": "Takte verschieben",
+  "Bar {number}": "Takt {number}",
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "Wird wiederholt: {bars}. Klicken beendet es; Alt und Ziehen über die Partitur wählt andere."
 }

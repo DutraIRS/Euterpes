@@ -57,6 +57,8 @@ All notable changes to Euterpes are documented here. The format follows
   is typed right after an edit made on the staff is a step of its own.
 - **The text shows what an edit on the staff changed**: the words written, each note's when there
   are several, are tinted until something else is done or the text is typed in.
+- **The Loop button names the bars that repeat**: "Bars 5 to 8", on every page, and a click ends it.
+  A loop's numbers stood on the Practice page alone, and its shading may be far from the page shown.
 - **Space plays and pauses** wherever the score has the keys: from the start, in Dictation and in a
   recorded run too. In the text it is a space, and Ctrl+Space plays from anywhere, as before.
 - **The mouse tools stand at the left of every ribbon tab**, as icons: View, Edit, Move and the two

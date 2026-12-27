@@ -1688,5 +1688,7 @@
   "Duplicate bars": "Дублировать такты",
   "Empty bars": "Очистить такты",
   "Delete bars": "Удалить такты",
-  "Move bars": "Переместить такты"
+  "Move bars": "Переместить такты",
+  "Bar {number}": "Такт {number}",
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "Повторяется: {bars}. Щёлкните, чтобы остановить; Alt и протягивание по партитуре выбирают другие."
 }

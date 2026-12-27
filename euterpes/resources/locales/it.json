@@ -1648,5 +1648,7 @@
   "Duplicate bars": "Duplica battute",
   "Empty bars": "Svuota battute",
   "Delete bars": "Elimina battute",
-  "Move bars": "Sposta battute"
+  "Move bars": "Sposta battute",
+  "Bar {number}": "Battuta {number}",
+  "Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.": "In ripetizione: {bars}. Fai clic per fermare; Alt e trascinamento sulla partitura ne sceglie altre."
 }

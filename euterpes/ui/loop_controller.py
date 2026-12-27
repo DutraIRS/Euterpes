@@ -14,6 +14,7 @@ from PySide6.QtCore import QObject
 
 from euterpes.core.looping import LoopRegion, Ramp, bars_region
 from euterpes.core.model import Bar, Score
+from euterpes.i18n import _
 from euterpes.services.player import Player
 from euterpes.ui.loop_box import LoopBox
 from euterpes.ui.score_view import ScoreView
@@ -56,13 +57,20 @@ class LoopController(QObject):
         """Give the player the loop the box describes, and shade it on the score."""
         region = bars_region(self._bars, *self._box.bars) if self._box.enabled else None
         ramp = self._box.ramp if region is not None else None
-        self._bar.show_loop(self._box.enabled)
+        self._bar.show_loop(self._box.enabled, "" if region is None else self._words())
         self._view.set_loop(
             None if region is None else region.start, None if region is None else region.end
         )
         if (region, ramp) != self._applied:
             self._applied = (region, ramp)
             self._player.set_loop(region, ramp)
+
+    def _words(self) -> str:
+        """Which bars repeat, for the Loop button to say."""
+        first, last = sorted(self._box.bars)
+        if first == last:
+            return _("Bar {number}").format(number=first)
+        return _("Bars {first} to {last}").format(first=first, last=last)
 
     def _chosen(self, first: int, last: int) -> None:
         """Bars chosen on the score, by index: repeat them."""

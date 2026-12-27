@@ -149,6 +149,33 @@ def test_without_a_selection_the_loop_button_keeps_the_bars_chosen_before(window
     assert shown._panel.loop.bars == (3, 4)
 
 
+def test_the_loop_button_names_the_bars_that_repeat_and_a_click_ends_it(window):
+    shown, _clock = window
+    button = shown._bar.loop_button
+    how = button.toolTip()
+    assert button.text() == ""
+    shown._panel.loop.set_bars(3, 2)
+    shown._panel.loop.set_enabled(True)
+    assert button.text() == "Bars 2 to 3" and button.text() in button.toolTip()
+    assert button.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+    shown._panel.loop.set_bars(2, 2)
+    assert button.text() == "Bar 2"
+    button.click()
+    assert shown._player.loop is None
+    assert button.text() == "" and button.toolTip() == how
+
+
+def test_in_a_narrow_bar_the_loop_button_keeps_only_its_icon(window):
+    shown, _clock = window
+    bar = shown._bar
+    needed = bar.minimumSizeHint().width()
+    shown._panel.loop.set_bars(2, 3)
+    shown._panel.loop.set_enabled(True)
+    assert bar.minimumSizeHint().width() == needed, "the window could no longer be as narrow"
+    bar._fit_width(needed)
+    assert bar.loop_button.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonIconOnly
+
+
 def test_the_loop_button_says_how_the_bars_are_chosen(window):
     tip = window[0]._bar.loop_button.toolTip()
     assert "selected notes" in tip and "Alt" in tip and "shaded" in tip
