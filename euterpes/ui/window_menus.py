@@ -20,7 +20,7 @@ from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER, WRITE
 from euterpes.ui.practice_panel import staff_labels
 from euterpes.ui.theme import SCORE_THEMES, THEMES
 from euterpes.ui.window_parts import Parts
-from euterpes.ui.window_ribbon import follow_history
+from euterpes.ui.window_ribbon import follow_history, follow_selection
 
 if TYPE_CHECKING:
     from euterpes.ui.main_window import MainWindow
@@ -123,14 +123,16 @@ class _Menus:
         )
         menu.addSeparator()
         staff = self._parts.staff_editor
+        self._action(menu, _("Select &all notes"), lambda: staff.command("select all"))
         for text, command in (
-            (_("Select &all notes"), "select all"),
             (_("&Copy notes"), "copy"),
             (_("Cu&t notes"), "cut"),
             (_("&Paste notes"), "paste"),
             (_("D&uplicate notes"), "duplicate"),
+            (_("&Delete notes"), "rest"),
         ):
-            self._action(menu, text, lambda _c=False, c=command: staff.command(c))
+            action = self._action(menu, text, lambda _c=False, c=command: staff.command(c))
+            follow_selection(staff, command, action)
         self._action(menu, _("&Transpose…"), self._window.dialogs.transpose, "Ctrl+Shift+T")
         self._action(menu, _("&Lyrics"), self._window.type_lyrics, "Ctrl+L")
 

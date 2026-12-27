@@ -1622,5 +1622,8 @@
   "Right-click a category or a piece to rename or remove it; drag it to move it.": "Cliquez avec le bouton droit sur une catégorie ou une pièce pour la renommer ou la supprimer ; faites-la glisser pour la déplacer.",
   "Changes made to the folders outside Euterpes show here too.": "Les modifications apportées aux dossiers hors d'Euterpes apparaissent aussi ici.",
   "Put a score, a PDF or picture of one, or a recording in the library": "Mettre dans la bibliothèque une partition, un PDF ou une image d'une partition, ou un enregistrement",
-  "Make a category inside the one chosen, or at the top when none is": "Créer une catégorie dans celle choisie, ou tout en haut si aucune ne l'est"
+  "Make a category inside the one chosen, or at the top when none is": "Créer une catégorie dans celle choisie, ou tout en haut si aucune ne l'est",
+  "Delete the selected notes or bars (Del)": "Supprimer les notes ou les mesures sélectionnées (Suppr)",
+  "Transpose the selected notes (Ctrl+Shift+T)": "Transposer les notes sélectionnées (Ctrl+Maj+T)",
+  "&Delete notes": "&Supprimer les notes"
 }

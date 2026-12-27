@@ -42,6 +42,12 @@ from euterpes.ui.theme import RIBBON_TAB_PAD_X, TAB_CHOSEN_WEIGHT
 LEADING_GAP = 28
 """Pixels between the last tab and the file and history tools after it."""
 
+TOOL_SPACING = 2
+"""Pixels between two tools of the row of tabs."""
+
+YIELDING_GAP = 14
+"""Pixels between the file and history tools and the tools that yield to a narrow window."""
+
 LARGE_ICON = 24
 """The icon size of a large ribbon button, in pixels at 100 % scaling."""
 
@@ -229,6 +235,7 @@ class Ribbon(QWidget):
         super().__init__(parent)
         self._narrowest = 0
         self._with_words = 0
+        self._with_yielding = 0
         self._names = 0
         self.setObjectName("Ribbon")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -241,7 +248,7 @@ class Ribbon(QWidget):
         column.setSpacing(0)
         top = QHBoxLayout()
         top.setContentsMargins(6, 0, 6, 0)
-        top.setSpacing(2)
+        top.setSpacing(TOOL_SPACING)
         self.tabs = RibbonTabs()
         self.tabs.setDrawBase(False)
         self.tabs.setExpanding(False)
@@ -250,13 +257,22 @@ class Ribbon(QWidget):
         self.tabs.setUsesScrollButtons(True)
         # The quick tools stand at the far left, before the tabs, as a word processor's do.
         self._leading = QHBoxLayout()
-        self._leading.setSpacing(2)
+        self._leading.setSpacing(TOOL_SPACING)
         top.addLayout(self._leading)
+        self._yielding = QWidget()
+        """More tools after the leading ones, put away in a window without the room."""
+        self._yielding_row = QHBoxLayout(self._yielding)
+        self._yielding_row.setContentsMargins(0, 0, 0, 0)
+        self._yielding_row.setSpacing(TOOL_SPACING)
+        self._yielding_row.addSpacing(YIELDING_GAP)
+        self._yielding.hide()
+        self._offered = False
+        top.addWidget(self._yielding)
         top.addSpacing(LEADING_GAP)
         top.addWidget(self.tabs)
         top.addStretch(1)
         self._corner = QHBoxLayout()
-        self._corner.setSpacing(2)
+        self._corner.setSpacing(TOOL_SPACING)
         top.addLayout(self._corner)
         column.addLayout(top)
         self._pages = QStackedWidget()
@@ -268,7 +284,6 @@ class Ribbon(QWidget):
         self._scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.pinned = RibbonPage()
         """Groups that stand still before a tab's own, on the tabs given to `pin_on`."""
-        self.pinned.layout().setContentsMargins(4, 3, 0, 2)
         self.pinned.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.pinned.hide()
         self._pinned_tabs: frozenset[int] = frozenset()
@@ -333,12 +348,19 @@ class Ribbon(QWidget):
         self.layout().activate()  # so that its smallest size is measured with the new styles
 
     def _measured(self) -> None:
-        """The width from which the corner tools may keep their names, the tabs keeping theirs."""
+        """The widths from which the row may hold more, the tabs keeping their names.
+
+        The corner tools' names go first in a narrow window, then the tools that yield.
+        """
         extra = max(self.tabs.sizeHint().width() - self.tabs.minimumSizeHint().width(), 0)
+        yielding = self._yielding_row.sizeHint().width() + TOOL_SPACING
+        tools = yielding if self._offered else 0
+        shown = 0 if self._yielding.isHidden() else yielding
         self._corner_words(True)
-        self._with_words = self.layout().minimumSize().width() + extra
+        self._with_words = self.layout().minimumSize().width() - shown + tools + extra
         self._corner_words(False)
-        self._narrowest = self.layout().minimumSize().width()
+        self._narrowest = self.layout().minimumSize().width() - shown
+        self._with_yielding = self._narrowest + tools + extra
         self._names = self.tabs.sizeHint().width()
         # Measured whenever the layout asks, so the names are left as the width wants them:
         # left shown, they pushed tabs grown wider under scroll arrows.
@@ -360,6 +382,7 @@ class Ribbon(QWidget):
         """The corner tools give their names up when the row runs short; the tabs keep theirs."""
         self.minimumSizeHint()  # measured again when the tabs' names change size
         self._corner_words(width >= self._with_words)
+        self._yielding.setVisible(self._offered and width >= self._with_yielding)
 
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt's name
         """Fit the height to the groups once they are laid out."""
@@ -424,6 +447,18 @@ class Ribbon(QWidget):
     def add_leading(self, widget: QWidget) -> None:
         """Put a tool at the far left, before the tabs, shown whichever tab is chosen."""
         self._place(self._leading, widget)
+
+    def add_yielding(self, widget: QWidget) -> None:
+        """Put a tool after the leading ones, where the window has the room and it is offered."""
+        self._yielding_row.addWidget(widget)
+        self._narrowest = 0
+
+    def offer_yielding(self, offered: bool) -> None:
+        """Offer the tools that yield, or keep them away whatever the room."""
+        if offered is not self._offered:
+            self._offered = offered
+            self._narrowest = 0
+            self._corner_fit(self.width())
 
     @staticmethod
     def _place(row: QHBoxLayout, widget: QWidget) -> None:

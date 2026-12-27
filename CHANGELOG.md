@@ -53,6 +53,9 @@ All notable changes to Euterpes are documented here. The format follows
 - **The mouse tools stand at the left of every ribbon tab**, as icons: View, Edit, Move and the two
   for bars. They were on the Write tab alone, away from the note values and the marks they are
   used with.
+- **Cut, Copy, Paste, Duplicate, Delete and Transpose stand above the ribbon**, on every tab, grey
+  while no note is selected; in a narrow window they give way to the tabs. The Edit menu's are grey
+  then too, and it has Delete.
 - Library: a **New category…** button beside *Add a piece…*. Categories were made only from the
   menu of a right-click, which the tree now tells of when the mouse rests on it.
 - **One benchmark for the import of printed music**: one train set and one test set, each of

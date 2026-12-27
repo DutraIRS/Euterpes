@@ -675,6 +675,7 @@ class MainWindow(QMainWindow):
         """The Practice page's tabs while practicing, the editing ones elsewhere."""
         exercises = PRACTICE_TABS
         self._toolbar.pin_on(() if practicing else SMALL_TOOL_TABS)
+        self._toolbar.offer_yielding(not practicing)
         if practicing:
             for tab in EDIT_TABS:
                 self._toolbar.set_tab_shown(tab, False)

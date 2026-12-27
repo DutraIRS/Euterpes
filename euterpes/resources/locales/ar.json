@@ -1782,5 +1782,8 @@
   "Right-click a category or a piece to rename or remove it; drag it to move it.": "انقر بالزر الأيمن على فئة أو قطعة لإعادة تسميتها أو إزالتها؛ واسحبها لنقلها.",
   "Changes made to the folders outside Euterpes show here too.": "التغييرات على المجلدات من خارج Euterpes تظهر هنا أيضًا.",
   "Put a score, a PDF or picture of one, or a recording in the library": "ضع في المكتبة مدونة، أو ملف PDF أو صورة لها، أو تسجيلًا",
-  "Make a category inside the one chosen, or at the top when none is": "أنشئ فئة داخل الفئة المختارة، أو في الأعلى إن لم تُختر فئة"
+  "Make a category inside the one chosen, or at the top when none is": "أنشئ فئة داخل الفئة المختارة، أو في الأعلى إن لم تُختر فئة",
+  "Delete the selected notes or bars (Del)": "احذف النوتات أو المازورات المحددة (Del)",
+  "Transpose the selected notes (Ctrl+Shift+T)": "انقل النوتات المحددة (Ctrl+Shift+T)",
+  "&Delete notes": "&حذف النوتات"
 }

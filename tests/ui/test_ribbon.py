@@ -228,6 +228,51 @@ def test_the_mouse_tools_stand_on_every_editing_tab(window, qt):
     assert not ribbon.pinned.isVisible(), "nothing is edited while practicing"
 
 
+def test_the_commands_of_the_selection_are_on_every_editing_tab_and_grey_without_one(window, qt):
+    """ADR 9 §3: a group above the ribbon, greyed while no note is selected."""
+    ribbon = window._toolbar
+    window.resize(1500, 800)
+    qt.processEvents()
+    cut, copy, paste, duplicate, delete, transpose = tools = ribbon._yielding.findChildren(
+        QToolButton
+    )
+    for index in [i for i in range(ribbon.tabs.count()) if ribbon.tabs.isTabVisible(i)]:
+        ribbon.tabs.setCurrentIndex(index)
+        assert all(tool.isVisible() for tool in tools)
+    assert not any(tool.isEnabled() for tool in tools)
+    staff_editor = window._staff_editor
+    staff_editor.command("toggle edit")
+    first = next(e for e in window._document.score.events() if e.notes)
+    staff_editor._choose([first.id])
+    assert [tool.isEnabled() for tool in tools] == [True, True, False, True, True, True]
+    before = len([e for e in window._document.score.events() if e.notes])
+    copy.click()
+    assert paste.isEnabled(), "there is something to paste now"
+    paste.click()
+    delete.click()
+    assert len([e for e in window._document.score.events() if e.notes]) in (before - 1, before)
+    staff_editor.command("cancel")
+    assert not any(tool.isEnabled() for tool in (cut, copy, paste, duplicate, delete, transpose))
+    window.show_page(PRACTICE)
+    assert not any(tool.isVisible() for tool in tools)
+    window.show_page(WRITE)
+    assert all(tool.isVisible() for tool in tools)
+
+
+def test_a_narrow_window_gives_up_the_corner_s_words_then_the_selection_s_tools(window, qt):
+    ribbon = window._toolbar
+    export = window.tool_button("export")
+    seen = []
+    for width in range(1600, 700, -50):
+        window.resize(width, 700)
+        qt.processEvents()
+        worded = export.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+        seen.append((worded, ribbon._yielding.isVisible()))
+        if ribbon._yielding.isVisible():
+            assert not any(b.isVisible() for b in ribbon.tabs.findChildren(QToolButton)), width
+    assert list(dict.fromkeys(seen)) == [(True, True), (False, True), (False, False)]
+
+
 def test_mouse_and_bar_tools_have_the_same_size(window):
     _assert_mouse_and_bar_tools_fit(window)
 

@@ -1582,5 +1582,8 @@
   "Right-click a category or a piece to rename or remove it; drag it to move it.": "カテゴリや曲を右クリックすると名前の変更や削除ができ、ドラッグすると移動できます。",
   "Changes made to the folders outside Euterpes show here too.": "Euterpes の外でフォルダに加えた変更もここに表示されます。",
   "Put a score, a PDF or picture of one, or a recording in the library": "楽譜、楽譜の PDF や画像、録音をライブラリに加えます",
-  "Make a category inside the one chosen, or at the top when none is": "選択中のカテゴリの中に、選択がなければ一番上にカテゴリを作ります"
+  "Make a category inside the one chosen, or at the top when none is": "選択中のカテゴリの中に、選択がなければ一番上にカテゴリを作ります",
+  "Delete the selected notes or bars (Del)": "選択した音符または小節を削除（Del）",
+  "Transpose the selected notes (Ctrl+Shift+T)": "選択した音符を移調（Ctrl+Shift+T）",
+  "&Delete notes": "音符を削除(&D)"
 }

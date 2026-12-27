@@ -48,6 +48,7 @@ from euterpes.ui.window_parts import Parts
 
 if TYPE_CHECKING:
     from euterpes.ui.main_window import MainWindow
+    from euterpes.ui.staff_editor import StaffEditor
 
 PRACTICE_TAB = 5
 """The ribbon's Practice tab: its choices, shown on the Practice page only."""
@@ -123,6 +124,16 @@ def follow_history(
     redo.setEnabled(editor.document().isRedoAvailable())
     editor.undoAvailable.connect(undo.setEnabled)
     editor.redoAvailable.connect(redo.setEnabled)
+
+
+def follow_selection(staff: StaffEditor, command: str, item: QToolButton | QAction) -> None:
+    """Grey a command of the selection out while it has nothing to work on (ADR 9 §3)."""
+
+    def show() -> None:
+        item.setEnabled(staff.can(command))
+
+    staff.selection_changed.connect(show)
+    show()
 
 
 class WindowRibbon:
@@ -222,6 +233,27 @@ class WindowRibbon:
                 self.ribbon.add_corner(corner[tool[0]])
         # Undo and Redo sit with the quick tools, so every tab has them, as in a word processor.
         follow_history(editor, corner["undo"], corner["redo"])
+        self._selection_tools()
+
+    def _selection_tools(self) -> None:
+        """What is done to the selection, after the quick tools whatever the tab (ADR 9 §3)."""
+        tools = self._selection_commands(
+            ("cut", "", "cut", _("Cut the selected notes (Ctrl+X)")),
+            ("copy", "", "copy", _("Copy the selected notes (Ctrl+C)")),
+            ("paste", "", "paste", _("Paste after the selected note (Ctrl+V)")),
+            ("duplicate", "", "duplicate", _("Repeat the selected notes after them (Ctrl+D)")),
+            ("delete", "", "rest", _("Delete the selected notes or bars (Del)")),
+        )
+        transpose = self._tool(
+            "transpose",
+            "",
+            lambda: self._window.dialogs.transpose(),
+            _("Transpose the selected notes (Ctrl+Shift+T)"),
+        )
+        follow_selection(self._parts.staff_editor, "transpose", transpose)
+        for tool in (*tools, transpose):
+            self.ribbon.add_yielding(tool)
+        self.ribbon.offer_yielding(True)
 
     def _tool(
         self, glyph: str, text: str, slot: Callable[[], object] | None, tip: str
@@ -259,13 +291,15 @@ class WindowRibbon:
         button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         return button
 
-    def _commands(self, *tools: tuple[str, str, str, str]) -> list[QToolButton]:
-        """Buttons that give the staff editor a command: icon, words, command and tooltip."""
+    def _selection_commands(self, *tools: tuple[str, str, str, str]) -> list[QToolButton]:
+        """Buttons for commands of the selection: icon, words, command and tooltip."""
         editor = self._parts.staff_editor
-        return [
-            self._tool(glyph, text, lambda _c=False, c=command: editor.command(c), tip)
-            for glyph, text, command, tip in tools
-        ]
+        buttons = []
+        for glyph, text, command, tip in tools:
+            button = self._tool(glyph, text, lambda _c=False, c=command: editor.command(c), tip)
+            follow_selection(editor, command, button)
+            buttons.append(button)
+        return buttons
 
     def _edit_groups(self, pages: dict[str, RibbonPage]) -> None:
         """The Write tab's clipboard and words; the Score tab's titles; transposing."""
@@ -288,16 +322,16 @@ class WindowRibbon:
         for button in tools:
             button.setFixedSize(size)
         clipboard = pages["write"].add_group(_("Clipboard"))
-        (paste,) = self._commands(
+        (paste,) = self._selection_commands(
             ("paste", _("Paste"), "paste", _("Paste after the selected note (Ctrl+V)"))
         )
         clipboard.add_large(paste)
         clipboard.add_rows(
-            self._commands(
+            self._selection_commands(
                 ("cut", _("Cut"), "cut", _("Cut the selected notes (Ctrl+X)")),
                 ("copy", _("Copy"), "copy", _("Copy the selected notes (Ctrl+C)")),
                 (
-                    "copy",
+                    "duplicate",
                     _("Duplicate"),
                     "duplicate",
                     _("Repeat the selected notes after them (Ctrl+D)"),

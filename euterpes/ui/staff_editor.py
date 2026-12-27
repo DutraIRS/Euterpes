@@ -108,6 +108,9 @@ class StaffEditor(QObject):
     state_changed = Signal(object)
     """The Read/Edit state changed (a ScoreState): the ribbon's tools follow it."""
 
+    selection_changed = Signal()
+    """Other notes are selected, or kept to paste: the commands of the selection follow it."""
+
     def __init__(
         self, view: ScoreView, palette: Palette, editor: LilyPondEditor, host: EditorHost
     ) -> None:
@@ -354,6 +357,11 @@ class StaffEditor(QObject):
             found = self._event(self.chosen[-1])
             self.selected = (self.chosen[-1], 0 if found is not None and found.notes else -1)
         self._view.select(self.chosen)
+        self.selection_changed.emit()
+
+    def can(self, command: str) -> bool:
+        """Whether a command of the selection has notes to work on, and Paste any to paste."""
+        return bool(self.chosen) and (command != "paste" or bool(self.clips))
 
     def forget(self) -> None:
         """Let the selection go, and a span's first note: another score has been opened."""
@@ -699,6 +707,7 @@ class StaffEditor(QObject):
             self._explain(_(str(error)))
             return
         QApplication.clipboard().setText(clips_text(self.clips))
+        self.selection_changed.emit()
         if command == "cut":
             self._edit(delete_many, list(self.chosen), keep=True)
         elif command == "duplicate":

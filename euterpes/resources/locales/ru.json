@@ -1662,5 +1662,8 @@
   "Right-click a category or a piece to rename or remove it; drag it to move it.": "Нажмите правой кнопкой мыши на категорию или произведение, чтобы переименовать или удалить; перетащите, чтобы переместить.",
   "Changes made to the folders outside Euterpes show here too.": "Изменения в папках вне Euterpes тоже отображаются здесь.",
   "Put a score, a PDF or picture of one, or a recording in the library": "Поместить в библиотеку партитуру, её PDF или изображение либо запись",
-  "Make a category inside the one chosen, or at the top when none is": "Создать категорию внутри выбранной или на верхнем уровне, если ничего не выбрано"
+  "Make a category inside the one chosen, or at the top when none is": "Создать категорию внутри выбранной или на верхнем уровне, если ничего не выбрано",
+  "Delete the selected notes or bars (Del)": "Удалить выбранные ноты или такты (Del)",
+  "Transpose the selected notes (Ctrl+Shift+T)": "Транспонировать выбранные ноты (Ctrl+Shift+T)",
+  "&Delete notes": "&Удалить ноты"
 }

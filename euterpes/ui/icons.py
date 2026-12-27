@@ -63,6 +63,7 @@ GLYPHS = {
     "cut": 0xE8C6,
     "copy": 0xE8C8,
     "paste": 0xE77F,
+    "delete": 0xE74D,
 }
 
 FLUENT = {
@@ -99,6 +100,7 @@ FLUENT = {
     "cut": "cut_20_regular",
     "copy": "copy_20_regular",
     "paste": "clipboard_paste_20_regular",
+    "delete": "delete_20_regular",
 }
 """The Fluent UI System Icon for each glyph, used where the Segoe icon fonts are missing."""
 
@@ -236,6 +238,23 @@ def _transpose(painter: QPainter, size: int) -> None:
     painter.drawPolyline(
         [QPointF(10 * s, 14 * s), QPointF(13 * s, 17 * s), QPointF(16 * s, 14 * s)]
     )
+
+
+def _duplicate(painter: QPainter, size: int) -> None:
+    """Two sheets with a plus on the second: once more, where Copy only keeps."""
+    s = size / 20
+    painter.drawPolyline(
+        [
+            QPointF(4.5 * s, 13.5 * s),
+            QPointF(2.5 * s, 13.5 * s),
+            QPointF(2.5 * s, 2.5 * s),
+            QPointF(13.5 * s, 2.5 * s),
+            QPointF(13.5 * s, 4.5 * s),
+        ]
+    )
+    painter.drawRoundedRect(QRectF(6.5 * s, 6.5 * s, 11 * s, 11 * s), 1.5 * s, 1.5 * s)
+    painter.drawLine(QPointF(12 * s, 9.2 * s), QPointF(12 * s, 14.8 * s))
+    painter.drawLine(QPointF(9.2 * s, 12 * s), QPointF(14.8 * s, 12 * s))
 
 
 def _lyrics(painter: QPainter, size: int) -> None:
@@ -421,6 +440,7 @@ DRAWN: dict[str, Callable[[QPainter, int], None]] = {
     "follow": _follow,
     "select": _select,
     "transpose": _transpose,
+    "duplicate": _duplicate,
     "metronome": _metronome,
     "fork": _fork,
     "piano": _piano,
