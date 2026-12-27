@@ -1620,5 +1620,7 @@
   "Loop from here": "ここからループ",
   "Loop to here": "ここまでループ",
   "Practice this piece": "この曲を練習する",
-  "Make a rest": "休符にする"
+  "Make a rest": "休符にする",
+  "Setup": "設定",
+  "What you play on, how late it is heard, and what the score shows of your playing": "何で演奏するか、どれだけ遅れて聞こえるか、演奏の何をスコアに表示するか"
 }

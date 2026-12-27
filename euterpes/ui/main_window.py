@@ -117,6 +117,9 @@ _STACK_OF_PAGE = {WRITE: 0, PRACTICE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3}
 TEXT, PRACTICING = "text", "practice"
 """The panels of the pane left of the score."""
 
+LEAST_FOR_PIANO = 640
+"""The height of a window, in pixels, from which the Practice page opens with its piano out."""
+
 COMFORTABLE = QSize(1360, 860)
 """The window's size where the screen has room for it."""
 
@@ -353,7 +356,7 @@ class MainWindow(QMainWindow):
         for page in self._exercise_of_tab.values():
             if page is not chosen:
                 page.deactivate()
-        self._exercises.setCurrentWidget(chosen or self._score_side)
+        self._exercises.setCurrentIndex(self._exercise_places.get(index, 0))  # 0: the score
         self._show_history()
         game = chosen if isinstance(chosen, PlayAlongPage) else None
         sink = game.note if game is not None else None
@@ -412,8 +415,10 @@ class MainWindow(QMainWindow):
         self._side = self._side_pane(side_column, self._text_page())
         self._exercises = QStackedWidget()
         self._exercises.addWidget(self._score_side)
-        for page in self._exercise_of_tab.values():
-            self._exercises.addWidget(page)
+        self._exercise_places = {
+            tab: self._exercises.addWidget(PageScroller(page))
+            for tab, page in self._exercise_of_tab.items()
+        }
         column.addWidget(self._exercises)
         # The piano under the score on the Practice page folds down behind a strip, as the text
         # folds behind the sash; the strip stays to bring it back.
@@ -683,7 +688,8 @@ class MainWindow(QMainWindow):
         self.ribbon.text_group.setVisible(not practicing)
         self._piano.setVisible(practicing)
         if practicing:
-            self.show_piano(True)  # opening the Practice page always finds the piano out
+            # Opening the page finds the piano out, except where it would leave no room to read.
+            self.show_piano(self.height() >= LEAST_FOR_PIANO)
         self._side.show(PRACTICING if practicing else TEXT)
         self._show_ribbon_tabs(practicing)
         if practicing:

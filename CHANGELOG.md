@@ -27,6 +27,11 @@ All notable changes to Euterpes are documented here. The format follows
 - **A strip over the bottom bar shows the whole piece and how far it is**, with the bars that repeat
   shaded. A click goes to a bar and a drag moves through the piece, while it plays too, and the
   score follows; the bar under the pointer is named.
+- **The Practice tab begins with what a run needs**: Start practicing and Restart, which stood under
+  the loop in the panel and out of sight in a low window, then your part and the tempo. What is set
+  once (what you play on, the delay, what the score shows) is behind a **Setup** button that says
+  what the notes are played on. *How it went* stands first in the panel, *What to practice next*
+  at its foot with a scroll of its own.
 - **A right-click on the score opens a menu** while no tool is in hand: play from here, repeat from
   or up to this bar, and in Edit transpose, words, a rest or a copy for the note, which were three
   places away in the ribbon and the menus. With a tool in hand it puts the tool down, as before.
@@ -102,6 +107,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- **The window can be as low as 480 pixels**: the Dictation page, even unseen, kept it from being
+  lower than 725 on the Practice page and 629 elsewhere, more than a small screen has at 150 %. The
+  exercises scroll now, and a low window opens the Practice page with the piano folded down.
 - Update notice: **a new version is told of only once it can be downloaded**. The merge of a
   version built the website at once, and its `version.json` named the version before the tag's
   release had published the downloads, so Linux copies were told of a version they could not

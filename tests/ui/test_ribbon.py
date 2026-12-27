@@ -79,7 +79,14 @@ def test_the_tabs_hold_their_captioned_groups(window):
     assert _captions(ribbon, 3) == ["Clef", "Key", "Time", "Titles"]
     assert _captions(ribbon, 4) == ["Instruments", "Transpose"]
     # Practice: the choices of a run, shown on the Practice page only.
-    assert _captions(ribbon, 5) == ["Part", "Tempo", "Input", "On the score"]
+    assert _captions(ribbon, 5) == [
+        "Play",
+        "Part",
+        "Tempo",
+        "On-screen and computer keys",  # under Setup, which opens the two after it
+        "Input",
+        "On the score",
+    ]
     # The exercises, each a tab of the Practice page.
     assert _captions(ribbon, 6) == ["Level", "Tempo", "Music", "Play"]
     assert _captions(ribbon, 7) == ["Level", "Tempo", "Music", "Play"]  # the clef under Level
@@ -150,6 +157,7 @@ def _weighted(bar, weight: int) -> QFont:
 def test_every_caption_of_a_tab_sits_on_one_line(window, qt):
     """However many rows of tools a group has, its caption is at the foot, level with the rest."""
     ribbon = window._toolbar
+    next(button for button, glyph in window.ribbon.buttons if glyph == "settings").click()
     for index in range(ribbon.tabs.count()):
         ribbon.tabs.setCurrentIndex(index)
         qt.processEvents()
@@ -621,9 +629,11 @@ def test_practicing_puts_the_editing_tabs_away_and_writing_brings_them_back(wind
 def test_practice_controls_have_space_between_rows_and_fit_the_ribbon(window, qt):
     window._panel.set_score(score(staff(), staff(), staff()))
     window.show_page(PRACTICE)
+    next(button for button, glyph in window.ribbon.buttons if glyph == "settings").click()
     qt.processEvents()
     panel = window._panel
     columns = (
+        (panel._start, panel._restart),
         panel._boxes,
         (panel._wait, panel._tempo),
         (panel._hear, panel._octave),

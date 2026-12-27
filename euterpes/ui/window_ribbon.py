@@ -74,6 +74,9 @@ VIEW_TAB = 9
 SMALL_TOOL_TABS = (*EDIT_TABS[1:], VIEW_TAB)
 """The tabs that begin with the mouse tools as icons; the first one has them with their words."""
 
+INPUT_NAME_WIDTH = 190
+"""The width, in pixels, a MIDI keyboard's name may take under Setup."""
+
 LEADING_TOOLS = ("new", "open", "save", "undo", "redo")
 """The quick tools that stand just after the ribbon's tabs."""
 
@@ -590,14 +593,43 @@ class WindowRibbon:
         )
 
     def _practice_groups(self, page: RibbonPage) -> None:
-        """The Practice tab: the choices of a run, taken out of the side panel."""
-        for key, caption in (
-            ("part", _("Part")),
-            ("music", _("Tempo")),
-            ("input", _("Input")),
-            ("score", _("On the score")),
-        ):
-            page.add_group(caption).add_widget(self._parts.panel.detach(key))
+        """The Practice tab: the choices of a run, taken out of the side panel.
+
+        Start is first, where no list of staves, however long, pushes it out of the window. What
+        is set once is behind Setup, which says what notes are played on while it is folded.
+        """
+        panel = self._parts.panel
+
+        def group(key: str, caption: str) -> RibbonGroup:
+            added = page.add_group(caption)
+            added.add_widget(panel.detach(key))
+            return added
+
+        group("run", _("Play"))
+        group("part", _("Part"))
+        group("music", _("Tempo"))
+        setup = page.add_group("")
+        tip = _("What you play on, how late it is heard, and what the score shows of your playing")
+        button = setup.add_large(self._tool("settings", _("Setup"), lambda: None, tip))
+        button.setCheckable(True)
+        folded = (group("input", _("Input")), group("score", _("On the score")))
+
+        def show(opened: bool) -> None:
+            settings.put(settings.PRACTICE_SETUP, opened)
+            for each in folded:
+                each.setVisible(opened)
+
+        def name(played_on: str) -> None:
+            words = setup.caption.fontMetrics()
+            shown = words.elidedText(played_on, Qt.TextElideMode.ElideRight, INPUT_NAME_WIDTH)
+            setup.caption.setText(shown)
+            setup.caption.setToolTip(played_on)
+
+        button.setChecked(bool(settings.get(settings.PRACTICE_SETUP)))
+        show(button.isChecked())
+        button.toggled.connect(show)
+        name(panel.input_name)
+        panel.input_named.connect(name)
 
     def _exercise_groups(self, pages: dict[str, RibbonPage]) -> None:
         """The exercises' tabs: each one's choices, buttons and tools, from its page."""

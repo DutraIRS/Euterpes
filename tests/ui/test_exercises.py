@@ -363,7 +363,7 @@ def test_the_practice_page_has_a_tab_for_each_exercise_and_leaves_the_piece_alon
             (DICTATION_TAB, window.dictation_page),
         ):
             tabs.setCurrentIndex(tab)
-            assert window._exercises.currentWidget() is page
+            assert window._exercises.currentWidget().widget() is page
         dictation = window.dictation_page
         dictation.writer.tool("value 2")
         dictation.answer.view.place_clicked.emit(Place(0, 0, Fraction(1, 2), 0))

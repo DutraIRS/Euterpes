@@ -205,6 +205,11 @@ def target(window: Any, key: str) -> Target | None:
     def on_write(find: Callable[[], Target | None]) -> Callable[[], Target | None]:
         return lambda: find() if window.page == WRITE else window._nav.button_for(WRITE)
 
+    def start() -> Target:
+        """The Start of a run, or Play, which starts one too, while the ribbon is folded."""
+        button = window._practice.start_button
+        return button if button.isVisibleTo(window) else window._bar.play_button
+
     finders: dict[str, Callable[[], Target | None]] = {
         "silence": lambda: window._bar.play_button,
         "feather": on_write(lambda: window._editor),
@@ -217,11 +222,7 @@ def target(window: Any, key: str) -> Target | None:
             else window._bar.metronome_button
         ),
         "tempo": lambda: window._bar.tempo_box,
-        "chorus": lambda: (
-            window._practice.start_button
-            if window.page == PRACTICE
-            else window._nav.button_for(PRACTICE)
-        ),
+        "chorus": lambda: start() if window.page == PRACTICE else window._nav.button_for(PRACTICE),
         "fork": lambda: (
             window._tuner.play_button if window.page == TUNER else window._nav.button_for(TUNER)
         ),

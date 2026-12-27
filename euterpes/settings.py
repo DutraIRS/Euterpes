@@ -64,6 +64,7 @@ SCORE_THEME = "score/theme"  # match | light | dark | sepia | midnight | black |
 PRACTICE_PANEL = "practice/panelShown"  # the practice panel at the left, open or folded
 PRACTICE_PANEL_WIDTH = "practice/panelWidth"  # its width when shown, in pixels
 PRACTICE_PIANO = "practice/pianoShown"  # the piano under the score, up or folded down
+PRACTICE_SETUP = "practice/setupShown"  # the ribbon's choices that are made once, open or folded
 TEXT_PANEL = "write/textPanel"  # whether the text of the score is shown beside it
 TEXT_PANEL_WIDTH = "write/textPanelWidth"  # its width when shown, in pixels
 RIBBON_COLLAPSED = "write/ribbonCollapsed"  # the ribbon folded away to its tabs
@@ -179,6 +180,7 @@ DEFAULTS: dict[str, Any] = {
     PRACTICE_PANEL: True,
     PRACTICE_PANEL_WIDTH: 290,
     PRACTICE_PIANO: True,
+    PRACTICE_SETUP: False,
     TEXT_PANEL: True,
     TEXT_PANEL_WIDTH: 380,
     RIBBON_COLLAPSED: False,

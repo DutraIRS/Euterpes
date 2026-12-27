@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QRadioButton,
     QScrollArea,
+    QSizePolicy,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -38,6 +39,9 @@ from euterpes.ui.suggestions import SuggestionsCard
 KEYBOARD = "keyboard"
 MICROPHONE = "microphone"
 MIDI_PREFIX = "midi:"
+
+SUGGESTED_HEIGHT = 96
+"""The least height, in pixels, of what to practice next: its heading and a suggestion."""
 
 _PORT_NUMBER = re.compile(r" \d+(:\d+)?$")
 """The number the system puts after a MIDI port's name, "Piano 1" or "Piano:Piano MIDI 1 20:0"."""
@@ -134,6 +138,8 @@ class PracticePanel(QWidget):
     """Begin the run again from the top, or from the loop's start."""
     input_chosen = Signal(str)
     """The input picked: :data:`KEYBOARD`, :data:`MICROPHONE` or a MIDI port with its prefix."""
+    input_named = Signal(str)
+    """What notes are played on changed: its name, as the list of inputs has it."""
     display_changed = Signal()
     """A switch for what the score shows (shadow, pulse, bars) was turned."""
     refresh_clicked = Signal()
@@ -164,7 +170,7 @@ class PracticePanel(QWidget):
         self._bars = QCheckBox(_("Show note lengths as bars"))
         self._start = QPushButton(_("Start practicing"))
         self._restart = QPushButton(_("Restart"))
-        self._score = QLabel("–")
+        self._score = QLabel()
         self._detail = QLabel()
         self._counts = QLabel()
         self._last = QLabel()
@@ -193,32 +199,49 @@ class PracticePanel(QWidget):
         title = QLabel(_("Practice"))
         title.setProperty("role", "heading")
         inner.addWidget(title)
+        self._section_of(inner, "run", _("Play"), self._run_widget())
         self._section_of(inner, "part", _("Part"), self._part_widget())
         self._section_of(inner, "music", _("Tempo"), self._music_widget())
         self._section_of(inner, "input", _("Input"), self._input_widget())
         self._section_of(inner, "score", _("On the score"), self._score_widget())
+        inner.addWidget(self._results())  # first, so that a short window shows it
         inner.addWidget(_section(_("Loop")))
         inner.addWidget(self.loop)
-        inner.addWidget(_section(_("Recording")))
-        inner.addWidget(self._recording_row())
-        self._start.setProperty("tone", "go")
-        self._restart.setToolTip(_("Begin the run again from the start (Ctrl+R)"))
-        self._restart.setVisible(False)
-        buttons = QHBoxLayout()
-        buttons.addWidget(self._start, 1)
-        buttons.addWidget(self._restart)
-        inner.addLayout(buttons)
-        inner.addWidget(self._results())
-        inner.addWidget(self.suggestions)
+        self._recording(inner)
         inner.addStretch(1)
         scroll.setWidget(body)
-        self._scroll = scroll
+        column.addLayout(self._suggested())
 
-    def _recording_row(self) -> QWidget:
-        """Whether runs are recorded, and the way to the recordings."""
-        row = QWidget()
-        line = QHBoxLayout(row)
-        line.setContentsMargins(0, 0, 0, 0)
+    def _suggested(self) -> QVBoxLayout:
+        """What to practice next, at the foot: it scrolls by itself and is never pushed out."""
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
+        scroll.setMinimumHeight(SUGGESTED_HEIGHT)
+        scroll.setWidget(self.suggestions)
+        foot = QVBoxLayout()
+        foot.setContentsMargins(12, 0, 12, 12)
+        foot.addWidget(scroll)
+        return foot
+
+    def _run_widget(self) -> QWidget:
+        """Start and Stop, and Restart under it, greyed out between runs."""
+        run = QWidget()
+        column = QVBoxLayout(run)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(5)
+        self._start.setProperty("tone", "go")
+        self._restart.setToolTip(_("Begin the run again from the start (Ctrl+R)"))
+        self._restart.setEnabled(False)
+        for button in (self._start, self._restart):
+            column.addWidget(button)
+        return run
+
+    def _recording(self, inner: QVBoxLayout) -> None:
+        """Whether runs are recorded, and the way to the recordings beside the heading."""
+        line = QHBoxLayout()
         self.record = QCheckBox(_("Record this run"))
         self.record.setToolTip(
             _(
@@ -230,9 +253,10 @@ class PracticePanel(QWidget):
         self.record.toggled.connect(lambda on: settings.put(settings.PRACTICE_RECORD, on))
         self.recordings = QPushButton(_("Recordings…"))
         self.recordings.setToolTip(_("Watch, hear and export recorded runs"))
-        line.addWidget(self.record, 1)
+        line.addWidget(_section(_("Recording")), 1)
         line.addWidget(self.recordings)
-        return row
+        inner.addLayout(line)
+        inner.addWidget(self.record)
 
     def _section_of(self, inner: QVBoxLayout, key: str, title: str, widget: QWidget) -> None:
         """Put a titled section of choices in the panel, where :meth:`detach` can take it from."""
@@ -245,7 +269,7 @@ class PracticePanel(QWidget):
         """Take a section of choices out of the panel, to be shown elsewhere (the ribbon).
 
         Args:
-            key: ``part``, ``music``, ``input`` or ``score``.
+            key: ``run``, ``part``, ``music``, ``input`` or ``score``.
         """
         heading, widget = self._sections[key]
         heading.hide()
@@ -348,6 +372,7 @@ class PracticePanel(QWidget):
         self._calibrate.clicked.connect(self.calibrate_clicked)
         self.suggestions.loop_requested.connect(self.loop_requested)
         self._input.activated.connect(lambda _index: self._choose_input())
+        self._input.currentTextChanged.connect(self.input_named)
         self._tempo.toggled.connect(
             lambda on: settings.put(
                 settings.PRACTICE_MODE, (PracticeMode.TEMPO if on else PracticeMode.WAIT).value
@@ -418,6 +443,11 @@ class PracticePanel(QWidget):
         return str(self._input.currentData() or KEYBOARD)
 
     @property
+    def input_name(self) -> str:
+        """The chosen input's name, as the list has it."""
+        return self._input.currentText()
+
+    @property
     def echo(self) -> bool:
         """Whether the notes you play should sound.
 
@@ -450,22 +480,21 @@ class PracticePanel(QWidget):
 
     @property
     def start_button(self) -> QWidget:
-        """The Start and Stop button, scrolled into sight so it can be pointed at."""
-        self._scroll.ensureWidgetVisible(self._start, 0, 16)
+        """The Start and Stop button, to be pointed at."""
         return self._start
 
     def set_running(self, running: bool) -> None:
         """Show the button as Start or Stop."""
         self._start.setProperty("running", running)
         self._start.setText(_("Stop") if running else _("Start practicing"))
-        self._restart.setVisible(running)
+        self._restart.setEnabled(running)
 
     def show_summary(self, summary: Summary) -> None:
-        """Show the figures of the current or last run."""
+        """Show the figures of the current or last run, or how to begin one, which takes a line."""
+        for label in (self._score, self._counts, self._last):
+            label.setVisible(bool(summary.expected))
         if not summary.expected:
-            self._score.setText("–")
             self._detail.setText(_("Choose your part and press Start practicing."))
-            self._counts.setText("")
             return
         self._score.setText(f"{round(summary.accuracy * 100)} %")
         self._detail.setText(detail_text(summary))
