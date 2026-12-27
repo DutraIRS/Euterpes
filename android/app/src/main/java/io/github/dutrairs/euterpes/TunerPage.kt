@@ -131,10 +131,7 @@ private fun DialCard(state: AppState) {
     Card {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             if (with(density) { constraints.maxWidth.toDp() } >= SIDES_FROM) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
+                MusicRow(spacing = 10.dp) {
                     steps(down)
                     TunerDial(state, listen, Modifier.weight(1f), 340.dp)
                     steps(up)
@@ -142,11 +139,7 @@ private fun DialCard(state: AppState) {
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     TunerDial(state, listen, Modifier.fillMaxWidth(), if (LocalLow.current) LOW_DIAL else 300.dp)
-                    Row(
-                        Modifier.padding(top = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) { steps(down + up) }
+                    MusicRow(Modifier.padding(top = 6.dp), spacing = 14.dp) { steps(down + up) }
                 }
             }
         }

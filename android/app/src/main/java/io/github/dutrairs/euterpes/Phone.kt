@@ -290,7 +290,7 @@ private fun ColumnScope.ViewLines(state: AppState, close: () -> Unit) {
             close()
             state.togglePairs()
         }
-        Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) { PageTurner(state) }
+        PageTurner(state, Modifier.align(Alignment.CenterHorizontally))
     }
     Row(Modifier.align(Alignment.CenterHorizontally)) { ZoomButtons(state) }
 }

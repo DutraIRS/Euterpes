@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +59,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.Role
@@ -823,18 +825,21 @@ fun ZoomButtons(state: AppState) {
 
 /** The page in view, of how many, between a button back and one on: greyed where there are no pages. */
 @Composable
-fun PageTurner(state: AppState) {
+fun PageTurner(state: AppState, modifier: Modifier = Modifier) {
     val sheets = state.sheets
     val view = state.view
     val turning = sheets != null && state.options.view == PAGES
-    BigButton("back", "", { sheets?.let { view.turnPage(it, -1) } }, enabled = turning, width = 44.dp)
-    Text(
-        if (sheets == null || !turning) "" else stringResource(R.string.page_of, view.currentPage(sheets) + 1, sheets.pages.size),
-        Modifier.padding(horizontal = 6.dp),
-        color = colours.text,
-        fontSize = 14.sp,
-    )
-    BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = turning, width = 44.dp)
+    MusicRow(modifier) {
+        BigButton("back", "", { sheets?.let { view.turnPage(it, -1) } }, enabled = turning, width = 44.dp)
+        Text(
+            if (sheets == null || !turning) "" else stringResource(R.string.page_of, view.currentPage(sheets) + 1, sheets.pages.size),
+            Modifier.padding(horizontal = 6.dp),
+            color = colours.text,
+            fontSize = 14.sp,
+            style = LocalTextStyle.current.copy(textDirection = TextDirection.Content), // the words' own
+        )
+        BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = turning, width = 44.dp)
+    }
 }
 
 /** The tablet's View tab: zoom, how the score is shown, turning pages, and the text panel. */

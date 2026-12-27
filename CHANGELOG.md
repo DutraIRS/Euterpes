@@ -71,6 +71,9 @@ All notable changes to Euterpes are documented here. The format follows
   under the piece's title 0.6 s after the tap; the score open before stayed, for 6 s with a long
   piece, as if the tap had been missed. At the start the page no longer says "Untitled" and
   "Engraving…" while the first piece is read.
+- Android, in Arabic: the arrows of the keyboard, the tuner, the pages and the lyrics box point the
+  way they go. They were mirrored with the rest of the app, but keys, pitches and music run from
+  left to right there too.
 - Android: Follow shows its whole line of music on a low screen, down to the pedal marks, as long as
   that leaves it 60 % of its size; the lowest signs fell outside.
 - Android: the tabs of the Practice page fit one line of an upright phone, and stand on two where
