@@ -2,8 +2,9 @@
 
 The score runs as it did live: the cursor, the colours of each note as it was judged, the notes
 you played as shadows and the effects of the notes you hit, all driven by the take's own clock,
-so scrubbing shows any moment as it was. A list of the notes that went wrong jumps to each. A
-take exports as sound (WAV or MP3) and, when ffmpeg is installed, as a video.
+so scrubbing shows any moment as it was. A click on the score goes to when the run was there, and
+a list of the notes that went wrong jumps to each. A take exports as sound (WAV or MP3) and, when
+ffmpeg is installed, as a video.
 """
 
 from __future__ import annotations
@@ -134,6 +135,19 @@ class ReplayStage(QScrollArea):
         assert self._score is not None
         bar = self._score.bar_at(self.written(performance))
         return bar.number if bar else None
+
+    def moment_of(self, position: Fraction) -> float | None:
+        """When the run was at a written position: of several times, the one nearest to now."""
+        if self.take is None or self._timeline is None:
+            return None
+        heard = self._timeline.occurrences(position)
+        moments = [moment for time in heard for moment in takes.times_at(self.take, time)]
+        return min(moments, key=lambda moment: abs(moment - self._now), default=None)
+
+    def onset_of(self, event_id: int) -> Fraction | None:
+        """The written position of an event."""
+        assert self._score is not None
+        return next((e.onset for e in self._score.events() if e.id == event_id), None)
 
     def show_time(self, now: float, since: float | None = None) -> None:
         """Show the run as it was at ``now``; with ``since``, burst the notes hit between."""
@@ -297,6 +311,8 @@ class ReplayWindow(QDialog):
         self.takes.currentRowChanged.connect(self.select)
         self.play_button.clicked.connect(self.toggle)
         self.stage.view.play_pressed.connect(self.play_button.click)
+        self.stage.view.note_clicked.connect(lambda event: self._go(self.stage.onset_of(event)))
+        self.stage.view.place_clicked.connect(lambda place: self._go(place.position))
         self.slider.sliderMoved.connect(lambda value: self.seek(value / 1000))
         self.slider.actionTriggered.connect(self._slider_action)
         self.mistakes.itemClicked.connect(self._go_to)
@@ -404,6 +420,15 @@ class ReplayWindow(QDialog):
         when = item.data(Qt.ItemDataRole.UserRole)
         if when is not None:
             self.seek(max(float(when) - LEAD, 0.0))
+
+    def _go(self, position: Fraction | None) -> None:
+        """A click on the score: go to when the run was there."""
+        if self.take is None:
+            return
+        moment = None if position is None else self.stage.moment_of(position)
+        self.status.setText(_("This run did not play there") if moment is None else "")
+        if moment is not None:
+            self.seek(moment)
 
     def rename(self) -> None:
         """Ask for a name for the take."""

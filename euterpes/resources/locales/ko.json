@@ -1629,5 +1629,6 @@
   "Fit the wi&dth": "너비에 맞춤(&D)",
   "The lines already fill the width": "줄이 이미 너비를 가득 채우고 있습니다",
   "Previous problem": "이전 문제",
-  "Show the next problem in the text; with Shift, the one before": "텍스트의 다음 문제 표시, Shift와 함께 누르면 이전 문제"
+  "Show the next problem in the text; with Shift, the one before": "텍스트의 다음 문제 표시, Shift와 함께 누르면 이전 문제",
+  "This run did not play there": "이 연주에서는 그 위치를 연주하지 않았습니다"
 }

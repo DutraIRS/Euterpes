@@ -27,6 +27,7 @@ All notable changes to Euterpes are documented here. The format follows
 - **A strip over the bottom bar shows the whole piece and how far it is**, with the bars that repeat
   shaded. A click goes to a bar and a drag moves through the piece, while it plays too, and the
   score follows; the bar under the pointer is named.
+- **A click on the score of a recorded run goes to when the run was there**, while it plays too.
 - **The first time the Loop button is used, the score says how bars are chosen on it**: Alt and a
   drag over them. It is said once, at the shaded bars, and never to those who do it already.
 - **The problems of a text can be walked backwards**: Shift and a click on their count in the bottom
