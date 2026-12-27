@@ -1166,7 +1166,7 @@
   "the handwriting could not be read": "无法识别手写内容",
   "the handwriting reader is missing": "缺少手写识别组件",
   "The handwriting reader is not installed": "未安装手写识别组件",
-  "The key from the clicked note on:": "从所点击音符开始的调：",
+  "The key from the clicked note on:": "从所单击音符开始的调：",
   "The Lamp of Hermes": "赫耳墨斯的明灯",
   "The Last Stair": "最后的阶梯",
   "The last stair winds down to the throne of Hades, where the song will be played.": "最后的阶梯盘旋而下，通往哈迪斯的王座，歌声将在那里奏响。",
@@ -1177,12 +1177,12 @@
   "the lyrics": "歌词",
   "The melody": "原旋律",
   "The Metronome button beside the tempo, in the bottom bar, starts and stops it; its arrow opens the Metronome page.": "底栏速度旁的“节拍器”按钮可启动和停止节拍器；其箭头可打开节拍器页面。",
-  "The metronome ticks: click to stop it (its page: the arrow, or Ctrl+4)": "节拍器正在打拍：点击即可停止（打开其页面：点击箭头或按 Ctrl+4）",
+  "The metronome ticks: click to stop it (its page: the arrow, or Ctrl+4)": "节拍器正在打拍：单击即可停止（打开其页面：单击箭头或按 Ctrl+4）",
   "The microphone could not be opened: {error}": "无法打开麦克风：{error}",
   "The microphone is analysed as you play and never recorded. Notes are kept in memory until you save the score.": "演奏时只分析麦克风输入，绝不录音。音符会暂存在内存中，直到你保存乐谱。",
   "The microphone is muted. Unmute it in the bottom bar to practice with it.": "麦克风已静音。请在底栏取消静音后用它练习。",
   "The microphone is muted. Unmute it in the bottom bar to record with it.": "麦克风已静音。请在底栏取消静音后用它录音。",
-  "The microphone is muted: click its icon below to listen.": "麦克风已静音：点击下方图标即可收音。",
+  "The microphone is muted: click its icon below to listen.": "麦克风已静音：单击下方图标即可收音。",
   "The microphone opens only while the tuner, practice or a recording listens; what it hears is kept only in a practice run you record.": "仅在调音器、练习或录制监听时开启麦克风；只有在你录制的练习中，才会保留它听到的声音。",
   "The models that read music are missing.": "缺少读取音乐的模型。",
   "The music has been read: add it to the library": "音乐已读取：将其添加到曲库",
@@ -1206,7 +1206,7 @@
   "The other staff has several voices here; move it in the text": "另一谱表在此处包含多个声部；请在文本中移动",
   "The page be&fore": "上一页(&F)",
   "The page before (Ctrl+Left)": "上一页（Ctrl+Left）",
-  "The paper the score's pages and a PDF export are laid out on. A file that sets its own paper or margins keeps them.": "总谱页面和 PDF 导出所使用的纸张。文件自行指定纸张或页边距时，以文件为准。",
+  "The paper the score's pages and a PDF export are laid out on. A file that sets its own paper or margins keeps them.": "乐谱页面和 PDF 导出所使用的纸张。文件自行指定纸张或页边距时，以文件为准。",
   "the pedal marks": "踏板记号",
   "The phone cannot draw \\{command} in a LaTeX block.": "手机无法绘制 LaTeX 块中的 \\{command}。",
   "The phone cannot draw the {name} environment in a LaTeX block.": "手机无法绘制 LaTeX 块中的 {name} 环境。",
@@ -1234,7 +1234,7 @@
   "The size of the whole program": "整个程序的大小",
   "the slurs": "圆滑线",
   "The song is safe, rolled and tied. The lyre hums on Orpheus' back as he steps onto the last stair.": "歌曲已妥善卷好并系牢。俄耳甫斯踏上最后的阶梯时，背上的七弦琴轻轻鸣响。",
-  "The sound is muted: click the speaker below to hear the tone.": "声音已静音：点击下方扬声器图标即可听到参考音。",
+  "The sound is muted: click the speaker below to hear the tone.": "声音已静音：单击下方扬声器图标即可听到参考音。",
   "The sound of the tone: a plain steady tone, or an instrument of your soundfont": "参考音的声音：纯净持续音，或你的音色库中的乐器音色",
   "The staff now plays the {name}.": "该谱表现在使用 {name} 演奏。",
   "The Stair of Heartbeats": "心跳阶梯",
@@ -1471,7 +1471,7 @@
     "漏奏 {count}"
   ],
   "{count} note falls outside {instrument}'s range. Click one to see it.": [
-    "{count} 个音符超出 {instrument} 的音域。点击某个音符即可查看。"
+    "{count} 个音符超出 {instrument} 的音域。单击某个音符即可查看。"
   ],
   "{count} note falls outside {instrument}'s range. Tap one to see it.": [
     "{count} 个音符超出 {instrument} 的音域。点按某个音符即可查看。"

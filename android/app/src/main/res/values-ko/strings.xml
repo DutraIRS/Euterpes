@@ -167,7 +167,6 @@
     <string name="count_in">악보 시작 전 박자 세기:</string>
     <string name="off">끔</string>
     <plurals name="bars">
-        <item quantity="one">%1$d마디</item>
         <item quantity="other">%1$d마디</item>
     </plurals>
     <string name="fewer_bars">박자 세기 마디 줄이기</string>

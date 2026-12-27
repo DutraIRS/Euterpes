@@ -60,6 +60,10 @@ All notable changes to Euterpes are documented here. The format follows
   command the reader does not know). The help of `--piece` names PDFs that print several.
 - Android and the website: the strings of German, Spanish, French, Italian and Portuguese
   follow the corrected desktop words (41 strings).
+- Translations: the other 949 entries of Arabic, Japanese, Korean, Russian and Chinese read
+  again (51 more corrected; Russian staff is «нотный стан» and names «название», Arabic
+  "unmute" and "duplicate"), their Android strings brought in line (Japanese staff 譜表), the
+  Japanese colon made full-width in 183 texts, and «мультиоли» in the Russian guides.
 - Guides: **19 sentences that no longer matched the program are corrected in ten pages**, in
   all eleven languages: the input delay is started with Calibrate, several staves can be the
   part to play, dragging a note needs the Move tool, the Marks and Score tabs are told as they

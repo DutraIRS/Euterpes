@@ -265,7 +265,7 @@
     <string name="calibration_found">تأخير الإدخال: %1$d مللي ثانية. وهو مضبوط للتدريب.</string>
     <string name="calibration_too_few">عُدّت نقرات أقل من اللازم.</string>
     <string name="try_again">حاول مرة أخرى</string>
-    <string name="hear_my_part">اسمع دوري أيضًا</string>
+    <string name="hear_my_part">اسمع جزئي أيضًا</string>
     <string name="sound_my_notes">أطلق صوت النوتات التي أعزفها</string>
     <string name="any_octave">يُحسب أي أوكتاف</string>
     <string name="repeat_bars">تكرار المازورات</string>
@@ -398,7 +398,7 @@
     <string name="input_delay_hint">ارفعه إذا عُدّت النوتات المضبوطة متأخرة.</string>
     <string name="effects_title">المؤثرات والمؤشر</string>
     <string name="silence_all">اكتم صوت البرنامج بأكمله</string>
-    <string name="keep_mic_closed">أبقِ الميكروفون مكتومًا مهما طُلب ذلك</string>
+    <string name="keep_mic_closed">أبقِ الميكروفون مغلقًا أيًّا كان ما يطلبه</string>
     <string name="count_in_bars">عدّ تمهيدي قبل العزف، بالمازورات</string>
     <string name="pitch_of_a4">طبقة %1$s للموالف</string>
     <string name="theme_black">أسود</string>
