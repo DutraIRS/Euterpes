@@ -228,6 +228,11 @@ class ArmedTools:
         """Whether a tap writes a note: the value tool is armed."""
         return self.armed is not None and self.armed.startswith("value ")
 
+    @property
+    def value(self) -> Duration:
+        """The note value in hand while a tap writes (see :meth:`writes`)."""
+        return Duration(int((self.armed or "").split()[1]))
+
     def press(self, event_id: int, note: int, extend: bool = False) -> None:
         """A tap on a note or a rest (``note`` -1); ``extend`` adds it to the selection."""
         self.entry = None  # a box left open closes, writing nothing
@@ -259,7 +264,7 @@ class ArmedTools:
         elif place is None or self.armed == MOVE:
             return
         elif self.writes():
-            self._write(place, Duration(int(self.armed.split()[1])))
+            self._write(place, self.value)
         else:
             here = writing.sounding_at(self.score, place)
             if here is None:

@@ -10,7 +10,13 @@ from fractions import Fraction
 
 from euterpes.core.editing.armed import BAR_TOOLS, ArmedTools
 from euterpes.core.editing.bar_tools import handle_at, handles
-from euterpes.core.editing.writing import drag_target, dragged_pitch, goes_sideways, pitch_steps
+from euterpes.core.editing.writing import (
+    drag_target,
+    dragged_pitch,
+    goes_sideways,
+    pitch_steps,
+    writing_at,
+)
 from euterpes.core.engraving import (
     Hit,
     Layout,
@@ -47,6 +53,8 @@ from euterpes.mobile_score import Sheets, _current, _named, _Open, _r
 
 SOON = ("scribble",)
 FINGER_REACH = 1.8
+"""How far from a note a tap still takes it, in staff spaces; a phone zoomed out asks for more."""
+
 LEDGER_REACH = 14
 
 
@@ -205,12 +213,25 @@ def event_text(event_id: int) -> str:
     return json.dumps([_units(text, event.span.start), _units(text, event.span.end)])
 
 
-def staff_tap(page: int, x: float, y: float, hold: bool = False) -> str:
+def staff_tap(
+    page: int, x: float, y: float, hold: bool = False, reach: float = FINGER_REACH
+) -> str:
     """A tap on a sheet, in its staff spaces; with ``hold`` it adds a note to the selection.
 
-    Answers as :func:`staff_tool` does. A tap is read against the sheets last engraved.
+    ``reach`` is how far from a note the tap still takes it. Answers as :func:`staff_tool` does.
+    A tap is read against the sheets last engraved.
     """
-    return _staff(lambda held: tap_on(held, state().laid, page, x, y, hold))
+    return _staff(lambda held: tap_on(held, state().laid, page, x, y, hold, reach))
+
+
+def staff_aim(page: int, x: float, y: float) -> str:
+    """Where the note value in hand would be written under a finger held on a sheet.
+
+    Returns JSON as :func:`staff_drag` does while a note is held: the ``ghost``, its ``name`` and
+    ``sound``, or an empty object where nothing would be written.
+    """
+    state().tools.open(_current().text)
+    return aim_on(state().tools, state().laid, page, x, y)
 
 
 def tap_on(
@@ -220,6 +241,7 @@ def tap_on(
     x: float,
     y: float,
     hold: bool = False,
+    reach: float = FINGER_REACH,
 ) -> None:
     """A tap on a sheet of ``laid``, in its staff spaces, given to the tools ``held``.
 
@@ -230,23 +252,47 @@ def tap_on(
     if found is None:
         return
     layout, shown, at_x, at_y = found
-    if held.armed in BAR_TOOLS and not hold and _tap_sign(held, layout, at_x, at_y):
+    if held.armed in BAR_TOOLS and not hold and _tap_sign(held, layout, at_x, at_y, reach):
         return
     hit = layout.event_at(at_x, at_y)
     if hit is not None and hit.note is None and held.writes():
         hit = None  # writing: a tap on a rest puts the note into it, at the tap's pitch
     if hit is None and not held.writes():
-        hit = _near(layout, at_x, at_y)
+        hit = _near(layout, at_x, at_y, reach)
     if hit is not None:
         held.press(hit.event_id, -1 if hit.note is None else hit.note, extend=hold)
     elif not hold or held.armed in BAR_TOOLS:
         held.place(_place(held, layout, shown, at_x, at_y), extend=hold)
 
 
-def _tap_sign(held: ArmedTools, layout: Layout, x: float, y: float) -> bool:
+def aim_on(
+    held: ArmedTools, laid: tuple[Layout, Sheets] | None, page: int, x: float, y: float
+) -> str:
+    """The note the tools ``held`` would write at a point of a sheet, as :func:`staff_aim` says."""
+    found = _point(laid, page, x, y)
+    if laid is None or found is None or not held.writes():
+        return "{}"
+    layout, shown, at_x, at_y = found
+    place = _place(held, layout, shown, at_x, at_y)
+    at = None if place is None else layout.cursor(place.position)
+    staves = held.score.staves
+    if place is None or at is None or place.staff >= len(staves):
+        return "{}"
+    written = writing_at(staves[place.staff], place, held.value)
+    if written is None:
+        return "{}"
+    system = layout.systems[place.system]
+    numbers = system.staff_numbers or tuple(range(len(system.staff_tops)))
+    top = system.staff_tops[numbers.index(place.staff)]
+    name, octave = note_name(written.pitch.midi)
+    named = f"{_named(name)}{octave}"
+    return _ghost(laid, place.system, at.x, top + 2 - place.step / 2, named, written.pitch.midi)
+
+
+def _tap_sign(held: ArmedTools, layout: Layout, x: float, y: float, reach: float) -> bool:
     """Whether a tap fell on a ⊕ of the Bar tool armed, which then adds its bar."""
     signs = handles(layout, held.score.bars, held.armed == "bar one")
-    sign = handle_at(signs, x, y, FINGER_REACH)
+    sign = handle_at(signs, x, y, reach)
     if sign is not None:
         held.insert_bar(sign.index, sign.staff)
     return sign is not None
@@ -302,7 +348,8 @@ def staff_drag(page: int, x1: float, y1: float, x2: float, y2: float, drop: bool
         if found is None
         else found[0].event_at(found[2], found[3]) or _near(found[0], found[2], found[3])
     )
-    if found is None or end is None or hit is None or hit.note is None:
+    laid = state().laid
+    if laid is None or found is None or end is None or hit is None or hit.note is None:
         return _staff(lambda held: None) if drop else "{}"
     layout = found[0]
     note = hit.note
@@ -334,7 +381,7 @@ def staff_drag(page: int, x1: float, y1: float, x2: float, y2: float, drop: bool
             return "{}"
         system = layout.systems[at.system]
         y = found[3] + system.staff_tops[0] - layout.systems[start.system].staff_tops[0]
-        return _ghost(at.system, at.x, y, "", None)
+        return _ghost(laid, at.system, at.x, y, "", None)
     if drop:
         return _staff(lambda held: held.drag(hit.event_id, note, steps, cross))
     if start is None:
@@ -348,13 +395,14 @@ def staff_drag(page: int, x1: float, y1: float, x2: float, y2: float, drop: bool
     box = layout.box_of(hit.event_id)
     x = found[2] if box is None else (box.left + box.right) / 2
     name, octave = note_name(pitch.midi)
-    return _ghost(start.system, x, top + 2 - landing / 2, f"{_named(name)}{octave}", pitch.midi)
+    named = f"{_named(name)}{octave}"
+    return _ghost(laid, start.system, x, top + 2 - landing / 2, named, pitch.midi)
 
 
-def _ghost(system: int, x: float, y: float, name: str, sound: int | None) -> str:
-    """Where a dragged note shows, on its sheet."""
-    laid = state().laid
-    assert laid is not None
+def _ghost(
+    laid: tuple[Layout, Sheets], system: int, x: float, y: float, name: str, sound: int | None
+) -> str:
+    """Where a note held under a finger shows, on its sheet."""
     _layout, sheets = laid
     page = next(
         number
@@ -455,12 +503,12 @@ def _point(
     return layout, shown, x - sheets.dx(page), y - sheets.dy(page)
 
 
-def _near(layout: Layout, x: float, y: float) -> Hit | None:
+def _near(layout: Layout, x: float, y: float, reach: float = FINGER_REACH) -> Hit | None:
     """The note head or rest nearest a point, within a finger's reach."""
     best: tuple[float, Hit] | None = None
     for box, event_id, note in layout.targets:
         distance = (x - (box.left + box.right) / 2) ** 2 + (y - (box.top + box.bottom) / 2) ** 2
-        if distance < FINGER_REACH**2 and (best is None or distance < best[0]):
+        if distance < reach**2 and (best is None or distance < best[0]):
             best = (distance, Hit(event_id, note))
     return None if best is None else best[1]
 

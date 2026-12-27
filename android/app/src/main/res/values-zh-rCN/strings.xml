@@ -361,7 +361,7 @@
     <string name="group_clipboard">剪贴板</string>
     <string name="delete">删除</string>
     <string name="stop_tool">停止</string>
-    <string name="armed_value">%1$s：点按位置以写入，或点按音符以更改其时值</string>
+    <string name="armed_value">%1$s：点按位置以写入（按住可瞄准），或点按音符以更改其时值</string>
     <string name="armed_span">%1$s：点按起始音符，再点按结束音符</string>
     <string name="armed_tool">%1$s：点按音符以应用</string>
     <string name="group_mouse">鼠标</string>

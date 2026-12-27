@@ -364,7 +364,7 @@
     <string name="group_clipboard">Буфер обмена</string>
     <string name="delete">Удалить</string>
     <string name="stop_tool">Стоп</string>
-    <string name="armed_value">%1$s: нажмите на место, чтобы записать, или на ноту, чтобы изменить её длительность</string>
+    <string name="armed_value">%1$s: нажмите на место, чтобы записать (удерживайте, чтобы прицелиться), или на ноту, чтобы изменить её длительность</string>
     <string name="armed_span">%1$s: нажмите на первую ноту, затем на последнюю</string>
     <string name="armed_tool">%1$s: нажимайте на ноты, чтобы применить</string>
     <string name="group_mouse">Мышь</string>

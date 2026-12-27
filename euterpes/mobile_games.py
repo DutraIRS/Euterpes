@@ -49,7 +49,7 @@ from euterpes.core.text import N_
 from euterpes.core.timing import Timeline
 from euterpes.core.tuning import DEFAULT_REFERENCE
 from euterpes.i18n import _, n_
-from euterpes.mobile_editing import _key_name, _symbol, tap_on
+from euterpes.mobile_editing import FINGER_REACH, _key_name, _symbol, aim_on, tap_on
 from euterpes.mobile_practice import _shadow, hearing, write_heard
 from euterpes.mobile_runtime import state
 from euterpes.mobile_score import Measurer, Paper, Sheets, _engraved, _Open
@@ -540,13 +540,23 @@ def dictation_stop() -> str:
     return _answer(stop)
 
 
-def dictation_tap(page: int, x: float, y: float, hold: bool = False) -> str:
+def dictation_tap(
+    page: int, x: float, y: float, hold: bool = False, reach: float = FINGER_REACH
+) -> str:
     """A tap on the answer staff, as on the Write page's; answers as :func:`dictation_tool` does.
 
     A tap is read against the answer engraved last, and does nothing until a change is engraved.
     """
     made = _made()
-    return _answer(lambda held: tap_on(held, made.laid, page, x, y, hold))
+    return _answer(lambda held: tap_on(held, made.laid, page, x, y, hold, reach))
+
+
+def dictation_aim(page: int, x: float, y: float) -> str:
+    """Where the note value in hand would be written on the answer, as on the Write page's staff."""
+    made = _made()
+    assert made.answer is not None
+    made.tools.open(made.answer.text)
+    return aim_on(made.tools, made.laid, page, x, y)
 
 
 def dictation_undo() -> str:

@@ -306,7 +306,7 @@ private fun ColumnScope.Staves(state: AppState, d: Dictation) {
         overlay = answerOverlay,
         shown = d.answerSheets,
         view = d.answerView,
-        tapped = d::tap,
+        tools = d,
     )
     if (result == null) return
     val melodyOverlay = ScoreOverlay(

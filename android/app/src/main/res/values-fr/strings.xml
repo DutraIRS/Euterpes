@@ -362,7 +362,7 @@
     <string name="group_clipboard">Presse-papiers</string>
     <string name="delete">Supprimer</string>
     <string name="stop_tool">Arrêter</string>
-    <string name="armed_value">%1$s : touchez un emplacement pour écrire, ou une note pour changer sa durée</string>
+    <string name="armed_value">%1$s : touchez un emplacement pour écrire (maintenez pour viser), ou une note pour changer sa durée</string>
     <string name="armed_span">%1$s : touchez la note de début, puis celle de fin</string>
     <string name="armed_tool">%1$s : touchez les notes pour appliquer</string>
     <string name="group_mouse">Souris</string>

@@ -60,6 +60,7 @@ from euterpes.mobile_editing import (
 from euterpes.mobile_editing import (
     set_text as set_text,
 )
+from euterpes.mobile_editing import staff_aim as staff_aim
 from euterpes.mobile_editing import (
     staff_bar_drag as staff_bar_drag,
 )
@@ -84,9 +85,7 @@ from euterpes.mobile_editing import (
 from euterpes.mobile_editing import (
     staff_stop as staff_stop,
 )
-from euterpes.mobile_editing import (
-    staff_tap as staff_tap,
-)
+from euterpes.mobile_editing import staff_tap as staff_tap
 from euterpes.mobile_editing import (
     staff_tool as staff_tool,
 )
@@ -108,6 +107,7 @@ from euterpes.mobile_editing import (
 from euterpes.mobile_editing import (
     transpose_to as transpose_to,
 )
+from euterpes.mobile_games import dictation_aim as dictation_aim
 from euterpes.mobile_games import (
     dictation_check as dictation_check,
 )
@@ -138,9 +138,7 @@ from euterpes.mobile_games import (
 from euterpes.mobile_games import (
     dictation_stop as dictation_stop,
 )
-from euterpes.mobile_games import (
-    dictation_tap as dictation_tap,
-)
+from euterpes.mobile_games import dictation_tap as dictation_tap
 from euterpes.mobile_games import (
     dictation_tool as dictation_tool,
 )

@@ -362,7 +362,7 @@
     <string name="group_clipboard">Zwischenablage</string>
     <string name="delete">Löschen</string>
     <string name="stop_tool">Stopp</string>
-    <string name="armed_value">%1$s: Tippe auf eine Stelle, um zu schreiben, oder auf eine Note, um ihre Länge zu ändern</string>
+    <string name="armed_value">%1$s: Tippe auf eine Stelle, um zu schreiben (halte zum Zielen), oder auf eine Note, um ihre Länge zu ändern</string>
     <string name="armed_span">%1$s: Tippe auf die Anfangsnote und dann auf die Endnote</string>
     <string name="armed_tool">%1$s: Tippe auf Noten, um es anzuwenden</string>
     <string name="group_mouse">Maus</string>

@@ -362,7 +362,7 @@
     <string name="group_clipboard">Portapapeles</string>
     <string name="delete">Eliminar</string>
     <string name="stop_tool">Detener</string>
-    <string name="armed_value">%1$s: toca un sitio para escribir, o una nota para cambiar su duración</string>
+    <string name="armed_value">%1$s: toca un sitio para escribir (mantén pulsado para apuntar), o una nota para cambiar su duración</string>
     <string name="armed_span">%1$s: toca la nota donde empieza y después la nota donde termina</string>
     <string name="armed_tool">%1$s: toca notas para aplicar</string>
     <string name="group_mouse">Ratón</string>

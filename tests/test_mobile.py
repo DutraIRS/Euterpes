@@ -452,6 +452,26 @@ def test_a_box_gives_an_armed_tool_every_note_in_it(staff):
     assert done["text"].count("->") == 3
 
 
+def test_a_tap_takes_the_nearest_note_as_far_as_the_finger_given_reaches(staff):
+    x, y = staff.spot(1)
+    assert staff.done(mobile.staff_tap(0, x, y + 3.0))["chosen"] == []
+    assert len(staff.done(mobile.staff_tap(0, x, y + 3.0, False, 4.0))["chosen"]) == 1
+
+
+def test_a_note_is_aimed_at_before_it_is_written(staff):
+    x, y = staff.spot(4, line=1)
+    assert mobile.staff_aim(0, x, y) == "{}"  # no note value in hand: nothing to write
+    staff.tool("value 4")
+    aimed = json.loads(mobile.staff_aim(0, x + 0.4, y + 0.1))
+    assert aimed["name"] == "C5" and aimed["sound"] == 72
+    page, at_x, at_y = aimed["ghost"]
+    assert at_y == pytest.approx(y, abs=0.01)  # on its line or space, not where the finger is
+    assert mobile._current().text == r"\relative c' { c4 d e f | g2 r2 }"
+    written = staff.done(mobile.staff_tap(page, at_x, at_y))
+    assert written["sound"] == aimed["sound"]  # let go, it is the note that was shown
+    assert mobile.staff_aim(0, *staff.spot(0, line=40)) == "{}"  # off the music
+
+
 def test_a_tap_far_from_the_music_writes_nothing(staff):
     staff.tool("value 2")
     x, y = staff.spot(0, line=40)

@@ -378,7 +378,7 @@
     <string name="group_clipboard">クリップボード</string>
     <string name="delete">削除</string>
     <string name="stop_tool">停止</string>
-    <string name="armed_value">%1$s：書き込む場所をタップ、または音符をタップして長さを変更します</string>
+    <string name="armed_value">%1$s：書き込む場所をタップ（長押しで位置合わせ）、または音符をタップして長さを変更します</string>
     <string name="armed_span">%1$s：始まりの音符をタップし、次に終わりの音符をタップします</string>
     <string name="armed_tool">%1$s：音符をタップして適用します</string>
     <string name="group_mouse">マウス</string>
