@@ -50,6 +50,9 @@ All notable changes to Euterpes are documented here. The format follows
 - The first note clicked in Read is told, at the hand, what a click does and that E edits.
 - **Space plays and pauses** wherever the score has the keys: from the start, in Dictation and in a
   recorded run too. In the text it is a space, and Ctrl+Space plays from anywhere, as before.
+- **The mouse tools stand at the left of every ribbon tab**, as icons: View, Edit, Move and the two
+  for bars. They were on the Write tab alone, away from the note values and the marks they are
+  used with.
 - Library: a **New category…** button beside *Add a piece…*. Categories were made only from the
   menu of a right-click, which the tree now tells of when the mouse rests on it.
 - **One benchmark for the import of printed music**: one train set and one test set, each of

@@ -197,6 +197,37 @@ def _assert_mouse_and_bar_tools_fit(window):
     assert all(button.height() >= button.sizeHint().height() for button in buttons)
 
 
+def test_the_mouse_tools_stand_on_every_editing_tab(window, qt):
+    """The tool in force is seen and changed from any tab, not from the Write tab alone."""
+    ribbon = window._toolbar
+    small = window._palette.small_tools
+    worded = window._palette.tool_buttons
+    assert list(small) == list(worded)
+    for index in [i for i in range(ribbon.tabs.count()) if ribbon.tabs.isTabVisible(i)]:
+        ribbon.tabs.setCurrentIndex(index)
+        qt.processEvents()
+        shown = [buttons["edit"].isVisible() for buttons in (worded, small)]
+        assert shown == [index == 0, index != 0], ribbon.tabs.tabText(index)
+        first = ribbon.page(index).groups[0].caption
+        line = first.mapTo(window, first.rect().bottomLeft()).y()
+        pinned = ribbon.pinned.groups[0].caption
+        assert index == 0 or pinned.mapTo(window, pinned.rect().bottomLeft()).y() == line
+    small["edit"].click()
+    assert small["edit"].isChecked() and worded["edit"].isChecked()
+    small["bar all"].click()
+    assert window._staff_editor.armed == "bar all"
+    assert small["bar all"].isChecked() and worded["bar all"].isChecked()
+    worded["bar all"].click()
+    assert window._staff_editor.armed is None and small["edit"].isChecked()
+    ribbon.set_collapsed(True)
+    assert not ribbon.pinned.isVisible()
+    ribbon.set_collapsed(False)
+    assert ribbon.pinned.isVisible()
+    window.show_page(PRACTICE)
+    ribbon.tabs.setCurrentIndex(9)
+    assert not ribbon.pinned.isVisible(), "nothing is edited while practicing"
+
+
 def test_mouse_and_bar_tools_have_the_same_size(window):
     _assert_mouse_and_bar_tools_fit(window)
 

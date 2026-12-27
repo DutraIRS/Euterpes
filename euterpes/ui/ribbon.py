@@ -8,7 +8,7 @@ stand at the far left, before the tabs, as a word processor's quick tools do.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import (
@@ -266,7 +266,17 @@ class Ribbon(QWidget):
         self._scroll.setWidgetResizable(True)
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        column.addWidget(self._scroll)
+        self.pinned = RibbonPage()
+        """Groups that stand still before a tab's own, on the tabs given to `pin_on`."""
+        self.pinned.layout().setContentsMargins(4, 3, 0, 2)
+        self.pinned.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self.pinned.hide()
+        self._pinned_tabs: frozenset[int] = frozenset()
+        groups = QHBoxLayout()
+        groups.setSpacing(0)
+        groups.addWidget(self.pinned, alignment=Qt.AlignmentFlag.AlignTop)
+        groups.addWidget(self._scroll, 1)
+        column.addLayout(groups)
         self.tabs.currentChanged.connect(self._show)
         self.tabs.tabBarClicked.connect(lambda _index: self.set_collapsed(False))
         self.tabs.tabBarDoubleClicked.connect(lambda _index: self.set_collapsed(True))
@@ -286,7 +296,22 @@ class Ribbon(QWidget):
         """Fold the groups away, leaving the tabs, or bring them back."""
         if collapsed != self.collapsed:
             self._scroll.setVisible(not collapsed)
+            self._pin()
+            self.layout().activate()  # the height it asks for follows at once
             self.collapsed_changed.emit(collapsed)
+
+    def pin_on(self, tabs: Iterable[int]) -> None:
+        """Show the pinned groups on these tabs, and on no other."""
+        self._pinned_tabs = frozenset(tabs)
+        self._pin()
+        self._fit()
+
+    def _pin(self) -> None:
+        """Show the pinned groups, or not, for the tab chosen; the tab's own take what is left."""
+        shown = not self.collapsed and self.tabs.currentIndex() in self._pinned_tabs
+        if shown is self.pinned.isHidden():
+            self.pinned.setVisible(shown)
+            self.layout().activate()  # so that the tab's own groups are fitted to the new width
 
     def _corner_words(self, shown: bool) -> None:
         """Show the corner tools' names beside their icons, or only the icons."""
@@ -360,6 +385,7 @@ class Ribbon(QWidget):
         wide = current is not None and current.sizeHint().width() > self._scroll.width()
         extent = self.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent) if wide else 0
         self._scroll.setFixedHeight(content + extent)
+        self.pinned.setFixedHeight(content)  # its caption on the line of the others
 
     def add_tab(self, name: str) -> RibbonPage:
         """Add a tab and give back its page, to put groups in."""
@@ -424,5 +450,6 @@ class Ribbon(QWidget):
 
     def _show(self, index: int) -> None:
         self._pages.setCurrentIndex(index)
+        self._pin()
         self._fit()
         self.tab_changed.emit(index)

@@ -67,6 +67,12 @@ PRACTICE_TABS = (PRACTICE_TAB, RHYTHM_TAB, SIGHT_TAB, DICTATION_TAB)
 EDIT_TABS = (0, 1, 2, 3, 4)
 """The ribbon's editing tabs: put away while practicing."""
 
+VIEW_TAB = 9
+"""The ribbon's View tab, shown on every page."""
+
+SMALL_TOOL_TABS = (*EDIT_TABS[1:], VIEW_TAB)
+"""The tabs that begin with the mouse tools as icons; the first one has them with their words."""
+
 LEADING_TOOLS = ("new", "open", "save", "undo", "redo")
 """The quick tools that stand just after the ribbon's tabs."""
 
@@ -158,7 +164,8 @@ class WindowRibbon:
             )
         }
         self._quick_tools()
-        parts.palette.fill(pages)
+        parts.palette.fill(pages, self.ribbon.pinned)
+        self.ribbon.pin_on(SMALL_TOOL_TABS)
         self._edit_groups(pages)
         self._instrument_group(pages["instruments"])
         self._practice_groups(pages["practice"])
