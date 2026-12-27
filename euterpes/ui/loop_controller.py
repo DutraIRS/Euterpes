@@ -12,11 +12,12 @@ from fractions import Fraction
 
 from PySide6.QtCore import QObject
 
+from euterpes import settings
 from euterpes.core.looping import LoopRegion, Ramp, bars_region
 from euterpes.core.model import Bar, Score
 from euterpes.i18n import _
 from euterpes.services.player import Player
-from euterpes.ui.loop_box import LoopBox
+from euterpes.ui.loop_box import CHOOSING_TIP, LoopBox
 from euterpes.ui.score_view import ScoreView
 from euterpes.ui.transport_bar import TransportBar
 
@@ -74,6 +75,7 @@ class LoopController(QObject):
 
     def _chosen(self, first: int, last: int) -> None:
         """Bars chosen on the score, by index: repeat them."""
+        settings.put(settings.LOOP_TOLD, True)  # whoever does it need not be told how
         self._repeat(self._bars[first].number, self._bars[last].number)
 
     def _repeat(self, first: int, last: int) -> None:
@@ -102,6 +104,9 @@ class LoopController(QObject):
         if on:
             self._choose_selected_bars()
         self._box.set_enabled(on)
+        if on and not settings.get(settings.LOOP_TOLD):
+            told = self._view.tell_at_loop(_(CHOOSING_TIP))
+            settings.put(settings.LOOP_TOLD, told)
 
     def _choose_selected_bars(self) -> None:
         onsets = list(self._selection())

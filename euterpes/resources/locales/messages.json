@@ -410,7 +410,7 @@
  "A microphone plugged in later is listed after the program starts again.": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:368"
+   "euterpes/ui/settings_dialog.py:369"
   ]
  },
  "A note crosses the start or end of the repeat": {
@@ -743,7 +743,7 @@
  "Alt and drag over the bars of the score to choose them": {
   "plural": null,
   "where": [
-   "euterpes/ui/loop_box.py:38"
+   "euterpes/ui/loop_box.py:18"
   ]
  },
  "Alto clef": {
@@ -934,7 +934,7 @@
  "Automatic ({ms} ms)": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:461"
+   "euterpes/ui/settings_dialog.py:462"
   ]
  },
  "bar": {
@@ -970,7 +970,7 @@
  "Bar {number}": {
   "plural": null,
   "where": [
-   "euterpes/ui/loop_controller.py:72",
+   "euterpes/ui/loop_controller.py:73",
    "euterpes/ui/seek_strip.py:112"
   ]
  },
@@ -1038,7 +1038,7 @@
   "plural": null,
   "where": [
    "euterpes/core/editing/armed.py:77",
-   "euterpes/ui/loop_controller.py:73"
+   "euterpes/ui/loop_controller.py:74"
   ]
  },
  "Bars {first} to {last}: Ctrl+D copies, Del removes, Alt+arrows move": {
@@ -1092,7 +1092,7 @@
  "Begin at": {
   "plural": null,
   "where": [
-   "euterpes/ui/loop_box.py:54"
+   "euterpes/ui/loop_box.py:56"
   ]
  },
  "Begin the adventure": {
@@ -1318,7 +1318,7 @@
  "Change…": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:279"
+   "euterpes/ui/settings_dialog.py:280"
   ]
  },
  "Chapter {n} of {total}": {
@@ -1574,7 +1574,7 @@
  "Colour {number}": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:347"
+   "euterpes/ui/settings_dialog.py:348"
   ]
  },
  "Composer": {
@@ -2245,7 +2245,7 @@
  "each time": {
   "plural": null,
   "where": [
-   "euterpes/ui/loop_box.py:58"
+   "euterpes/ui/loop_box.py:60"
   ]
  },
  "early": {
@@ -2612,7 +2612,7 @@
  "Faster by": {
   "plural": null,
   "where": [
-   "euterpes/ui/loop_box.py:56"
+   "euterpes/ui/loop_box.py:58"
   ]
  },
  "Faster by, each pass": {
@@ -2854,7 +2854,7 @@
  "From bar": {
   "plural": null,
   "where": [
-   "euterpes/ui/loop_box.py:49"
+   "euterpes/ui/loop_box.py:51"
   ]
  },
  "G major or E minor: one sharp": {
@@ -3604,7 +3604,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/nav_rail.py:18",
-   "euterpes/ui/settings_dialog.py:284"
+   "euterpes/ui/settings_dialog.py:285"
   ]
  },
  "Licence": {
@@ -4016,7 +4016,7 @@
  "Microphone": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:373"
+   "euterpes/ui/settings_dialog.py:374"
   ]
  },
  "Microphone (one voice)": {
@@ -4547,8 +4547,8 @@
  "Not chosen yet": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:277",
-   "euterpes/ui/settings_dialog.py:387"
+   "euterpes/ui/settings_dialog.py:278",
+   "euterpes/ui/settings_dialog.py:388"
   ]
  },
  "Not found": {
@@ -4945,7 +4945,7 @@
  "Option pages": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:165"
+   "euterpes/ui/settings_dialog.py:166"
   ]
  },
  "optional, for instance romantic/chopin": {
@@ -4958,7 +4958,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/nav_rail.py:59",
-   "euterpes/ui/settings_dialog.py:158"
+   "euterpes/ui/settings_dialog.py:159"
   ]
  },
  "Options (Ctrl+,)": {
@@ -5814,7 +5814,7 @@
  "Repeat bars": {
   "plural": null,
   "where": [
-   "euterpes/ui/loop_box.py:27"
+   "euterpes/ui/loop_box.py:29"
   ]
  },
  "Repeat bars: those of the selected notes, or else the bars chosen with Alt and a drag over the score (or in the Practice panel). They are shaded on the score.": {
@@ -6696,7 +6696,7 @@
  "Start slower, then speed up": {
   "plural": null,
   "where": [
-   "euterpes/ui/loop_box.py:30"
+   "euterpes/ui/loop_box.py:32"
   ]
  },
  "Start the answer again": {
@@ -7722,7 +7722,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/option_pages.py:121",
-   "euterpes/ui/settings_dialog.py:361"
+   "euterpes/ui/settings_dialog.py:362"
   ]
  },
  "The same staves, instruments, clefs, key and time, with a rest in every bar": {
@@ -8393,7 +8393,7 @@
  "to": {
   "plural": null,
   "where": [
-   "euterpes/ui/loop_box.py:51"
+   "euterpes/ui/loop_box.py:53"
   ]
  },
  "To a key": {

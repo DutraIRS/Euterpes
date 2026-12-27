@@ -71,6 +71,7 @@ KEPT_ELSEWHERE: dict[str, str] = {
     settings.LOOP_ON: "the loop of the piece open, on the practice panel",
     settings.LOOP_FROM: "the loop's first bar, of the piece open",
     settings.LOOP_TO: "the loop's last bar, of the piece open",
+    settings.LOOP_TOLD: "a tip that is given once",
     settings.PULSE_PER_MINUTE: "the Metronome page's tempo",
     settings.PULSE_BEATS: "the Metronome page's beats in a bar",
     settings.PULSE_VIEW: "how the Metronome page shows the beat",

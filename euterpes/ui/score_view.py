@@ -626,6 +626,19 @@ class ScoreView(ScoreAnnotations):
         chosen = self.event_rect(max(self._selected)) if self._selected else None
         self._tag.say(words, self._sight(), chosen)
 
+    def tell_at_loop(self, words: str) -> bool:
+        """Say something where the shaded bars end; False when no end of them is in sight."""
+        if self._loop is None or self._layout is None:
+            return False
+        sight = self._sight()
+        ends = [
+            band.translated(pane.dx, pane.dy)
+            for pane in self._panes
+            for band in score_overlays.loop_bands(self._layout, self._zoom, pane, self._loop)
+        ]
+        seen = [band for band in ends if sight.contains(band.bottomRight().toPoint())]
+        return bool(seen) and self._tag.say(words, sight, seen[-1])
+
     def reveal(self, rect: QRectF) -> None:
         """Scroll so a part of the view shows: by whole sheets in page mode when they fit."""
         area = self._scroll_area()

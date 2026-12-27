@@ -10,10 +10,12 @@ from PySide6.QtWidgets import QCheckBox, QGridLayout, QLabel, QSpinBox, QWidget
 
 from euterpes import settings
 from euterpes.core.looping import MAX_PERCENT, MIN_PERCENT, Ramp
-from euterpes.i18n import _
+from euterpes.i18n import N_, _
 
 MAX_STEP = 25
 """The most per cent a pass may be faster than the one before."""
+
+CHOOSING_TIP = N_("Alt and drag over the bars of the score to choose them")
 
 
 class LoopBox(QWidget):
@@ -35,7 +37,7 @@ class LoopBox(QWidget):
         self._connect()
 
     def _build(self) -> None:
-        self._on.setToolTip(_("Alt and drag over the bars of the score to choose them"))
+        self._on.setToolTip(_(CHOOSING_TIP))
         for box in (self._from, self._to):
             box.setRange(0, 9999)
         self._start.setRange(MIN_PERCENT, MAX_PERCENT)

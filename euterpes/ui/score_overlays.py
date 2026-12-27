@@ -100,10 +100,20 @@ def paint_loop(
     fill.setAlpha(40)
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(fill)
+    for band in loop_bands(layout, zoom, pane, span):
+        painter.drawRect(band)
+
+
+def loop_bands(
+    layout: Layout, zoom: float, pane: Pane, span: tuple[Fraction, Fraction]
+) -> list[QRectF]:
+    """The bars of a span on the lines of a pane, one band a line, in pixels of the layout."""
     z = zoom
-    for left, top, right, bottom in layout.bands(*span):
-        if bottom >= pane.top and top <= pane.bottom:
-            painter.drawRect(QRectF(left * z, top * z, (right - left) * z, (bottom - top) * z))
+    return [
+        QRectF(left * z, top * z, (right - left) * z, (bottom - top) * z)
+        for left, top, right, bottom in layout.bands(*span)
+        if bottom >= pane.top and top <= pane.bottom
+    ]
 
 
 def paint_selection_rectangle(painter: QPainter, start: QPointF, end: QPointF) -> None:

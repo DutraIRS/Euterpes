@@ -114,6 +114,7 @@ EXERCISE_ZOOM = "exercises/zoom"  # the games' staves, in pixels per staff space
 LOOP_ON = "loop/on"  # repeat the chosen bars
 LOOP_FROM = "loop/fromBar"
 LOOP_TO = "loop/toBar"
+LOOP_TOLD = "loop/told"  # it has been said, once, how bars are chosen on the score
 LOOP_SLOWER = "loop/startSlower"  # begin slowly and play each pass faster
 LOOP_START_PERCENT = "loop/startPercent"
 LOOP_STEP_PERCENT = "loop/stepPercent"
@@ -225,6 +226,7 @@ DEFAULTS: dict[str, Any] = {
     LOOP_ON: False,
     LOOP_FROM: 1,
     LOOP_TO: 4,
+    LOOP_TOLD: False,
     LOOP_SLOWER: False,
     LOOP_START_PERCENT: 60,
     LOOP_STEP_PERCENT: 10,

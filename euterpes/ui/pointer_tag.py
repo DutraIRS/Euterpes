@@ -42,16 +42,17 @@ class PointerTag(QLabel):
         self._since.start()
         self.hide()
 
-    def say(self, words: str, sight: QRect, chosen: QRectF | None) -> None:
-        """Show words beside the click just made, or beside the notes chosen.
+    def say(self, words: str, sight: QRect, chosen: QRectF | None) -> bool:
+        """Show words beside the click just made, or beside what was chosen.
 
-        Nothing is shown where neither is in ``sight``, the part of the view that is.
+        Returns:
+            Whether they are shown: not where neither is in ``sight``, the part of the view that is.
         """
         clicked = self._since.isValid() and self._since.elapsed() < HAND_MS
         at = self._hand if clicked else chosen.bottomRight() if chosen is not None else None
         if at is None or not sight.contains(at.toPoint()):
             self.hide()
-            return
+            return False
         self.setText(words)
         self.setWordWrap(False)
         self.setMaximumWidth(WIDEST)
@@ -63,6 +64,7 @@ class PointerTag(QLabel):
         self.show()
         self.raise_()
         self._timer.start(max(SHORTEST_MS, READING_MS * len(words)))
+        return True
 
     def _place(self, at: QPoint, sight: QRect) -> QPoint:
         """Below the point and to its right, or on the other side where it would be cut."""
