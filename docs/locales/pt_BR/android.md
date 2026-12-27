@@ -52,7 +52,8 @@ novembro de 2026:
   Salvar, Importar, Digitalizar (quando o aplicativo tem seus modelos), Gravar e Exportar à direita), o texto LilyPond colorido como no desktop e com aba deslizante (toque nela para ocultar ou mostrar o texto, arraste-a para o lado para alargá-lo ou estreitá-lo; a largura é mantida), e a
   partitura desenhada pelo próprio motor de notação do Euterpes em folhas A4 com margens de 2 cm: pinça para zoom, arraste
   para rolar, Ajustar, virar páginas e cursor que acompanha a reprodução. A partitura é clara
-  independentemente do tema, como no desktop.
+  independentemente do tema, como no desktop. O telefone não tem a aba Exibir: suas visualizações
+  ficam no menu ⋮, em *Exibir*, dentro e fora de Editar.
 - **Edição: ativar e depois aplicar, como no desktop** ([ADR 9](../../adr/009-read-and-edit.md)):
   um símbolo da faixa é ativado e permanece pressionado, uma linha sob a faixa informa o que está
   ativo, e cada toque numa nota o aplica; o mesmo símbolo outra vez, ou *Parar*, o desativa. Um
@@ -64,7 +65,11 @@ novembro de 2026:
   contém articulações, ornamentos, dinâmicas, palavras, repetições e pedal; a aba Partitura, claves,
   tonalidades (*Outra tonalidade…* lista todas as trinta) e fórmulas de compasso. Pressionar um símbolo por
   mais tempo mostra seu nome. No telefone, cada aba mostra uma seção por vez, nomeada numa linha
-  abaixo dela.
+  abaixo dela, e Editar abre nos valores de nota.
+- **Mirar uma nota:** com um valor de nota ativo, um toque escreve na linha ou no espaço mais
+  próximo. Se, em vez disso, você mantiver o dedo na pauta, a nota mostra onde será escrita, com seu
+  nome acima do dedo, e soa a cada nova altura; mova o dedo para mirar (a nota sobe e desce à metade
+  da velocidade dele) e levante-o para escrever. Fora da pauta, nada é escrito.
 - **Palavras:** *Letra* ou *Acorde* ativa a ferramenta; tocar numa nota abre uma caixa sob ela, como
   no desktop, e desativa a ferramenta. Na letra, Espaço vai para a próxima nota e um hífen liga a
   sílaba à seguinte; Concluir ou ✓ no teclado escreve e fecha, ‹ e › voltam e avançam (Shift+Tab e
@@ -114,17 +119,20 @@ novembro de 2026:
   dedicatória, título, subtítulo, compositor e opus numa única etapa de Desfazer. *Transpor* desloca
   por um intervalo para cima ou para baixo, ou para uma tonalidade pelo caminho mais curto, as notas
   selecionadas ou a partitura inteira.
-- **Três maneiras de mostrar a partitura**, como no desktop, na aba Exibir: *Páginas* (folhas do
-  papel escolhido), *Rolagem* (uma faixa contínua, com linhas da largura da visualização no zoom
+- **Três maneiras de mostrar a partitura**, como no desktop, na aba Exibir (no telefone,
+  ⋮ ▸ *Exibir*): *Páginas* (folhas do papel escolhido), *Rolagem* (uma faixa contínua, com linhas
+  da largura da visualização no zoom
   atual e reorganizadas ao alterar o zoom) e *Acompanhar* (uma linha sem títulos, que desliza por um
   cursor parado a um quinto do início, mantendo claves, tonalidade e compasso à esquerda sobre os
   compassos que passam). *Velocidade constante*, na barra inferior, distribui as notas pelo tempo
   para que o cursor se mova sempre à mesma velocidade, nas três opções. A escolha é lembrada. Em *Páginas*, *Duas páginas* mostra as folhas de duas em
-  duas, como um livro aberto, e *Horizontal* vira as folhas para o formato paisagem, como no desktop.
+  duas, como um livro aberto, e *Horizontal*, no tablet, vira as folhas para o formato paisagem, como
+  no desktop. A música à vista continua à vista quando muda o modo de mostrá-la ou a tela gira.
 - **Editar ou ler:** *Editar* (ao lado de Desfazer) alterna entre editar e ler a partitura. Fora de
   Editar, um dedo move a música em qualquer direção e a deixa deslizar, dois dedos fazem pinça, um toque
   duplo amplia ou volta à largura da folha, e nada fica selecionado ou ativado. No telefone, a faixa
-  mostra as abas apenas em Editar.
+  mostra as abas apenas em Editar. O *Voltar* do Android sai um passo por vez: de outra página para
+  Escrever, depois da ferramenta ativa, do texto e de Editar, e só então do aplicativo.
 - **Novo e Salvar**, como no desktop: Novo começa com a melodia curta do desktop; peça incluída abre
   como cópia, então o primeiro Salvar pede título e a guarda como própria do usuário em
   *Minhas partituras* na biblioteca (com as imagens); salvamentos posteriores escrevem ali. Uma
@@ -155,11 +163,16 @@ novembro de 2026:
   vinte minutos.
 - **Digitalizar**, ao lado de Importar (no menu ⋮ no telefone): o aplicativo de câmera fotografa
   uma página, e o homr lê a música dela no telefone, como o desktop lê uma digitalização, em um
-  minuto ou alguns (Cancelar para de esperar). A partitura abre como uma nova, ainda não salva.
-  Importar e *Adicionar uma peça…* leem do mesmo modo uma imagem PNG ou JPEG, e uma foto
-  compartilhada com o Euterpes a partir da galeria também abre assim. O telefone lê numa imagem o
-  mesmo que o desktop, com os mesmos leitores (homr e RapidOCR): as notas, as marcas, o pedal e as
-  palavras (título, compositor, *dolce*, nomes de acordes). Nada sai do telefone: a imagem é
+  minuto ou alguns (uma barra mostra o progresso, e Cancelar interrompe a leitura). A partitura abre
+  como uma nova, ainda não salva. Importar e *Adicionar uma peça…* leem do mesmo modo uma imagem PNG
+  ou JPEG, e uma foto compartilhada com o Euterpes a partir da galeria também abre assim. Um PDF
+  também é lido, escolhido ou compartilhado: o Android desenha suas páginas, e o homr as lê uma após
+  a outra numa só partitura, portanto dez páginas levam dez vezes mais tempo; enquanto isso, a tela
+  permanece acesa. O desktop lê um PDF feito por um programa de música a partir dos sinais que o
+  arquivo contém, mais depressa e com menos erros; o telefone lê todo PDF como uma digitalização. O
+  telefone lê numa imagem o mesmo que o desktop, com os mesmos leitores (homr e RapidOCR): as notas,
+  as marcas, o pedal e as palavras (título, compositor, *dolce*, nomes de acordes).
+  Nada sai do telefone: a imagem é
   apagada assim que lida, e o próprio aplicativo nunca abre a câmera, por isso não pede nenhuma
   permissão. Os modelos do homr e os do leitor de texto vêm com o aplicativo pelo Google Play, num
   pacote de recursos; cada digitalização os copia para o armazenamento do aplicativo (cerca
@@ -169,8 +182,8 @@ novembro de 2026:
   PDF ou geradas pelo núcleo na ausência dele). Um toque longo cria, renomeia, move (*Mover para…*,
   em vez de arrastar) ou remove categorias e peças; remover uma peça exclui seus arquivos, pois o
   Android não tem lixeira. *Adicionar uma peça…* lê um arquivo LilyPond, MusicXML, MEI, ABC, MIDI ou
-  LaTeX, uma gravação ou (quando o aplicativo tem seus modelos) uma imagem PNG ou JPEG de uma
-  página, e pede seus detalhes. A biblioteca fica no armazenamento do aplicativo: não é possível escolher sua
+  LaTeX, uma gravação ou (quando o aplicativo tem seus modelos) um PDF ou uma imagem PNG ou
+  JPEG de uma página, e pede seus detalhes. A biblioteca fica no armazenamento do aplicativo: não é possível escolher sua
   pasta. No telefone, os detalhes aparecem sob a árvore e as páginas ocupam a tela inteira
   (*Prévia*).
 - **Praticar**, como no desktop: marque sua parte; *Esperar por mim* ou *Manter o andamento*; ouça
@@ -232,7 +245,8 @@ novembro de 2026:
   vez; nada do que for ouvido fica guardado.
 - **Silêncio global do microfone** na barra inferior, como no desktop: quando ativo, nada ouve.
 - **Opções**, nas páginas do desktop. *Geral*: nomes das notas (letras, letras alemãs ou solfejo), abrir na
-  última peça, cópia da partitura mantida nos arquivos exportados (não no PDF), aviso do que um
+  última peça (ligado, a menos que você o desligue), cópia da partitura mantida nos arquivos
+  exportados (não no PDF), aviso do que um
   formato não pode guardar, Doar e o menu Ajuda do desktop (*Documentação*, *Relatar um problema…*,
   ambos no navegador). *Aparência*: temas, destaque, cores próprias para texto e seleção, tema da
   partitura, tamanho do texto e quebras de linha do editor. *Visão da partitura*: papel,
@@ -257,7 +271,7 @@ novembro de 2026:
 - **O metrônomo atrás da partitura**, como no desktop: *Mostrar atrás da partitura* na página Metrônomo, com seu tamanho. Ele aparece pálido atrás das notas, na visualização escolhida ali, enquanto o metrônomo bate. O papel, o metrônomo e as notas são três camadas, então um quadro da oscilação não redesenha nenhuma das outras duas.
 - **O ícone** é adaptável, feito a partir do desenho do desktop (`tools/lyre.svg`) por
   `tools/make_icon.py`: o iniciador aplica sua máscara, e ícones temáticos tingem a lira.
-- **Telefones** (retrato primeiro; um único aplicativo assume o layout de telefone em tela com
+- **Telefones** (um único aplicativo assume o layout de telefone em tela com
   largura menor que 600 dp ou altura menor que 480 dp, alternando ao girar tablet ou desdobrar
   telefone): Escrever, Praticar, Ferramentas, Biblioteca e Opções (≡) na parte inferior, com
   atalhos para Afinador e Metrônomo na barra de controles; barra superior fina com nome da página
@@ -270,12 +284,16 @@ novembro de 2026:
   Metrônomo, andamento (seu menu contém a chave do metrônomo), microfone e som permanecem visíveis. A
   Biblioteca põe os detalhes sob a árvore; os controles do Metrônomo quebram linha, e os cartões do
   Afinador rolam.
+- **Um telefone deitado** tem as páginas ao longo do lado esquerdo, o título e os controles de
+  reprodução numa só barra e as ferramentas ao lado da música, em vez de abaixo dela: a faixa em
+  Editar, as escolhas de Praticar e de seus jogos, os controles do Metrônomo ao lado da imagem dele, o
+  tom e o gráfico do Afinador ao lado da roda, os detalhes de uma peça ao lado da árvore da Biblioteca. A
+  partitura é disposta para a tela larga.
 
 Ainda não estão no Android: na Prática, escolher compassos de repetição na partitura e
-exportar uma gravação em vídeo; as exportações FLAC e Ogg Vorbis; o tom do afinador num soundfont (é o simples), importar digitalizações em
-PDF, e layout paisagem para telefone deitado. A sombra da nota sob o
-ponteiro e suas linhas suplementares, que o desktop mostra quando o mouse passa, não têm lugar
-numa tela de toque.
+exportar uma gravação em vídeo; as exportações FLAC e Ogg Vorbis; e o tom do afinador num soundfont
+(é o simples). A sombra da nota que o desktop mostra quando o mouse passa aparece aqui enquanto um
+dedo é mantido na pauta.
 
 ## Compilar
 
@@ -301,7 +319,7 @@ O projeto Gradle fica em `android/`.
 - Os wheels da digitalização com a câmera (numpy e Pillow, com as bibliotecas que eles ligam) vêm
   do índice de pacotes do Chaquopy, fixados por hash e verificados quanto ao alinhamento de 16 KB:
   `python android/fetch_wheels.py`, uma vez, antes da primeira compilação.
-- Os três modelos do homr e os três do leitor de texto vão num pacote de recursos de instalação
+- Os seis modelos do homr e os três do leitor de texto vão num pacote de recursos de instalação
   (`android/models`), que o Google Play instala com o app: `python tools/fetch_engines.py` os coloca em
   `engines/homr`, e a compilação os liga ao pacote (links físicos, ou cópias onde o disco
   não permite links). Um APK não leva pacotes de recursos, então um APK de `assembleDebug` tem os

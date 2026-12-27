@@ -50,7 +50,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   or show the text, drag it sideways to make the text wider or narrower; the width is kept), and the
   score engraved by Euterpes' own engraver on A4 sheets with 2 cm margins: pinch to zoom, drag to
   scroll, Fit, page turning, and a cursor following playback. The score is light whatever the
-  program's theme, as on the desktop.
+  program's theme, as on the desktop. A phone has no View tab: its views are in the ⋮ menu, under
+  *View*, in Edit and out of it.
 - **Editing, arm then apply, as on the desktop** ([ADR 9](adr/009-read-and-edit.md)): a symbol
   of the ribbon arms and stays pressed, a line under the ribbon says what is armed, and each tap
   on a note applies it; the same symbol again, or *Stop*, puts it down. A note value writes
@@ -61,7 +62,11 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   note values, rests and accidentals on its separate Notes tab. The Marks tab
   has the articulations, ornaments, dynamics, words, repeats and pedal; the Score tab the clefs,
   keys (*Another key…* lists all thirty) and metres. A long press on a symbol names it. A phone
-  shows one section of a tab at a time, named in a row under it.
+  shows one section of a tab at a time, named in a row under it, and Edit opens on the note values.
+- **Aiming a note:** with a note value armed, a tap writes on the nearest line or space. Hold the
+  finger on the staff instead, and the note shows where it will be written, with its name above
+  the finger, and sounds at each new pitch; move the finger to aim (the note goes up and down at
+  half its speed) and lift it to write. Off the staff nothing is written.
 - **Words:** *Lyrics* or *Chord* arms; a tap on a note opens a box under it, as on the
   desktop, and puts the tool down. For lyrics Space goes to the next note and a hyphen joins
   the syllable to the next; the keyboard's Done or ✓ writes and closes, ‹ and › go back and
@@ -107,18 +112,20 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   for this staff* gives it the instrument's name, sound, clef and transposition. *Titles* edits
   the dedication, title, subtitle, composer and opus as one Undo step. *Transpose* goes by an
   interval up or down, or to a key the nearest way, for the chosen notes or the whole score.
-- **Three ways to show the score**, as the desktop's, on the View tab: *Pages* (sheets of the
+- **Three ways to show the score**, as the desktop's, on the View tab (on a phone, ⋮ ▸ *View*): *Pages* (sheets of the
   paper chosen), *Scroll* (one long strip, its lines as wide as the view at the zoom you
   have, laid out again when you zoom) and *Follow* (one endless line without the titles, which
   slides past the cursor held still at a fifth of the way in, the clefs, key and time held at
   the left over the bars passing under them). *Constant speed*, in the bottom bar, spaces
   the notes by time so that the cursor moves at one speed, in any of the three. The choice is
   kept. In *Pages*, *Two pages* shows the sheets two at a time, as a book's spread, and
-  *Horizontal* turns the sheets sideways, to landscape, as on the desktop.
+  *Horizontal*, on a tablet, turns the sheets sideways, to landscape, as on the desktop. The music
+  in view stays in view when the way it is shown changes, or the screen turns.
 - **Edit or read:** *Edit* (beside Undo) switches between editing and reading the score: out of
   Edit, one finger moves the music any way and flings it on, two pinch, a double tap zooms in
   or back to the sheet's width, and nothing is chosen or armed. A phone shows the ribbon's tabs
-  only in Edit.
+  only in Edit. Android's *Back* goes one step out at a time: from another page to Write, then out
+  of the tool in hand, the text and Edit, and only then out of the app.
 - **New and Save**, as on the desktop: New starts from the desktop's short melody; a bundled
   piece opens as a copy, so its first Save asks for a title and keeps it as the player's own
   under *My Scores* in the library (its pictures with it), and later saves write back there. A
@@ -147,14 +154,17 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   that *Calibrate* measures in Practice. The microphone is analyzed and never recorded, the
   notes you played are kept in memory only, and a take stops after twenty minutes.
 - **Scan**, beside Import (in the ⋮ menu on a phone): the camera app photographs a page, and
-  homr reads its music on the phone, as the desktop reads a scan, in a minute or a few (Cancel
-  stops waiting). The score opens as a new one, not saved yet. Import and *Add a piece…* read a
-  PNG or JPEG picture the same way, and a photo shared to Euterpes from the gallery opens so
-  too. The phone reads what the desktop reads of a picture, with the same readers (homr and
-  RapidOCR): the notes, the marks, the pedal and the words (title, composer, *dolce*, chord
-  names). Nothing
-  leaves the phone: the picture is deleted once read, and the app itself never opens the camera,
-  so it asks for no permission. homr's models and the text reader's come with the app from
+  homr reads its music on the phone, as the desktop reads a scan, in a minute or a few (a bar shows
+  how far it is, and Cancel calls it off). The score opens as a new one, not saved yet. Import and
+  *Add a piece…* read a PNG or JPEG picture the same way, and a photo shared to Euterpes from the
+  gallery opens so too. They read a PDF as well, chosen or shared: Android draws its pages, and
+  homr reads one after the other into one score, so ten pages take ten times as long; the screen
+  stays lit meanwhile. The desktop reads a PDF made by a music program from the signs the file
+  holds, faster and with fewer mistakes; the phone reads every PDF as a scan. The phone reads what
+  the desktop reads of a picture, with the same readers (homr and RapidOCR): the notes, the marks,
+  the pedal and the words (title, composer, *dolce*, chord names). Nothing leaves the phone: the
+  picture is deleted once read, and the app itself never opens the camera, so it asks for no
+  permission. homr's models and the text reader's come with the app from
   Google Play, in an asset pack; each scan copies them into the app's storage (about
   205 MB) and removes the copies when it ends, and their memory is given back too.
 - **Library**, as the desktop's: a search box (title, composer, number or folder), the folder
@@ -162,7 +172,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   PDF, or engraved by the core without one). A long press makes, renames, moves (*Move to…*, in
   place of dragging) or removes categories and pieces; removing a piece deletes its files, since
   Android has no bin. *Add a piece…* reads a LilyPond, MusicXML, MEI, ABC, MIDI or LaTeX file, a
-  recording or (when the app has its models) a PNG or JPEG picture of a page, and asks for its details. The library lives in the app's storage: there is no choosing its folder. A phone
+  recording or (when the app has its models) a PDF or a PNG or JPEG picture of a page, and asks for its details. The library lives in the app's storage: there is no choosing its folder. A phone
   shows the details under the tree and the pages over the whole screen (*Preview*).
 - **Practice**, as the desktop's: tick your part; *Wait for me* or *Keep tempo*; hear your part
   too, sound the notes you play, any octave; loop bars, starting slower and speeding up; Start,
@@ -219,7 +229,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   first time; nothing heard is kept.
 - **The microphone's global mute** in the bottom bar, as on the desktop: muted, nothing listens.
 - **Options**, in the desktop's pages. *General*: note names (letters, German letters or solfège), starting on
-  the last piece, the copy of the score kept in exported files (not in a PDF) and the warning of
+  the last piece (on unless switched off), the copy of the score kept in exported files (not in a PDF) and the warning of
   what a format cannot hold, Donate, and the desktop's Help menu (*Documentation*, *Report a
   problem…*, both in the browser). *Appearance*: the themes, accent, text and selection
   colours of one's own, the score's theme, the text editor's size and line breaks. *Score view*:
@@ -257,7 +267,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   swing draws neither of the others again.
 - **The icon** is adaptive, made from the desktop's drawing (`tools/lyre.svg`) by
   `tools/make_icon.py`: the launcher masks it to its own shape, and themed icons tint the lyre.
-- **Phones** (portrait first; one app, which takes the phone's layout on a screen narrower than
+- **Phones** (one app, which takes the phone's layout on a screen narrower than
   600 dp or lower than 480 dp, and switches at once when a tablet turns or a phone unfolds):
   Write, Practice, Tools, Library and Options (≡) along the bottom, with shortcuts to the Tuner
   and the Metronome in the bar of controls; a slim top bar with the page's name (the score's title
@@ -270,12 +280,16 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the screen. Play, stop, where the music is, the Tuner, the Metronome, the tempo (its menu holds
   the metronome's switch), the microphone and sound stay in sight. The Library sets the details
   under the tree; the Metronome's controls wrap, and the Tuner's cards scroll.
+- **A phone on its side** has the pages along the left, the title and the playback controls in one
+  bar, and the tools beside the music instead of under it: the ribbon in Edit, the choices of
+  Practice and its games, the Metronome's controls beside its picture, the Tuner's tone and chart
+  beside its dial, a piece's details beside the library's tree. The score is laid out for the
+  wide screen.
 
 Not yet on Android: in Practice, choosing loop bars on the score and exporting a recording as
-video; the FLAC and Ogg Vorbis exports; the tuner's tone in a soundfont (it is the plain one),
-importing PDF scans, and a phone on its side laid out for landscape. A note's ghost under the
-pointer and its ledger lines, which the desktop shows as a mouse hovers, have no place on a touch
-screen.
+video; the FLAC and Ogg Vorbis exports; and the tuner's tone in a soundfont (it is the plain one).
+The ghost of a note that the desktop shows as the mouse hovers comes here while a finger is held
+on the staff.
 
 ## Building
 

@@ -168,6 +168,8 @@ All notable changes to Euterpes are documented here. The format follows
   part to play, dragging a note needs the Move tool, the Marks and Score tabs are told as they
   are, the tuner's chart is "Tuning evolution" and its round buttons move a goal note,
   Horizontal on Android turns the sheets sideways, `--piece` also picks a part of a PDF.
+- Guides: the Android page tells of the app as it is now, in all eleven languages: the phone on its
+  side, aiming a note, Back, PDFs read on the phone, a phone's views in its menu.
 - Translations: **124 entries corrected in German, Spanish, French, Italian and Portuguese**,
   all 1496 read again: keys of music said "keys of a keyboard" in four languages, ties and
   slurs are told apart, the staff is "Notensystem" and "rigo", the bar line "stanghetta", and
