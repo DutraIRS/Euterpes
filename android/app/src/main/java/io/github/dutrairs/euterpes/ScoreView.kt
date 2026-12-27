@@ -140,10 +140,15 @@ class ScoreViewState {
         return top - scrollY
     }
 
-    /** The zoom at which the paper chosen fills the view's width (a spread's two sheets together). */
-    private fun fitted(sheets: Sheets): Float =
-        ((width - (spread(sheets) + 1) * rim(sheets)) / (spread(sheets) * sheets.paper))
-            .coerceIn(MIN_ZOOM, MAX_ZOOM)
+    /**
+     * The zoom at which the paper chosen fills the view's width (a spread's two sheets together).
+     * Follow's one line is smaller where the view is too low for it, as far as it can still be read.
+     */
+    private fun fitted(sheets: Sheets): Float {
+        val across = (width - (spread(sheets) + 1) * rim(sheets)) / (spread(sheets) * sheets.paper)
+        val whole = if (sheets.view == FOLLOW) height / sheets.height else across
+        return min(across, max(whole, across * LEAST_FOLLOW)).coerceIn(MIN_ZOOM, MAX_ZOOM)
+    }
 
     /**
      * Take the zoom at which the paper chosen is as wide as the view, where the music starts out,
@@ -318,6 +323,9 @@ class ScoreViewState {
 
         /** The room left over a line of music scrolled to, for what stands over its staff, in staff spaces. */
         const val REVEAL = 5f
+
+        /** The smallest follow makes a line to fit it in a low view, of its size in a high one. */
+        const val LEAST_FOLLOW = 0.6f
 
         /** The least room between the held signs and the cursor in follow, in staff spaces. */
         const val FOLLOW_LEAD = 5f
