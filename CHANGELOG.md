@@ -124,6 +124,8 @@ All notable changes to Euterpes are documented here. The format follows
   and "Bar 1" was cut. The bar gives up the time, then, and tells only the bar.
 - **Import, Record and Export keep their names in a window 1440 pixels wide** in every language;
   in German and Russian they were icons.
+- **The Practice page opens again on the tab that was left**: after a visit to any other page it
+  opened on Dictation.
 - With Ctrl held, **a wheel or a finger moved only sideways no longer zooms out**.
 - **The parts of a symphony are called by their names where a part is chosen**: its first and
   second violins, which share a brace, read "Right hand" and "Left hand".

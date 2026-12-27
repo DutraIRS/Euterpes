@@ -342,6 +342,33 @@ def test_the_answer_staff_has_a_tie_tool_for_notes_held_over_the_bar_line(qt, pl
     page.deactivate()
 
 
+def test_the_practice_page_opens_again_on_the_tab_that_was_left(qt):
+    from euterpes.services.session import Session
+    from euterpes.ui.main_window import WRITE, MainWindow
+    from euterpes.ui.nav_rail import PRACTICE, TUNER
+    from euterpes.ui.window_ribbon import PRACTICE_TAB, RHYTHM_TAB
+    from tests.builders import minuet
+
+    window = MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    tabs = window._toolbar.tabs
+    try:
+        window.show_page(PRACTICE)
+        assert tabs.currentIndex() == PRACTICE_TAB
+        for left in (PRACTICE_TAB, RHYTHM_TAB):
+            tabs.setCurrentIndex(left)
+            for elsewhere in (WRITE, TUNER):
+                window.show_page(elsewhere)
+                assert tabs.currentIndex() == 0, "the Write page's own first tab"
+                assert [tabs.isTabVisible(i) for i in (0, PRACTICE_TAB)] == [True, False]
+                window.show_page(PRACTICE)
+                assert tabs.currentIndex() == left
+                assert [tabs.isTabVisible(i) for i in (0, PRACTICE_TAB)] == [False, True]
+    finally:
+        window.close()
+
+
 def test_the_practice_page_has_a_tab_for_each_exercise_and_leaves_the_piece_alone(qt):
     from euterpes.services.session import Session
     from euterpes.ui.main_window import MainWindow

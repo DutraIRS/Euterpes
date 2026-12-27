@@ -480,11 +480,8 @@ class Ribbon(QWidget):
         return page
 
     def set_tab_shown(self, index: int, shown: bool) -> None:
-        """Show or hide a tab; a hidden current tab gives way to the first shown one."""
+        """Show or hide a tab; one that is chosen gives way to its neighbour, as Qt has it."""
         self.tabs.setTabVisible(index, shown)
-        if not shown and self.tabs.currentIndex() == index:
-            first = next((i for i in range(self.tabs.count()) if self.tabs.isTabVisible(i)), 0)
-            self.tabs.setCurrentIndex(first)
         self.tabs.updateGeometry()  # the bar's width follows the tabs it shows
         # Other tabs take another width: the corner tools' names, kept or given up for the
         # tabs that were shown, would otherwise push these under scroll arrows.

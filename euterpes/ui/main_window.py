@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from fractions import Fraction
 from pathlib import Path
 
@@ -697,22 +697,23 @@ class MainWindow(QMainWindow):
 
     def _show_ribbon_tabs(self, practicing: bool) -> None:
         """The Practice page's tabs while practicing, the editing ones elsewhere."""
-        exercises = PRACTICE_TABS
         self._toolbar.pin_on(() if practicing else PINNED_TABS)
         self._toolbar.offer_yielding(not practicing)
         if practicing:
-            for tab in EDIT_TABS:
-                self._toolbar.set_tab_shown(tab, False)
-            for tab in exercises:
-                self._toolbar.set_tab_shown(tab, True)
-            self._toolbar.tabs.setCurrentIndex(self._exercise_tab)  # the tab left, as it was
+            self._change_tabs(EDIT_TABS, PRACTICE_TABS, self._exercise_tab)
         elif not self._toolbar.tabs.isTabVisible(0):
-            for tab in EDIT_TABS:
-                self._toolbar.set_tab_shown(tab, True)
-            for tab in exercises:  # a hidden current tab gives way to Write's
-                self._toolbar.set_tab_shown(tab, False)
-            self._toolbar.tabs.setCurrentIndex(0)
+            self._change_tabs(PRACTICE_TABS, EDIT_TABS, 0)
         self._ribbon_tab_changed(self._toolbar.tabs.currentIndex())
+
+    def _change_tabs(self, old: Iterable[int], new: Iterable[int], chosen: int) -> None:
+        """Put some of the ribbon's tabs in the place of others, with one of the new chosen."""
+        for tab in new:
+            self._toolbar.set_tab_shown(tab, True)
+        # Before the old ones go: Qt chooses the neighbour of a chosen tab that is hidden, and
+        # the last game would be taken for the tab left.
+        self._toolbar.tabs.setCurrentIndex(chosen)
+        for tab in old:
+            self._toolbar.set_tab_shown(tab, False)
 
     def show_piano(self, shown: bool) -> None:
         """Show the piano on the Practice page or fold it down behind its strip, at one size."""
