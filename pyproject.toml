@@ -121,7 +121,6 @@ max-complexity = 10
 "tests/**" = ["D", "N802", "N806"]
 "tools/accuracy/check_accuracy.py" = ["D", "N802", "N806"]
 "tools/accuracy/check_scan_damage.py" = ["D", "N802", "N806"]
-"tools/accuracy/check_scoreboard.py" = ["D", "N802", "N806"]
 "tools/accuracy/check_clean_notes.py" = ["D", "N802", "N806"]
 "tools/census/check_constructs.py" = ["D", "N802", "N806"]
 "tools/fidelity/check_fidelity.py" = ["D", "N802", "N806"]

@@ -361,6 +361,21 @@ def test_a_picture_file_never_asks_for_signs(tmp_path):
     assert engine.folders
 
 
+def test_a_scan_names_the_pages_read_without_one_of_their_parts(tmp_path):
+    class Breaking(FakeEngine):
+        def recognise(self, page, out_dir, watch=None):
+            watch.left_out += [(3, "hairpins not read: no lines"), (3, "words not read: refused")]
+            watch.left_out.append((5, "ties not written: list index out of range"))
+            return super().recognise(page, out_dir, watch)
+
+    picture = tmp_path / "x.png"
+    picture.write_bytes(b"\x89PNG")
+    assert Importer(FakeEngine()).read(picture).partly == ()
+    read = Importer(Breaking()).read(picture)
+    assert read.left_out[0] == (3, "hairpins not read: no lines")
+    assert read.partly == (3, 5)
+
+
 def test_a_scan_names_the_bars_to_compare_with_the_page(tmp_path):
     picture = tmp_path / "x.png"
     picture.write_bytes(b"\x89PNG")

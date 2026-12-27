@@ -4,10 +4,18 @@
 
 ## Reproduzir uma partitura
 
-Pressione **Ctrl+Espaço** ou o botão verde Tocar. O cursor acompanha a música; pressione de
-novo para pausar. Você pode rolar durante a reprodução (roda, barras, botão do meio, setas de página):
+Pressione **Espaço** na partitura, **Ctrl+Espaço** em qualquer lugar ou o botão verde Tocar. O cursor
+acompanha a música; pressione de novo para pausar. Você pode rolar durante a reprodução (roda, barras, botão do meio, setas de página):
 a visualização fica onde foi deixada e volta a seguir o cursor quando ele reaparece ou depois de
-quatro segundos sem interação. **Ctrl+.** para e volta ao início. O som vem de um sintetizador
+quatro segundos sem interação. **Ctrl+.** para e volta ao início.
+
+Para começar em outro ponto, clique com o botão direito na música e escolha *Tocar a partir daqui*, ou,
+em Ler, clique numa nota e pressione Tocar. A **tira sobre a barra inferior** mostra a peça inteira e
+até onde ela já foi, com os compassos que se repetem sombreados: deixe o mouse sobre ela para ler qual
+compasso está ali, clique para ir a esse compasso ou arraste para percorrer a peça, também durante a
+reprodução.
+
+O som vem de um sintetizador
 interno, não de uma orquestra amostrada. Para outro som, adicione [seu próprio
 soundfont](#seu-proprio-soundfont).
 
@@ -26,8 +34,8 @@ A barra inferior contém:
 |---|---|
 | Tocar, Parar | Iniciar, pausar e parar. |
 | Andamento | Velocidade como porcentagem do andamento escrito, de 25 a 400. A partitura não muda. |
-| Metrônomo | Inicia e para o metrônomo. A seta abre a página Metrônomo e define a contagem. Um pêndulo pequeno oscila ao lado enquanto ele bate. |
-| Repetir | Repete compassos: os das notas selecionadas ou escolhidos com Alt e arrasto na partitura (ou no painel Praticar). Ficam sombreados. Veja [Praticar](practice.md#repeticao). |
+| Metrônomo | Inicia e para o metrônomo. A seta abre a página Metrônomo e define a contagem. O ícone dele, um pêndulo pequeno, oscila enquanto ele bate. |
+| Repetir | Repete compassos: os das notas selecionadas ou escolhidos com Alt e arrasto na partitura (ou no painel Praticar). Ficam sombreados, e o botão os nomeia (“Compassos 5 a 8”); um clique nele encerra a repetição. Veja [Praticar](practice.md#repeticao). |
 | Velocidade constante | Espaça as notas pelo tempo, para o cursor se mover sempre na mesma velocidade em cada linha. O compasso mais cheio define a velocidade; música densa ocupa mais linhas em vez de se apertar, e somente um compasso longo demais é comprimido. |
 | Microfone | Mantém o microfone fechado, independentemente do que o solicite. |
 | Som | Silencia o programa inteiro. |
@@ -76,8 +84,7 @@ seta do botão da barra inferior) define quantos compassos, até quatro, o metr�
 você pressionar Tocar e antes de a música começar do início. Por padrão fica *Desligado*: a música
 começa de imediato.
 
-Enquanto o metrônomo bate, em qualquer página, um pêndulo pequeno oscila ao lado do botão na barra
-inferior. Desative-o em Opções.
+Enquanto o metrônomo bate, em qualquer página, o pêndulo pequeno do botão na barra inferior oscila. Desative-o em Opções.
 
 O metrônomo também pode balançar **atrás da partitura**, grande e claro, para você ver o pulso sem tirar os olhos das notas. Marque *Mostrar atrás da partitura* na seta do botão da barra inferior e ajuste ali o **tamanho**: ele aparece enquanto o menu está aberto, então você vê o tamanho ao escolher. Depois disso, aparece sempre que o metrônomo marca, na visualização escolhida na página Metrônomo. As duas escolhas também estão em Opções.
 

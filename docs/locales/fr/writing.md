@@ -8,7 +8,11 @@ Dans Euterpes, une partition est un fichier texte LilyPond `.ly`. Sur la page **
 
 Euterpes ne garde jamais une copie séparée de la musique qu'il réécrirait dans le fichier. Quand vous cliquez ou faites glisser sur la portée, le programme calcule une petite modification du texte et l'applique, comme si vous l'aviez tapée. Tout le reste du fichier reste exactement tel que vous l'avez écrit : commentaires, espacement, commandes qu'Euterpes ne connaît pas. Les annotations à main levée et de texte font exception : elles sont conservées dans un fichier annexe séparé.
 
-Cela signifie aussi que **Ctrl+Z** annule une modification sur la portée comme n'importe quelle saisie, une étape par action. Les flèches **Annuler** et **Rétablir** se trouvent tout à gauche du ruban, avant ses onglets, à côté de Nouveau, Ouvrir et Sauvegarder : elles sont donc là quel que soit l'onglet ouvert ; elles sont grisées tant qu'il n'y a rien à annuler ou à rétablir.
+Cela signifie aussi que **Ctrl+Z** annule une modification sur la portée comme n'importe quelle saisie, une étape par action. Les flèches **Annuler** et **Rétablir** se trouvent tout à gauche du ruban, avant ses onglets, à côté de Nouveau, Ouvrir et Sauvegarder : elles sont donc là quel que soit l'onglet ouvert ; elles sont grisées tant qu'il n'y a rien à annuler ou à rétablir. Posez la souris sur l'une d'elles pour lire quelle étape elle prend ; la barre du bas dit ce qui a été annulé ou rétabli. Ce que vous tapez juste après une modification sur la portée est une étape à part.
+
+## Une nouvelle partition
+
+*Fichier ▸ Nouveau* (**Ctrl+N**) propose une partition vide, ou une partition **comme celle qui est ouverte** : les mêmes portées, instruments, clés, armure et mesure, avec autant de mesures que vous en demandez et un silence dans chacune.
 
 ## Écrire dans le texte
 
@@ -28,9 +32,11 @@ Saisissez du LilyPond. Partition minimale :
 
 Arrêtez de taper un instant et la portée suit. La barre du bas joue la musique que vous voyez.
 
-**Problèmes.** Ce qu'Euterpes ne peut pas lire est souligné dans le texte. Posez la souris sur le soulignement pour en lire la raison. Un signe dans la barre du bas compte les problèmes ; cliquez dessus pour aller au suivant. Un problème n'empêche pas le reste de la partition de s'afficher et de se jouer. Ce que le lecteur conserve sans le dessiner n'est pas un problème. [Texte de partition](score-text.md) liste ce qui est compris.
+**Problèmes.** Ce qu'Euterpes ne peut pas lire est souligné dans le texte. Posez la souris sur le soulignement pour en lire la raison. Un signe dans la barre du bas compte les problèmes ; cliquez dessus pour aller au suivant, ou maintenez **Maj** et cliquez pour aller au précédent. Une fenêtre dit ce qui ne va pas à cet endroit et offre aussi *Problème précédent* et *Problème suivant*. Un problème n'empêche pas le reste de la partition de s'afficher et de se jouer. Ce que le lecteur conserve sans le dessiner n'est pas un problème. [Texte de partition](score-text.md) liste ce qui est compris.
 
-**Texte et portée ensemble.** Cliquez sur une note de la portée et son texte est sélectionné. Déplacez le curseur du texte et sa note est mise en évidence.
+**Texte et portée ensemble.** Cliquez sur une note de la portée et son texte est sélectionné. Déplacez le curseur du texte et sa note est mise en évidence. Ce qu'une modification sur la portée a changé dans le texte reste teinté jusqu'à ce que vous fassiez autre chose.
+
+**Trouver des mots et des mesures.** **Ctrl+F** ouvre sous le texte une barre qui y recherche des mots, et la partition montre chaque endroit ; **F3** va au suivant et **Maj+F3** au précédent. **Ctrl+H** les remplace aussi, un seul ou tous ; tous ensemble ne font qu'une étape pour Annuler. **Ctrl+G** demande le numéro d'une mesure et y va, dans le texte et sur la partition. Les trois sont dans le menu *Édition*.
 
 **Masquer le texte.** **Ctrl+T**, la languette du séparateur à côté du texte, ou **Texte** dans l'onglet Affichage fait glisser le texte vers la gauche et le ramène, à la largeur où vous l'avez laissé. *Affichage ▸ Afficher le texte* fait de même. Faites glisser le séparateur pour élargir ou rétrécir le texte. La taille du texte se règle dans *Options ▸ Apparence ▸ Taille du texte de l'éditeur*.
 
@@ -40,11 +46,22 @@ Arrêtez de taper un instant et la portée suit. La barre du bas joue la musique
 
 Une pièce s'ouvre en mode **Lire** : rien de ce que vous faites sur la portée ne la change, ni un clic, ni un glissement, ni une
 touche. Un clic sur une note déplace le point où Lecture commence, pour que vous puissiez écouter à partir de là. Appuyez sur **E**, ou sur
-*Modifier* dans le groupe **Souris** de l'onglet Écrire, pour passer en mode **Modifier**, où les clics sélectionnent et où la palette, les touches et
-les glissements modifient la partition, et de nouveau sur **E** (ou sur *Affichage*) pour revenir à Lire. Le curseur de lecture ne bouge jamais en mode Modifier :
-il ne gêne donc jamais. En mode Lire, une modification tentée affiche « Appuyez sur E pour modifier la partition » dans la
-barre du bas ; cliquer sur un outil qui s'active (un signe, une altération, une durée, Déplacer ou un mode Mesure)
-passe en mode Modifier et l'y active à la place.
+*Modifier* dans le groupe **Souris**, à gauche du ruban, pour passer en mode **Modifier**, où les clics sélectionnent et où la palette, les touches et
+les glissements modifient la partition, et de nouveau sur **E** (ou sur *Affichage*) pour revenir à Lire. Ce groupe
+y reste dans tous les onglets. En mode Modifier, un clic ne déplace jamais le curseur de lecture :
+il ne gêne donc jamais. En mode Lire, une modification tentée affiche « Appuyez sur E pour modifier la partition » dans une
+petite étiquette à l'endroit du clic et dans la barre du bas ; cliquer sur un outil qui s'active (un signe, une altération, une
+durée, Déplacer ou un mode Mesure) passe en mode Modifier et l'y active à la place.
+
+La barre du bas dit toujours ce que fait maintenant un clic sur la partition : Lire ou Modifier, l'outil en main, ou
+la note qu'une liaison d'expression attend encore.
+
+En mode Modifier, posez la souris sur une note pour lire son nom, sa mesure et son temps (« D5 · mesure 14, temps 2 »).
+*Options ▸ Accessibilité ▸ Sous la souris* désactive cela.
+
+**Faites un clic droit** sur la partition, ou appuyez sur la touche **Menu**, pour voir ce qu'on peut faire à cet endroit : jouer à partir d'ici,
+boucler à partir de cette mesure ou jusqu'à elle ; en mode Lire, aussi travailler le morceau, et en mode Modifier, transposer, écrire des mots,
+remplacer par un silence ou dupliquer. Tant qu'un outil est en main, un clic droit le pose à la place.
 
 ### Sélectionner
 
@@ -54,11 +71,11 @@ passe en mode Modifier et l'y active à la place.
 - **Ctrl+A** sélectionne toutes les notes et tous les silences (*Édition ▸ Sélectionner toutes les notes*).
 - Cliquez sur la portée vide, sans valeur de note choisie dans la palette, pour désélectionner.
 
-**Où Lecture commence.** En mode **Lire**, quand la musique est arrêtée ou en pause, un clic sur une note ou sur la portée vide y déplace le curseur de lecture, et Lecture part de là. En mode **Modifier**, le curseur ne bouge jamais : les clics sélectionnent. Le pointeur montre ce que fera un clic : une croix là où il écrit une note, la flèche simple partout ailleurs (sur une note, il sélectionne ; sur la portée vide, il déplace le curseur de lecture en mode Lire). Le curseur du texte sert au texte que vous tapez, jamais à la portée.
+**Où Lecture commence.** En mode **Lire**, quand la musique est arrêtée ou en pause, un clic sur une note ou sur la portée vide y déplace le curseur de lecture, et Lecture part de là. En mode **Modifier**, les clics sélectionnent et laissent le curseur où il est ; *Jouer à partir d'ici*, dans le menu d'un clic droit, et la [bande au-dessus de la barre du bas](playback.md#jouer-une-partition) le déplacent. Le pointeur montre ce que fera un clic : une croix là où il écrit une note, la flèche simple partout ailleurs (sur une note, il sélectionne ; sur la portée vide, il déplace le curseur de lecture en mode Lire). Le curseur du texte sert au texte que vous tapez, jamais à la portée.
 
 ### Déplacer
 
-- Appuyez sur une note et faites-la glisser vers le haut ou le bas. Elle avance degré par degré sur la portée ; la lâcher change la hauteur dans le texte. Avec plusieurs notes sélectionnées, appuyez sur l'une d'elles pour les déplacer toutes.
+- Avec l'outil **Déplacer** armé (la main du groupe **Souris**), appuyez sur une note et faites-la glisser vers le haut ou le bas. Elle avance degré par degré sur la portée ; la lâcher change la hauteur dans le texte. Avec plusieurs notes sélectionnées, appuyez sur l'une d'elles pour les déplacer toutes.
 - **Haut** et **Bas** déplacent la sélection d'un degré. **Ctrl+Haut** et **Ctrl+Bas** la déplacent d'une octave.
 - Faites glisser une note **horizontalement** vers un autre temps de sa voix, et verticalement dans le même mouvement pour changer sa hauteur. Lorsqu'elle fait partie de plusieurs notes sélectionnées qui se suivent, elles se déplacent ensemble : elle prend la place de la note ou du silence de même durée, son ancien emplacement devient un silence et la mesure reste complète. Un seul Annuler revient en arrière. Pour un déplacement dans le temps, faites glisser la note horizontalement de plus que sa largeur ; un mouvement surtout vertical ne change que la hauteur.
 
@@ -68,12 +85,12 @@ La palette se trouve au-dessus de la portée, dans les onglets du ruban :
 
 - **Écrire** : le mode souris, les mesures, les annotations, le presse-papiers et les mots (paroles).
 - **Notes** : valeurs de notes, silences et altérations (sur Android, ils restent dans Écrire).
-- **Signes** : tout ce qui s'écrit sur les notes pour être joué et lu : articulations, ornements, nuances, signes, expression, tempo, reprises et pédales.
-- **Partition** : la configuration de la pièce : clé, tonalité, chiffrage de mesure, mesures et titres.
+- **Signes** : tout ce qui s'écrit sur les notes pour être joué et lu : articulations, ornements, nuances, cordes et vents, doigtés, octave, expression, tempo, reprises et pédales.
+- **Partition** : la configuration de la pièce : clé, tonalité, chiffrage de mesure et titres.
 - **Instruments** : ajouter la portée d'un instrument, vérifier les étendues, extraire une partie et transposer.
 - **Affichage** : le zoom, la façon dont la partition est affichée, les pages et le texte.
 
-Nouveau, Ouvrir, Sauvegarder, Annuler et Rétablir se trouvent tout à gauche, avant les onglets, et Importer, Enregistrer et Exporter tout à droite, sur chaque onglet. Dans une fenêtre étroite, Importer, Enregistrer et Exporter n'affichent que leur icône.
+Nouveau, Ouvrir, Sauvegarder, Annuler et Rétablir se trouvent tout à gauche, avant les onglets, et Importer, Enregistrer et Exporter tout à droite, sur chaque onglet. **Couper**, **Copier**, **Coller**, **Dupliquer**, **Supprimer** et **Transposer** se trouvent après Annuler et Rétablir, grisés tant qu'aucune note n'est sélectionnée. Dans une fenêtre étroite, Importer, Enregistrer et Exporter n'affichent que leur icône, et ces six boutons cèdent la place aux onglets ; le menu *Édition* les contient aussi.
 
 ### Annotations
 
@@ -90,7 +107,7 @@ d'opacité du stylo dans **Écrire ▸ Annotations**. L'épaisseur par défaut e
 varier l'épaisseur de 0,1 et l'opacité de 10 %. Chaque trait conserve ses propres réglages, y compris
 dans les exports rendus.
 
-**En texte**, dans le même groupe, lit ce que vous avez écrit au stylet : choisissez-le et cliquez sur un mot. Les traits écrits tout près sont lus avec lui, et les mots s'affichent pour que vous les corrigiez ; **OK** les place en bloc de texte là où était l'écriture, **Annuler** la laisse, et une annulation rend les traits. La lecture se fait sur votre ordinateur, par le lecteur de mots fourni avec Euterpes. Il lit les lettres latines et grecques, le chinois et le japonais, pas le cyrillique, l'arabe ni le coréen.
+**Encre en texte**, affiché sous la couleur du stylet tant que **À main levée** est choisi, lit tout ce que vous avez écrit depuis que vous avez choisi le stylet, et les mots s'affichent pour que vous les corrigiez ; **OK** les place en bloc de texte là où était l'écriture, **Annuler** la laisse, et une annulation rend les traits. La lecture se fait sur votre ordinateur, par le lecteur de mots fourni avec Euterpes. Il lit les lettres latines et grecques, le chinois et le japonais, pas le cyrillique, l'arabe ni le coréen.
 
 **Texte sur note** et **Émoji sur note**, dans le même groupe, ajoutent des marques au-dessus d'une
 note plutôt que de placer librement des blocs d'annotation sur la page.
@@ -126,7 +143,7 @@ Cliquez sur un symbole pour l'activer, puis sur les notes où il va, ou faites-l
 | Cordes et vents | coup d'archet tiré, coup d'archet poussé, harmonique, pizzicato claqué, son bouché, corde à vide et signe de respiration |
 | Octave | 8va et 8vb : cliquez sur la première note, puis sur la dernière. Les notes sonnent comme avant et sont imprimées à une octave d'écart ; le même signe appliqué de nouveau aux mêmes notes le retire. |
 | Nuances | de ppp à fff, sfz et fp ; crescendo et decrescendo, en soufflets ou en *cresc.* et *dim.* avec une ligne pointillée. La lecture les suit. Avec plusieurs notes sélectionnées, un seul soufflet va de la première à la dernière. Pour *p* < *f* : sélectionnez les notes, choisissez crescendo, puis cliquez sur la première note et choisissez *p*, et sur la dernière et choisissez *f*. |
-| Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, en italique à la note sélectionnée ; *T* dans Signes écrit n'importe quels autres mots ; sa zone, comme celle des Titres, a un bouton **☺** qui ouvre une grille de symboles et d'émojis (signes musicaux, flèches, maths et grec, lettres accentuées, émojis) à cliquer dans le texte |
+| Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, en italique à la note sélectionnée ; **Texte sur note**, le *T* des Annotations, écrit n'importe quels autres mots ; sa zone, comme celle des Titres, a un bouton **☺** qui ouvre une grille de symboles et d'émojis (signes musicaux, flèches, maths et grec, lettres accentuées, émojis) à cliquer dans le texte |
 | Tempo | une indication de tempo à la note sélectionnée : un mot (Allegro, Andante… ou le vôtre), des noires par minute, ou les deux, écrit `\tempo "Allegro" 4 = 132` ; choisir un mot propose sa vitesse habituelle. *rit.*, *accel.* et *a tempo* en italique. |
 | Reprises | barres de reprise, et reprise avec deux fins : s'active comme une liaison de phrasé ; cliquez sur la note où commence la reprise, puis sur celle où elle finit (avec deux fins, la mesure de cette dernière note est la première fin et la mesure suivante la seconde) ; segno ; coda ; *D.C. al Fine*, *D.S. al Coda* et *Fine* sur la note sélectionnée |
 | Pédale | enfoncer la pédale forte (*Ped.*), la relâcher (✱), la changer (relâcher et enfoncer de nouveau) à la note sélectionnée ; la même indication appliquée de nouveau la retire. Les notes continuent de sonner jusqu'à ce que la pédale se relâche, et la pédale d'un piano tient les deux mains. La pédale de **sostenuto** (*Sost. Ped.*, et son relâchement) ne tient que les notes qui sonnent déjà quand elle s'enfonce. **Una corda** et **tre corde** mettent et relâchent la pédale douce : les notes frappées sous elle jouent plus doucement. Chaque pédale est indépendante : en régler une ne touche pas aux autres. L'outil de ligne de pédale dessine la pédale comme une ligne de la première note cliquée à la dernière. |
@@ -188,7 +205,7 @@ Faites glisser une clé ou un chiffrage de mesure de la palette sur une note pou
 
 ## Jouer pendant l'écriture
 
-Lancez la lecture (**Ctrl+Espace**) à tout moment. Les portées sans aucune note dans une ligne sont omises de cette ligne, comme le demande le prélude de Rachmaninov, et les clics trouvent toujours la bonne portée.
+Lancez la lecture à tout moment : **Espace** pendant que vous travaillez sur la partition, **Ctrl+Espace** partout, dans le texte aussi. Les portées sans aucune note dans une ligne sont omises de cette ligne, comme le demande le prélude de Rachmaninov, et les clics trouvent toujours la bonne portée.
 
 Les lignes de la partition sont espacées selon ce qui est dessiné : lorsqu'une note, une marque ou un
 mot d'une portée touche ceux de la portée du dessous, la ligne est redessinée avec assez d'espace.
@@ -201,6 +218,8 @@ n'est dessiné qu'une fois.
 ## Les pages de la partition
 
 La partition peut afficher une page à la fois (**Affichage ▸ Afficher une page à la fois**, Ctrl+Maj+P), en tournant les pages avec **Ctrl+Gauche** et **Ctrl+Droite** ou avec les flèches de page au-dessus de la partition, ou suivre le curseur sur une seule ligne de musique. Une page est une feuille de papier : *Options ▸ Vue partition ▸ Papier* le choisit (A3, A4, A5, Letter, Legal ou Tabloid, une feuille mesurée vous-même en millimètres, en portrait ou en paysage), et les pages se coupent aux barres de mesure, si bien qu'une ligne de musique n'est jamais coupée en deux. Le papier est A4 avec des marges de 2 cm tant que vous n'en choisissez pas un autre ; *Ajuster à la fenêtre* donne plutôt aux pages la taille de la fenêtre.
+
+*Affichage ▸ Ajuster à la largeur* (**Ctrl+0**) règle le zoom pour que les lignes d'une page remplissent la fenêtre d'un bord à l'autre, les marges de la page restant hors de vue. **Ctrl** et la molette zooment aussi, et la note sous le pointeur reste où elle est.
 
 La page à l'écran est un aperçu de l'impression : *Exporter en PDF* dispose ses pages sur le même papier, à la taille à laquelle une imprimante les imprimerait.
 

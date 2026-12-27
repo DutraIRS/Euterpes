@@ -12,6 +12,7 @@ from euterpes.core.lilypond.syntax import (
     LeftOutNode,
     ModeNode,
     Node,
+    NoteNode,
     PitchMode,
     SequentialNode,
     TagNode,
@@ -50,16 +51,30 @@ class TagChoice:
 
 @dataclass(frozen=True, slots=True)
 class TagAddition:
-    r"""One ``\pushToTag`` or ``\appendToTag``: music put first or last in what has a name."""
+    r"""One ``\pushToTag`` or ``\appendToTag``: music put first or last in what has a name.
+
+    Attributes:
+        names: The names it is added to.
+        music: What is added.
+        last: Whether it is put last, not first.
+        sign: Whether it is a sign alone (``->``), which goes on the note or chord of that name.
+    """
 
     names: frozenset[str]
     music: Node
     last: bool
+    sign: bool = False
 
     def added(self, body: Node | None) -> Node | None:
-        """What a piece of that name holds, with the music added."""
+        """What a piece of that name holds, with the music added.
+
+        A sign put last on a chord is not printed, as in LilyPond 2.26.
+        """
         if body is None:
             return self.music
+        if self.sign:
+            lost = self.last and isinstance(body, NoteNode) and body.chord
+            return body if lost else SequentialNode(body.span, (body, self.music))
         items = (body, self.music) if self.last else (self.music, body)
         return SequentialNode(body.span, items)
 

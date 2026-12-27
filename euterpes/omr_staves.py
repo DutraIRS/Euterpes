@@ -12,7 +12,7 @@ import copy
 import os
 import threading
 from collections import deque
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Generator, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from typing import Any
@@ -63,7 +63,7 @@ def share_processors() -> None:
 
 def side_by_side[Item, Answer](
     work: Callable[[Item], Answer], items: Iterable[Item]
-) -> Iterator[Answer]:
+) -> Generator[Answer, None, None]:
     """What ``work`` makes of each item, in order, several of them worked on at a time.
 
     Whoever stops asking, or an item that fails, has those not yet begun left alone.

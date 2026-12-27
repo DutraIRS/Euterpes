@@ -7,19 +7,20 @@ diz como foi.
 
 ## Onde ficam as opções
 
-As escolhas da rodada ficam na aba **Praticar** da faixa (aparece apenas nesta página, ao lado de
-Exibir): **Parte**, **Andamento**, **Entrada** e **Na partitura**. Ao lado ficam três exercícios, cada um com
+A aba **Praticar** da faixa (aparece apenas nesta página, ao lado de Exibir) começa com o que toda
+rodada precisa: **Começar a praticar** e **Recomeçar**, sua **Parte** e o **Andamento**. O que se define
+uma só vez fica atrás do botão **Configuração**, que diz em que você toca suas notas: pressione-o para
+mostrar ou recolher **Entrada** e **Na partitura**. Ao lado desta aba ficam três exercícios, cada um com
 aba e pauta próprias: o [jogo de ritmo](#jogo-de-ritmo), a [leitura à primeira
 vista](#leitura-a-primeira-vista) e o [ditado](#ditado). Nenhum deles mexe na peça aberta, e as escolhas de cada um são lembradas. No [aplicativo Android](android.md), os três são abas da página Praticar. O painel à esquerda, no
-lugar do texto na página Escrever, contém **Repetir**, **Começar a praticar**, **Como foi** e **O que
+lugar do texto na página Escrever, contém **Como foi**, **Repetir**, **Gravação** e, embaixo, **O que
 praticar em seguida**. A aba na divisão o recolhe e expande, e arrastar a divisão define a largura;
 ambos são lembrados.
 
 ## Começar uma rodada
 
 1. **Parte.** Escolha a pauta que toca: *Mão direita*, *Mão esquerda*, uma pauta pelo nome do
-   instrumento (*Flauta*, *Trompa em fá*) ou, se não houver nome, pelo número e clave. Uma voz por
-   vez.
+   instrumento (*Flauta*, *Trompa em fá*) ou, se não houver nome, pelo número e clave. Marque várias para tocá-las juntas, como as duas mãos.
 2. **Andamento.** Escolha como a música se comporta:
    - **Esperar por mim** para em cada nota até você tocá-la. Teclas pressionadas antes de a música
      chegar a uma nota não contam para ela, certas ou erradas: a música espera em cada nota, por mais
@@ -27,11 +28,11 @@ ambos são lembrados.
    - **Manter o andamento** segue no andamento da barra inferior. Cada nota é julgada como *certa*,
      *adiantada*, *atrasada*, *errada* ou *perdida*. Uma tecla errada tocada onde cabia uma nota é
      um só erro: conta como errada, não também como perdida.
-3. **Entrada.** Escolha *Teclas na tela e no computador*, um teclado MIDI (listado como
-   *MIDI: nome*; **Procurar teclados MIDI de novo** atualiza a lista) ou *Microfone (uma voz)*.
-4. Pressione **Começar a praticar**, ou Tocar na barra inferior (**Ctrl+Espaço**): na página
-   Praticar, isso inicia uma rodada. Parar (**Ctrl+.**) encerra e também para o metrônomo.
-   **Recomeçar** ao lado de Parar (**Ctrl+R**) reinicia a rodada do começo, ou do início da
+3. **Entrada**, atrás de **Configuração**. Escolha *Teclas na tela e no computador*, um teclado MIDI
+   (listado como *MIDI: nome*; **Procurar teclados MIDI de novo** atualiza a lista) ou *Microfone (uma voz)*.
+4. Pressione **Começar a praticar**, ou Tocar na barra inferior (**Espaço** na partitura,
+   **Ctrl+Espaço** em qualquer lugar): na página Praticar, isso inicia uma rodada. Parar (**Ctrl+.**) encerra e também para o metrônomo.
+   **Recomeçar**, ao lado de *Começar a praticar* (**Ctrl+R**), reinicia a rodada do começo, ou do início da
    repetição, com as marcas limpas; a rodada inacabada não entra no histórico.
 
 **Você deve ver** o cursor ir à primeira nota. Em Manter o andamento, cada nota é marcada na
@@ -62,7 +63,8 @@ notas dos jogos, que não indicam instrumento.
 
 ### Teclas na tela
 
-Com *Teclas na tela e no computador*, aparece um piano, com todas as 88 teclas, de Lá0 a Dó8. Clique nele ou use as teclas do computador:
+Com *Teclas na tela e no computador*, aparece um piano, com todas as 88 teclas, de Lá0 a Dó8. Numa janela baixa, ele
+fica recolhido quando a página abre; a aba dele o levanta. Clique nele ou use as teclas do computador:
 **A W S E D F T G Y H U J** percorrem uma oitava a partir de Dó; **K O L P ; '** continuam; **Z** e
 **X** descem e sobem uma oitava. Veja [Atalhos de teclado](keyboard-shortcuts.md#o-teclado-na-tela).
 
@@ -76,7 +78,7 @@ do que recebe é guardado. O botão de microfone da barra inferior o silencia em
 
 Cada nota tocada chega ao programa alguns milissegundos depois, e o atraso varia entre entradas.
 
-1. Pressione o botão do metrônomo ao lado da lista de entradas.
+1. Pressione **Calibrar** ao lado da lista de entradas.
 2. Toque qualquer nota ou tecla no tempo dos cliques.
 3. A distância mediana entre clique e toque é medida e usada como atraso de entrada.
 
@@ -89,9 +91,11 @@ tempo forem contadas como atrasadas.
 Repita os compassos difíceis.
 
 **O jeito mais rápido:** selecione as notas (clique em uma, Shift+clique em outra) e pressione
-**Repetir** na barra inferior. Os compassos que contêm essas notas se repetem.
+**Repetir** na barra inferior. Os compassos que contêm essas notas se repetem. O botão os
+nomeia, em todas as páginas, e um clique nele encerra a repetição.
 
-**Outros jeitos:** segure **Alt** e clique ou arraste sobre os compassos da partitura, ou defina
+**Outros jeitos:** clique com o botão direito num compasso e escolha *Repetir a partir daqui* ou
+*Repetir até aqui*. Ou segure **Alt** e clique ou arraste sobre os compassos da partitura, ou defina
 *Do compasso* e *até* no painel esquerdo; depois pressione **Repetir** ou marque **Repetir compassos**.
 Sem notas selecionadas, Repetir usa os compassos escolhidos assim (1 a 4, se nunca houve escolha).
 
@@ -108,7 +112,7 @@ dentro da repetição contam no resultado.
 
 ## O que a partitura mostra durante a execução
 
-Em **Na partitura**, três opções independentes, lembradas:
+Em **Na partitura**, atrás de **Configuração**, três opções independentes, lembradas:
 
 - **Mostrar o que toquei, como sombra** contorna cada nota tocada em azul, na altura e no momento
   executados, com uma barra azul fina abaixo tão longa quanto a tecla foi mantida. Uma nota correta
@@ -136,7 +140,7 @@ brilhante, faíscas, estrelas, corações flutuantes ou **fogos de artifício** 
 arqueiam e caem), isolados ou juntos. Halo e aura dizem como foi a nota: verde se certa e no tempo,
 âmbar se certa, mas adiantada ou atrasada (ou as cores escolhidas em *Opções ▸ Acessibilidade ▸
 Cores do resultado*). **Movimento calmo**, na mesma página Acessibilidade, para todos esses
-movimentos de uma vez. Faíscas, estrelas, corações e fogos usam todas as cores.
+movimentos de uma vez. Faíscas, estrelas, corações e fogos usam a paleta escolhida em *Cores dos efeitos*: todas as cores, a menos que você escolha outra.
 Notas erradas ou perdidas não produzem efeito, e sua cor na partitura mostra o ocorrido.
 
 ## Jogo de ritmo
@@ -218,7 +222,7 @@ escrita, para você ouvir onde as duas se separam. **Nova melodia** cria outra.
 
 ## Gravar uma rodada e assisti-la de novo
 
-Marque **Gravar esta rodada** acima de *Começar a praticar* e pratique normalmente. Ao terminar,
+Marque **Gravar esta rodada** no painel à esquerda e pratique normalmente. Ao terminar,
 ela é salva se algo foi tocado. Recomeçar descarta a gravação inacabada. Uma gravação para de crescer
 depois de 30 minutos.
 
@@ -226,7 +230,8 @@ depois de 30 minutos.
 
 - Escolha uma à esquerda. **Renomear…** dá um nome; **Excluir** a remove do computador.
 - **Tocar** mostra a partitura como ela correu: cursor, cor de cada nota julgada, notas tocadas como
-  sombras e efeitos escolhidos. Arraste o controle deslizante para qualquer momento.
+  sombras e efeitos escolhidos. Arraste o controle deslizante para qualquer momento, ou
+  clique na partitura para ir ao momento em que a rodada estava ali.
 - A lista sob a partitura contém cada nota adiantada, atrasada, errada ou perdida, com seu momento e
   compasso. Clique em uma para ir a um segundo antes dela.
 - Você ouve as outras pautas e o metrônomo como soaram. Com microfone, ouve sua gravação; com

@@ -3,6 +3,8 @@
     python tools/i18n.py extract   write euterpes/resources/locales/messages.json
     python tools/i18n.py check     report missing, stale and broken translations
     python tools/i18n.py rename OLD NEW   keep the translations of reworded English text
+    python tools/i18n.py merge FILE       extract, then add the translations of a JSON file
+                                          ({"text": {"de": "…"}}) and drop the stale ones
 
 ``messages.json`` lists every string passed to ``_()``, ``N_()`` and ``n_()``, with its plural
 form and where it is used. It is what translators work from. Each ``<code>.json`` catalogue maps
@@ -149,8 +151,32 @@ def rename(old: str, new: str) -> int:
     return changed
 
 
+def merge(added: dict[str, dict[str, str | list[str]]]) -> list[str]:
+    """Put translations into the catalogues, and take out those of text no longer used.
+
+    ``added`` maps an English text to its translation by language code. New ones go to the end
+    of a catalogue. Returns what is still wrong, one line a problem.
+    """
+    messages = extract()
+    left = []
+    for language, catalogue in catalogues().items():
+        mine = {text: by[language] for text, by in added.items() if language in by}
+        merged = {text: value for text, value in (catalogue | mine).items() if text in messages}
+        if merged != catalogue:
+            text = json.dumps(merged, ensure_ascii=False, indent=2) + "\n"
+            (LOCALES / f"{language}.json").write_text(text, encoding="utf-8", newline="\n")
+        for kind, found in problems(language, merged, messages).items():
+            left.extend(f"{language}: {kind}: {issue}" for issue in found)
+    return left + [f"not in the interface: {text}" for text in added if text not in messages]
+
+
 def main(argv: list[str]) -> int:
-    """Run ``extract``, ``rename OLD NEW`` or ``check`` (the default)."""
+    """Run ``extract``, ``merge FILE``, ``rename OLD NEW`` or ``check`` (the default)."""
+    if argv[1:2] == ["merge"] and len(argv) == 3:
+        print(f"{write_template()} strings written to {TEMPLATE.relative_to(ROOT)}")
+        left = merge(json.loads(Path(argv[2]).read_text(encoding="utf-8")))
+        print("\n".join(left) or "every catalogue is complete")
+        return int(bool(left))
     if argv[1:2] == ["extract"]:
         print(f"{write_template()} strings written to {TEMPLATE.relative_to(ROOT)}")
         return 0

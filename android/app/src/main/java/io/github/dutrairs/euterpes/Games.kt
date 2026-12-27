@@ -217,7 +217,7 @@ class Games(
     }
 
     private suspend fun engrave(mine: Int) {
-        val (width, height, margin) = if (state.compact) AppState.PHONE_PAPER else state.options.sheet
+        val (width, height, margin) = state.strip
         val json = state.guarded { Core.call("game_engrave", width, height, margin, measurer) } ?: return
         val parsed = withContext(Dispatchers.Default) { Sheets.parse(json) }
         if (mine != making) return

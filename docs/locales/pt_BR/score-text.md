@@ -33,11 +33,10 @@ O Euterpes lê a parte comum do LilyPond, inclusive as dez peças da biblioteca:
 - claves, tonalidades, fórmulas de compasso, indicações de andamento e repetições;
 - arquivos ao lado da partitura incluídos com `\include`, mostrados e tocados; suas notas são
   alteradas no próprio arquivo;
-- `\break` e `\pageBreak`;
+- `\break`, `\pageBreak` e `\noBreak`, e `\autoBreaksOff` (também `\autoLineBreaksOff` e `\autoPageBreaksOff`), depois do qual linhas e páginas só quebram onde o arquivo diz;
 - o tamanho, a cor e o estilo que um markup pede, e os comandos de markup que um arquivo define
   para si sem Scheme;
-- a folha, o tamanho da pauta, os espaçamentos, os números de página e o rodapé que o `\paper`
-  define;
+- a folha, o tamanho da pauta, os espaçamentos, os números de página e o rodapé que o `\paper` define, e onde fica cada linha (`line-break-system-details`): seu `Y-offset` é medido como o LilyPond o mede, do alto da área de música da página até o alto da tinta da linha, seja o que for que a página tenha acima, e `alignment-distances` espaça suas pautas;
 - um `\markup` de nível superior antes de um `\score`, impresso acima da sua música;
 - dinâmicas, articulações, fermatas, trinados e outros ornamentos e sinais comuns;
 - pedal de sustentação (`\sustainOn`, `\sustainOff`) e palavras nas notas (`^"dolce"`, `-\markup`);
@@ -52,8 +51,17 @@ O Euterpes lê a parte comum do LilyPond, inclusive as dez peças da biblioteca:
   linha; o LilyPond não), `\wordwrap-string` deixa margem irregular, `\fill-line` centraliza uma
   linha, `\center-column { ... }` centraliza várias linhas juntas, cada uma em seu próprio
   `\italic` ou `\bold`, e `\with-url` cria link que abre com clique;
+- um prefácio: um `\bookpart` que só contém markups ocupa páginas próprias, `\pageBreak` começa a seguinte, com `\box \column` emoldurado e `\justify-line` distribuído pela sua `line-width`;
 - pautas vazias ocultas, também na primeira linha, com
-  `\with { \override VerticalAxisGroup.remove-first = ##t }`.
+  `\with { \override VerticalAxisGroup.remove-first = ##t }`;
+- a aparência dos números de compasso no início das linhas, em `\context { \Score … }`: `\omit BarNumber`, e `\override BarNumber` com `font-size`, `font-series`, `font-shape`, `self-alignment-X` e `padding`;
+- o número de um compasso onde ele não é o próximo da contagem: `\set Score.currentBarNumber = #20`;
+- um nome no `\header` em várias linhas: `composer = \markup \right-column { "Franz Schubert" "(1797-1828)" }`, ou `\column` ou `\center-column`;
+- os cabeçalhos e rodapés das páginas (`oddHeaderMarkup`, `oddFooterMarkup`): linhas em uma `\column` tão afastadas quanto diz seu `baseline-skip`, `\pad-markup` para o espaço em volta delas, `\hspace` antes de uma linha, e `\if \on-first-page`, `\unless \on-first-page` ou `\if \on-last-page`;
+- a aparência da letra, em `\context { \Lyrics … }`: `\override LyricText` com `font-size`, `font-series` e `font-shape`, e `\override VerticalAxisGroup` com `nonstaff-relatedstaff-spacing.basic-distance` (da pauta à primeira estrofe), `nonstaff-unrelatedstaff-spacing.padding` (o espaço até a pauta abaixo da letra) e `nonstaff-nonstaff-spacing.minimum-distance` (de estrofe a estrofe);
+- onde fica uma linha de dinâmicas e reguladores, a partir do meio da pauta: `\once \override DynamicLineSpanner.Y-offset = #-6`, e uma dinâmica deslocada de sua nota: `-\tweak extra-offset #'(1.5 . 0)\f`;
+- o tamanho de uma indicação de andamento e onde ela fica: `\once \override Score.MetronomeMark.font-size` e `extra-offset`;
+- a que distância da clave ficam as armaduras, para a partitura inteira: `\override Score.Clef.space-alist.key-signature = #'(minimum-space . 3.5)`.
 
 Ligaduras de expressão, ligaduras, articulações, fermatas, trinados e dinâmicas são desenhados na
 pauta.
@@ -76,6 +84,16 @@ duas formas seguras para o LilyPond:
   byte.
 
 Ambas são lidas silenciosamente: não são problemas e nenhuma nota é perdida.
+
+### Comandos silenciosos
+
+Onde o LilyPond não tem uma escrita para o que uma página precisa, os comandos próprios do Euterpes dizem: funções sem efeito que o LilyPond executa e ignora, e que o gravador do Euterpes segue ([ADR 12](adr/012-silent-commands.md)). Um arquivo que chama um deles o define em um bloco que o Euterpes escreve depois de `\version`, entre `% euterpes-commands: begin` e `% euterpes-commands: end`. Sem o bloco o LilyPond não conseguiria executar o arquivo, então `check` relata um aviso.
+
+| Comando | Diz |
+|---|---|
+| `\euterpes-bars "e1 e2 … en"` | Escrito onde começa o primeiro compasso de uma linha, como `line-break-system-details`: onde começa a barra que fecha cada compasso da linha, em espaços de pauta a partir da extremidade esquerda de suas linhas (depois do recuo), um número por compasso. As notas de cada compasso são espaçadas na largura dele, e a linha termina no último número. |
+| `\euterpes-places "x1 x2 \| x3 … xn"` | Escrito ao lado de `\euterpes-bars`: onde ficam as notas da linha, compasso por compasso, com um sinal de barra entre os compassos. Um número para cada momento do compasso em que algo começa em qualquer pauta: o meio das cabeças das notas, ou da pausa, nos mesmos espaços de pauta. Um compasso sem números, ou com outra contagem que a de seus momentos (um ao qual se acrescentou uma nota), é espaçado pelo Euterpes. |
+| `\euterpes-space "n"` | Escrito no nível superior, entre partituras e markups: `n` espaços de pauta a mais de espaço ali na página do Euterpes, ou a menos se negativo. A página do LilyPond não se move; `\vspace` move as duas. |
 
 ## Dois motores de notação
 

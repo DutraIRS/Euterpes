@@ -102,20 +102,28 @@ not at all.</p>
 <td>The models of homr and of its text reader, pinned by SHA-256, into <code>engines/</code>.</td>
 </tr>
 <tr>
-<td><code>tools/accuracy/make_synthetic.py --seed N --count 20 --out FOLDER [--split NAME]</code></td>
-<td>New test pieces for the accuracy table: music composed at random from a seed and engraved by LilyPond, so that the reader is tried on pieces it was never mended on.</td>
+<td><code>tools/accuracy/benchmark.py train</code> (or <code>test --at COMMIT</code>)</td>
+<td>Reads the benchmark of the import of printed music: one train set and one test set (<code>tools/accuracy/benchmark.json</code>), each of scans of real prints, synthetic pieces and Mutopia PDFs, the last two read both as a scan and from the PDF's own signs. Each piece is read in a process of its own and kept as soon as it is read, so a run that was stopped goes on where it was. <code>--at COMMIT</code> reads with the program of a commit, <code>--compare</code> sets two columns side by side by the piece. The test set is closed: it is read only for a release, with a committed program, and no piece of it is named.</td>
 </tr>
 <tr>
-<td><code>tools/accuracy/benchmark_table.py --now [--baseline SHA] [--json OUT]</code></td>
-<td>The accuracy table: Mutopia train4 down to train, synthetic3 down to synthetic and Kallimacheia by notes and every kind of mark, each cell <code>before -&gt; now</code>, and the count of cells at 100 %. The baseline is built from <code>git archive SHA</code> in a temporary folder; the Kallimacheia row is read from <code>--kallimacheia FILE</code> (schema in the tool's docstring); the held-out splits only with <code>--held-out</code>.</td>
+<td><code>tools/accuracy/omr_accuracy.py --piece NAME --misses</code></td>
+<td>One piece or one kind of piece of the train set, with what the reading missed or invented.</td>
 </tr>
 <tr>
 <td><code>tools/accuracy/accuracy_table.py</code></td>
-<td>Prints the latest numbers of every set, kept in <code>ACCURACY-TABLE.csv</code>: a run of <code>benchmark_table.py --now</code> puts each set it measures there.</td>
+<td>Prints the latest numbers of every column, kept in <code>ACCURACY-TABLE.csv</code>: a run of <code>benchmark.py</code> puts each column it reads there.</td>
 </tr>
 <tr>
-<td><code>tools/i18n.py extract</code>, <code>check</code></td>
-<td>Collects the interface text into <code>messages.json</code>, and reports missing, stale and broken translations.</td>
+<td><code>tools/accuracy/release_record.py VERSION RUN</code></td>
+<td>Publishes what a release reads: <code>tools/accuracy/releases/VERSION.json</code> and <code>ACCURACY.md</code>. It refuses when a number is lower than in the release before.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/make_synthetic.py --seed N --count 20 --set train</code></td>
+<td>New pieces for the benchmark: music composed at random from a seed and engraved by LilyPond, so that the reader is tried on pieces it was never mended on.</td>
+</tr>
+<tr>
+<td><code>tools/i18n.py extract</code>, <code>check</code>, <code>merge</code>, <code>rename</code></td>
+<td>Collects the interface text into <code>messages.json</code>; reports missing, stale and broken translations; adds the translations of a JSON file; keeps the translations of reworded text.</td>
 </tr>
 <tr>
 <td><code>tools/make_icon.py</code>, <code>make_smufl_subset.py</code></td>
@@ -123,7 +131,7 @@ not at all.</p>
 </tr>
 </tbody>
 </table></div>
-<p>The documentation lives in <code>docs/</code>; translations in <code>docs/locales/&lt;code&gt;/</code>. The site is generated, and built again from <code>docs/</code> whenever <code>main</code> changes (<code>.github/workflows/pages.yml</code>): do not edit generated HTML by hand, and commit the rebuilt <code>website/</code> with documentation changes. Keep claims to what the code and tests show.</p>
+<p>The documentation lives in <code>docs/</code>; translations in <code>docs/locales/&lt;code&gt;/</code>. The site is generated, and built again from <code>docs/</code> whenever <code>main</code> changes (<code>.github/workflows/pages.yml</code>); while the version on <code>main</code> is not published yet it waits, and is built when that version is published. Do not edit generated HTML by hand, and commit the rebuilt <code>website/</code> with documentation changes. Keep claims to what the code and tests show.</p>
 <h2 id="build-the-windows-packages">Build the Windows packages</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

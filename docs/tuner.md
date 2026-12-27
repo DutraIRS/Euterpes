@@ -16,7 +16,7 @@ Press **Listen** and play one note at a time. The tuner shows:
 
 Within 5 cents of the note, the needle is in the green zone and you are in tune. Press **Stop listening** when you are done.
 
-The tuner listens to the microphone. It opens it only while Listen is on; what it hears is analyzed at once and never stored. If the microphone is muted in the bottom bar, the button says so; click it to allow listening.
+The tuner listens to the microphone. It opens it only while Listen is on; what it hears is analyzed at once and never stored. If the microphone is muted, the bottom bar says so; click the microphone there to allow listening.
 
 ## Tune by ear: the tone
 
@@ -30,7 +30,7 @@ The tuner listens to the microphone. It opens it only while Listen is on; what i
 
 ## Goal note
 
-Tick **Set as goal note** and the wheel locks on the note it shows: its buttons and slides stop moving it, and the needle measures how far you are from that note or string, rather than from the nearest note. The green band is 5 cents either side of the goal. Untick it and the wheel turns to the note you play, and the needle shows the cents from that note. It is the way to tune a string that is very far out: you see how much to turn the peg, instead of a different note's name.
+Tick **Set as goal note** and the wheel locks on the note it shows: dragging it and the arrow keys no longer turn it, while the round buttons move the goal note itself, and the needle measures how far you are from that note or string, rather than from the nearest note. The green band is 5 cents either side of the goal. Untick it and the wheel turns to the note you play, and the needle shows the cents from that note. It is the way to tune a string that is very far out: you see how much to turn the peg, instead of a different note's name.
 
 ## The reference pitch
 
@@ -38,6 +38,6 @@ Tick **Set as goal note** and the wheel locks on the note it shows: its buttons 
 
 ## While you tune
 
-**This session** charts the cents off over the whole session, from its start at the left to now at the right, with the time under it, so a slow drift (a flute going sharp as it warms, say) shows as a slope however long you play. Under the chart, the session in words: how long, the share in tune, and whether it is going flat or sharp, and by how many cents a minute. The summary counts every reading of the session, not only its last minutes. Readings more than 50 cents off, as when a string is still far from its note in fixed mode, are not counted as tuning.
+**Tuning evolution** charts the cents off over the whole session, from its start at the left to now at the right, with the time under it, so a slow drift (a flute going sharp as it warms, say) shows as a slope however long you play. Under the chart, the session in words: how long, the share in tune, and whether it is going flat or sharp, and by how many cents a minute. The summary counts every reading of the session, not only its last minutes. Readings more than 50 cents off, as when a string is still far from its note in fixed mode, are not counted as tuning.
 
 When you stop listening, the summary stays as *Last session* until you listen again. Nothing about your tuning is kept: no history, not even the numbers.

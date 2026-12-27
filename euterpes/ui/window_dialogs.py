@@ -8,7 +8,7 @@ from fractions import Fraction
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject
-from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
+from PySide6.QtWidgets import QApplication, QDialog, QInputDialog, QMessageBox
 
 from euterpes import APP_NAME, __version__, i18n, settings
 from euterpes.adapters.lilypond import LilyPondAdapter
@@ -64,7 +64,7 @@ class Dialogs(QObject):
             return
         edit = set_titles(self._parts.editor.toPlainText(), dialog.values())
         if edit is not None:
-            self._parts.editor.apply_edit(edit)
+            self._parts.editor.apply_edit(edit, _("Titles"))
             self._host.reread()
 
     def transpose(self) -> None:
@@ -178,14 +178,44 @@ class Dialogs(QObject):
         # Choosing where the library lives is a button that moves it there and then.
         dialog.library_requested.connect(parts.library.choose_location)
 
-    def next_problem(self) -> None:
-        """Select the next problem after the text cursor, from the top after the last one."""
+    def go_to_bar(self, playing_from: Fraction) -> None:
+        """Ask for a bar by its number and go there, in the text and on the score."""
+        score = self._host.document().score
+        if not score.bars or self._parts.staff_editor.locked:
+            return
+        numbers = [bar.number for bar in score.bars]
+        first, last = min(numbers), max(numbers)
+        here = score.bar_at(playing_from)
+        number, accepted = QInputDialog.getInt(
+            self._window,
+            _("Go to bar"),
+            _("Bar, from {first} to {last}:").format(first=first, last=last),
+            here.number if here is not None else first,
+            first,
+            last,
+        )
+        if accepted:
+            # Numbers set by hand may skip one: the bar after the gap is then the nearest.
+            self._window.show_bar(next(bar for bar in score.bars if bar.number >= number))
+
+    def next_problem(self, back: bool = False) -> None:
+        """Select the next problem after the text cursor, from the top after the last one.
+
+        Args:
+            back: Go the other way: to the one before, from the end before the first one.
+        """
         editor = self._parts.editor
         problems = editor.problems
         if not problems:
             return
-        here = editor.offset(editor.textCursor().selectionEnd())
-        found = next((item for item in problems if item.span.start >= here), problems[0])
+        cursor = editor.textCursor()
+        if back:
+            here = editor.offset(cursor.selectionStart())
+            before = [item for item in problems if item.span.start < here]
+            found = (before or problems)[-1]
+        else:
+            here = editor.offset(cursor.selectionEnd())
+            found = next((item for item in problems if item.span.start >= here), problems[0])
         self._window.show_page(WRITE)
         editor.select_span(found.span.start, max(found.span.end, found.span.start + 1))
         editor.setFocus()

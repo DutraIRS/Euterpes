@@ -43,6 +43,7 @@ from euterpes.omr_worker import (
     WORD_MODELS,
     found_no_music,
     has_models,
+    left_out_of,
     picture_result,
     sweep_stale,
 )
@@ -124,6 +125,7 @@ class HomrEngine:
             raise found_no_music(said, f"exit code {code}")
         failed = {found[1] for line in said if (found := _FAILED.match(line))}
         watch.unread += [n for n, picture in enumerate(pictures, 1) if picture.name in failed]
+        watch.left_out += left_out_of(said, [picture.name for picture in pictures])
         return output
 
 
@@ -211,15 +213,17 @@ def _run(command: list[str], progress: Path, watch: Watch, pages: int) -> tuple[
     with log_file.open("wb") as output:
         process = _start(command, output)
         began = time.monotonic()
-        while process.poll() is None:
-            time.sleep(0.2)
-            _heard(progress, watch)
-            if watch.stopped.is_set():
-                _end(process)
-                raise RecognitionError(N_("the reading was stopped"))
-            if time.monotonic() - began > TIMEOUT_SECONDS * pages:
-                _end(process)
-                raise RecognitionError(N_("homr did not finish: it took too long"))
+        try:
+            while process.poll() is None:
+                time.sleep(0.2)
+                _heard(progress, watch)
+                if watch.stopped.is_set():
+                    raise RecognitionError(N_("the reading was stopped"))
+                if time.monotonic() - began > TIMEOUT_SECONDS * pages:
+                    raise RecognitionError(N_("homr did not finish: it took too long"))
+        except BaseException:  # whatever ends the following of it: no worker is left running
+            _end(process)
+            raise
     return process.returncode, _heard(progress, watch)
 
 
@@ -331,9 +335,12 @@ def _log_tail(log_file: Path, code: int) -> None:
 
 
 def _heard(progress: Path, watch: Watch) -> list[str]:
-    """What the worker said so far, the last share it gave passed on to ``watch``."""
+    """What the worker said so far, the last share it gave passed on to ``watch``.
+
+    The file is read while the worker writes it, so its last letter may be half there.
+    """
     try:
-        lines = progress.read_text(encoding="utf-8").splitlines()
+        lines = progress.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return []
     said, share = [], None

@@ -18,6 +18,10 @@ name: Release
 #             release and published to the Snap Store's stable channel (snap.yml)
 #   play      the Android bundle, signed with the upload key and sent to Google Play's closed
 #             test (play.yml), when its secrets are set
+#   website   once the downloads are published and the snap is in its store: turns the hourly
+#             Store check on (store-check.yml) and runs Pages, whose version.json then tells
+#             copies of the program of the release. The merge of the version does not tell
+#             them: Pages builds nothing while the version on main has no published release
 #
 # Run it by hand (Actions > Release > Run workflow) for a dry run: everything is built and kept
 # as workflow artifacts, nothing is published.
@@ -221,6 +225,24 @@ jobs:
     with:
       publish: ${{ github.event_name == 'push' }}
     secrets: inherit
+
+  website:
+    # Only now can the release be had, so only now is the website told of it. Windows copies
+    # are told later, by the Store check, when the Microsoft Store has certified the release.
+    needs: [release, snap]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write  # to turn the Store check on and to start the Pages workflow
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Turn the hourly Store check on
+        run: gh workflow enable store-check.yml
+      - name: Build the website, which tells copies of the program of the release
+        run: gh workflow run pages.yml --ref main
 
   msstore:
     runs-on: windows-latest

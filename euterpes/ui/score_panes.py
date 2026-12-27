@@ -117,9 +117,9 @@ def sheet_panes(
     set_width = together * sheet_width + (together - 1) * SHEET_GAP
     wide = int(set_width + 2 * SHEET_GAP) if paper.fixed else 320
     left = max((max(view_width, wide) - set_width) / 2, SHEET_GAP)
-    # The layout's own left margin, where the instrument names start: the sheet's margin goes
-    # there, not at the staves, so the names stand inside it and the lines end at the other one.
-    layout_left = (layout.width - layout.options_width) / 2
+    # The sheet's margin goes where the instrument names start, not at the staves, so the names
+    # stand inside it and the lines end at the other one.
+    layout_left = _own_margin(layout)
     panes = []
     x = left
     y = row_bottom = SHEET_GAP
@@ -149,6 +149,23 @@ def sheet_panes(
                     sheet.setHeight(tallest)
                     panes[start + offset] = replace(pane, sheet=sheet)
     return pages, tuple(panes), QSize(wide, int(row_bottom + SHEET_GAP))
+
+
+def _own_margin(layout: Layout) -> float:
+    """The layout's own left margin, where the instrument names start, in staff spaces."""
+    return (layout.width - layout.options_width) / 2
+
+
+def music_left(layout: Layout, panes: Sequence[Pane], pane: Pane, zoom: float) -> float:
+    """Where the lines start in the view, in pixels: on this pane's sheet or the first beside it."""
+    beside = [
+        other
+        for other in panes
+        if other.sheet is not None
+        and pane.sheet is not None
+        and other.sheet.top() == pane.sheet.top()
+    ]
+    return min(other.dx for other in beside or [pane]) + _own_margin(layout) * zoom
 
 
 def pane_of(panes: Sequence[Pane], system_index: int) -> Pane | None:

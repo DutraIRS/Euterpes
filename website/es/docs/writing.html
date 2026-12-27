@@ -3,7 +3,9 @@
 <p><img loading="lazy" src="../../assets/screenshots/write-light.png" alt="La página Escribir" /></p>
 <h2 id="el-texto-es-la-verdad">El texto es la verdad</h2>
 <p>Euterpes nunca guarda una copia aparte de la música para volver a escribirla en el archivo. Cuando haces clic o arrastras en el pentagrama, el programa calcula un pequeño cambio en el texto y lo aplica, como si lo hubieras tecleado. Todo lo demás en el archivo permanece exactamente como lo escribiste: comentarios, espacios, comandos que Euterpes no conoce. Las anotaciones a mano alzada y de texto son una excepción: se guardan en un archivo lateral separado.</p>
-<p>Esto también significa que <strong>Ctrl+Z</strong> deshace una edición en el pentagrama como cualquier cosa tecleada, un paso por cada acción. Las flechas <strong>Deshacer</strong> y <strong>Rehacer</strong> están en el extremo izquierdo de la cinta, antes de sus pestañas, al lado de Nuevo, Abrir y Guardar, así que están ahí sea cual sea la pestaña abierta; aparecen atenuadas mientras no hay nada que deshacer o rehacer.</p>
+<p>Esto también significa que <strong>Ctrl+Z</strong> deshace una edición en el pentagrama como cualquier cosa tecleada, un paso por cada acción. Las flechas <strong>Deshacer</strong> y <strong>Rehacer</strong> están en el extremo izquierdo de la cinta, antes de sus pestañas, al lado de Nuevo, Abrir y Guardar, así que están ahí sea cual sea la pestaña abierta; aparecen atenuadas mientras no hay nada que deshacer o rehacer. Deja el ratón sobre una para leer qué paso da; la barra inferior dice qué se deshizo o se rehízo. Lo que tecleas justo después de una edición en el pentagrama es un paso aparte.</p>
+<h2 id="una-partitura-nueva">Una partitura nueva</h2>
+<p><em>Archivo ▸ Nuevo</em> (<strong>Ctrl+N</strong>) ofrece una partitura vacía, o una <strong>como la que está abierta</strong>: los mismos pentagramas, instrumentos, claves, armadura y compás, con tantos compases como pidas y un silencio en cada uno.</p>
 <h2 id="escribir-en-el-texto">Escribir en el texto</h2>
 <p>Escribe LilyPond. Una partitura mínima:</p>
 <pre><code class="language-lilypond">\version &quot;2.24.0&quot;
@@ -17,18 +19,27 @@
 }
 </code></pre>
 <p>Deja de escribir un momento y el pentagrama se actualiza. La barra inferior reproduce la música que ves.</p>
-<p><strong>Problemas.</strong> Lo que Euterpes no puede leer aparece subrayado en el texto. Pasa el ratón por encima para ver el motivo. Un indicador en la barra inferior cuenta los problemas; haz clic para ir al siguiente. Un problema no impide mostrar ni reproducir el resto. Los elementos que el lector conserva pero no dibuja no son problemas. <a href="score-text.html">Texto de la partitura</a> enumera lo que se entiende.</p>
-<p><strong>Texto y pentagrama juntos.</strong> Pulsa una nota del pentagrama y se selecciona su texto. Mueve el cursor de texto y su nota se resalta.</p>
+<p><strong>Problemas.</strong> Lo que Euterpes no puede leer aparece subrayado en el texto. Pasa el ratón por encima para ver el motivo. Un indicador en la barra inferior cuenta los problemas; haz clic para ir al siguiente, o mantén pulsada <strong>Mayús</strong> y haz clic para ir al anterior. Una ventana dice qué está mal ahí y también tiene <em>Problema anterior</em> y <em>Problema siguiente</em>. Un problema no impide mostrar ni reproducir el resto. Los elementos que el lector conserva pero no dibuja no son problemas. <a href="score-text.html">Texto de la partitura</a> enumera lo que se entiende.</p>
+<p><strong>Texto y pentagrama juntos.</strong> Pulsa una nota del pentagrama y se selecciona su texto. Mueve el cursor de texto y su nota se resalta. Lo que una edición en el pentagrama cambió en el texto queda coloreado hasta que haces otra cosa.</p>
+<p><strong>Buscar palabras y compases.</strong> <strong>Ctrl+F</strong> abre bajo el texto una barra que busca palabras en él, y la partitura muestra cada lugar; <strong>F3</strong> va al siguiente y <strong>Mayús+F3</strong> al anterior. <strong>Ctrl+H</strong> además las reemplaza, una o todas; todas juntas son un solo paso para Deshacer. <strong>Ctrl+G</strong> pide el número de un compás y va allí, en el texto y en la partitura. Los tres están en el menú <em>Editar</em>.</p>
 <p><strong>Ocultar el texto.</strong> <strong>Ctrl+T</strong>, la lengüeta del divisor junto al texto o <strong>Texto</strong> en la pestaña Vista deslizan el texto hacia la izquierda y lo traen de vuelta, con el ancho en que lo dejaste. <em>Ver ▸ Mostrar el texto</em> hace lo mismo. Arrastra el divisor para ensanchar o estrechar el texto. El tamaño del texto se ajusta en <em>Opciones ▸ Apariencia ▸ Tamaño del texto del editor</em>.</p>
 <h2 id="escribir-en-el-pentagrama">Escribir en el pentagrama</h2>
 <h3 id="lectura-y-editar">Lectura y Editar</h3>
 <p>Una pieza se abre en <strong>Lectura</strong>: nada de lo que hagas en el pentagrama la cambia, ni un clic, ni un arrastre, ni una
 tecla. Un clic en una nota mueve el punto donde empieza la reproducción, para que puedas escuchar desde ahí. Pulsa <strong>E</strong>, o
-<em>Editar</em> en el grupo <strong>Ratón</strong> de la pestaña Escribir, para pasar a <strong>Editar</strong>, donde los clics seleccionan y la paleta, las teclas y los
-arrastres cambian la partitura; pulsa <strong>E</strong> de nuevo (o <em>Vista</em>) para volver a Lectura. El cursor de reproducción nunca se mueve en Editar,
-así que nunca estorba. En Lectura, un cambio que intentes muestra «Pulsa E para cambiar la partitura» en la
-barra inferior; pulsar una herramienta que se arma (una marca, una alteración, una duración, Mover o un modo de compás)
-pasa a Editar y la arma allí.</p>
+<em>Editar</em> en el grupo <strong>Ratón</strong>, a la izquierda de la cinta, para pasar a <strong>Editar</strong>, donde los clics seleccionan y la paleta, las teclas y los
+arrastres cambian la partitura; pulsa <strong>E</strong> de nuevo (o <em>Vista</em>) para volver a Lectura. Ese grupo
+está ahí en todas las pestañas. En Editar, un clic nunca mueve el cursor de reproducción,
+así que nunca estorba. En Lectura, un cambio que intentes muestra «Pulsa E para cambiar la partitura» en una
+pequeña etiqueta donde hiciste clic y en la barra inferior; pulsar una herramienta que se arma (una marca, una alteración, una
+duración, Mover o un modo de compás) pasa a Editar y la arma allí.</p>
+<p>La barra inferior dice siempre qué hace ahora un clic en la partitura: Lectura o Editar, la herramienta en mano, o
+a qué nota espera todavía una ligadura de expresión.</p>
+<p>En Editar, deja el ratón sobre una nota para leer su nombre, su compás y su tiempo («D5 · compás 14, tiempo 2»).
+<em>Opciones ▸ Accesibilidad ▸ Bajo el ratón</em> lo desactiva.</p>
+<p><strong>Haz clic derecho</strong> en la partitura, o pulsa la tecla <strong>Menú</strong>, para ver lo que se puede hacer ahí: reproducir desde aquí,
+repetir en bucle desde este compás o hasta él; en Lectura, también practicar la pieza, y en Editar, transponer, escribir palabras,
+convertir en silencio o duplicar. Mientras tienes una herramienta en mano, un clic derecho la suelta.</p>
 <h3 id="seleccionar">Seleccionar</h3>
 <ul>
 <li>Pulsa una nota o un silencio para seleccionarlo. Un clic en una nota también la hace sonar.</li>
@@ -37,10 +48,10 @@ pasa a Editar y la arma allí.</p>
 <li><strong>Ctrl+A</strong> selecciona todas las notas y silencios (<em>Editar ▸ Seleccionar todas las notas</em>).</li>
 <li>Pulsa en el pentagrama vacío, sin ningún valor de nota elegido en la paleta, para anular la selección.</li>
 </ul>
-<p><strong>Dónde empieza la reproducción.</strong> En <strong>Lectura</strong>, mientras la música está detenida o en pausa, un clic en una nota o en el pentagrama vacío lleva allí el cursor de reproducción, y Reproducir empieza desde ahí. En <strong>Editar</strong> el cursor nunca se mueve: los clics seleccionan. El puntero muestra lo que hará un clic: una cruz donde escribe una nota, la flecha normal en cualquier otro sitio (sobre una nota, selecciona; en el pentagrama vacío, mueve el cursor de reproducción en Lectura). El cursor de texto es para el texto que tecleas, nunca para el pentagrama.</p>
+<p><strong>Dónde empieza la reproducción.</strong> En <strong>Lectura</strong>, mientras la música está detenida o en pausa, un clic en una nota o en el pentagrama vacío lleva allí el cursor de reproducción, y Reproducir empieza desde ahí. En <strong>Editar</strong> los clics seleccionan y dejan el cursor donde está; lo mueven <em>Reproducir desde aquí</em>, en el menú de un clic derecho, y la <a href="playback.html#reproducir-una-partitura">franja sobre la barra inferior</a>. El puntero muestra lo que hará un clic: una cruz donde escribe una nota, la flecha normal en cualquier otro sitio (sobre una nota, selecciona; en el pentagrama vacío, mueve el cursor de reproducción en Lectura). El cursor de texto es para el texto que tecleas, nunca para el pentagrama.</p>
 <h3 id="mover">Mover</h3>
 <ul>
-<li>Pulsa sobre una nota y arrástrala hacia arriba o abajo. Avanza paso a paso por el pentagrama; al soltarla cambia la altura en el texto. Con varias notas seleccionadas, arrastra una de ellas para moverlas todas.</li>
+<li>Con la herramienta <strong>Mover</strong> activa (la mano del grupo <strong>Ratón</strong>), pulsa sobre una nota y arrástrala hacia arriba o abajo. Avanza paso a paso por el pentagrama; al soltarla cambia la altura en el texto. Con varias notas seleccionadas, arrastra una de ellas para moverlas todas.</li>
 <li><strong>Arriba</strong> y <strong>Abajo</strong> mueven la selección un paso. <strong>Ctrl+Arriba</strong> y <strong>Ctrl+Abajo</strong> la mueven una octava.</li>
 <li>Arrastra una nota <strong>horizontalmente</strong> a otro instante de su voz y hacia arriba o abajo en el
 mismo movimiento para cambiar su altura. Si forma parte de varias notas seleccionadas que se
@@ -54,12 +65,12 @@ ancho de una nota; uno principalmente hacia arriba o abajo solo cambia la altura
 <ul>
 <li><strong>Escribir</strong>: modo del ratón, compases, anotaciones, portapapeles y palabras (letra).</li>
 <li><strong>Notas</strong>: valores de nota, silencios y alteraciones (en Android permanecen en Escribir).</li>
-<li><strong>Marcas</strong>: todo lo que se escribe sobre las notas para tocarlo y leerlo: articulaciones, ornamentos, dinámicas, signos, expresión, tempo, repeticiones y pedales.</li>
-<li><strong>Partitura</strong>: cómo está organizada la pieza: clave, tonalidad, compás, compases y títulos.</li>
+<li><strong>Marcas</strong>: todo lo que se escribe sobre las notas para tocarlo y leerlo: articulaciones, ornamentos, dinámicas, cuerdas y vientos, digitación, octava, expresión, tempo, repeticiones y pedales.</li>
+<li><strong>Partitura</strong>: cómo está organizada la pieza: clave, tonalidad, compás y títulos.</li>
 <li><strong>Instrumentos</strong>: añade el pentagrama de un instrumento, comprueba registros, extrae una parte y transpón.</li>
 <li><strong>Vista</strong>: zoom, cómo se muestra la partitura, las páginas y el texto.</li>
 </ul>
-<p>Nuevo, Abrir, Guardar, Deshacer y Rehacer están en el extremo izquierdo, antes de las pestañas, e Importar, Grabar y Exportar en el extremo derecho, en todas las pestañas. En una ventana estrecha, Importar, Grabar y Exportar muestran solo sus iconos.</p>
+<p>Nuevo, Abrir, Guardar, Deshacer y Rehacer están en el extremo izquierdo, antes de las pestañas, e Importar, Grabar y Exportar en el extremo derecho, en todas las pestañas. <strong>Cortar</strong>, <strong>Copiar</strong>, <strong>Pegar</strong>, <strong>Duplicar</strong>, <strong>Eliminar</strong> y <strong>Transponer</strong> están después de Deshacer y Rehacer, atenuados mientras no hay ninguna nota seleccionada. En una ventana estrecha, Importar, Grabar y Exportar muestran solo sus iconos, y esos seis ceden su sitio a las pestañas; el menú <em>Editar</em> también los tiene.</p>
 <h3 id="anotaciones">Anotaciones</h3>
 <p>En la pestaña <strong>Escribir</strong>, elige <strong>Mano alzada</strong> en <strong>Anotaciones</strong> y arrastra para dibujar,
 o elige <strong>Bloque de texto</strong> y haz clic para introducir varias líneas. Los bloques de texto se
@@ -72,7 +83,7 @@ derecho o pulsa Esc para desactivar la herramienta.</p>
 grosor (en espacios de pentagrama) y opacidad de la pluma. El grosor predeterminado es 0,2;
 las flechas cambian el grosor en 0,1 y la opacidad en un 10 %. Cada trazo conserva sus propios
 ajustes, también en las exportaciones dibujadas.</p>
-<p><strong>A texto</strong>, en el mismo grupo, lee lo que escribiste con el lápiz: elígelo y pulsa una palabra. Los trazos escritos cerca se leen con ella, y las palabras se muestran para que las corrijas; <strong>Aceptar</strong> las pone como bloque de texto donde estaba la escritura, <strong>Cancelar</strong> la deja como está, y un Deshacer devuelve los trazos. La lectura se hace en tu ordenador, con el lector de palabras que trae Euterpes. Lee letras latinas y griegas, chino y japonés; no cirílico, árabe ni coreano.</p>
+<p><strong>Tinta a texto</strong>, que aparece bajo el color del lápiz mientras <strong>Mano alzada</strong> está elegida, lee todo lo que escribiste desde que elegiste el lápiz, y las palabras se muestran para que las corrijas; <strong>Aceptar</strong> las pone como bloque de texto donde estaba la escritura, <strong>Cancelar</strong> la deja como está, y un Deshacer devuelve los trazos. La lectura se hace en tu ordenador, con el lector de palabras que trae Euterpes. Lee letras latinas y griegas, chino y japonés; no cirílico, árabe ni coreano.</p>
 <p><strong>Texto en la nota</strong> y <strong>Emoji en la nota</strong>, en el mismo grupo, añaden marcas sobre una
 nota, en vez de colocar bloques de anotación libremente en la página.</p>
 <p>En Android, usa <strong>Escribir ▸ Anotaciones</strong> para dibujar o colocar un bloque de texto o LaTeX. Elige
@@ -141,7 +152,7 @@ nota.</p>
 </tr>
 <tr>
 <td>Expresión</td>
-<td><em>dolce</em>, <em>espressivo</em>, <em>cantabile</em>, <em>con fuoco</em>, <em>maestoso</em>, <em>agitato</em>, en cursiva en la nota seleccionada; <em>T</em> en Signos escribe cualquier otra palabra; su cuadro, al igual que el cuadro Títulos, tiene un botón <strong>☺</strong> que abre una cuadrícula de símbolos y emoji (signos musicales, flechas, matemáticas y griego, letras acentuadas, emoji) que se insertan en el texto con un clic</td>
+<td><em>dolce</em>, <em>espressivo</em>, <em>cantabile</em>, <em>con fuoco</em>, <em>maestoso</em>, <em>agitato</em>, en cursiva en la nota seleccionada; <strong>Texto en la nota</strong>, la <em>T</em> de Anotaciones, escribe cualquier otra palabra; su cuadro, al igual que el cuadro Títulos, tiene un botón <strong>☺</strong> que abre una cuadrícula de símbolos y emoji (signos musicales, flechas, matemáticas y griego, letras acentuadas, emoji) que se insertan en el texto con un clic</td>
 </tr>
 <tr>
 <td>Tempo</td>
@@ -279,7 +290,7 @@ nota.</p>
 <h2 id="tonalidades-compases-y-claves">Tonalidades, compases y claves</h2>
 <p>Arrastra una clave o una indicación de compás desde la paleta a una nota para poner <code>\clef</code> o <code>\time</code> antes de ella. Para una nueva tonalidad, elige una en el grupo <strong>Tonalidad</strong> de la pestaña Partitura y pulsa una nota (siete tonalidades comunes, u <em>Otra tonalidad…</em> para las treinta); se escribe como <code>\key d \major</code> al inicio de ese compás. Un cambio de tonalidad o de compás se aplica a todos los pentagramas de la partitura, y el pentagrama de un instrumento transpositor recibe la armadura que lee (re mayor en sonido real es mi mayor para un clarinete en si bemol); una clave solo cambia su propio pentagrama. Añade pentagramas completos de instrumentos con <strong>Añadir instrumento</strong> de la pestaña Instrumentos (<a href="composition.html">Composición</a>).</p>
 <h2 id="reproducir-mientras-escribes">Reproducir mientras escribes</h2>
-<p>Reproduce (<strong>Ctrl+Espacio</strong>) en cualquier momento. Los pentagramas sin ninguna nota en una línea se omiten en esa línea, como pide el preludio de Rachmaninoff, y los clics siguen encontrando el pentagrama correcto.</p>
+<p>Reproduce en cualquier momento: <strong>Espacio</strong> mientras trabajas en la partitura, <strong>Ctrl+Espacio</strong> en cualquier sitio, también en el texto. Los pentagramas sin ninguna nota en una línea se omiten en esa línea, como pide el preludio de Rachmaninoff, y los clics siguen encontrando el pentagrama correcto.</p>
 <p>Las líneas de la partitura se espacian según lo que se dibuja: si las notas, marcas o
 palabras de un pentagrama tocan las del pentagrama inferior, la línea se vuelve a dibujar
 con espacio entre ellos. El nombre de un instrumento aparece a la izquierda de la primera
@@ -289,6 +300,7 @@ de ella, y una indicación de octava sobre varias voces de un pentagrama se dibu
 sola vez.</p>
 <h2 id="las-paginas-de-la-partitura">Las páginas de la partitura</h2>
 <p>La partitura puede mostrar una página cada vez (<strong>Ver ▸ Mostrar una página cada vez</strong>, Ctrl+Mayús+P), pasando las páginas con <strong>Ctrl+Izquierda</strong> y <strong>Ctrl+Derecha</strong>, junto a las flechas de página encima de la partitura, o seguir el cursor por una sola línea de música. Una página es una hoja de papel: <em>Opciones ▸ Vista de la partitura ▸ Papel</em> lo elige (A3, A4, A5, Letter, Legal o Tabloid, o una hoja medida por ti en milímetros, en vertical u horizontal), y las páginas se cortan en las barras de compás para que una línea de música nunca quede partida en dos. El papel es A4 con márgenes de 2 cm hasta que elijas otro; <em>Ajustar a la ventana</em> da a las páginas el tamaño de la ventana.</p>
+<p><em>Ver ▸ Ajustar al ancho</em> (<strong>Ctrl+0</strong>) amplía o reduce hasta que las líneas de una página llenan la ventana de lado a lado, con los márgenes de la página fuera de la vista. <strong>Ctrl</strong> y la rueda también amplían y reducen, y la nota bajo el puntero se queda donde está.</p>
 <p>La página en pantalla es una vista previa de la impresión: <em>Exportar como PDF</em> dispone sus páginas en el mismo papel, al mismo tamaño con que las imprimiría una impresora.</p>
 <h2 id="grabado-con-calidad-de-impresion">Grabado con calidad de impresión</h2>
 <p>El pentagrama que editas es el dibujo rápido del propio Euterpes. Si <a href="https://lilypond.org/">LilyPond</a> está instalado, <em>Exportar</em> también ofrece PDF, PNG y SVG dibujados por LilyPond, y una vista previa de impresión. LilyPond se busca en los lugares habituales; si no se encuentra, indica en Opciones dónde está. Cuando LilyPond no puede dibujar una partitura, una ventana muestra lo que dijo, con un botón <strong>Ir a la línea</strong>. Consulta <a href="lilypond.html">Grabado LilyPond</a>.</p>

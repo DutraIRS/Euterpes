@@ -17,7 +17,7 @@ Vous préférez un jeu ? *Aide ▸ Le voyage d'Orphée* enseigne les mêmes comp
 
 Appuyez sur **Ctrl+Espace** ou sur le bouton vert Lecture, en bas à gauche.
 
-**Vous devriez voir** un curseur traverser la portée pendant que la musique joue. **Ctrl+Espace** de nouveau met en pause ; **Ctrl+.** arrête et revient au début.
+**Vous devriez voir** un curseur traverser la portée pendant que la musique joue. **Ctrl+Espace** de nouveau met en pause ; **Ctrl+.** arrête et revient au début. Pendant que vous travaillez sur la partition, la touche **Espace** seule fait de même.
 
 Essayez la zone **Tempo** à côté de Lecture : à 50, la musique joue à demi-vitesse. La partition ne change pas ; seule la lecture est plus lente.
 
@@ -54,7 +54,7 @@ En mode Modifier, choisissez **Déplacer**, la main de l'onglet Écrire. Appuyez
 
 ## 8. Utiliser la palette
 
-Cliquez sur un symbole du ruban au-dessus de la portée pour l'activer : une autre valeur (dans l'onglet Notes), un silence, un point, un dièse, un staccato (Signes), *mf*. Il reste enfoncé, le pointeur le porte au-dessus de la partition, et la barre du bas indique ce qui est activé. Cliquez ensuite sur chaque note qui doit le recevoir, ou faites glisser le symbole sur une note. Cliquez une seconde fois sur le même symbole, appuyez sur **Échap** ou faites un clic droit pour le désactiver.
+Cliquez sur un symbole du ruban au-dessus de la portée pour l'activer : une autre valeur (dans l'onglet Notes), un silence, un point, un dièse, un staccato (Signes), *mf*. Il reste enfoncé, le pointeur le porte au-dessus de la partition, et la barre du bas indique ce qui est activé. Cliquez ensuite sur chaque note qui doit le recevoir, ou faites glisser le symbole sur une note. Cliquez une seconde fois sur le même symbole, appuyez sur **Échap** ou faites un clic droit pour le désactiver. Sans rien en main, un clic droit ouvre un menu de ce qu'on peut faire à cet endroit.
 
 Avec une valeur activée, cliquez sur un endroit vide de la portée pour y écrire une note.
 
@@ -82,13 +82,13 @@ Appuyez sur **Ctrl+S** et nommez la partition. Puis cliquez sur **Exporter**, to
 
 ## 12. S'exercer
 
-Ouvrez la page **Exercice** (**Ctrl+2**). Choisissez votre partie, par exemple *Main droite*, laissez l'entrée sur *Touches à l'écran et du clavier* et appuyez sur **Commencer l'exercice**.
+Ouvrez la page **Exercice** (**Ctrl+2**). Dans le ruban, choisissez votre partie, par exemple *Main droite*, laissez **Réglages** sur *Touches à l'écran et du clavier* et appuyez sur **Commencer l'exercice**.
 
 ![La page Exercice](../../../website/assets/screenshots/practice-light.png)
 
 Jouez la note en surbrillance sur le clavier à l'écran (ou la rangée A, S, D, F… du clavier). Avec *Attendez-moi*, la musique attend que vous jouiez la bonne note.
 
-**Vous devriez voir** la musique s'arrêter à chaque note et repartir quand vous la jouez. À la fin, un résumé indique combien de notes vous avez trouvées et combien étaient à temps. Avec un clavier MIDI, choisissez-le sous *Entrée*.
+**Vous devriez voir** la musique s'arrêter à chaque note et repartir quand vous la jouez. À la fin, un résumé indique combien de notes vous avez trouvées et combien étaient à temps. Avec un clavier MIDI, appuyez sur **Réglages** et choisissez-le sous *Entrée*.
 
 ## 13. Répéter une mesure difficile
 

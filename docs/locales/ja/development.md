@@ -75,10 +75,15 @@ CI はさらに、依存パッケージの既知の脆弱性を監査し（`pip-
 | `tools/screenshots.py <folder>` | 実際のプログラムのすべてのページを、ライトとダークで PNG ファイルに描画します。 |
 | `tools/build_site.py`（`python -m tools.build_site`） | `docs/` とウェブサイトを `website/` に生成します。 |
 | `tools/fetch_engines.py` | homr とその文字読み取りのモデルを、SHA-256 で固定して `engines/` に取得します。 |
-| `tools/i18n.py extract`、`check` | インターフェースの文字列を `messages.json` に集め、未翻訳、古い翻訳、壊れた翻訳を報告します。 |
+| `tools/accuracy/benchmark.py train` (または `test --at COMMIT`) | 印刷楽譜のインポートのベンチマークを読みます。訓練セットとテストセットが 1 つずつあり（`tools/accuracy/benchmark.json`）、それぞれ実際の印刷譜のスキャン、合成曲、Mutopia の PDF から成ります。後の 2 つはスキャンとしても、PDF 自身の記号からも読みます。各曲は独立したプロセスで読み、読み終えるとすぐ保存するので、中断した実行は続きから再開します。`--at COMMIT` はあるコミットのプログラムで読み、`--compare` は 2 つの列を曲ごとに並べます。テストセットは非公開です。リリースのときだけ、コミット済みのプログラムで読み、その曲名は示しません。 |
+| `tools/accuracy/omr_accuracy.py --piece NAME --misses` | 訓練セットの 1 曲または 1 種類の曲と、読み取りが見落としたものや作り出したもの。 |
+| `tools/accuracy/accuracy_table.py` | `ACCURACY-TABLE.csv` に保存された各列の最新の数値を表示します。`benchmark.py` を実行すると、読んだ列がそこに記録されます。 |
+| `tools/accuracy/release_record.py VERSION RUN` | リリースの読み取り結果を公開します：`tools/accuracy/releases/VERSION.json` と `ACCURACY.md`。数値が前のリリースより低い場合は拒否します。 |
+| `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | ベンチマーク用の新しい曲：シードからランダムに作曲し、LilyPond で組版した音楽。読み取りを、一度も調整に使っていない曲で試すためのものです。 |
+| `tools/i18n.py extract`、`check`、`merge`、`rename` | インターフェースの文字列を `messages.json` に集めます。未翻訳、古い翻訳、壊れた翻訳を報告します。JSON ファイルの翻訳を加えます。言い換えた文字列の翻訳を引き継ぎます。 |
 | `tools/make_icon.py`、`make_smufl_subset.py` | アイコンと、音楽フォントのサブセット。 |
 
-ドキュメントは `docs/` に、翻訳は `docs/locales/<code>/` にあります。サイトは生成物で、`main` が変わるたびに `docs/` から作り直されます（`.github/workflows/pages.yml`）。生成された HTML を手で編集せず、ドキュメントを変更したら再生成した `website/` も一緒にコミットしてください。説明は、コードとテストで確認できることに限ってください。
+ドキュメントは `docs/` に、翻訳は `docs/locales/<code>/` にあります。サイトは生成物で、`main` が変わるたびに `docs/` から作り直されます（`.github/workflows/pages.yml`）。ただし、`main` のバージョンがまだ公開されていない間は作り直されず、公開されたときに作り直されます。生成された HTML を手で編集せず、ドキュメントを変更したら再生成した `website/` も一緒にコミットしてください。説明は、コードとテストで確認できることに限ってください。
 
 ## Windows パッケージのビルド
 

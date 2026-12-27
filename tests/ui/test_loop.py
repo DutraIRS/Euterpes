@@ -106,6 +106,49 @@ def test_alt_and_drag_over_bars_of_the_score_chooses_them(window, qt):
     assert view.loop == (bars[1].start, bars[2].end)
 
 
+@pytest.mark.parametrize("narrow", [False, True])
+def test_the_first_loop_says_at_the_shading_how_bars_are_chosen_and_never_again(window, qt, narrow):
+    shown, _clock = window
+    view, bars = shown._view, shown._document.score.bars
+    bands = view.layout.bands(bars[1].start, bars[2].end)
+    end = view.view_point(max(right for _left, _top, right, _bottom in bands), 0).x()
+    if narrow:  # no room for the words at the right of the bars
+        shown.resize(shown.width() - round(view._sight().right() - end) + 60, 800)
+        qt.processEvents()
+    shown._panel.loop.set_bars(2, 3)
+    shown._bar.loop_button.click()
+    tag = view._tag
+    assert tag.isVisible() and "Alt" in tag.text()
+    assert view._sight().contains(tag.geometry()), "all of it can be read"
+    beside = min(abs(tag.x() - end), abs(tag.geometry().right() - end))  # on the side with room
+    assert beside < 60, "at the end of the shaded bars"
+    if narrow:
+        assert tag.geometry().right() < end
+    tag.hide()
+    shown._bar.loop_button.click()
+    shown._bar.loop_button.click()
+    assert not view._tag.isVisible()
+
+
+def test_the_tip_waits_for_a_loop_in_sight_and_not_for_one_who_drags_already(window, qt):
+    shown, _clock = window
+    view = shown._view
+    shown._bar.loop_button.click()
+    assert settings.get(settings.LOOP_TOLD) is True
+    shown._bar.loop_button.click()
+    settings.put(settings.LOOP_TOLD, False)
+    shown._editor.setPlainText("{ \\time 4/4 " + "c'4 d' e' f' | " * 300 + "}")
+    shown._reread_now()
+    qt.processEvents()
+    shown._panel.loop.set_bars(290, 292)
+    view._tag.hide()
+    shown._bar.loop_button.click()
+    assert not view._tag.isVisible(), "the shading is far down the score"
+    assert settings.get(settings.LOOP_TOLD) is False
+    view.bars_chosen.emit(0, 1)
+    assert settings.get(settings.LOOP_TOLD) is True
+
+
 def test_a_loop_survives_editing_the_text(window):
     shown, _clock = window
     shown._panel.loop.set_bars(2, 3)
@@ -147,6 +190,33 @@ def test_without_a_selection_the_loop_button_keeps_the_bars_chosen_before(window
     shown._panel.loop.set_bars(3, 4)
     shown._bar.loop_button.click()
     assert shown._panel.loop.bars == (3, 4)
+
+
+def test_the_loop_button_names_the_bars_that_repeat_and_a_click_ends_it(window):
+    shown, _clock = window
+    button = shown._bar.loop_button
+    how = button.toolTip()
+    assert button.text() == ""
+    shown._panel.loop.set_bars(3, 2)
+    shown._panel.loop.set_enabled(True)
+    assert button.text() == "Bars 2 to 3" and button.text() in button.toolTip()
+    assert button.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+    shown._panel.loop.set_bars(2, 2)
+    assert button.text() == "Bar 2"
+    button.click()
+    assert shown._player.loop is None
+    assert button.text() == "" and button.toolTip() == how
+
+
+def test_in_a_narrow_bar_the_loop_button_keeps_only_its_icon(window):
+    shown, _clock = window
+    bar = shown._bar
+    needed = bar.minimumSizeHint().width()
+    shown._panel.loop.set_bars(2, 3)
+    shown._panel.loop.set_enabled(True)
+    assert bar.minimumSizeHint().width() == needed, "the window could no longer be as narrow"
+    bar._fit_width(needed)
+    assert bar.loop_button.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonIconOnly
 
 
 def test_the_loop_button_says_how_the_bars_are_chosen(window):

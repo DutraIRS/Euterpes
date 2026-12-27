@@ -15,7 +15,7 @@
 
 ## Appearance
 
-- **Theme** of the program: follow Windows, light, dark, sepia, midnight, black or high contrast. **Black** is the dark theme on true black: on an OLED screen black pixels are switched off, which saves power and looks deepest in a dark room.
+- **Theme** of the program: follow Windows (on Linux, follow the system), light, dark, sepia, midnight, black or high contrast. **Black** is the dark theme on true black: on an OLED screen black pixels are switched off, which saves power and looks deepest in a dark room.
 - **Accent colour**, **Text colour**, **Link colour** and **Selection colour**: your own colours over whichever theme is chosen. The link colour is for links, such as those on the tutorial's cards; the selection colour is for selected text and for selected notes on the score. Unless you choose them, links and the selection take the accent colour. Click the swatch to pick a colour; the program takes it on Apply and keeps it, also when you switch themes. **Use the theme's colour** puts the theme's own back. Text on the accent, and on the selection, turns black or white, whichever reads better.
 - **Theme of the score**: the paper and ink colours of the score, apart from the program's theme.
 - **Text size of the editor**, and whether long lines **break at the window's edge**.
@@ -25,6 +25,7 @@
 - **Size of the program**, from 100 % to 200 % in steps of 10 %: the whole program, its windows and its words, drawn larger or smaller. It is used from the next start, like the language, and the program offers to start again when you choose one. A size set with `QT_SCALE_FACTOR` in the environment wins over this choice, so it asks nothing while one is set.
 - **Calm motion**, one switch that stops every movement the program makes of its own: the note at the cursor stops throbbing, the chord the music waits for in practice holds its size instead of breathing, the notes you hit neither shake nor burst (no halo, glow, sparks, stars, hearts or fireworks), a bouncing cursor stands as a dot or an emoji, and the tutorial spotlight's outline holds still instead of pulsing. Nothing the music itself does is touched: the cursor still follows the music, and the metronome's pendulum keeps its own switch.
 - **Verdict colours**: how practice tells how a note went, on the score and in the panel's counts. The theme's own colours say green for in time, amber for early or late, red for wrong and purple for missed. The other set, for eyes that do not tell red from green, says **blue** for in time, **yellow or ochre** for early or late and **orange** for wrong — a set for light themes and one for dark ones. A missed note keeps its colour in both.
+- **Under the mouse: name the note the mouse rests on**, on at first: in Edit, a small label gives the note's name, its bar and its beat.
 
 The themes are on the Appearance page, and the colours of the notes, to read them, are on the Score view page. The control the keyboard acts on is always shown: buttons, check boxes, list rows and tabs carry a ring when they have the focus, and the text fields keep their underline.
 
@@ -67,4 +68,4 @@ The themes are on the Appearance page, and the colours of the notes, to read the
 
 ## Kept where you use them
 
-Some choices are remembered by the page that uses them and are not repeated in Options: the window's size and place, the recent files, the zoom, the text beside the score and its width, the folded ribbon, the bars of a loop, the choices of each exercise on the Practice page, the Metronome page's tempo and beats, the Tuner page's instrument, note and comparison, and the adventure's progress.
+Some choices are remembered by the page that uses them and are not repeated in Options: the window's size and place, the recent files, the zoom, the text beside the score and its width, the folded ribbon, the choices behind Setup on the Practice tab shown or folded, the bars of a loop, the choices of each exercise on the Practice page, the Metronome page's tempo and beats, the Tuner page's instrument, note and comparison, and the adventure's progress.

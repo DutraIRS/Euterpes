@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -47,6 +46,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlin.math.max
+import kotlin.math.min
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -103,7 +103,7 @@ private fun TabletPractice(state: AppState, practice: PracticeRun) {
             Modifier
                 .fillMaxWidth()
                 .heightIn(max = 180.dp)
-                .horizontalScroll(rememberScrollState())
+                .scrollsSideways()
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -142,54 +142,64 @@ private fun TabletPractice(state: AppState, practice: PracticeRun) {
 
 @Composable
 private fun PhonePractice(state: AppState, practice: PracticeRun) {
-    val palette = colours
+    // Beside the score there is room for the choices all the time; under it they fold away.
+    val beside = LocalLow.current
     var options by remember { mutableStateOf(false) }
-    BackHandler(enabled = options) { options = false } // Back closes the panel, not the app
-    Column(Modifier.fillMaxSize()) {
-        PracticeTabs(practice)
-        ScoreView(state, Modifier.weight(1f).fillMaxWidth(), practiceOverlay(practice))
-        if (options) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 300.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+    BackHandler(enabled = options && !beside) { options = false } // Back closes the panel, not the app
+    ScoreAndTools(
+        heading = { PracticeTabs(practice) },
+        score = { ScoreView(state, Modifier.weight(1f).fillMaxWidth(), practiceOverlay(practice)) },
+        tools = {
+            if (!beside && options) PhoneChoices(state, practice)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Section(R.string.practice_part) { PartChoices(practice) }
-                Section(R.string.tempo) { TempoChoices(practice) }
-                Section(R.string.practice_input) { InputChoices(practice) }
-                Section(R.string.on_the_score) { ScoreChoices(practice.look) }
-                Section(R.string.practice_loop) { LoopChoices(practice) }
-                Section(R.string.practice_record) { RecordChoices(state, practice) }
-                CheckRow(stringResource(R.string.piano), practice.pianoShown, { practice.pianoShown = it })
-                Results(practice)
-                Suggestions(practice)
+                Buttons(state, practice)
+                HowItWent(practice, Modifier.weight(1f))
+                if (!beside) PushButton(stringResource(R.string.options), { options = !options }, checked = options)
             }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Buttons(state, practice)
-            val summary = practice.summary
-            Text(
-                listOfNotNull(
-                    if (summary.expected > 0) "${summary.accuracy} %" else null,
-                    practice.last?.let { lastText(it) },
-                ).joinToString(" · "),
-                Modifier.weight(1f),
-                color = practice.last?.let { verdictColour(it.verdict, palette) } ?: palette.text,
-                fontSize = 14.sp,
-                maxLines = 1,
-                textAlign = TextAlign.End,
-            )
-            PushButton(stringResource(R.string.options), { options = !options }, checked = options)
-        }
-        // Closed while the choices are open: the score keeps some room.
-        if (practice.pianoShown && !options) Piano(practice, Modifier.fillMaxWidth().height(110.dp))
+            if (beside) PhoneChoices(state, practice)
+        },
+        foot = {
+            // Closed while the choices are open under the score: it keeps some room.
+            if (practice.pianoShown && (beside || !options)) Piano(practice, Modifier.fillMaxWidth().height(110.dp))
+        },
+    )
+}
+
+/** The run so far in a few words: how much of it was right, and the last note. */
+@Composable
+private fun HowItWent(practice: PracticeRun, modifier: Modifier) {
+    val palette = colours
+    val summary = practice.summary
+    Text(
+        listOfNotNull(
+            if (summary.expected > 0) "${summary.accuracy} %" else null,
+            practice.last?.let { lastText(it) },
+        ).joinToString(" · "),
+        modifier,
+        color = practice.last?.let { verdictColour(it.verdict, palette) } ?: palette.text,
+        fontSize = 14.sp,
+        maxLines = 1,
+        textAlign = TextAlign.End,
+    )
+}
+
+/** Everything a phone's run can be set to, and how the last one went. */
+@Composable
+private fun PhoneChoices(state: AppState, practice: PracticeRun) {
+    Column(Modifier.fillMaxWidth().panel(300.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Section(R.string.practice_part) { PartChoices(practice) }
+        Section(R.string.tempo) { TempoChoices(practice) }
+        Section(R.string.practice_input) { InputChoices(practice) }
+        Section(R.string.on_the_score) { ScoreChoices(practice.look) }
+        Section(R.string.practice_loop) { LoopChoices(practice) }
+        Section(R.string.practice_record) { RecordChoices(state, practice) }
+        CheckRow(stringResource(R.string.piano), practice.pianoShown, { practice.pianoShown = it })
+        Results(practice)
+        Suggestions(practice)
     }
 }
 
@@ -247,15 +257,10 @@ private fun DrawScope.paintPractice(
     fun shows(at: Float) = at > -4 * z && at < size.height + 4 * z
     if (look.bars && withBars) {
         for (bar in picture.bars) {
-            val middle = y(bar.page, bar.y)
-            if (!shows(middle)) continue
+            val top = y(bar.page, bar.place.top)
+            if (!shows(top)) continue
             val colour = picture.marks[bar.event]?.let { verdictColour(it, score) } ?: score.accent
-            drawRoundRect(
-                colour.copy(alpha = 0.47f),
-                Offset(across(bar.page, bar.x), middle - BAR_HEIGHT * z / 2),
-                Size((bar.end - bar.x) * z, BAR_HEIGHT * z),
-                CornerRadius(BAR_HEIGHT * z / 2),
-            )
+            paintLengthBar(Offset(across(bar.page, bar.place.left), top), bar.place.size * z, z, colour)
         }
     }
     if (look.shadow) {
@@ -290,11 +295,19 @@ private fun DrawScope.paintPractice(
     }
 }
 
+/** A duration bar: a box one note head thick, with an outline that shows where it ends. */
+private fun DrawScope.paintLengthBar(corner: Offset, room: Size, z: Float, colour: Color) {
+    val rounding = CornerRadius(min(room.height * CORNER, room.width / 2))
+    drawRoundRect(colour.copy(alpha = 0.22f), corner, room, rounding)
+    drawRoundRect(colour, corner, room, rounding, Stroke(max(z * 0.12f, 1.5f)))
+}
+
 /** The colour of the shadow of what was played, as the desktop's light score has it. */
 private val Shade = Color(0xFF1F6FEB)
 
 private const val RING = 0.85f
 private const val BAR_HEIGHT = 0.5f
+private const val CORNER = 0.22f
 private const val BURST_HEAD = 0.9f
 
 /** What the score shows of the playing. */

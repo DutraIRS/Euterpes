@@ -57,7 +57,7 @@ def _drop(window, path: Path) -> None:
     data.setUrls([QUrl.fromLocalFile(str(path))])
     point = QPointF(window.width() / 2, window.height() / 2)
     enter = QDragEnterEvent(
-        point.toPoint(),
+        point,
         Qt.DropAction.CopyAction,
         data,
         Qt.MouseButton.NoButton,
@@ -108,6 +108,18 @@ def test_the_doubtful_bars_of_a_scan_are_told_after_it_opens(qt):
         window.files._parts.imports._done(read, to_library=False)
         assert "bars 2, 3" in window._bar._message.text()
         assert "from page 4 of page" in window._bar._message.text()
+        assert "c'1 d'1" in window._session.text
+    finally:
+        window._session.set_text(window._session._saved)
+
+
+def test_the_pages_of_a_scan_read_only_in_part_are_told_after_it_opens(qt):
+    window = MainWindow(Session(), Player(FakeClock(10.0), RecordingSynth()), load_music_font())
+    try:
+        left_out = ((2, "hairpins not read: no lines"), (2, "words not read: refused"))
+        read = Imported(("{ c'1 d'1 e'1 }",), "page", left_out=left_out)
+        window.files._parts.imports._done(read, to_library=False)
+        assert "Page 2 of page was read only in part" in window._bar._message.text()
         assert "c'1 d'1" in window._session.text
     finally:
         window._session.set_text(window._session._saved)

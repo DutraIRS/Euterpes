@@ -49,7 +49,7 @@ from euterpes.core.text import N_
 from euterpes.core.timing import Timeline
 from euterpes.core.tuning import DEFAULT_REFERENCE
 from euterpes.i18n import _, n_
-from euterpes.mobile_editing import _key_name, _symbol, tap_on
+from euterpes.mobile_editing import FINGER_REACH, _key_name, _symbol, aim_on, tap_on
 from euterpes.mobile_practice import _shadow, hearing, write_heard
 from euterpes.mobile_runtime import state
 from euterpes.mobile_score import Measurer, Paper, Sheets, _engraved, _Open
@@ -107,9 +107,7 @@ DICTATION_WORDS = {
     "clear": N_("Clear"),
     "clear_tip": N_("Start the answer again"),
     "the_melody": N_("The melody"),
-    "ready": N_(
-        "Press Play to hear the melody, as often as you like; write it on the staff below."
-    ),
+    "ready": N_("Press Play to hear the melody, as often as you like; write it on the staff."),
     "perfect": N_("All of it right. Try a new melody, or the next level."),
     "marked": N_(
         "Under your answer, the melody as written: its notes in green you have at the right "
@@ -405,7 +403,7 @@ def dictation_choices() -> str:
     """What dictation offers, as on the desktop, as JSON.
 
     ``levels`` (``[level, name]``) and ``clefs`` (``[name, words]``) to choose from; the
-    writing ``tools`` in captioned groups, each symbol ``[command, glyph, tip]``; the six
+    writing ``tools`` in captioned groups, each symbol ``[command, glyph, tip, name]``; the six
     ``dimensions`` an answer is marked in, ``[key, name, tip, most points]``; and the ``words``
     of its buttons and lines, in the desktop's translations.
     """
@@ -417,7 +415,7 @@ def dictation_choices() -> str:
                 for s in group
                 if s.command in ANSWER_TOOLS[group.caption]
             ]
-            + ([[TIE.command, TIE.glyph, _(TIE.tip)]] if group.caption == "Note" else []),
+            + ([_symbol(TIE.command, TIE.glyph, TIE.tip)] if group.caption == "Note" else []),
         }
         for group in GROUPS
         if group.caption in ANSWER_TOOLS
@@ -540,13 +538,23 @@ def dictation_stop() -> str:
     return _answer(stop)
 
 
-def dictation_tap(page: int, x: float, y: float, hold: bool = False) -> str:
+def dictation_tap(
+    page: int, x: float, y: float, hold: bool = False, reach: float = FINGER_REACH
+) -> str:
     """A tap on the answer staff, as on the Write page's; answers as :func:`dictation_tool` does.
 
     A tap is read against the answer engraved last, and does nothing until a change is engraved.
     """
     made = _made()
-    return _answer(lambda held: tap_on(held, made.laid, page, x, y, hold))
+    return _answer(lambda held: tap_on(held, made.laid, page, x, y, hold, reach))
+
+
+def dictation_aim(page: int, x: float, y: float) -> str:
+    """Where the note value in hand would be written on the answer, as on the Write page's staff."""
+    made = _made()
+    assert made.answer is not None
+    made.tools.open(made.answer.text)
+    return aim_on(made.tools, made.laid, page, x, y)
 
 
 def dictation_undo() -> str:

@@ -49,6 +49,14 @@ def test_bar_lines_and_time_signatures_are_drawn_unless_taken_away():
     assert lines >= 3 and figures == 4
 
 
+def test_bars_that_only_change_their_length_print_no_time_signature():
+    r"""``\set Timing.measureLength``: bars as long as it says, under the numbers in force."""
+    length = r"\set Timing.measureLength = #1/4"
+    music = rf"{{ \time 3/8 c'8 d' e' {length} g'4 a'4 }}"
+    assert _drawn(music)[1] == 2
+    assert _drawn(music.replace(length, r"\time 2/8"))[1] == 4
+
+
 @pytest.mark.parametrize(
     "setting",
     [

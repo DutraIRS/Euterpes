@@ -31,7 +31,7 @@ Chaque menu possède également des touches d'accès : appuyez sur **Alt**, puis
 
 | Action | Raccourci |
 |---|---|
-| Lire ou mettre en pause | Ctrl+Espace |
+| Lire ou mettre en pause | Espace sur la partition ; Ctrl+Espace partout, dans le texte aussi |
 | Arrêter et revenir au début (et arrêter le métronome) | Ctrl+. |
 | Recommencer la séance d'exercice | Ctrl+R |
 | Couper ou réactiver le haut-parleur | Ctrl+Maj+K |
@@ -43,13 +43,27 @@ Chaque menu possède également des touches d'accès : appuyez sur **Alt**, puis
 |---|---|
 | Zoom avant | Ctrl+Plus ou Ctrl et molette vers le haut |
 | Zoom arrière | Ctrl+Moins ou Ctrl et molette vers le bas |
+| Ajuster la largeur des lignes d'une page à la fenêtre | Ctrl+0 |
+| Aller à une mesure par son numéro | Ctrl+G |
+| Le menu de ce qu'on peut faire ici | Touche Menu ou Maj+F10, ou un clic droit |
 | Afficher une page à la fois | Ctrl+Maj+P |
 | Suivre le curseur sur une ligne | Ctrl+Maj+F |
 | La page précédente, la page suivante | Ctrl+Gauche, Ctrl+Droite |
+| Tourner la page, quand une seule page est affichée à la fois | Page précédente, Page suivante ; Alt et une flèche ; une flèche seule quand aucune note n'est sélectionnée |
+| La première page, la dernière page | Début, Fin |
 | Annuler | Ctrl+Z |
 | Rétablir | Ctrl+Y |
 | Transposer | Ctrl+Maj+T |
 | Paroles à la note sélectionnée | Ctrl+L |
+
+## Le texte de la partition
+
+| Action | Raccourci |
+|---|---|
+| Rechercher des mots dans le texte | Ctrl+F |
+| Rechercher des mots et les remplacer | Ctrl+H |
+| L'endroit trouvé suivant, le précédent | F3, Maj+F3 (dans la zone de recherche, aussi Entrée, Maj+Entrée) |
+| Fermer la barre de recherche | Échap |
 
 ## Modifier sur la portée
 
@@ -71,6 +85,7 @@ Cliquez d'abord sur une note. Ces touches fonctionnent lorsque la partition a le
 | Dupliquer | Ctrl+D |
 | Insérer une mesure vide avant la mesure choisie | Inser |
 | Déplacer la mesure choisie, avec un outil Mesure | Alt+Gauche, Alt+Droite |
+| Poser l'outil en main ; sans outil, effacer la sélection | Échap |
 
 ## La souris sur la partition
 
@@ -79,9 +94,31 @@ Cliquez d'abord sur une note. Ces touches fonctionnent lorsque la partition a le
 | Sélectionner une note | Cliquer |
 | En sélectionner plusieurs | Dessiner un rectangle |
 | Ajouter à la sélection ou en retirer | Maj+clic ou Ctrl+clic |
-| Déplacer une note | La faire glisser vers le haut ou le bas |
+| Déplacer une note | Avec l'outil **Déplacer**, la faire glisser vers le haut ou le bas |
 | Choisir les mesures à répéter | Alt et clic, ou glisser sur les mesures |
-| Zoom | Ctrl et molette |
+| Zoom, la note sous le pointeur restant à sa place | Ctrl et molette |
+| Poser l'outil en main ; sans outil, ouvrir le menu de ce qu'on peut faire ici | Clic droit |
+
+## La zone des paroles
+
+**Ctrl+L** l'ouvre à la note sélectionnée.
+
+| Action | Touche |
+|---|---|
+| Écrire la syllabe et passer à la note suivante | Espace ou Tab |
+| L'écrire et la lier à la suivante par un trait d'union | - |
+| L'écrire et revenir d'une note | Maj+Tab |
+| L'écrire et s'arrêter | Entrée |
+| Quitter la zone | Échap |
+
+## L'accordeur
+
+Cliquez d'abord sur la roue de notes.
+
+| Action | Touche |
+|---|---|
+| Tourner la roue d'un demi-ton vers le bas ou le haut | Gauche, Droite |
+| La tourner d'une octave vers le bas ou le haut | Bas, Haut ou Page suivante, Page précédente |
 
 ## Le clavier à l'écran
 

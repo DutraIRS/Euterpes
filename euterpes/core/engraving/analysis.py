@@ -15,9 +15,10 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import groupby
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from euterpes.core.engraving import metrics
+from euterpes.core.engraving.beam_quanting import BeamedStem
 from euterpes.core.engraving.knees import beam_stems, beam_up
 from euterpes.core.engraving.long_rests import more_room
 from euterpes.core.engraving.manner import HOUSE, Manner, manner_of
@@ -51,6 +52,9 @@ from euterpes.core.model import (
     Voice,
 )
 from euterpes.core.pitch import Key
+
+if TYPE_CHECKING:
+    from euterpes.core.engraving.passages import Passage
 
 DEFAULT_SHORTEST = Fraction(1, 8)
 """The common shortest note taken for a piece that has none to measure (an eighth)."""
@@ -126,8 +130,21 @@ class Column:
     """The part of ``lead`` that is half the head of its note, or half its rest."""
     own: float = 0.6
     """The part of ``lead`` that its notes take with their accidentals, without their words."""
-    graces: float = 0.0
-    """The part of ``lead`` taken by the grace notes before it."""
+    grace_rooms: tuple[tuple[Fraction, float], ...] = ()
+    """The rooms of the grace notes before it, from the left: how long before it, and how wide."""
+
+    @property
+    def graces(self) -> float:
+        """The part of ``lead`` taken by the grace notes before it."""
+        rooms = [room for _ahead, room in self.grace_rooms]
+        return sum(rooms) + GRACE_GAP if rooms else 0.0
+
+    def grace_ends(self, group: Iterable[Event]) -> dict[int, float]:
+        """How far into the graces' room that of each of one voice's ends, by the event's id."""
+        return {
+            event.id: sum(room for time, room in self.grace_rooms if time >= ahead)
+            for event, ahead in _ahead(group)
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,6 +198,40 @@ class Analysis:
     _over: tuple[int, list[tuple[Event, TextMark, OverBar]]] | None = field(
         default=None, repr=False
     )
+    _hairpins: tuple[int, list[tuple[Placed, Placed]]] | None = field(default=None, repr=False)
+    _doubled: set[tuple[int, int]] | None = field(default=None, repr=False)
+    rest_places: dict[int, int] = field(default_factory=dict, repr=False)
+    """Where the rests stand that were drawn, by event id
+    (:func:`~euterpes.core.engraving.rest_places.rest_place`)."""
+    passages: dict[tuple[int, int], Passage] = field(default_factory=dict, repr=False)
+    """The music of the runs of bars that were set on a line, by the first and the last of them
+    (:func:`~euterpes.core.engraving.passages.passage_of`)."""
+    beam_places: dict[tuple[tuple[BeamedStem, ...], float], tuple[float, float]] = field(
+        default_factory=dict, repr=False
+    )
+    """Where the beams already placed lie, by their stems and their span: a line that is drawn
+    again as it was asks for the same ones."""
+
+    def hairpins(self) -> list[tuple[Placed, Placed]]:
+        """Each event that begins a hairpin with the one that closes it, as :attr:`placed` has them.
+
+        A hairpin closes at the first end after it on its staff: its own voice's, another
+        voice's only when its own has none. One that never closes is left out. Found once for
+        the whole score, however many lines ask.
+        """
+        if self._hairpins is None or self._hairpins[0] != len(self.placed):
+            ending: dict[int, list[Placed]] = {}
+            ends = (item for item in self.placed if item.event.hairpin_end)
+            for item in sorted(ends, key=lambda each: each.event.onset):
+                ending.setdefault(item.staff.number, []).append(item)
+            found = [
+                (item, closing)
+                for item in self.placed
+                if item.event.hairpin_start
+                and (closing := _hairpin_close(item, ending.get(item.staff.number, [])))
+            ]
+            self._hairpins = (len(self.placed), found)
+        return self._hairpins[1]
 
     def over_bars(self) -> list[tuple[Event, TextMark, OverBar]]:
         r"""The marks written with ``\mark`` and the event each came with. Found once."""
@@ -193,6 +244,28 @@ class Analysis:
             ]
             self._over = (len(self.placed), sorted(found, key=lambda each: each[2].moment))
         return self._over[1]
+
+    def doubled(self) -> set[tuple[int, int]]:
+        """The heads that another event draws, by (event id, note index). Found once.
+
+        Voices that have one head at one place share it. The first of them draws it, or the
+        first with an accidental there, if any has one. Grace notes follow each other, sharing
+        none.
+        """
+        if self._doubled is None:
+            owners: dict[_HeadKey, tuple[int, int]] = {}
+            heads: list[tuple[_HeadKey, tuple[int, int]]] = []
+            notes = (item for item in self.placed if item.event.kind is EventKind.NOTE)
+            for item in sorted(notes, key=lambda each: each.event.onset):
+                if item.event.grace:
+                    continue
+                for index, key in enumerate(_head_keys(item)):
+                    head = item.event.id, index
+                    heads.append((key, head))
+                    if key not in owners or (head in self.shown and owners[key] not in self.shown):
+                        owners[key] = head
+            self._doubled = {head for key, head in heads if owners[key][0] != head[0]}
+        return self._doubled
 
     def beams_of(self, ids: Iterable[int]) -> list[tuple[Staff, list[Event]]]:
         """The beam groups that hold any of these events, in the order of :attr:`beams`.
@@ -270,6 +343,32 @@ class Analysis:
         return iter(self._by_bar[1].get(bar.index, ()))
 
 
+_HeadKey = tuple[int, Fraction, str, int, Fraction]
+"""A place where a head can stand once: staff, time, shape, height and alteration."""
+
+
+def _head_keys(item: Placed) -> list[_HeadKey]:
+    """The place of each head of a note."""
+    event = item.event
+    shape = notehead(event.duration)
+    return [  # an 8va line moves where they stand
+        (item.staff.number, event.onset, shape, height, Fraction(note.pitch.alter))
+        for height, note in zip(positions(event, item.staff), event.notes, strict=True)
+    ]
+
+
+def _hairpin_close(item: Placed, ending: list[Placed]) -> Placed | None:
+    """Where a hairpin begun at ``item`` ends, among its staff's ends sorted by onset.
+
+    Its own voice's, the first in time; another voice's only when it has none.
+    """
+    first = bisect_right(ending, item.event.onset, key=lambda each: each.event.onset)
+    later = ending[first:]
+    return next((each for each in later if each.voice is item.voice), None) or next(
+        iter(later), None
+    )
+
+
 def analyse(score: Score, manner: Manner | None = None) -> Analysis:
     """Work out accidentals, stems, beams and columns for a score.
 
@@ -309,7 +408,13 @@ _found: ContextVar[dict[tuple[int, int], tuple[Event, Staff, tuple[int, ...]]] |
 
 @contextmanager
 def positions_kept() -> Iterator[None]:
-    """Work out each event's staff positions once while the block runs: a layout asks often."""
+    """Work out each event's staff positions once while the block runs: a layout asks often.
+
+    A block within another shares what that one keeps.
+    """
+    if _found.get() is not None:
+        yield
+        return
     token = _found.set({})
     try:
         yield
@@ -535,6 +640,33 @@ def grace_room(analysis: Analysis, event: Event) -> float:
     return GRACE_ROOM + (GRACE_ACCIDENTAL if marked else 0.0)
 
 
+def _ahead(group: Iterable[Event]) -> Iterator[tuple[Event, Fraction]]:
+    """One voice's grace notes before a beat, from the last, with how long before it each begins."""
+    ahead = Fraction(0)
+    for event in reversed(list(group)):
+        ahead += event.duration.length * event.tuplet_ratio
+        yield event, ahead
+
+
+def _grace_rooms(
+    analysis: Analysis, items: Iterable[Placed]
+) -> dict[Fraction, tuple[tuple[Fraction, float], ...]]:
+    """The rooms of grace notes (:attr:`Column.grace_rooms`), by the onset they stand before.
+
+    Those that begin together, on two staves or in two voices of one, share their room.
+    """
+    groups: dict[tuple[Fraction, int], list[Event]] = {}
+    for item in items:
+        if item.event.grace:
+            groups.setdefault((item.event.onset, id(item.voice)), []).append(item.event)
+    rooms: dict[Fraction, dict[Fraction, float]] = {}
+    for (onset, _voice), group in groups.items():
+        shared = rooms.setdefault(onset, {})
+        for event, ahead in _ahead(group):
+            shared[ahead] = max(shared.get(ahead, 0.0), grace_room(analysis, event))
+    return {onset: tuple(sorted(shared.items(), reverse=True)) for onset, shared in rooms.items()}
+
+
 def _bars_of(event: Event) -> int:
     return event.bars
 
@@ -542,20 +674,16 @@ def _bars_of(event: Event) -> int:
 def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
     """The columns of one bar, with the room each needs."""
     needs: dict[Fraction, _Needs] = {}
-    graces: dict[tuple[Fraction, int], float] = {}
-    for item in analysis.events_in(bar):
-        onset = item.event.onset
-        if item.event.grace:
-            key = (onset, id(item.voice))
-            graces[key] = graces.get(key, 0.0) + grace_room(analysis, item.event)
-            continue
-        mine = _needs(analysis, item)
-        needs[onset] = _Needs(*map(max, needs.get(onset, mine), mine))
+    items = list(analysis.events_in(bar))
+    for item in items:
+        if not item.event.grace:
+            onset, mine = item.event.onset, _needs(analysis, item)
+            needs[onset] = _Needs(*map(max, needs.get(onset, mine), mine))
     leads = {onset: need.lead for onset, need in needs.items()}
-    before: dict[Fraction, float] = {}
-    for (onset, _), room in graces.items():
+    graces = _grace_rooms(analysis, items)
+    for onset, rooms in graces.items():
+        room = sum(room for _ahead, room in rooms)
         leads[onset] = max(leads.get(onset, 0.6), 0.6) + room + GRACE_GAP
-        before[onset] = before.get(onset, 0.0) + room + GRACE_GAP
     clefs: dict[Fraction, float] = {}
     for onset in _clef_changes_inside(analysis.score, bar):
         if onset in leads:  # room for the small clef before the notes it applies to
@@ -585,7 +713,7 @@ def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
             closing if onset == onsets[-1] else 0.0,
             needs.get(onset, _BARE).head,
             needs.get(onset, _BARE).own,
-            before.get(onset, 0.0),
+            graces.get(onset, ()),
         )
         for onset, end in zip(onsets, ends, strict=True)
     ]

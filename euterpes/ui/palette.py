@@ -61,9 +61,11 @@ if TYPE_CHECKING:
 ICON_PIXELS = 26
 """The size of a symbol's button icon, in pixels at 100 % scaling."""
 
-BAR_AND_MOVE = ("move", "bar one", "bar all")
-"""The mouse tools that arm from the Mouse group: Move, and Bars on one staff or every staff."""
+BAR_TOOLS = ("bar one", "bar all")
+"""The mouse tools that take hold of a bar, of one staff or of every staff."""
 
+BAR_AND_MOVE = ("move", *BAR_TOOLS)
+"""The mouse tools that arm from the Mouse group: Move, and Bars on one staff or every staff."""
 
 _TIME_DIGITS = {str(digit): chr(0xE080 + digit) for digit in range(10)}
 
@@ -293,11 +295,21 @@ class Palette(QObject):
         self._values.setExclusive(False)  # Qt's default is exclusive
         # Not exclusive on purpose: Qt's exclusive group refuses to let its pressed button out,
         # and disarming a value must. The staff editor presses one value in, or none.
+        self.tool_buttons = self._make_tools()
+        """The five mouse tools, by id: view, edit, move and the two Bar tools."""
+        self.groups: list[tuple[SymbolGroup, list[_SymbolButton]]] = [
+            (group, [self._button(symbol) for symbol in group if symbol.command != "scribble"])
+            for group in GROUPS
+        ]
+        """Each group of symbols with its buttons."""
+        self._emoji_picker: SymbolPicker | None = None
+        self.refresh_icons()
+
+    def _make_tools(self) -> dict[str, QToolButton]:
+        """Make the five mouse tools: exactly one is pressed, the one in force (ADR 9 §3)."""
         tools = QButtonGroup(self)
         tools.setExclusive(True)
-        """The five mouse tools: exactly one is pressed, the one in force (ADR 9 §3)."""
-        self.tool_buttons: dict[str, QToolButton] = {}
-        """The five mouse tools, by id: view, edit, move and the two Bar tools."""
+        buttons: dict[str, QToolButton] = {}
         glyphs = {"view": "eye", "edit": "pencil", "move": "hand"}
         for tool_id, glyph_label, tip in (
             ("view", _("View"), _("Read: a click sets where Play starts, nothing changes (E)")),
@@ -327,20 +339,17 @@ class Palette(QObject):
             button.setProperty("glyph", glyphs.get(tool_id, tool_id))
             button.clicked.connect(lambda _checked=False, t=tool_id: self.tool_chosen.emit(t))
             tools.addButton(button)
-            self.tool_buttons[tool_id] = button
-        self.groups: list[tuple[SymbolGroup, list[_SymbolButton]]] = [
-            (group, [self._button(symbol) for symbol in group if symbol.command != "scribble"])
-            for group in GROUPS
-        ]
-        """Each group of symbols with its buttons."""
-        self._emoji_picker: SymbolPicker | None = None
-        self.refresh_icons()
+            buttons[tool_id] = button
+        return buttons
 
-    def fill(self, pages: Mapping[str, RibbonPage]) -> None:
-        """Put the mouse tools and the groups of symbols into the ribbon's tabs, by tab name."""
-        mouse = pages["write"].add_group(_("Mouse"))
+    def fill(self, pages: Mapping[str, RibbonPage], pinned: RibbonPage) -> None:
+        """Put the groups of symbols into the ribbon's tabs, by tab name.
+
+        ``pinned`` takes View, Edit and Move, which stand before the groups of every tab.
+        """
+        mouse = pinned.add_group(_("Mouse"))
         mouse.add_stack([self.tool_buttons[tool_id] for tool_id in ("view", "edit", "move")])
-        for tool_id in ("bar one", "bar all"):
+        for tool_id in BAR_TOOLS:
             self.tool_buttons[tool_id].setIconSize(QSize(36, ICON_PIXELS))  # a wider drawing
         self.bar_group = pages["write"].add_group(_("Bars"))
         """The Bars group; the window fills it, adding what can be done to a chosen bar."""
@@ -538,7 +547,7 @@ class Palette(QObject):
             )
             set_spaced_icon(button, QIcon(pixmap))
         for tool_id, button in self.tool_buttons.items():
-            width = 36 if tool_id in ("bar one", "bar all") else None
+            width = 36 if tool_id in BAR_TOOLS else None
             set_spaced_icon(
                 button, icons.icon(str(button.property("glyph")), size=ICON_PIXELS, width=width)
             )

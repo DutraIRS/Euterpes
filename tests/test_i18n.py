@@ -152,6 +152,17 @@ def test_the_tool_flags_empty_and_malformed_forms():
     assert "'A {b}'" in found["broken"][1]
 
 
+def test_the_tool_merges_translations_drops_stale_ones_and_says_what_is_left(tmp_path, monkeypatch):
+    plain = {"plural": None, "where": []}
+    monkeypatch.setattr(tool, "LOCALES", tmp_path)
+    monkeypatch.setattr(tool, "extract", lambda: {"Play": plain, "Stop": plain})
+    for code in ("de", "fr"):
+        (tmp_path / f"{code}.json").write_text('{"Play": "P", "Gone": "G"}', encoding="utf-8")
+    left = tool.merge({"Stop": {"de": "Anhalten"}, "Nowhere": {"de": "Nirgends"}})
+    assert tool.catalogues() == {"de": {"Play": "P", "Stop": "Anhalten"}, "fr": {"Play": "P"}}
+    assert left == ["fr: missing: Stop", "not in the interface: Nowhere"]
+
+
 def test_the_message_list_is_up_to_date():
     """Run ``python tools/i18n.py extract`` after changing interface text."""
     assert json.loads(tool.TEMPLATE.read_text(encoding="utf-8")) == tool.extract()

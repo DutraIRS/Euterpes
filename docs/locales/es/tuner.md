@@ -16,7 +16,7 @@ Pulsa **Escuchar** y toca una nota cada vez. El afinador muestra:
 
 A menos de 5 cents de la nota, la aguja entra en la zona verde y el instrumento está afinado. Pulsa **Dejar de escuchar** cuando termines.
 
-El afinador usa el micrófono solo mientras **Escuchar** está activado; lo analiza de inmediato y nunca lo almacena. Si el micrófono está silenciado en la barra inferior, el botón lo indica; haz clic para permitir la escucha.
+El afinador usa el micrófono solo mientras **Escuchar** está activado; lo analiza de inmediato y nunca lo almacena. Si el micrófono está silenciado, la barra inferior lo indica; haz clic en el micrófono que hay en ella para permitir la escucha.
 
 ## Afinar de oído: el tono de referencia
 
@@ -30,7 +30,7 @@ El afinador usa el micrófono solo mientras **Escuchar** está activado; lo anal
 
 ## Nota objetivo
 
-Marca **Definir como nota objetivo** para bloquear la rueda en la nota mostrada: sus botones y deslizadores dejan de moverla, y la aguja mide la distancia respecto de esa nota o cuerda, en vez de la nota más cercana. La banda verde cubre 5 cents a cada lado de la referencia. Al desmarcarla, la rueda gira hacia la nota que tocas y la aguja muestra su desviación. Es útil para afinar una cuerda muy desafinada: ves cuánto falta para alcanzar la afinación, en lugar del nombre de otra nota.
+Marca **Definir como nota objetivo** para bloquear la rueda en la nota mostrada: arrastrarla y las teclas de flecha dejan de girarla, mientras que los botones redondos mueven la propia nota objetivo, y la aguja mide la distancia respecto de esa nota o cuerda, en vez de la nota más cercana. La banda verde cubre 5 cents a cada lado de la referencia. Al desmarcarla, la rueda gira hacia la nota que tocas y la aguja muestra su desviación. Es útil para afinar una cuerda muy desafinada: ves cuánto falta para alcanzar la afinación, en lugar del nombre de otra nota.
 
 ## La altura de referencia
 
@@ -38,6 +38,6 @@ Marca **Definir como nota objetivo** para bloquear la rueda en la nota mostrada:
 
 ## Mientras afinas
 
-**Esta sesión** representa la desviación en cents durante toda la sesión, desde el inicio a la izquierda hasta el momento actual a la derecha, con el tiempo debajo. Así, una deriva lenta, como la de una flauta que sube de afinación al calentarse, aparece como una pendiente sin importar cuánto dure la sesión. Bajo el gráfico, un resumen indica la duración, el porcentaje de tiempo afinado, si la nota tiende a bajar o subir y a cuántos cents por minuto. El resumen cuenta todas las lecturas, no solo los últimos minutos. Las desviaciones mayores de 50 cents, como cuando una cuerda aún está lejos de la nota en modo fijo, no cuentan como afinación.
+**Evolución de la afinación** representa la desviación en cents durante toda la sesión, desde el inicio a la izquierda hasta el momento actual a la derecha, con el tiempo debajo. Así, una deriva lenta, como la de una flauta que sube de afinación al calentarse, aparece como una pendiente sin importar cuánto dure la sesión. Bajo el gráfico, un resumen indica la duración, el porcentaje de tiempo afinado, si la nota tiende a bajar o subir y a cuántos cents por minuto. El resumen cuenta todas las lecturas, no solo los últimos minutos. Las desviaciones mayores de 50 cents, como cuando una cuerda aún está lejos de la nota en modo fijo, no cuentan como afinación.
 
 Cuando dejas de escuchar, el resumen permanece como *Última sesión* hasta que vuelves a escuchar. No se guarda nada sobre tu afinación: ni el historial ni siquiera los valores numéricos.

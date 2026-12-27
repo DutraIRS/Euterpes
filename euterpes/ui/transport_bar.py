@@ -9,12 +9,14 @@ whatever page, the button's icon is a small swinging pendulum.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from enum import Enum
 
-from PySide6.QtCore import QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QElapsedTimer, QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QIcon, QPixmap, QResizeEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QHBoxLayout,
     QLabel,
@@ -29,12 +31,15 @@ from PySide6.QtWidgets import (
 )
 
 from euterpes.core.metronome import LONGEST_COUNT_IN, Swing
-from euterpes.i18n import _, n_
+from euterpes.i18n import N_, _, n_
 from euterpes.ui import icons, theme
+from euterpes.ui.brief_label import BriefLabel
 from euterpes.ui.import_progress import ImportStatus
 from euterpes.ui.metronome_ghost import LARGEST, SMALLEST
 from euterpes.ui.metronome_page import JumpSlider
 from euterpes.ui.pendulum import PendulumView
+from euterpes.ui.seek_strip import HEIGHT as SEEK_HEIGHT
+from euterpes.ui.seek_strip import SeekStrip
 
 
 class MicState(Enum):
@@ -59,12 +64,39 @@ def _tool(name: str, tip: str, checkable: bool = False) -> QToolButton:
     return button
 
 
+def _show_words(button: QToolButton, shown: bool) -> None:
+    """Show what a button is called beside its icon, if it has a name, or the icon alone."""
+    styles = Qt.ToolButtonStyle
+    named = shown and bool(button.text())
+    button.setToolButtonStyle(
+        styles.ToolButtonTextBesideIcon if named else styles.ToolButtonIconOnly
+    )
+
+
 TEMPO_BOX_EXTRA = 44
 """Pixels added to the width of "400 %" for the Tempo box: padding, text margin and arrows."""
 
 TEMPO_RANGE = (25, 400)
 """The slowest and fastest playing, in per cent of the written tempo. Every cue is given its
 exact clock time ahead of playing, so the fastest is limited by ears, not by the scheduler."""
+
+
+LOOP_TIP = N_(
+    "Repeat bars: those of the selected notes, or else the bars chosen with Alt and a"
+    " drag over the score (or in the Practice panel). They are shaded on the score."
+)
+
+ROOM_FOR_BOTH = 1200
+"""The width, in pixels, from which a message stands beside what a click does now."""
+
+SENTENCE_WIDTH = 170
+"""The width, in pixels, which the bar's words take before a button's own words may."""
+
+WORD_WIDTH = 50
+"""The width, in pixels, left to the bar's words in the narrowest window."""
+
+SAME_MOMENT_MS = 500
+"""A message this young came with the change of what a click does, so it is still news."""
 
 
 class TransportBar(QWidget):
@@ -91,32 +123,36 @@ class TransportBar(QWidget):
     """The microphone button was clicked: switch the global microphone mute."""
     sound_toggled = Signal(bool)
     """Whether all sound should be muted."""
-    problems_clicked = Signal()
-    """The problems button was clicked: show the next thing that cannot be read."""
+    problems_clicked = Signal(bool)
+    """The problems button was clicked: show the next thing that cannot be read, or, if True (with
+    Shift held), the one before."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("TransportBar")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self._play = _tool("play", _("Play or pause (Ctrl+Space)"))
+        self._play = _tool("play", _("Play or pause (Space on the score, Ctrl+Space anywhere)"))
         self._stop = _tool("stop", _("Stop and go back to the start (Ctrl+.)"))
         self._tempo = QSpinBox()
         self._metronome = _tool("metronome", "", checkable=True)
         self._count_ins: list[QAction] = []
         self._ghost = QCheckBox(_("Show it behind the score"))
         self._ghost_size = JumpSlider(Qt.Orientation.Horizontal)
-        self._loop = _tool(
-            "loop",
-            _(
-                "Repeat bars: those of the selected notes, or else the bars chosen with Alt and a"
-                " drag over the score (or in the Practice panel). They are shaded on the score."
-            ),
-            checkable=True,
-        )
+        self._loop = _tool("loop", _(LOOP_TIP), checkable=True)
         self._constant = QCheckBox(_("Constant speed"))
         self._caption = QLabel(_("Tempo"))
         self._narrowest = 0
         """The width the bar needs once all it can do without is gone."""
+        self._measured: tuple[int, ...] = ()
+        """The sizes of the parts that width was found with."""
+        self._place = ""
+        """Where playback is, by its bar and time."""
+        self._timed = True
+        """Whether there is room to tell that time."""
+        self._fitted = 0
+        """The width the row took when it was last fitted: it is fitted again at any other."""
+        self.strip = SeekStrip(self)
+        """The whole piece along the bar's upper edge: a click or a drag goes to a bar."""
         self.pendulum = PendulumView(compact=True)
         """Never shown: drawn into the metronome button's icon while a metronome ticks."""
         self.swinging = False
@@ -129,13 +165,18 @@ class TransportBar(QWidget):
         self._render_bar.setAccessibleName(_("Rendering the sound"))
         self._render_bar.hide()
         self._where = QLabel()
-        self._message = QLabel()
+        self._message = BriefLabel()
         self._message_timer = QTimer(self)
+        self._message_age = QElapsedTimer()
+        """Since when the message shown now is shown."""
+        self._situation = BriefLabel()
         self._mic = _tool("mic", "")
         self._mic.setObjectName("StatusButton")
         self._sound = _tool("speaker", "", checkable=True)
         self._sound.setObjectName("StatusButton")
-        self._problems = _tool("warning", _("Show the next problem in the text"))
+        self._problems = _tool(
+            "warning", _("Show the next problem in the text; with Shift, the one before")
+        )
         self._problems.setObjectName("StatusButton")
         self._mic_state = MicState.OFF
         self._sounding = False
@@ -161,11 +202,11 @@ class TransportBar(QWidget):
         self._fit_tempo()
         self._constant.setToolTip(_("Space the notes by time, so the cursor moves at one speed"))
         self._metronome.setText(_("Metronome"))
-        self._metronome.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        _show_words(self._metronome, True)
         self._metronome.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self._metronome.setMenu(self._metronome_menu())
         row = QHBoxLayout(self)
-        row.setContentsMargins(12, 5, 12, 5)  # room at both ends
+        row.setContentsMargins(12, SEEK_HEIGHT, 12, 5)  # room at both ends, and for the strip
         row.setSpacing(6)
         for widget in (self._play, self._stop, self._loop, self._caption, self._tempo):
             row.addWidget(widget)
@@ -173,13 +214,14 @@ class TransportBar(QWidget):
         for widget in (self._metronome, self._constant):
             row.addWidget(widget)
         row.addStretch(1)
-        self._message.setProperty("role", "secondary")
-        self._message.setWordWrap(True)  # a long one takes two lines, not a wider window
         self._message.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        self._message.hide()
         self._message_timer.setSingleShot(True)
-        self._message_timer.timeout.connect(self._message.hide)
-        row.addWidget(self._message, 100)  # all the room there is
+        self._message_timer.timeout.connect(self._message_over)
+        for words in (self._situation, self._message):
+            words.setProperty("role", "secondary")
+            words.hide()
+            row.addWidget(words, 100)  # these two take all the room there is
+        row.addStrut(self._message.sizeHint().height())  # as tall without them
         row.addSpacing(10)
         self._where.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(self._where)
@@ -205,12 +247,39 @@ class TransportBar(QWidget):
         return (
             self._constant.setVisible,  # also a choice in Options
             self._caption.setVisible,  # the box's tip says what it is
-            lambda shown: self._metronome.setToolButtonStyle(
-                Qt.ToolButtonStyle.ToolButtonTextBesideIcon
-                if shown
-                else Qt.ToolButtonStyle.ToolButtonIconOnly
-            ),
+            lambda shown: _show_words(self._metronome, shown),
+            lambda shown: _show_words(self._loop, shown),
+            self._ask_room,
+            self._show_time,
         )
+
+    def _ask_room(self, enough: bool) -> None:
+        """Keep enough room for a short sentence, or only for its first word."""
+        for words in (self._situation, self._message):
+            words.setMinimumWidth(SENTENCE_WIDTH if enough else WORD_WIDTH)
+
+    def _show_time(self, shown: bool) -> None:
+        """Tell where playback is by its bar and time, or by its bar alone."""
+        self._timed = shown
+        text = self._place if shown else self._bar_alone()
+        self._where.setText(text)
+        # Every digit has the room of a 0, so the row keeps still while the time runs.
+        self._where.setMinimumWidth(self._width_of(re.sub(r"\d", "0", text)))
+
+    def _width_of(self, place: str) -> int:
+        return self._where.fontMetrics().horizontalAdvance(place)
+
+    def _bar_alone(self) -> str:
+        """Where playback is, without the time: every language parts the two with a dot."""
+        return self._place.partition(" · ")[0]
+
+    def _needed(self) -> int:
+        """The width the row takes, with room for a message even while there is none."""
+        layout = self.layout()
+        needed = layout.minimumSize().width()
+        if self._situation.isHidden() and self._message.isHidden():
+            needed += self._message.minimumWidth() + layout.spacing()
+        return needed
 
     def _fit_width(self, available: int) -> None:
         """Do without what can wait, in turn, until the row fits in ``available`` pixels.
@@ -218,35 +287,53 @@ class TransportBar(QWidget):
         A window must be able to take half a small screen, so the bar's width is not what all its
         words need.
         """
-        layout = self.layout()
         stages = self._stages()
         for stage in stages:
             stage(True)
         for stage in stages:
-            if layout.minimumSize().width() <= available:
-                return
+            if self._needed() <= available:
+                break
             stage(False)
+        self._fitted = self._needed()
+
+    def event(self, event: QEvent) -> bool:
+        """Fit the row again when something in it came, went or took another size."""
+        if event.type() == QEvent.Type.LayoutRequest and self._needed() != self._fitted:
+            self._fit_width(self.width())
+            self.layout().activate()  # placed now: no frame shows the parts over each other
+        return super().event(event)
 
     def _measure_narrowest(self) -> int:
-        """The width with every stage gone, taken once the row is built."""
-        stages = self._stages()
-        for stage in stages:
+        """The width with every stage gone, and room for the number of any bar."""
+        for part in self.findChildren(QWidget):
+            part.ensurePolished()  # the style sheet makes the buttons wider
+        for stage in self._stages():
             stage(False)
-        narrowest = self.layout().minimumSize().width()
-        for stage in stages:
-            stage(True)
+        self._where.setMinimumWidth(self._width_of(re.sub(r"[\d–]+", "0000", self._bar_alone())))
+        narrowest = self._needed()
+        self._fit_width(self.width())
         return narrowest
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt's name
-        """As narrow as the bar can go, so that the window can be."""
-        if not self._narrowest:
+        """As narrow as the bar can go, so that the window can be.
+
+        Measured again when its parts take another size, as they do once they are styled, and
+        when one comes that stays while it lasts, such as the sign of a problem.
+        """
+        sizes = [part.minimumSizeHint().width() for part in (self._play, self._tempo, self._mic)]
+        passing = (self.imports, self._render_bar, self._problems)
+        parts = (bool(self._place), *sizes, *(part.isHidden() for part in passing))
+        if parts != self._measured:
+            self._measured = parts
             self._narrowest = self._measure_narrowest()
         return QSize(self._narrowest, super().minimumSizeHint().height())
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
-        """Fit the row to the width it is given."""
+        """Fit the row, and the strip over it, to the width it is given."""
         super().resizeEvent(event)
+        self.strip.setGeometry(0, 0, event.size().width(), SEEK_HEIGHT)
         self._fit_width(event.size().width())
+        self._share_room()
 
     def _tempo_applied(self) -> None:
         """Enter applies the typed tempo and lets go of the box, its number no longer selected."""
@@ -261,7 +348,11 @@ class TransportBar(QWidget):
         self._constant.toggled.connect(self.constant_speed_toggled)
         self._loop.toggled.connect(self.loop_toggled)
         self._mic.clicked.connect(self.mic_clicked)
-        self._problems.clicked.connect(self.problems_clicked)
+        self._problems.clicked.connect(
+            lambda: self.problems_clicked.emit(
+                bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier)
+            )
+        )
         self._sound.toggled.connect(self._sound_switched)
 
     def _sound_switched(self, muted: bool) -> None:
@@ -277,19 +368,60 @@ class TransportBar(QWidget):
             self._play.setProperty("glyph", name)
             colour = theme.current().success if name == "play" else None
             self._play.setIcon(icons.icon(name, colour))
-        self._where.setText(where)
+        self._place = where
+        self._show_time(self._timed)
 
     def flash(self, text: str, milliseconds: int = 5000) -> None:
-        """Show a short message for a few seconds, such as where a file was saved."""
-        self._message.setText(text)
-        self._message.setToolTip(text)
+        """Show a short message for a few seconds, such as where a file was saved.
+
+        It stands beside what a click does now, or in its place where there is no room for both.
+        """
+        self._message.say(text)
         self._message.show()
         self._message_timer.start(milliseconds)
+        self._message_age.start()
+        self._share_room()
+
+    def _message_over(self) -> None:
+        """The message has had its time."""
+        self._message_timer.stop()
+        self._message.hide()
+        self._share_room()
+
+    def _share_room(self) -> None:
+        """Show what a click does now, unless a message needs its room."""
+        room = self.width() >= ROOM_FOR_BOTH or not self.message
+        self._situation.setVisible(room and bool(self.situation))
+
+    def show_situation(self, text: str, in_hand: bool = False) -> None:
+        """Say what a click on the staff does now, for as long as it does.
+
+        A change ends an older message, which was about what came before it.
+
+        Args:
+            text: The words, or empty where there is no staff to click.
+            in_hand: Whether a tool is in hand, shown in the accent colour.
+        """
+        if self._situation.property("armed") != in_hand:
+            self._situation.setProperty("armed", in_hand)
+            self._situation.style().unpolish(self._situation)
+            self._situation.style().polish(self._situation)
+        if text == self.situation:
+            return
+        self._situation.say(text)
+        if self.message and self._message_age.elapsed() > SAME_MOMENT_MS:
+            self._message_over()
+        self._share_room()
+
+    @property
+    def situation(self) -> str:
+        """What the bar says a click on the staff does now, or empty."""
+        return self._situation.words
 
     @property
     def message(self) -> str:
         """The message shown now, or empty."""
-        return "" if self._message.isHidden() else self._message.text()
+        return "" if self._message.isHidden() else self._message.words
 
     def show_mic(self, state: MicState) -> None:
         """Show whether the microphone listens, is off or is muted."""
@@ -312,11 +444,25 @@ class TransportBar(QWidget):
         """What the microphone button shows."""
         return self._mic_state
 
-    def show_loop(self, on: bool) -> None:
-        """Show the Loop button pressed or not, without emitting a signal."""
+    def show_loop(self, on: bool, bars: str = "") -> None:
+        """Show the Loop button pressed or not, without emitting a signal.
+
+        Args:
+            on: Whether bars are to be repeated.
+            bars: Which, in words, shown on the button: a loop is heard on every page, and its
+                shading is seen only where the score shows those bars.
+        """
         self._loop.blockSignals(True)
         self._loop.setChecked(on)
         self._loop.blockSignals(False)
+        if bars == self._loop.text():
+            return
+        self._loop.setText(bars)
+        told = _("Repeating: {bars}. Click to stop; Alt and a drag over the score chooses others.")
+        self._loop.setToolTip(told.format(bars=bars) if bars else _(LOOP_TIP))
+        self._loop.setAccessibleName(self._loop.toolTip())
+        self._fit_width(self.width())
+        self._share_room()
 
     @property
     def loop_button(self) -> QWidget:

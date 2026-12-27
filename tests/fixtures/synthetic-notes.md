@@ -1,12 +1,12 @@
 # Synthetic test pieces: what the reader and the engraver get wrong
 
 74 small LilyPond 2.26 files, each testing one construct (6 are "dense" pieces of 15-16 bars), made 2026-12-21.
-Sources and LilyPond's own PDFs: `scratch/synthetic/syn-NAME/syn-NAME.ly` and `syn-NAME-a4.pdf`.
-The list of names: `tools/accuracy/omr_synthetic_split.json` (key `synthetic`).
+Sources and LilyPond's own PDFs: `scratch/benchmark/train/synthetic/syn-NAME/syn-NAME.ly` and `syn-NAME-a4.pdf`.
+The list of names: `tools/accuracy/benchmark.json` (`train`, `synthetic`, the names that begin with `syn-`).
 
 How each tool was run (state of the repository that day, with the other sessions' uncommitted work):
 
-- Reader: `omr_accuracy.py scratch/synthetic --split synthetic --misses`, one file at a time (a file whose
+- Reader: `omr_accuracy.py --set train --kind synthetic --misses`, one file at a time (a file whose
   truth does not parse stops the whole run). The reader took the PDFs' own signs (0.0-0.1 s a piece), no picture reading.
 - Engraver: `euterpes.cli check` and `euterpes.cli export`; 27 of the pairs were looked at as pictures
   (LilyPond above, Euterpes below). "viewed" below means that; "not viewed" means check was clean and the
@@ -144,11 +144,12 @@ cd /c/Users/quiia/Desktop/Euterpes
 export PYTHONPATH=. PYTHONIOENCODING=utf-8 QT_QPA_PLATFORM=offscreen
 # LilyPond's own PDF for one file
 LP=/c/Users/quiia/AppData/Local/Programs/LilyPond/2.26.0/bin/lilypond
-n=syn-ottava-across-break; $LP --pdf -o scratch/synthetic/$n/$n-a4 scratch/synthetic/$n/$n.ly
-# Reader on the whole set, or on one piece
-.venv/Scripts/python tools/accuracy/omr_accuracy.py scratch/synthetic --split synthetic --misses
-.venv/Scripts/python tools/accuracy/omr_accuracy.py scratch/synthetic --split synthetic --piece $n --misses
+here=scratch/benchmark/train/synthetic
+n=syn-ottava-across-break; $LP --pdf -o $here/$n/$n-a4 $here/$n/$n.ly
+# Reader on the whole kind, or on one piece
+.venv/Scripts/python tools/accuracy/omr_accuracy.py --set train --kind synthetic --misses
+.venv/Scripts/python tools/accuracy/omr_accuracy.py --set train --kind synthetic --piece $n --misses
 # Engraver
-.venv/Scripts/python -m euterpes.cli check scratch/synthetic/$n/$n.ly
-.venv/Scripts/python -m euterpes.cli export scratch/synthetic/$n/$n.ly -o OUT.pdf
+.venv/Scripts/python -m euterpes.cli check $here/$n/$n.ly
+.venv/Scripts/python -m euterpes.cli export $here/$n/$n.ly -o OUT.pdf
 ```

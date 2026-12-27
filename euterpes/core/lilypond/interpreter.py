@@ -68,6 +68,7 @@ from euterpes.core.lilypond.syntax import (
     MarkLookNode,
     MarkNode,
     Marks,
+    MeasureLengthNode,
     ModeNode,
     NoBreakNode,
     Node,
@@ -137,7 +138,6 @@ from euterpes.core.model import (
     TempoMark,
     TextMark,
     TimeChange,
-    TimeSignature,
     Tuplet,
     Voice,
     Volta,
@@ -861,7 +861,9 @@ class _Interpreter:
         self._groups: list[tuple[GroupKind, list[_Staff]]] = []
         self._arpeggio_joins: list[tuple[list[_Staff], Fraction, bool]] = []
         r"""Which group's arpeggios are one line from where, or no more (``connectArpeggios``)."""
-        self._times: dict[Fraction, TimeSignature] = {}
+        self._times: dict[Fraction, TimeChange] = {}
+        r"""The metre from each place where the file changes it: a ``\time``, numbers that are
+        only shown (``timeSignatureFraction``) or bars of another length (``measureLength``)."""
         self._beats: list[tuple[Fraction, BeatSettings | None]] = []
         r"""The beats set for the whole score, in text order; None where a ``\time`` undoes them."""
         self._tempos: list[TempoMark] = []
@@ -1764,16 +1766,37 @@ class _Interpreter:
 
     def _time(self, node: TimeNode, where: _Where, position: Fraction) -> Fraction:
         whole = self._bar_at(position) if node.only_shown else None
-        self._times[position] = replace(node.time, whole=whole)
+        time = replace(node.time, whole=whole)
+        self._times[position] = TimeChange(position, time, counted=not node.only_shown)
         self._beats.append((position, None))
         if node.beats is not None:
             self._beats.append((position, node.beats))
         return position
 
+    def _measure_length(
+        self, node: MeasureLengthNode, where: _Where, position: Fraction
+    ) -> Fraction:
+        r"""Bars as long as told from here, under the numbers in force, which print nothing.
+
+        ``\time`` sets the length of the bars with its numbers; this sets it alone. The beats
+        stay those of the numbers, so a ``\time`` at the same moment keeps its own and prints.
+        """
+        before = self._metre_at(position) or TimeChange(position, DEFAULT_TIME, printed=False)
+        numbers = Fraction(before.time.numerator, before.time.denominator)
+        time = replace(before.time, whole=None if node.length == numbers else node.length)
+        printed = before.printed and before.position == position
+        self._times[position] = replace(before, position=position, time=time, printed=printed)
+        return position
+
+    def _metre_at(self, position: Fraction) -> TimeChange | None:
+        """The change of metre in force at a position, if the file has written one by then."""
+        written = [at for at in self._times if at <= position]
+        return self._times[max(written)] if written else None
+
     def _bar_at(self, position: Fraction) -> Fraction:
         """How long the bars are at a position, by the metre in force there."""
-        written = [at for at in self._times if at <= position]
-        return self._times[max(written)].bar_length if written else Fraction(1)
+        metre = self._metre_at(position)
+        return metre.time.bar_length if metre is not None else Fraction(1)
 
     def _key(self, node: KeyNode, where: _Where, position: Fraction) -> Fraction:
         tonic = self._transposed(_absolute(node.tonic), where, node.span)
@@ -1970,14 +1993,12 @@ class _Interpreter:
         home.next_fingers_beside = None
         diamond = style == "harmonic" or node.marks.harmonic
         notes = tuple(
-            replace(
+            _looking(
                 _note(pitch, node, index, upper),
-                harmonic=diamond or _written_harmonic(node, index),
-                finger_left=left == "left" and _chord_finger(node, index),
-                finger_right=left == "right" and _chord_finger(node, index),
-                head_log=None
-                if node.repeat or index >= len(node.pitches)
-                else node.pitches[index].head_log,
+                diamond or _written_harmonic(node, index),
+                left == "left" and _chord_finger(node, index),
+                left == "right" and _chord_finger(node, index),
+                None if node.repeat or index >= len(node.pitches) else node.pitches[index].head_log,
             )
             for index, pitch in enumerate(pitches)
         )
@@ -2017,8 +2038,8 @@ class _Interpreter:
         ``R1*2`` rests two bars of 4/4. ``R4*5`` is a bar of 5/4 and not five of a quarter.
         """
         unit = Duration(duration.log2, duration.dots)
-        times = [at for at in self._times if at <= position]
-        measure = self._times[max(times)].bar_length if times else unit.length
+        metre = self._metre_at(position)
+        measure = metre.time.bar_length if metre is not None else unit.length
         if measure == unit.length or duration.length % measure:
             return int(duration.multiplier), unit
         count = int(duration.length / measure)
@@ -2358,8 +2379,9 @@ class _Interpreter:
 
     def _time_changes(self) -> tuple[TimeChange, ...]:
         changes = dict(self._times)
-        changes.setdefault(Fraction(0), DEFAULT_TIME)
-        return tuple(TimeChange(at, time) for at, time in sorted(changes.items()))
+        first = changes.get(Fraction(0), TimeChange(Fraction(0), DEFAULT_TIME))
+        changes[first.position] = replace(first, printed=True)  # a piece begins with its numbers
+        return tuple(change for _at, change in sorted(changes.items()))
 
     def _repeat_structure(
         self, length: Fraction
@@ -2703,6 +2725,16 @@ def _note(pitch: Pitch, node: NoteNode, index: int, upper: bool = True) -> Note:
     )
 
 
+def _looking(note: Note, harmonic: bool, left: bool, right: bool, head_log: int | None) -> Note:
+    """A note of :func:`_note` with the shape of its head and the side its finger stands on.
+
+    Nearly every note has none of them and is handed back as it is: no copy is made.
+    """
+    if not (harmonic or left or right) and head_log is None:
+        return note
+    return replace(note, harmonic=harmonic, finger_left=left, finger_right=right, head_log=head_log)
+
+
 def _unwritten_signs(
     signs: dict[Fraction, Barline], asked: dict[Fraction, Barline], bars: tuple[Bar, ...]
 ) -> tuple[tuple[Fraction, Barline], ...]:
@@ -2761,6 +2793,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     ClefNode: _Interpreter._clef,
     TempoNode: _Interpreter._tempo,
     PartialNode: _Interpreter._partial,
+    MeasureLengthNode: _Interpreter._measure_length,
     BarNode: _Interpreter._bar,
     RepeatCommandsNode: _Interpreter._repeat_commands,
     BarNumberNode: _Interpreter._bar_number,
@@ -2913,9 +2946,10 @@ def _one_slur_at_a_time(marks: Marks, voice: _Voice) -> Marks:
     last one of its kind has ended is not drawn, and the one that is open goes on. Nor is the
     second of ``((``.
     """
-    marks = replace(
-        marks, slur_starts=min(marks.slur_starts, 1), phrase_starts=min(marks.phrase_starts, 1)
-    )
+    if marks.slur_starts > 1 or marks.phrase_starts > 1:  # else as they are: no copy to make
+        marks = replace(
+            marks, slur_starts=min(marks.slur_starts, 1), phrase_starts=min(marks.phrase_starts, 1)
+        )
     slur_goes_on = voice.slur_open and not marks.slur_ends
     phrase_goes_on = voice.phrase_open and not marks.phrase_ends
     if slur_goes_on and marks.slur_starts:

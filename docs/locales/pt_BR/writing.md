@@ -16,7 +16,15 @@ exceção: ficam num arquivo auxiliar separado.
 
 Assim, **Ctrl+Z** desfaz uma edição na pauta como qualquer digitação, uma ação por vez. As setas
 **Desfazer** e **Refazer** ficam na ponta esquerda da faixa, antes das abas, ao lado de Novo, Abrir e Salvar, então
-estão disponíveis em qualquer aba; ficam cinza quando não há ação para desfazer ou refazer.
+estão disponíveis em qualquer aba; ficam cinza quando não há ação para desfazer ou refazer. Deixe o
+mouse sobre uma delas para ler qual passo ela dá; a barra inferior diz o que foi desfeito ou refeito. O
+que você digita logo depois de uma edição na pauta é um passo à parte.
+
+## Uma partitura nova
+
+*Arquivo ▸ Novo* (**Ctrl+N**) oferece uma partitura vazia, ou uma **como a que está aberta**: as mesmas
+pautas, instrumentos, claves, armadura e compasso, com tantos compassos quantos você pedir e uma pausa
+em cada um.
 
 ## Escrever no texto
 
@@ -38,11 +46,18 @@ Pare de digitar por um instante e a pauta acompanha. A barra inferior toca a mú
 
 **Problemas.** O que o Euterpes não consegue ler fica sublinhado no texto. Deixe o mouse sobre o
 sublinhado para saber por quê. Um sinal na barra inferior conta os problemas; clique nele para ir ao
-próximo. Um problema não impede que o restante apareça e toque. O que o leitor preserva, mas não
+próximo, ou segure **Shift** e clique para ir ao anterior. Uma janela diz o que está errado ali e também
+tem *Problema anterior* e *Próximo problema*. Um problema não impede que o restante apareça e toque. O que o leitor preserva, mas não
 desenha, não é problema. [Texto da partitura](score-text.md) lista o que é entendido.
 
 **Texto e pauta juntos.** Clique em uma nota na pauta e seu texto é selecionado. Mova o cursor do
-texto e a nota correspondente é destacada.
+texto e a nota correspondente é destacada. O que uma edição na pauta mudou no texto fica colorido até
+você fazer outra coisa.
+
+**Encontrar palavras e compassos.** **Ctrl+F** abre sob o texto uma barra que localiza palavras nele, e
+a partitura mostra cada lugar; **F3** vai ao próximo e **Shift+F3** ao anterior. **Ctrl+H** também as
+substitui, uma ou todas; todas juntas são um só passo para Desfazer. **Ctrl+G** pede o número de um
+compasso e vai até ele, no texto e na partitura. Os três estão no menu *Editar*.
 
 **Ocultar o texto.** **Ctrl+T**, a aba na divisão ao lado do texto ou **Texto** na aba Exibir
 desloca o texto para a esquerda e o traz de volta, na largura deixada. *Exibir ▸ Mostrar o texto*
@@ -54,12 +69,25 @@ faz o mesmo. Arraste a divisão para alargar ou estreitar o texto. O tamanho do 
 ### Ler e Editar
 
 Uma peça abre em **Ler**: nada feito na pauta a altera — nem clique, arrasto ou tecla. Um clique na
-nota muda onde a reprodução começa, para ouvir dali. Pressione **E**, ou *Editar* no grupo **Mouse** da
-aba Escrever, para passar a **Editar**, onde cliques selecionam e a paleta, as teclas e os arrastos
-mudam a partitura; **E** de novo (ou *Exibir*) volta a Ler. Em Editar, o cursor de reprodução não se move, para não
-atrapalhar. Em Ler, uma alteração tentada diz “Pressione E para mudar a partitura” na barra inferior;
+nota muda onde a reprodução começa, para ouvir dali. Pressione **E**, ou *Editar* no grupo **Mouse**,
+à esquerda na faixa, para passar a **Editar**, onde cliques selecionam e a paleta, as teclas e os arrastos
+mudam a partitura; **E** de novo (ou *Exibir*) volta a Ler. Esse grupo
+fica ali em todas as abas. Em Editar, um clique nunca move o cursor de
+reprodução, para não atrapalhar. Em Ler, uma alteração tentada diz “Pressione E para mudar a partitura”
+numa pequena etiqueta no lugar do clique e na barra inferior;
 clicar em uma ferramenta que ativa — marca, acidente, duração, Mover ou modo de Compasso — entra em
 Editar e a ativa ali.
+
+A barra inferior sempre diz o que um clique na partitura faz agora: Ler ou Editar, a ferramenta em mãos,
+ou que nota uma ligadura de expressão ainda espera.
+
+Em Editar, deixe o mouse sobre uma nota para ler seu nome, seu compasso e seu tempo (“D5 · compasso 14,
+tempo 2”). *Opções ▸ Acessibilidade ▸ Sob o mouse* desliga isso.
+
+**Clique com o botão direito** na partitura, ou pressione a tecla **Menu**, para o que pode ser feito
+ali: tocar a partir daqui, repetir a partir deste compasso ou até ele; em Ler, também praticar a peça, e
+em Editar, transpor, escrever palavras, transformar em pausa ou duplicar. Com uma ferramenta em mãos, um
+clique com o botão direito a larga.
 
 ### Selecionar
 
@@ -70,14 +98,15 @@ Editar e a ativa ali.
 - Clique na pauta vazia, sem valor de nota escolhido na paleta, para retirar a seleção.
 
 **Onde a reprodução começa.** Em **Ler**, com a música parada ou pausada, clicar numa nota ou na
-pauta vazia move o cursor de reprodução para lá; Tocar começa dali. Em **Editar**, o cursor nunca se
-move: cliques selecionam. O ponteiro mostra o que um clique fará: uma cruz onde escreve nota, a seta
+pauta vazia move o cursor de reprodução para lá; Tocar começa dali. Em **Editar**, os cliques
+selecionam e deixam o cursor onde está; *Tocar a partir daqui*, no menu do botão direito, e a [tira
+sobre a barra inferior](playback.md#reproduzir-uma-partitura) o movem. O ponteiro mostra o que um clique fará: uma cruz onde escreve nota, a seta
 comum em todo o resto (sobre nota seleciona; na pauta vazia move o cursor em Ler). O cursor de texto
 serve para o texto digitado, nunca para a pauta.
 
 ### Mover
 
-- Pressione uma nota e arraste para cima ou para baixo. Ela sobe ou desce pela pauta, grau a grau;
+- Com a ferramenta **Mover** ativa (a mão do grupo **Mouse**), pressione uma nota e arraste para cima ou para baixo. Ela sobe ou desce pela pauta, grau a grau;
   ao soltar, a altura muda no texto. Com várias notas selecionadas, pressione uma para mover todas.
 - **Acima** e **Abaixo** movem a seleção um grau. **Ctrl+Acima** e **Ctrl+Abaixo** movem uma oitava.
 - Arraste uma nota **para o lado** até outro tempo de sua voz e, no mesmo movimento, para cima ou
@@ -93,16 +122,17 @@ A paleta fica sobre a pauta, nas abas da faixa:
 
 - **Escrever**: modo do mouse, compassos, anotações, área de transferência e palavras (letras).
 - **Notas**: valores, pausas e acidentes (no Android, continuam na aba Escrever).
-- **Marcas**: tudo escrito sobre notas para tocar e ler: articulações, ornamentos, dinâmicas, sinais,
-  expressão, andamento, repetições e pedais.
-- **Partitura**: configuração da peça: clave, tonalidade, fórmula de compasso, compassos e títulos.
+- **Marcas**: tudo escrito sobre notas para tocar e ler: articulações, ornamentos, dinâmicas, cordas e sopros, dedilhado, oitava, expressão, andamento, repetições e pedais.
+- **Partitura**: configuração da peça: clave, tonalidade, fórmula de compasso e títulos.
 - **Instrumentos**: adicionar pauta de instrumento, verificar extensões, extrair uma parte e
   transpor.
 - **Exibir**: zoom, apresentação da partitura, páginas e texto.
 
 Novo, Abrir, Salvar, Desfazer e Refazer ficam na ponta esquerda, antes das abas, e Importar, Gravar
-e Exportar à extrema direita, em todas as abas. Numa janela estreita, Importar, Gravar e Exportar
-mostram só os ícones.
+e Exportar à extrema direita, em todas as abas. **Recortar**, **Copiar**, **Colar**, **Duplicar**,
+**Excluir** e **Transpor** ficam depois de Desfazer e Refazer, em cinza enquanto nenhuma nota está
+selecionada. Numa janela estreita, Importar, Gravar e Exportar
+mostram só os ícones, e esses seis cedem o lugar às abas; o menu *Editar* também os tem.
 
 ### Anotações
 
@@ -237,7 +267,8 @@ Instrumentos ([Composição](composition.md)).
 
 ## Tocar enquanto escreve
 
-Toque a partitura (**Ctrl+Espaço**) a qualquer momento. Pautas sem nota em uma linha ficam omitidas nessa
+Toque a partitura a qualquer momento: **Espaço** enquanto você trabalha na partitura, **Ctrl+Espaço** em
+qualquer lugar, também no texto. Pautas sem nota em uma linha ficam omitidas nessa
 linha, como o prelúdio de Rachmaninoff pede, e os cliques ainda encontram a pauta correta.
 
 As linhas da partitura são espaçadas a partir do que está desenhado: quando notas, sinais ou
@@ -256,6 +287,10 @@ cursor numa única linha musical. Uma página é uma folha: *Opções ▸ Visão
 Letter, Legal ou Tabloid; tamanho próprio em milímetros; em pé ou deitado — e as quebras ficam em
 barras para nenhuma linha musical ser cortada ao meio. O papel é A4 com margens de 2 cm até outra
 escolha; *Ajustar à janela* dá às páginas o tamanho da janela.
+
+*Exibir ▸ Ajustar à largura* (**Ctrl+0**) regula o zoom para que as linhas de uma página encham a janela
+de um lado ao outro, com as margens da página fora da vista. **Ctrl** e a roda também mudam o zoom, e a
+nota sob o ponteiro fica onde está.
 
 A página na tela é uma prévia da impressão: *Exportar como PDF* organiza as mesmas páginas no mesmo
 papel e tamanho em que seriam impressas.

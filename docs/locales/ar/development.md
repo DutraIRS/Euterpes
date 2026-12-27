@@ -80,10 +80,15 @@ py -3.12 -m venv .venv
 | `tools/screenshots.py <folder>` | ترسم كل صفحة من البرنامج الحقيقي، بالفاتح والداكن، في ملفات PNG. |
 | `tools/build_site.py` (`python -m tools.build_site`) | تولّد `docs/` والموقع في `website/`. |
 | `tools/fetch_engines.py` | نماذج homr وقارئ نصوصه، مثبَّتة بـ SHA-256، إلى `engines/`. |
-| `tools/i18n.py extract`، `check` | تجمع نصوص الواجهة في `messages.json`، وتبلّغ عن الترجمات الناقصة والقديمة والمعطوبة. |
+| `tools/accuracy/benchmark.py train` (أو `test --at COMMIT`) | تقرأ معيار استيراد الموسيقى المطبوعة: مجموعة تدريب واحدة ومجموعة اختبار واحدة (`tools/accuracy/benchmark.json`)، في كل منهما مسوح لمطبوعات حقيقية وقطع اصطناعية وملفات PDF من Mutopia، ويُقرأ الأخيران مرة كمسح ومرة من علامات ملف PDF نفسه. تُقرأ كل قطعة في عملية خاصة بها وتُحفظ فور قراءتها، فالتشغيل الذي أُوقف يكمل من حيث توقف. `--at COMMIT` يقرأ ببرنامج إيداع معيّن، و`--compare` يضع عمودين جنبًا إلى جنب قطعةً قطعة. مجموعة الاختبار مغلقة: لا تُقرأ إلا لإصدار، ببرنامج مودَع، ولا تُسمّى أي قطعة منها. |
+| `tools/accuracy/omr_accuracy.py --piece NAME --misses` | قطعة واحدة أو نوع واحد من قطع مجموعة التدريب، مع ما فات القراءة أو ما اختلقته. |
+| `tools/accuracy/accuracy_table.py` | تطبع أحدث أرقام كل عمود، المحفوظة في `ACCURACY-TABLE.csv`: كل تشغيل لـ `benchmark.py` يضع فيه كل عمود يقرؤه. |
+| `tools/accuracy/release_record.py VERSION RUN` | تنشر ما يقرؤه إصدار: `tools/accuracy/releases/VERSION.json` و`ACCURACY.md`. وترفض إذا كان رقم أدنى مما في الإصدار السابق. |
+| `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | قطع جديدة للمعيار: موسيقى مؤلفة عشوائيًا من بذرة ومنقوشة بـ LilyPond، ليُجرَّب القارئ على قطع لم يُصلَح عليها قط. |
+| `tools/i18n.py extract`، `check`، `merge`، `rename` | تجمع نصوص الواجهة في `messages.json`؛ وتبلّغ عن الترجمات الناقصة والقديمة والمعطوبة؛ وتضيف ترجمات ملف JSON؛ وتحتفظ بترجمات النص المعاد صوغه. |
 | `tools/make_icon.py`، `make_smufl_subset.py` | الأيقونة، والمجموعة الفرعية من خط الموسيقى. |
 
-يوجد التوثيق في `docs/`؛ والترجمات في `docs/locales/<code>/`. الموقع مولَّد، ويُبنى من جديد من `docs/` كلما تغيّر `main` (`.github/workflows/pages.yml`): لا تعدّل HTML المولَّد يدويًا، وأودِع `website/` بعد إعادة بنائه مع تغييرات التوثيق. اقتصر في ادعاءاتك على ما تُظهره الشيفرة والاختبارات.
+يوجد التوثيق في `docs/`؛ والترجمات في `docs/locales/<code>/`. الموقع مولَّد، ويُبنى من جديد من `docs/` كلما تغيّر `main` (`.github/workflows/pages.yml`)؛ وما دام إصدار `main` لم يُنشر بعد فإن البناء ينتظر، ويجري عند نشره. لا تعدّل HTML المولَّد يدويًا، وأودِع `website/` بعد إعادة بنائه مع تغييرات التوثيق. اقتصر في ادعاءاتك على ما تُظهره الشيفرة والاختبارات.
 
 ## بناء حزم Windows
 

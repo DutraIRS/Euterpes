@@ -48,13 +48,16 @@ object Core {
     private val scanner = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
 
     /**
-     * Read the music of a [picture] with homr's models (`scan_picture`), on a thread of its own:
-     * it takes about a minute, and keeps no score, so the core's other calls go on meanwhile. One
-     * page is read at a time.
+     * Read the music of a [file], a picture or a PDF whose pages were [drawn] into a folder, with
+     * homr's models (`scan_picture`), on a thread of its own: it takes about a minute a page, and
+     * keeps no score, so the core's other calls go on meanwhile. One page is read at a time.
      */
-    suspend fun scan(context: Context, picture: String): String = withContext(scanner) {
-        ScanModels.asFiles(context) { models -> mobile.callAttr("scan_picture", picture, models.absolutePath).toString() }
-    }
+    suspend fun scan(context: Context, file: String, drawn: String, follower: ScanFollower): String =
+        withContext(scanner) {
+            ScanModels.asFiles(context) { models ->
+                mobile.callAttr("scan_picture", file, models.absolutePath, drawn, follower).toString()
+            }
+        }
 
     /** Remove copies of the scanning models left behind, once no page is being read. */
     suspend fun clearScan(context: Context) = withContext(scanner) { ScanModels.clear(context) }

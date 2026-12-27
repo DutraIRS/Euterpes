@@ -3,7 +3,6 @@
 import os
 import subprocess
 import sys
-import time
 import uuid
 from pathlib import Path
 
@@ -21,6 +20,7 @@ from euterpes.ui.score_view import load_music_font
 from euterpes.ui.single_instance import listen, message_from_args, send_to_running
 from tests.builders import minuet
 from tests.fakes import FakeClock, RecordingSynth
+from tests.waiting import wait_until
 
 SCORE = "\\version \"2.26.0\"\n\\relative c'' { a4 b c d | e1 }\n"
 
@@ -39,14 +39,6 @@ _LAUNCH = (
 )
 """A second launch, as its own process: on Windows a pipe written from a thread of this one
 never completes, so a thread would not stand for it."""
-
-
-def _wait(qt, condition, seconds=10.0):
-    end = time.monotonic() + seconds
-    while not condition() and time.monotonic() < end:
-        qt.processEvents()
-        time.sleep(0.01)
-    return condition()
 
 
 def test_a_launch_with_a_file_asks_to_open_it_by_its_full_path(monkeypatch, tmp_path):
@@ -95,7 +87,7 @@ def test_the_running_window_receives_the_message(qt, tmp_path):
         env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
     )
     try:
-        assert _wait(qt, lambda: launch.poll() is not None, 20.0)
+        assert wait_until(qt, lambda: launch.poll() is not None, 20.0)
         assert launch.returncode == 0, "the running window answered"
         assert received == [{"open": "/a/b.ly", "activate": True}]
     finally:
@@ -117,7 +109,7 @@ def test_garbage_on_the_socket_is_ignored(qt, tmp_path):
             socket.write(junk)
             socket.waitForBytesWritten(1000)
             socket.disconnectFromServer()
-        _wait(qt, lambda: False, 0.3)
+        wait_until(qt, lambda: False, 0.3)
         assert received == []
     finally:
         server.close()
@@ -156,7 +148,7 @@ def test_a_launch_waits_for_the_dialog_that_is_open(window, qt, tmp_path):
     window.handle_launch({"activate": True, "open": str(score)})
     assert window._session.path is None
     dialog.close()
-    assert _wait(qt, lambda: window._session.path == score, 5)
+    assert wait_until(qt, lambda: window._session.path == score)
 
 
 def test_unsaved_changes_are_asked_about_first(window, qt, tmp_path, monkeypatch):

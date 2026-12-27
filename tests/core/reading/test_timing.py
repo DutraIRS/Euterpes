@@ -801,3 +801,30 @@ def test_a_figure_over_its_notes_or_under_them_is_told_with_its_ratio():
         assert bar is not None
         ratios = [chord.ratio for lane in bar.staves[0] for _, chord in lane.entries]
         assert [type(ratio) for ratio in ratios] == [side] * 3 + [type(None)] * 2
+
+
+def _sextuplets_begun_apart(first):
+    """Two quarters, stems down, under two beams of five sixteenths with ``first`` before each."""
+    notes = []
+    for half, x in enumerate((10, 50)):
+        notes += [first(x), _note(x + 0.2, 2, DOWN, position=-6)]
+        notes += [_note(x + 6 * n, 4, beam=half) for n in range(1, 6)]
+    return notes
+
+
+def test_a_rest_before_a_beam_one_note_short_of_a_tuplet_the_piece_numbers_begins_it():
+    """No beam joins the rest to the notes, and the quarters under them are as written."""
+    notes = _sextuplets_begun_apart(lambda x: _rest(x, 4))
+    bar = _bar(notes, Fraction(1, 2), sizes=UNNUMBERED | {6})
+    assert bar is not None
+    ratios = _ratios(bar)
+    assert [ratios[n] for n in (1, 8)] == [None, None]
+    assert {ratios[n] for n in range(14) if n not in (1, 8)} == {(6, 4)}
+
+
+def test_a_note_with_its_own_flag_before_such_a_beam_begins_the_tuplet_too():
+    notes = [_note(10, 4, position=-6), *(_note(10 + 6 * n, 4, DOWN, beam=0) for n in range(1, 6))]
+    notes += [_note(50 + 6 * n, 4, DOWN, beam=1) for n in range(4)]
+    bar = _bar(notes, Fraction(1, 2), sizes=UNNUMBERED | {6})
+    assert bar is not None
+    assert list(_ratios(bar).values()) == [(6, 4)] * 6 + [None] * 4

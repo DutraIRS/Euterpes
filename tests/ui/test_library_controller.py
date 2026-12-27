@@ -2,8 +2,6 @@
 
 from pathlib import Path
 
-from PySide6.QtTest import QTest
-
 from euterpes import settings
 from euterpes.core.library import LibraryPiece
 from euterpes.services.library import Library
@@ -13,10 +11,11 @@ from euterpes.ui import library_seed
 from euterpes.ui.background import wait_for_background
 from euterpes.ui.library_controller import LibraryController
 from euterpes.ui.library_page import LibraryPage
-from euterpes.ui.main_window import LIBRARY_DELAY_MS, MainWindow
+from euterpes.ui.main_window import MainWindow
 from euterpes.ui.score_view import load_music_font
 from tests.builders import minuet
 from tests.fakes import FakeClock, RecordingSynth
+from tests.waiting import wait_until
 
 MINUET = r"\relative c'' { \time 3/4 d4 g, a | b c d | g,2. }"
 
@@ -57,8 +56,7 @@ def test_the_window_lists_the_library_only_once_it_has_had_time_to_show(qt, tmp_
         qt.processEvents()
         page = window._library_page
         assert page.find_item(("anon-minuet",)) is None
-        QTest.qWait(3 * LIBRARY_DELAY_MS)
-        assert page.find_item(("anon-minuet",)) is not None
+        assert wait_until(qt, lambda: page.find_item(("anon-minuet",)) is not None)
     finally:
         window.close()
 

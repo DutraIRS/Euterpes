@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
+from fractions import Fraction
 
 from PySide6.QtCore import QPointF, QRectF
 
@@ -68,6 +70,53 @@ def view_point(panes: Sequence[Pane], x: float, y: float, zoom: float) -> QPoint
     )
     dx, dy = (pane.dx, pane.dy) if pane is not None else (0.0, 0.0)
     return QPointF(x * zoom + dx, y * zoom + dy)
+
+
+@dataclass(frozen=True, slots=True)
+class Spot:
+    """A point of the view told by the music near it, to find it again in another layout.
+
+    Attributes:
+        position: The written position it is nearest to on its line; None up by the title.
+        across: How far right of that position it is, in staff spaces; by the title, its share of
+            the layout's width.
+        down: How far below the top of the line, in staff spaces; by the title, of the layout.
+    """
+
+    position: Fraction | None
+    across: float
+    down: float
+
+
+def spot_at(layout: Layout, panes: Sequence[Pane], point: QPointF, zoom: float) -> Spot | None:
+    """What the music near a view point says of where it is; None where there is none."""
+    pane = pane_at(panes, point)
+    if pane is None:
+        return None
+    x, y = pane.to_layout(point, zoom)
+    lines = [system for system in pane.systems if system.stops]
+    if not lines or (pane.header and y < lines[0].top):
+        return Spot(None, x / layout.width, y)
+    line = min(lines, key=lambda system: max(system.top - y, y - system.bottom, 0.0))
+    inside = min(max(x, line.left), line.right)
+    position = layout.position_at(inside, (line.top + line.bottom) / 2)
+    place = layout.cursor(position) if position is not None else None
+    if place is None:
+        return None
+    return Spot(position, x - place.x, y - layout.systems[place.system].top)
+
+
+def point_of(spot: Spot, layout: Layout, panes: Sequence[Pane], zoom: float) -> QPointF | None:
+    """Where a spot is in the view now; None when its music is no longer there."""
+    if spot.position is None:
+        pane, x, y = next(iter(panes), None), spot.across * layout.width, spot.down
+    else:
+        place = layout.cursor(spot.position)
+        if place is None:
+            return None
+        pane = pane_of(panes, place.system)
+        x, y = place.x + spot.across, layout.systems[place.system].top + spot.down
+    return None if pane is None else QPointF(x * zoom + pane.dx, y * zoom + pane.dy)
 
 
 GHOST_LEDGER_REACH = 14

@@ -7,7 +7,7 @@ naturale, scarica uno dei soundfont gratuiti che offrono le Opzioni, oppure port
 ## Dal programma di installazione
 
 Il programma di installazione per Windows ha una pagina Sound che propone uno di tre soundfont General MIDI gratuiti,
-oppure nessuno. Il programma di installazione parla solo inglese, quindi qui le sue scelte sono indicate come le mostra:
+oppure nessuno. La pagina Sound del programma di installazione è solo in inglese, quindi qui le sue scelte sono indicate come le mostra:
 
 | Scelta | Soundfont | Dimensione | Licenza |
 |---|---|---|---|
@@ -62,7 +62,7 @@ Apri le Opzioni e trova Suono.
 2. I preset del file vengono elencati (nome, banco, programma). Il primo suona subito la
    musica.
 3. Scegli «Suono della musica» e «Suono del tono dell'accordatore» dagli elenchi, e premi
-   **Applica** o **OK**. Il tono dell'accordatore è il tono puro a meno che tu non scelga un preset. Un preset con un campione in loop tiene il
+   **Applica** o **OK**. Il tono dell'accordatore prende lo stesso preset della musica quando un soundfont viene aggiunto o usato; scegline un altro, o *Tono puro*, dal suo elenco. Un preset con un campione in loop tiene il
    tono quanto vuoi; un campione singolo (una batteria, per esempio) suona una volta.
 4. I tuoi soundfont sono elencati in «I tuoi soundfont», ciascuno con **Usa** o **In uso** (quello che suona è in grassetto) ed **Elimina** o **Rimuovi dall'elenco**. **Elimina** rimuove una copia fatta da Euterpes, dopo aver chiesto; **Rimuovi dall'elenco** dimentica un file usato dove si trova, e lascia lì il file. Il tuo file originale non viene mai eliminato. «Sintetizzatore integrato», nello stesso elenco, smette di usare un soundfont e conserva il file.
 

@@ -10,9 +10,13 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -33,10 +37,14 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -44,7 +52,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +67,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.res.ResourcesCompat
 import kotlin.math.max
@@ -136,15 +144,26 @@ class ScoreViewState {
         return top - scrollY
     }
 
-    /** The zoom at which the paper chosen fills the view's width (a spread's two sheets together). */
-    private fun fitted(sheets: Sheets): Float =
-        ((width - (spread(sheets) + 1) * rim(sheets)) / (spread(sheets) * sheets.paper))
-            .coerceIn(MIN_ZOOM, MAX_ZOOM)
+    /**
+     * The zoom at which the paper chosen fills the view's width (a spread's two sheets together).
+     * Follow's one line is smaller where the view is too low for it, as far as it can still be read.
+     */
+    private fun fitted(sheets: Sheets): Float {
+        val across = (width - (spread(sheets) + 1) * rim(sheets)) / (spread(sheets) * sheets.paper)
+        val whole = if (sheets.view == FOLLOW) height / sheets.height else across
+        return min(across, max(whole, across * LEAST_FOLLOW)).coerceIn(MIN_ZOOM, MAX_ZOOM)
+    }
 
-    /** The zoom at which the paper chosen is as wide as the view: where the music starts out. */
+    /**
+     * Take the zoom at which the paper chosen is as wide as the view, where the music starts out,
+     * with the same music in view: the text or the tools opened beside it do not lose the place.
+     */
     fun fit(sheets: Sheets) {
         if (width <= 0) return
-        zoom = fitted(sheets)
+        val scale = fitted(sheets) / zoom
+        zoom *= scale
+        scrollX *= scale
+        scrollY *= scale
         clamp(sheets)
     }
 
@@ -204,12 +223,37 @@ class ScoreViewState {
     /** A finger's width on the glass, in pixels: a note this near is taken, whatever the zoom. */
     var fingerPx = 0f
 
+    /** The same in staff spaces: how far from a note a touch still takes it. */
+    val reach get() = max(Sheets.REACH, fingerPx / zoom)
+
     /** The middle of the note head under a finger's reach, in staff spaces of its sheet. */
     fun grabbed(sheets: Sheets, at: Offset): Offset? {
         val page = pageAt(sheets, at) ?: return null
         val point = onSheet(sheets, page, at)
-        val reach = max(Sheets.REACH, fingerPx / zoom)
         return sheets.headNear(page, point.x, point.y, reach)?.second
+    }
+
+    /** The moment of the first music in view, or null while the score stands at its very top. */
+    fun momentShown(sheets: Sheets): Float? {
+        if (scrollX <= 0f && scrollY <= 0f) return null
+        return sheets.cursor.firstOrNull { row ->
+            if (sheets.view == FOLLOW) {
+                sheetLeft(sheets, row.page) + row.x * zoom >= 0
+            } else {
+                sheetTop(sheets, row.page) + row.bottom * zoom > 0
+            }
+        }?.seconds
+    }
+
+    /** Scroll so that the music of a moment comes first in view. */
+    fun showFrom(sheets: Sheets, moment: Float) {
+        val row = sheets.cursorAt(moment) ?: return
+        if (sheets.view == FOLLOW) {
+            scrollX = row.x * zoom - anchor(sheets, row.x)
+        } else {
+            scrollY += sheetTop(sheets, row.page) + (row.top - REVEAL) * zoom
+        }
+        clamp(sheets)
     }
 
     /** The address of words linked under a point of the view, or null. */
@@ -261,7 +305,7 @@ class ScoreViewState {
         }
         val top = sheetTop(sheets, row.page) + row.top * zoom
         val bottom = sheetTop(sheets, row.page) + row.bottom * zoom
-        if (top < 0 || bottom > height) scrollY += top - REVEAL
+        if (top < 0 || bottom > height) scrollY += top - REVEAL * zoom
         val x = sheetLeft(sheets, row.page) + row.x * zoom
         if (x < 0 || x > width) scrollX += x - width / 4f
         clamp(sheets)
@@ -280,7 +324,12 @@ class ScoreViewState {
     companion object {
         const val MIN_ZOOM = 2f
         const val MAX_ZOOM = 40f
-        const val REVEAL = 24f
+
+        /** The room left over a line of music scrolled to, for what stands over its staff, in staff spaces. */
+        const val REVEAL = 5f
+
+        /** The smallest follow makes a line to fit it in a low view, of its size in a high one. */
+        const val LEAST_FOLLOW = 0.6f
 
         /** The least room between the held signs and the cursor in follow, in staff spaces. */
         const val FOLLOW_LEAD = 5f
@@ -310,7 +359,7 @@ class ScoreOverlay(
 class Moved(val scale: Float, val push: Float = 0f, val headOnly: Boolean = true)
 
 /** The colours a score is painted with: the paper, the ink, the desk around the sheets. */
-private class Inks(
+private data class Inks(
     val paper: Int,
     val ink: Int,
     val desk: Int,
@@ -361,6 +410,7 @@ internal class Painter(music: Typeface) {
                 )
             }
             is PolygonItem -> polygon(canvas, item.points, left, top, z)
+            is BeamItem -> polygon(canvas, item.points, left, top, z)
             is CurveItem -> curve(canvas, item, left, top, z)
             is TextItem -> text(canvas, item, left, top, z)
             is PictureItem -> picture(canvas, item, left, top, z)
@@ -379,22 +429,20 @@ internal class Painter(music: Typeface) {
         canvas.drawPath(path, fill)
     }
 
-    /** A tie or a slur: out along one edge and back along the other, filled, its ends round. */
+    /** A tie or a slur: out along one edge and back along the other, filled. */
     private fun curve(canvas: android.graphics.Canvas, c: CurveItem, left: Float, top: Float, z: Float) {
         val p = c.points
-        val swell = maxOf(c.thickness - CURVE_ENDS, 0f) / 0.75f / 2f
+        val end = CURVE_ENDS / 2f
+        val swell = maxOf(c.thickness - CURVE_ENDS, 0f) / 0.75f / 2f + end
         fun x(i: Int) = left + p[i * 2] * z
         fun y(i: Int, lift: Float = 0f) = top + (p[i * 2 + 1] + lift) * z
         path.reset()
-        path.moveTo(x(0), y(0))
-        path.cubicTo(x(1), y(1, swell), x(2), y(2, swell), x(3), y(3))
-        path.cubicTo(x(2), y(2, -swell), x(1), y(1, -swell), x(0), y(0))
+        path.moveTo(x(0), y(0, end))
+        path.cubicTo(x(1), y(1, swell), x(2), y(2, swell), x(3), y(3, end))
+        path.lineTo(x(3), y(3, -end))
+        path.cubicTo(x(2), y(2, -swell), x(1), y(1, -swell), x(0), y(0, -end))
         path.close()
-        fill.style = Paint.Style.FILL_AND_STROKE
-        fill.strokeWidth = CURVE_ENDS * z
-        fill.strokeJoin = Paint.Join.ROUND
         canvas.drawPath(path, fill)
-        fill.style = Paint.Style.FILL
     }
 
     private fun text(canvas: android.graphics.Canvas, t: TextItem, left: Float, top: Float, z: Float) {
@@ -538,26 +586,30 @@ fun ScoreView(
     overlay: ScoreOverlay? = null,
     shown: Sheets? = state.sheets,
     view: ScoreViewState = state.view,
-    // A tap (or a press held) on music shown apart from the piece, on its sheet, for its own
-    // tools: dictation's answer. Without it, reading's taps are as they always were.
-    tapped: ((page: Int, x: Float, y: Float, hold: Boolean) -> Unit)? = null,
+    // The writing tools of music shown apart from the piece: dictation's answer. Without them,
+    // reading's taps are as they always were.
+    tools: StaffTools? = null,
 ) {
-    val tap by rememberUpdatedState(tapped)
     val context = LocalContext.current
     val palette = colours
-    val sheets = shown
+    // While a piece is read, nothing: not the last one's music under the new one's title.
+    val sheets = shown.takeIf { overlay != null || state.opening == null }
     val editing = state.editing && overlay == null
+    val inHand = if (editing) state.staffTools else tools
     val painter = remember {
         Painter(ResourcesCompat.getFont(context, R.font.bravura) ?: Typeface.DEFAULT)
     }
     val annotationPainter = remember { AnnotationPainter() }
     val dressPainter = remember { PageDressPainter() }
+    val graphics = LocalGraphicsContext.current
+    val drawn = remember(graphics) { DrawnSheets(graphics) }
+    DisposableEffect(drawn) { onDispose(drawn::clear) }
     var annotationPreview by remember { mutableStateOf<AnnotationMark?>(null) }
     val density = LocalDensity.current
     var box by remember { mutableStateOf<Pair<Offset, Offset>?>(null) }
     // Read through this, the time going by does not compose all of the score's view again.
     val started by remember(state) { derivedStateOf { state.seconds > 0f } }
-    view.gap =with(density) { (if (LocalCompact.current) 6f else 18f) * this.density }
+    view.gap = with(density) { (if (LocalCompact.current) 6f else 18f) * this.density }
     // The lines of a scroll are as wide as the view at this zoom: another zoom, another width.
     LaunchedEffect(sheets?.view, view.width, view.zoom, state.sheets) {
         if (shown === state.sheets && sheets?.view == SCROLL && view.width > 0) {
@@ -625,7 +677,7 @@ fun ScoreView(
                                 view.linkAt(shown, at)?.let { return@detectTapGestures openLink(context, it) }
                                 val page = view.pageAt(shown, at) ?: return@detectTapGestures
                                 val on = view.onSheet(shown, page, at)
-                                state.staffTap(page, on.x, on.y)
+                                state.staffTools.tap(page, on.x, on.y, hold = false, view.reach)
                             }
                         }
                         .scrollable(vertical, Orientation.Vertical)
@@ -636,49 +688,28 @@ fun ScoreView(
                         .pointerInput(sheets, editing) { moveBars(state, view, sheets) }
                         // Last, so that once a press is held the drag is this one's, not a scroll.
                         .pointerInput(sheets, editing) {
-                            detectDragGesturesAfterLongPress(
-                                onDragStart = {
-                                    val moves = state.armed == MOVE && sheets != null && view.onNote(sheets, it)
-                                    box = if (moves) null else it to it
-                                },
-                                onDrag = { change, _ ->
-                                    change.consume()
-                                    box = box?.let { it.first to change.position }
-                                },
-                                onDragCancel = { box = null },
-                                onDragEnd = {
-                                    val (from, to) = box ?: return@detectDragGesturesAfterLongPress
-                                    box = null
-                                    val shown = sheets ?: return@detectDragGesturesAfterLongPress
-                                    val page = view.pageAt(shown, from) ?: return@detectDragGesturesAfterLongPress
-                                    val first = view.onSheet(shown, page, from)
-                                    if ((to - from).getDistance() < viewConfiguration.touchSlop) {
-                                        state.staffTap(page, first.x, first.y, hold = true)
-                                    } else {
-                                        val last = view.onSheet(shown, page, to)
-                                        state.staffBox(page, first.x, first.y, last.x, last.y)
-                                    }
-                                },
+                            pressHeld(
+                                view, sheets, state.staffTools,
+                                free = { at -> state.armed != MOVE || sheets == null || !view.onNote(sheets, at) },
+                                boxed = { box = it },
+                                choose = { page, first, last -> state.staffBox(page, first.x, first.y, last.x, last.y) },
                             )
                         }
-                } else if (tapped != null) {
+                } else if (tools != null) {
                     // Music with its own tools: it moves freely under the fingers, and a tap
                     // goes to them at once; no double tap holds a quick second tap back.
                     Modifier
                         .pointerInput(sheets, editing) { roam(view, sheets) }
-                        .pointerInput(sheets, editing, true) {
-                            fun hit(at: Offset, hold: Boolean) {
-                                val shown = sheets ?: return
-                                if (at.x < view.heldEdge(shown)) return
-                                val page = view.pageAt(shown, at) ?: return
+                        .pointerInput(sheets, tools) {
+                            detectTapGestures(onLongPress = {}) { at ->
+                                val shown = sheets ?: return@detectTapGestures
+                                if (at.x < view.heldEdge(shown)) return@detectTapGestures
+                                val page = view.pageAt(shown, at) ?: return@detectTapGestures
                                 val on = view.onSheet(shown, page, at)
-                                tap?.invoke(page, on.x, on.y, hold)
+                                tools.tap(page, on.x, on.y, hold = false, view.reach)
                             }
-                            detectTapGestures(
-                                onLongPress = { at -> hit(at, true) },
-                                onTap = { at -> hit(at, false) },
-                            )
                         }
+                        .pointerInput(sheets, tools) { pressHeld(view, sheets, tools) }
                 } else {
                     // Reading: the music moves freely under the fingers and nothing is chosen.
                     Modifier
@@ -711,7 +742,8 @@ fun ScoreView(
             if (sheets != null) {
                 val marked = overlay?.colours?.invoke()?.mapValues { it.value.toArgb() }
                     ?: state.chosen.associateWith { inks.chosen }
-                drawSheets(painter, dressPainter, dress!!, view, sheets, inks, marked, overlay?.moved?.invoke().orEmpty())
+                val paint = SheetPaint(painter, dressPainter, dress!!, sheets, inks, view.zoom, marked)
+                drawSheets(drawn, paint, view, sheets, overlay?.moved?.invoke().orEmpty())
                 drawIntoCanvas { canvas ->
                     val native = canvas.nativeCanvas
                     for (mark in sheets.annotations) {
@@ -754,17 +786,7 @@ fun ScoreView(
                 }
                 drawHeld(painter, view, sheets, inks)
                 if (editing) drawBarMarks(state.barMarks, view, sheets, Color(inks.chosen), Color(inks.paper))
-                state.ghost?.let { (page, at) ->
-                    if (page in sheets.pages.indices) {
-                        val z = view.zoom
-                        val centre = Offset(view.sheetLeft(sheets, page) + at.x * z, view.sheetTop(sheets, page) + at.y * z)
-                        drawOval(
-                            Color(inks.chosen).copy(alpha = 0.6f),
-                            Offset(centre.x - 0.65f * z, centre.y - 0.5f * z),
-                            Size(1.3f * z, z),
-                        )
-                    }
-                }
+                inHand?.ghost?.let { drawGhost(it, view, sheets, Color(inks.chosen), palette) }
                 box?.let { (from, to) ->
                     val corner = Offset(min(from.x, to.x), min(from.y, to.y))
                     val area = Size(abs(to.x - from.x), abs(to.y - from.y))
@@ -784,14 +806,119 @@ fun ScoreView(
             }
         }
         if (editing && sheets != null) WordBox(state, view, sheets)
-        if (state.engraving && overlay == null) {
-            Box(Modifier.align(Alignment.Center)) {
-                CircularProgressIndicator(color = palette.accent)
-            }
+        if ((state.engraving || state.opening != null) && overlay == null) {
+            Waiting(Modifier.align(Alignment.Center))
         } else if (sheets == null && state.ready) {
             Text(stringResource(R.string.engraving), Modifier.align(Alignment.Center), color = palette.textMuted)
         }
     }
+}
+
+/** The circle that turns while the score is drawn, and what is done once that takes a while. */
+@Composable
+private fun Waiting(modifier: Modifier) {
+    val palette = colours
+    var long by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(LONG_WAIT)
+        long = true
+    }
+    val ground = if (long) Modifier.background(palette.surface, RoundedCornerShape(12.dp)) else Modifier
+    Column(modifier.then(ground).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        CircularProgressIndicator(color = palette.accent)
+        if (long) Text(stringResource(R.string.engraving), Modifier.padding(top = 12.dp), color = palette.text)
+    }
+}
+
+/** How long a score may take to be drawn before the wait is put into words, in milliseconds. */
+private const val LONG_WAIT = 1000L
+
+/** How far a note being aimed goes up or down as the finger does: half, for one step at a time. */
+private const val AIMED = 0.5f
+
+/**
+ * A press held on the music, once it is let go: with a note value in hand it writes the note,
+ * which shows under the finger until then and is aimed by moving; without one it adds the note
+ * there to those chosen, or, dragged where there is a [choose], takes what is in the box drawn.
+ * A press where [free] says no is another gesture's.
+ */
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.pressHeld(
+    view: ScoreViewState,
+    sheets: Sheets?,
+    tools: StaffTools,
+    free: (Offset) -> Boolean = { true },
+    boxed: (Pair<Offset, Offset>?) -> Unit = {},
+    choose: ((page: Int, first: Offset, last: Offset) -> Unit)? = null,
+) {
+    if (sheets == null) return
+    var from: Offset? = null
+    var at = Offset.Zero
+    var page = 0
+    var aims = false
+    fun over() {
+        from = null
+        boxed(null)
+        tools.ghost.letGo()
+    }
+    fun aim() = view.onSheet(sheets, page, at).let { tools.aim(page, it.x, it.y) }
+    detectDragGesturesAfterLongPress(
+        onDragStart = { down ->
+            val on = view.pageAt(sheets, down)
+            from = down.takeIf { on != null && it.x >= view.heldEdge(sheets) && free(it) }
+            at = down
+            page = on ?: 0
+            aims = tools.writes
+            if (from != null && aims) aim()
+        },
+        onDrag = { change, by ->
+            change.consume()
+            val start = from ?: return@detectDragGesturesAfterLongPress
+            at = if (aims) at + Offset(by.x, by.y * AIMED) else change.position
+            if (aims) aim() else if (choose != null) boxed(start to at)
+        },
+        onDragCancel = ::over,
+        onDragEnd = {
+            val start = from
+            over()
+            if (start == null) return@detectDragGesturesAfterLongPress
+            val first = view.onSheet(sheets, page, start)
+            val last = view.onSheet(sheets, page, at)
+            when {
+                aims -> tools.tap(page, last.x, last.y, hold = false, view.reach)
+                choose == null || (at - start).getDistance() < viewConfiguration.touchSlop ->
+                    tools.tap(page, first.x, first.y, hold = true, view.reach)
+                else -> choose(page, first, last)
+            }
+        },
+    )
+}
+
+/** How far over the note under a finger its name stands, to be seen past the finger. */
+private val NAME_ABOVE = 64.dp
+
+/** The note held under a finger, and its name above the finger. */
+private fun DrawScope.drawGhost(ghost: GhostNote, view: ScoreViewState, sheets: Sheets, colour: Color, palette: Palette) {
+    val (page, at) = ghost.place ?: return
+    if (page !in sheets.pages.indices) return
+    val z = view.zoom
+    val centre = Offset(view.sheetLeft(sheets, page) + at.x * z, view.sheetTop(sheets, page) + at.y * z)
+    drawOval(colour.copy(alpha = 0.6f), Offset(centre.x - 0.65f * z, centre.y - 0.5f * z), Size(1.3f * z, z))
+    if (ghost.name.isEmpty()) return
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        textSize = 20.dp.toPx()
+        color = palette.text.toArgb()
+    }
+    val room = Size(paint.measureText(ghost.name) + 24.dp.toPx(), 36.dp.toPx())
+    // Above the finger, or under it at the top of the view, and never past the sides.
+    val above = centre.y - NAME_ABOVE.toPx() - room.height
+    val top = if (above >= 0f) above else centre.y + NAME_ABOVE.toPx()
+    val left = (centre.x - room.width / 2).coerceIn(0f, max(size.width - room.width, 0f))
+    val round = CornerRadius(8.dp.toPx())
+    drawRoundRect(palette.surface, Offset(left, top), room, round)
+    drawRoundRect(colour, Offset(left, top), room, round, style = Stroke(1.5.dp.toPx()))
+    val baseline = top + room.height / 2 - (paint.ascent() + paint.descent()) / 2
+    drawIntoCanvas { it.nativeCanvas.drawText(ghost.name, left + room.width / 2, baseline, paint) }
 }
 
 private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.annotationGestures(
@@ -877,6 +1004,10 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.roam(
                 val event = awaitPointerEvent()
                 val pressed = event.changes.filter { it.pressed }
                 if (pressed.isEmpty()) break
+                if (pressed.all { it.isConsumed }) { // a note being aimed: the page stays
+                    single = false
+                    continue
+                }
                 if (pressed.size > 1) single = false
                 val zoom = event.calculateZoom()
                 val centre = event.calculateCentroid(useCurrent = true)
@@ -1001,7 +1132,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.moveNote
         while (true) {
             val event = awaitPointerEvent()
             if (event.changes.count { it.pressed } > 1) {
-                state.dragCancelled()
+                state.staffTools.ghost.letGo()
                 return@awaitEachGesture
             }
             val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -1019,7 +1150,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.moveNote
                 state.staffDragged(page, from.x, from.y, to.x, to.y)
             }
         }
-        state.dragCancelled()
+        state.staffTools.ghost.letGo()
     }
 }
 
@@ -1068,65 +1199,94 @@ private fun DrawScope.drawPaper(painter: Painter, view: ScoreViewState, sheets: 
     }
 }
 
+/** The sheets in sight: what stands still kept as it was drawn, the notes [moved] over it. */
 private fun DrawScope.drawSheets(
-    painter: Painter,
-    dressPainter: PageDressPainter,
-    dress: PageDress,
+    drawn: DrawnSheets,
+    paint: SheetPaint,
     view: ScoreViewState,
     sheets: Sheets,
-    inks: Inks,
-    marked: Map<Int, Int>,
     moved: Map<Int, Moved>,
 ) {
-    val z = view.zoom
-    val width = view.sheetWidth(sheets)
-    val height = view.sheetHeight(sheets)
-    painter.ink(inks.ink)
-    val sheeted = sheets.view == PAGES
-    drawIntoCanvas { canvas ->
-        val native = canvas.nativeCanvas
-        sheets.pages.forEachIndexed { index, items ->
-            val top = view.sheetTop(sheets, index)
-            val left = view.sheetLeft(sheets, index)
-            if (top > size.height || top + height < 0 || left > size.width || left + width < 0) {
-                return@forEachIndexed
+    val sheet = Size(view.sheetWidth(sheets), view.sheetHeight(sheets))
+    val apart = moved.keys.toSet()
+    val key = paint.key(apart)
+    val shown = mutableListOf<Int>()
+    for (index in sheets.pages.indices) {
+        val corner = Offset(view.sheetLeft(sheets, index), view.sheetTop(sheets, index))
+        val seen = Rect(corner, sheet).intersect(size.toRect()).translate(-corner)
+        if (seen.isEmpty) continue
+        shown += index
+        drawn.show(this, index, key, view.zoom, corner, seen, sheet) { canvas, area -> paint.still(canvas, index, area, apart) }
+        if (moved.isNotEmpty()) drawIntoCanvas { paint.moving(it.nativeCanvas, index, corner, seen, moved) }
+    }
+    drawn.keepNear(shown)
+}
+
+/** Paints the signs of an engraving at a [zoom], the notes [marked] in colours of their own. */
+private class SheetPaint(
+    private val painter: Painter,
+    private val dressPainter: PageDressPainter,
+    private val dress: PageDress,
+    private val sheets: Sheets,
+    private val inks: Inks,
+    private val zoom: Float,
+    private val marked: Map<Int, Int>,
+) {
+    /** All that a sheet looks like depends on, but the zoom: other than this, it is drawn anew. */
+    fun key(apart: Set<Int>): Any = listOf(sheets, inks, dress, marked, apart)
+
+    /** Paint an [area] of a sheet, in pixels from its corner, without the notes [apart]. */
+    fun still(canvas: android.graphics.Canvas, index: Int, area: Rect, apart: Set<Int>) {
+        painter.ink(inks.ink)
+        canvas.clipRect(0f, 0f, area.width, area.height)
+        for (item in within(index, area)) {
+            if (eventOf(item) in apart) continue
+            paint(canvas, item, -area.left, -area.top)
+            if (item is BeamItem) {
+                for (stretch in item.stretches) if (own(stretch) != null) paint(canvas, stretch, -area.left, -area.top)
             }
-            painter.ink(inks.ink)
-            native.save()
-            native.clipRect(left, max(top, 0f), left + width, min(top + height, size.height))
-            // A strip or a line is long: only what shows is drawn.
-            val seenLeft = -left / z - SEEN
-            val seenRight = (size.width - left) / z + SEEN
-            val seenTop = -top / z - SEEN
-            val seenBottom = (size.height - top) / z + SEEN
-            val drawn = if (sheeted) items else sheets.visible(
-                index, seenLeft, seenRight, seenTop, seenBottom, sheets.view == FOLLOW,
-            )
-            for (item in drawn) {
-                // The chosen notes, or the judged ones, in their colours.
-                val mine = (if (marked.isEmpty()) null else marked[eventOf(item)])
-                    ?: aidOf(sheets, inks, item)
-                if (mine != null) painter.ink(mine)
-                val change = if (moved.isEmpty()) null else moved[eventOf(item)]
-                val head = if (change == null) null else sheets.heads[eventOf(item)]
-                val grows = change != null && (!change.headOnly || (item is GlyphItem && item.note >= 0))
-                if (change != null && head != null && grows) {
-                    // About the head itself; a pulsing chord's heads each about their own.
-                    val own = item as? GlyphItem
-                    val about = if (change.headOnly && own != null) own.y else head.y
-                    native.save()
-                    native.translate(change.push * z, 0f)
-                    native.scale(change.scale, change.scale, left + head.x * z, top + about * z)
-                    painter.draw(native, item, left, top, z)
-                    native.restore()
-                } else {
-                    painter.draw(native, item, left, top, z)
-                }
-                if (mine != null) painter.ink(inks.ink)
-            }
-            if (sheeted) dressPainter.draw(native, sheets, dress, index, left, top, z, inks.ink)
-            native.restore()
         }
+        if (sheets.view == PAGES) {
+            dressPainter.draw(canvas, sheets, dress, index, -area.left, -area.top, zoom, inks.ink)
+        }
+    }
+
+    /** Paint the notes practice makes larger or pushes aside, on a sheet with its [corner] there. */
+    fun moving(canvas: android.graphics.Canvas, index: Int, corner: Offset, seen: Rect, moved: Map<Int, Moved>) {
+        painter.ink(inks.ink)
+        for (item in within(index, seen)) {
+            val change = moved[eventOf(item)] ?: continue
+            val note = (item as? GlyphItem)?.takeIf { it.note >= 0 }
+            val head = sheets.heads[eventOf(item)]
+            if (head == null || (change.headOnly && note == null)) {
+                paint(canvas, item, corner.x, corner.y)
+                continue
+            }
+            // About the head itself; a pulsing chord's heads each about their own.
+            val about = if (change.headOnly && note != null) note.y else head.y
+            canvas.save()
+            canvas.translate(change.push * zoom, 0f)
+            canvas.scale(change.scale, change.scale, corner.x + head.x * zoom, corner.y + about * zoom)
+            paint(canvas, item, corner.x, corner.y)
+            canvas.restore()
+        }
+    }
+
+    /** What is drawn in an area of a sheet: a strip or a line is long, and only a part is. */
+    private fun within(index: Int, area: Rect) = if (sheets.view == PAGES) sheets.pages[index] else sheets.visible(
+        index, area.left / zoom - SEEN, area.right / zoom + SEEN, area.top / zoom - SEEN, area.bottom / zoom + SEEN,
+        sheets.view == FOLLOW,
+    )
+
+    /** The colour of a chosen or judged note, or the one the reading aids give; null for the ink. */
+    private fun own(item: Primitive) =
+        (if (marked.isEmpty()) null else marked[eventOf(item)]) ?: aidOf(sheets, inks, item)
+
+    private fun paint(canvas: android.graphics.Canvas, item: Primitive, left: Float, top: Float) {
+        val own = own(item)
+        if (own != null) painter.ink(own)
+        painter.draw(canvas, item, left, top, zoom)
+        if (own != null) painter.ink(inks.ink)
     }
 }
 
@@ -1208,5 +1368,6 @@ private fun DrawScope.drawCursor(
 private fun eventOf(item: Primitive): Int = when (item) {
     is GlyphItem -> item.event
     is LineItem -> item.event
+    is PolygonItem -> item.event
     else -> -1
 }

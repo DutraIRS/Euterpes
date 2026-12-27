@@ -4,7 +4,10 @@
 
 ## Jouer une partition
 
-Appuyez sur **Ctrl+Espace** ou sur le bouton vert Lecture. Le curseur suit la musique ; appuyez de nouveau pour mettre en pause. Vous pouvez faire défiler la vue pendant la lecture (la molette, les barres de défilement, le bouton du milieu, les flèches de page) : la vue reste où vous l'avez mise, et suit de nouveau le curseur une fois qu'il est revenu en vue ou après quatre secondes sans y toucher. **Ctrl+.** arrête et revient au début.
+Appuyez sur **Espace** sur la partition, sur **Ctrl+Espace** partout, ou sur le bouton vert Lecture. Le curseur suit la musique ; appuyez de nouveau pour mettre en pause. Vous pouvez faire défiler la vue pendant la lecture (la molette, les barres de défilement, le bouton du milieu, les flèches de page) : la vue reste où vous l'avez mise, et suit de nouveau le curseur une fois qu'il est revenu en vue ou après quatre secondes sans y toucher. **Ctrl+.** arrête et revient au début.
+
+Pour commencer ailleurs, faites un clic droit sur la musique et choisissez *Jouer à partir d'ici*, ou, en mode Lire, cliquez sur une note et appuyez sur Lecture. La **bande au-dessus de la barre du bas** montre la pièce entière et où elle en est, avec les mesures qui se répètent ombrées : posez la souris dessus pour lire quelle mesure s'y trouve, cliquez pour aller à cette mesure, ou faites glisser pour parcourir la pièce, pendant la lecture aussi.
+
 Le son vient d'un synthétiseur intégré, qui n'est pas un orchestre échantillonné. Pour entendre autre chose, ajoutez [votre propre soundfont](#votre-propre-soundfont).
 
 Dans Euterpes, les positions écrites sont des fractions exactes de ronde ; elles ne deviennent des secondes qu'à la carte son, si bien que les reprises, les n-olets et les changements de tempo restent synchronisés.
@@ -17,8 +20,8 @@ La barre du bas contient :
 |---|---|
 | Lecture, Arrêter | Démarrer, mettre en pause et arrêter. |
 | Tempo | La vitesse en pourcentage du tempo écrit, de 25 à 400. La partition n'est pas modifiée. |
-| Métronome | Démarre et arrête le métronome. Sa flèche ouvre la page Métronome et règle le décompte. Un petit pendule oscille à côté pendant que le métronome bat. |
-| Boucle | Répéter des mesures : celles des notes sélectionnées, ou sinon les mesures choisies en faisant glisser sur la partition avec Alt (ou dans le panneau Exercice). Elles sont ombrées. Voir [S'exercer](practice.md#loop). |
+| Métronome | Démarre et arrête le métronome. Sa flèche ouvre la page Métronome et règle le décompte. Son icône, un petit pendule, oscille pendant que le métronome bat. |
+| Boucle | Répéter des mesures : celles des notes sélectionnées, ou sinon les mesures choisies en faisant glisser sur la partition avec Alt (ou dans le panneau Exercice). Elles sont ombrées, et le bouton les nomme (« Mesures 5 à 8 ») ; un clic dessus met fin à la boucle. Voir [S'exercer](practice.md#loop). |
 | Vitesse constante | Espacer les notes selon le temps, pour que le curseur avance à une seule vitesse sur chaque ligne de la pièce. La mesure la plus chargée de la pièce fixe la vitesse, si bien qu'une musique dense s'étale sur plus de lignes au lieu de s'entasser ; seule une mesure trop longue pour une ligne est resserrée. |
 | Microphone | Garder le microphone fermé, quelle que soit la demande. |
 | Son | Couper le son de tout le programme. |
@@ -41,7 +44,7 @@ Tant qu'il est allumé, il bat avec la partition quand elle joue, à chaque temp
 
 **Décompte avant le début de la partition** (sur la page, ou *Décompte avant la lecture* dans la flèche du bouton de la barre du bas) règle combien de mesures, jusqu'à quatre, le métronome bat après que vous avez appuyé sur Lecture et avant que la musique ne commence au début. Il est *Désactivé* par défaut : la musique commence tout de suite.
 
-Tant que le métronome bat, sur n'importe quelle page, un petit pendule oscille à côté de son bouton dans la barre du bas. Désactivez ce petit pendule dans les Options.
+Tant que le métronome bat, sur n'importe quelle page, le petit pendule de son bouton oscille dans la barre du bas. Désactivez ce petit pendule dans les Options.
 
 Le métronome peut aussi osciller **derrière la partition**, grand et pâle, pour voir la pulsation sans quitter les notes des yeux. Cochez *L'afficher derrière la partition* dans la flèche du bouton de la barre du bas et réglez-y sa **taille** : il se montre tant que le menu est ouvert, vous voyez donc la taille en la choisissant. Ensuite, il apparaît chaque fois que le métronome bat, dans la vue choisie sur la page Métronome. Les deux choix sont aussi dans les Options.
 

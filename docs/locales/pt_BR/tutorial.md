@@ -21,7 +21,8 @@ deve ficar, aceite a sugestão por enquanto.
 Pressione **Ctrl+Espaço** ou o botão verde Tocar, embaixo à esquerda.
 
 **Você deve ver** um cursor percorrer a pauta enquanto a música soa. Pressione **Ctrl+Espaço** de
-novo para pausar e **Ctrl+.** para parar e voltar ao início.
+novo para pausar e **Ctrl+.** para parar e voltar ao início. Enquanto você trabalha na partitura, a
+tecla **Espaço** sozinha faz o mesmo.
 
 Experimente a caixa **Andamento** ao lado de Tocar: 50 toca à metade da velocidade. A partitura
 não muda; só a reprodução fica mais lenta.
@@ -74,7 +75,7 @@ Clique num símbolo da faixa acima da pauta para ativá-lo: outro valor (na aba 
 sustenido, staccato (Marcas), *mf*. Ele permanece pressionado, o ponteiro o leva sobre a partitura, e a
 barra inferior informa o que está ativo. Depois, clique em cada nota à qual ele se aplica, ou
 arraste o símbolo até uma nota. O mesmo símbolo de novo, **Esc** ou um clique com o botão direito
-o desativa.
+o desativa. Sem nada em mãos, um clique com o botão direito abre um menu do que pode ser feito ali.
 
 Com um valor ativo, clique num espaço vazio da pauta para escrever uma nota.
 
@@ -113,7 +114,7 @@ LilyPond. Escolha
 
 ## 12. Praticar
 
-Abra **Praticar** (**Ctrl+2**). Escolha sua parte, por exemplo *Mão direita*, mantenha a entrada em
+Abra **Praticar** (**Ctrl+2**). Na faixa, escolha sua parte, por exemplo *Mão direita*, mantenha **Configuração** em
 *Teclas na tela e no computador* e pressione **Começar a praticar**.
 
 ![A página Praticar](../../../website/assets/screenshots/practice-light.png)
@@ -122,7 +123,8 @@ Toque a nota destacada nas teclas da tela (ou na fileira A, S, D, F… do comput
 mim*, a música espera a nota certa.
 
 **Você deve ver** a música parar em cada nota e continuar quando você acertar. Ao terminar, um resumo
-mostra quantas notas encontrou e quantas no tempo. Com teclado MIDI, escolha-o em *Entrada*.
+mostra quantas notas encontrou e quantas no tempo. Com teclado MIDI, pressione
+**Configuração** e escolha-o em *Entrada*.
 
 ## 13. Repetir um compasso difícil
 

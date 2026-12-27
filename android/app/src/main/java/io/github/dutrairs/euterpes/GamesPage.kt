@@ -4,21 +4,16 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,15 +37,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** The tabs over the Practice page: the piece, and the games played apart from it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PracticeTabs(practice: PracticeRun) {
     val games = practice.games
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+    FlowRow( // on two lines where one is too short: a tab out of sight is not found
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         PracticeTab(stringResource(R.string.page_practice), games.kind == null) { practice.showGame(null) }
         if (games.words.isNotEmpty()) { // the games' names come from the core, in its languages
@@ -72,6 +66,7 @@ private fun PracticeTab(text: String, shown: Boolean, onClick: () -> Unit) {
             selected = shown
         },
         checked = shown,
+        sides = if (LocalCompact.current) 10.dp else 16.dp, // a phone has the four in one line
     )
 }
 
@@ -79,46 +74,52 @@ private fun PracticeTab(text: String, shown: Boolean, onClick: () -> Unit) {
  * A game, as on the desktop: its bars, what makes them (the level, how many bars, the tempo, the
  * clef), Listen, New and Start, and how the run went. The rhythm is tapped on the Tap pad (or any
  * key of the input: the pitch never counts); sight-reading is played on the piano or the input.
- * On a phone the choices fold away under Options, leaving the bars room.
+ * On a phone held upright the choices fold away under Options, leaving the bars room.
  */
 @Composable
 fun GamePage(state: AppState, practice: PracticeRun) {
     val games = practice.games
     val compact = LocalCompact.current
+    val beside = LocalLow.current
+    val folds = compact && !beside
     var options by remember { mutableStateOf(false) }
-    BackHandler(enabled = compact && options) { options = false } // Back closes the panel
+    BackHandler(enabled = folds && options) { options = false } // Back closes the panel
     LaunchedEffect(practice.running) { if (practice.running) options = false } // the pad, for the run
-    Column(Modifier.fillMaxSize()) {
-        PracticeTabs(practice)
-        ScoreView(
-            state,
-            Modifier.weight(1f).fillMaxWidth(),
-            overlay = gameOverlay(practice),
-            shown = games.sheets,
-            view = games.view,
-        )
-        if (!compact || options) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    // A tablet has room for every choice under a few bars; a phone scrolls them.
-                    .heightIn(max = if (compact) 280.dp else 400.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                GameChoices(practice)
-            }
-        }
-        GameButtons(practice, compact, options) { options = !options }
-        GameOutcome(practice)
-        if (!compact || !options) { // on a phone the open panel takes their place, leaving the bars room
-            when {
-                games.kind == Games.RHYTHM -> GameTap(practice)
-                practice.pianoShown -> Piano(practice, Modifier.fillMaxWidth().height(if (compact) 110.dp else 130.dp))
-            }
+    val choices = @Composable {
+        Column(
+            // A tablet has room for every choice under a few bars; a phone scrolls them.
+            Modifier.fillMaxWidth().panel(if (compact) 280.dp else 400.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            GameChoices(practice)
         }
     }
+    ScoreAndTools(
+        heading = { PracticeTabs(practice) },
+        score = {
+            ScoreView(
+                state,
+                Modifier.weight(1f).fillMaxWidth(),
+                overlay = gameOverlay(practice),
+                shown = games.sheets,
+                view = games.view,
+            )
+        },
+        tools = {
+            if (!beside && (!folds || options)) choices()
+            GameButtons(practice, folds, options) { options = !options }
+            GameOutcome(practice)
+            if (beside) choices()
+        },
+        foot = {
+            if (!folds || !options) { // the open panel takes their place, leaving the bars room
+                when {
+                    games.kind == Games.RHYTHM -> GameTap(practice)
+                    practice.pianoShown -> Piano(practice, Modifier.fillMaxWidth().height(if (compact) 110.dp else 130.dp))
+                }
+            }
+        },
+    )
 }
 
 /** A run's marks and the cursor, and the cursor of the bars heard, on the game's bars. */
@@ -198,14 +199,7 @@ internal fun Named(name: String, content: @Composable () -> Unit) {
 private fun GameButtons(practice: PracticeRun, compact: Boolean, options: Boolean, toggle: () -> Unit) {
     val games = practice.games
     val ready = games.sheets != null
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    ButtonRow {
         PushButton(
             games.word(if (practice.running) "stop" else "start"),
             { if (practice.running) practice.stop() else practice.start() },

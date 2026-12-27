@@ -43,7 +43,7 @@ class Dictation(
     private val state: AppState,
     private val context: Context,
     private val scope: CoroutineScope,
-) {
+) : StaffTools {
     private val preferences = context.getSharedPreferences("euterpes", Context.MODE_PRIVATE)
 
     /** Each level, as its number and its words, and the clefs, as their names and words. */
@@ -162,7 +162,7 @@ class Dictation(
                 val groups = read.getJSONArray("tools")
                 tools = (0 until groups.length()).map { at ->
                     val group = groups.getJSONObject(at)
-                    val symbols = rows(group.getJSONArray("symbols")).map { Symbol(it.getString(0), it.getString(1), it.getString(2)) }
+                    val symbols = rows(group.getJSONArray("symbols")).map(Symbol::parse)
                     SymbolGroup(group.getString("caption"), "dictation", symbols)
                 }
                 val found = read.getJSONObject("words")
@@ -270,8 +270,14 @@ class Dictation(
         if (section == null) section = tools.firstOrNull()?.caption
     }
 
+    override val writes get() = armed?.startsWith("value ") == true
+    override val ghost = GhostNote(scope) {} // silent: hearing is cheating
+
+    override fun aim(page: Int, x: Float, y: Float) =
+        ghost.follow { state.guarded { Core.call("dictation_aim", page, x.toDouble(), y.toDouble()) } }
+
     /** A tap on the answer staff, on its sheet: the armed tool there, or a note chosen. */
-    fun tap(page: Int, x: Float, y: Float, hold: Boolean) {
+    override fun tap(page: Int, x: Float, y: Float, hold: Boolean, reach: Float) {
         val on = answerSheets ?: return
         scope.launch {
             lock.withLock {
@@ -281,7 +287,7 @@ class Dictation(
                     return@withLock
                 }
                 val json = state.guarded {
-                    Core.call("dictation_tap", page, x.toDouble(), y.toDouble(), hold)
+                    Core.call("dictation_tap", page, x.toDouble(), y.toDouble(), hold, reach.toDouble())
                 } ?: return@withLock
                 apply(JSONObject(json))
             }
@@ -418,7 +424,7 @@ class Dictation(
      * paper); a change to the answer keeps the zoom and the place it is written at.
      */
     private suspend fun engrave(which: String, fit: Boolean = true) {
-        val (width, height, margin) = if (state.compact) AppState.PHONE_PAPER else state.options.sheet
+        val (width, height, margin) = state.strip
         val json = state.guarded {
             Core.call("dictation_engrave", which, width, height, margin, measurer, "scroll", 0.0)
         }

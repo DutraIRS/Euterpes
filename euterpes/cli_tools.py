@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from euterpes import APP_NAME
-from euterpes.core.lilypond import Document, parse
+from euterpes.core.lilypond import Document, Severity, parse
 from euterpes.core.lilypond.document import include_from
 from euterpes.core.pitch import Interval, Key, Pitch
 from euterpes.services.importing import Importer, ImportFailedError
@@ -110,12 +110,12 @@ def info(source: Path, as_json: bool) -> int:
         "title": score.title,
         "composer": score.header_field("composer"),
         "bars": len(score.bars),
-        "time": [f"{c.time.numerator}/{c.time.denominator}" for c in score.times],
+        "time": [f"{c.time.numerator}/{c.time.denominator}" for c in score.times if c.printed],
         "key": key_label(first_key) if first_key else "",
         "tempo": [tempo_label(mark) for mark in score.tempos],
         "seconds": round(Timeline(score).duration, 2),
         "staves": staves,
-        "problems": sum(1 for d in document.diagnostics if d.severity.value != "info"),
+        "problems": len(problems(document)),
     }
     if as_json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
@@ -350,6 +350,42 @@ def offscreen() -> None:
     from PySide6.QtWidgets import QApplication
 
     QApplication.instance() or QApplication([APP_NAME])
+
+
+UNKNOWN_COMMAND = r"Unknown command \{name}, read as taking no arguments"
+"""The reader's note about a command it does not know, which may come from an included file."""
+
+
+KEPT = "Kept as written but not shown: {what}"
+"""The reader's note about text it keeps and does not draw or play."""
+
+
+def problems(document: Document, left_out: bool = False) -> list[dict[str, Any]]:
+    """What is wrong with a score: its errors and warnings, not what the reader only notes.
+
+    A command the reader does not know is a warning in a file that includes no other, where it
+    cannot be defined elsewhere and is most likely a typing mistake.
+    """
+    includes = "\\include" in document.text
+    found = []
+    for diagnostic in document.diagnostics:
+        severity = diagnostic.severity
+        if severity is Severity.INFO and diagnostic.message == UNKNOWN_COMMAND and not includes:
+            severity = Severity.WARNING
+        if severity is Severity.INFO and left_out and diagnostic.message == KEPT:
+            severity = Severity.INFO  # a note: listed, but not a problem
+        elif severity is Severity.INFO:
+            continue
+        line, column = document.line_column(diagnostic.span.start)
+        found.append(
+            {
+                "severity": severity.value,
+                "line": line,
+                "column": column + 1,
+                "message": diagnostic.text(),
+            }
+        )
+    return found
 
 
 def read_text(path: Path) -> str:

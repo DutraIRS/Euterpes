@@ -11,7 +11,13 @@ espaçamento e comandos que o Euterpes desconhece. Desenhos à mão livre e anot
 exceção: ficam num arquivo auxiliar separado.</p>
 <p>Assim, <strong>Ctrl+Z</strong> desfaz uma edição na pauta como qualquer digitação, uma ação por vez. As setas
 <strong>Desfazer</strong> e <strong>Refazer</strong> ficam na ponta esquerda da faixa, antes das abas, ao lado de Novo, Abrir e Salvar, então
-estão disponíveis em qualquer aba; ficam cinza quando não há ação para desfazer ou refazer.</p>
+estão disponíveis em qualquer aba; ficam cinza quando não há ação para desfazer ou refazer. Deixe o
+mouse sobre uma delas para ler qual passo ela dá; a barra inferior diz o que foi desfeito ou refeito. O
+que você digita logo depois de uma edição na pauta é um passo à parte.</p>
+<h2 id="uma-partitura-nova">Uma partitura nova</h2>
+<p><em>Arquivo ▸ Novo</em> (<strong>Ctrl+N</strong>) oferece uma partitura vazia, ou uma <strong>como a que está aberta</strong>: as mesmas
+pautas, instrumentos, claves, armadura e compasso, com tantos compassos quantos você pedir e uma pausa
+em cada um.</p>
 <h2 id="escrever-no-texto">Escrever no texto</h2>
 <p>Digite LilyPond. Uma partitura mínima:</p>
 <pre><code class="language-lilypond">\version &quot;2.24.0&quot;
@@ -27,10 +33,16 @@ estão disponíveis em qualquer aba; ficam cinza quando não há ação para des
 <p>Pare de digitar por um instante e a pauta acompanha. A barra inferior toca a música exibida.</p>
 <p><strong>Problemas.</strong> O que o Euterpes não consegue ler fica sublinhado no texto. Deixe o mouse sobre o
 sublinhado para saber por quê. Um sinal na barra inferior conta os problemas; clique nele para ir ao
-próximo. Um problema não impede que o restante apareça e toque. O que o leitor preserva, mas não
+próximo, ou segure <strong>Shift</strong> e clique para ir ao anterior. Uma janela diz o que está errado ali e também
+tem <em>Problema anterior</em> e <em>Próximo problema</em>. Um problema não impede que o restante apareça e toque. O que o leitor preserva, mas não
 desenha, não é problema. <a href="score-text.html">Texto da partitura</a> lista o que é entendido.</p>
 <p><strong>Texto e pauta juntos.</strong> Clique em uma nota na pauta e seu texto é selecionado. Mova o cursor do
-texto e a nota correspondente é destacada.</p>
+texto e a nota correspondente é destacada. O que uma edição na pauta mudou no texto fica colorido até
+você fazer outra coisa.</p>
+<p><strong>Encontrar palavras e compassos.</strong> <strong>Ctrl+F</strong> abre sob o texto uma barra que localiza palavras nele, e
+a partitura mostra cada lugar; <strong>F3</strong> vai ao próximo e <strong>Shift+F3</strong> ao anterior. <strong>Ctrl+H</strong> também as
+substitui, uma ou todas; todas juntas são um só passo para Desfazer. <strong>Ctrl+G</strong> pede o número de um
+compasso e vai até ele, no texto e na partitura. Os três estão no menu <em>Editar</em>.</p>
 <p><strong>Ocultar o texto.</strong> <strong>Ctrl+T</strong>, a aba na divisão ao lado do texto ou <strong>Texto</strong> na aba Exibir
 desloca o texto para a esquerda e o traz de volta, na largura deixada. <em>Exibir ▸ Mostrar o texto</em>
 faz o mesmo. Arraste a divisão para alargar ou estreitar o texto. O tamanho do texto é definido em
@@ -38,12 +50,22 @@ faz o mesmo. Arraste a divisão para alargar ou estreitar o texto. O tamanho do 
 <h2 id="escrever-na-pauta">Escrever na pauta</h2>
 <h3 id="ler-e-editar">Ler e Editar</h3>
 <p>Uma peça abre em <strong>Ler</strong>: nada feito na pauta a altera — nem clique, arrasto ou tecla. Um clique na
-nota muda onde a reprodução começa, para ouvir dali. Pressione <strong>E</strong>, ou <em>Editar</em> no grupo <strong>Mouse</strong> da
-aba Escrever, para passar a <strong>Editar</strong>, onde cliques selecionam e a paleta, as teclas e os arrastos
-mudam a partitura; <strong>E</strong> de novo (ou <em>Exibir</em>) volta a Ler. Em Editar, o cursor de reprodução não se move, para não
-atrapalhar. Em Ler, uma alteração tentada diz “Pressione E para mudar a partitura” na barra inferior;
+nota muda onde a reprodução começa, para ouvir dali. Pressione <strong>E</strong>, ou <em>Editar</em> no grupo <strong>Mouse</strong>,
+à esquerda na faixa, para passar a <strong>Editar</strong>, onde cliques selecionam e a paleta, as teclas e os arrastos
+mudam a partitura; <strong>E</strong> de novo (ou <em>Exibir</em>) volta a Ler. Esse grupo
+fica ali em todas as abas. Em Editar, um clique nunca move o cursor de
+reprodução, para não atrapalhar. Em Ler, uma alteração tentada diz “Pressione E para mudar a partitura”
+numa pequena etiqueta no lugar do clique e na barra inferior;
 clicar em uma ferramenta que ativa — marca, acidente, duração, Mover ou modo de Compasso — entra em
 Editar e a ativa ali.</p>
+<p>A barra inferior sempre diz o que um clique na partitura faz agora: Ler ou Editar, a ferramenta em mãos,
+ou que nota uma ligadura de expressão ainda espera.</p>
+<p>Em Editar, deixe o mouse sobre uma nota para ler seu nome, seu compasso e seu tempo (“D5 · compasso 14,
+tempo 2”). <em>Opções ▸ Acessibilidade ▸ Sob o mouse</em> desliga isso.</p>
+<p><strong>Clique com o botão direito</strong> na partitura, ou pressione a tecla <strong>Menu</strong>, para o que pode ser feito
+ali: tocar a partir daqui, repetir a partir deste compasso ou até ele; em Ler, também praticar a peça, e
+em Editar, transpor, escrever palavras, transformar em pausa ou duplicar. Com uma ferramenta em mãos, um
+clique com o botão direito a larga.</p>
 <h3 id="selecionar">Selecionar</h3>
 <ul>
 <li>Clique em uma nota ou pausa para selecioná-la. O clique em nota também a faz soar.</li>
@@ -53,13 +75,14 @@ Editar e a ativa ali.</p>
 <li>Clique na pauta vazia, sem valor de nota escolhido na paleta, para retirar a seleção.</li>
 </ul>
 <p><strong>Onde a reprodução começa.</strong> Em <strong>Ler</strong>, com a música parada ou pausada, clicar numa nota ou na
-pauta vazia move o cursor de reprodução para lá; Tocar começa dali. Em <strong>Editar</strong>, o cursor nunca se
-move: cliques selecionam. O ponteiro mostra o que um clique fará: uma cruz onde escreve nota, a seta
+pauta vazia move o cursor de reprodução para lá; Tocar começa dali. Em <strong>Editar</strong>, os cliques
+selecionam e deixam o cursor onde está; <em>Tocar a partir daqui</em>, no menu do botão direito, e a <a href="playback.html#reproduzir-uma-partitura">tira
+sobre a barra inferior</a> o movem. O ponteiro mostra o que um clique fará: uma cruz onde escreve nota, a seta
 comum em todo o resto (sobre nota seleciona; na pauta vazia move o cursor em Ler). O cursor de texto
 serve para o texto digitado, nunca para a pauta.</p>
 <h3 id="mover">Mover</h3>
 <ul>
-<li>Pressione uma nota e arraste para cima ou para baixo. Ela sobe ou desce pela pauta, grau a grau;
+<li>Com a ferramenta <strong>Mover</strong> ativa (a mão do grupo <strong>Mouse</strong>), pressione uma nota e arraste para cima ou para baixo. Ela sobe ou desce pela pauta, grau a grau;
 ao soltar, a altura muda no texto. Com várias notas selecionadas, pressione uma para mover todas.</li>
 <li><strong>Acima</strong> e <strong>Abaixo</strong> movem a seleção um grau. <strong>Ctrl+Acima</strong> e <strong>Ctrl+Abaixo</strong> movem uma oitava.</li>
 <li>Arraste uma nota <strong>para o lado</strong> até outro tempo de sua voz e, no mesmo movimento, para cima ou
@@ -74,16 +97,17 @@ altera apenas a altura.</li>
 <ul>
 <li><strong>Escrever</strong>: modo do mouse, compassos, anotações, área de transferência e palavras (letras).</li>
 <li><strong>Notas</strong>: valores, pausas e acidentes (no Android, continuam na aba Escrever).</li>
-<li><strong>Marcas</strong>: tudo escrito sobre notas para tocar e ler: articulações, ornamentos, dinâmicas, sinais,
-expressão, andamento, repetições e pedais.</li>
-<li><strong>Partitura</strong>: configuração da peça: clave, tonalidade, fórmula de compasso, compassos e títulos.</li>
+<li><strong>Marcas</strong>: tudo escrito sobre notas para tocar e ler: articulações, ornamentos, dinâmicas, cordas e sopros, dedilhado, oitava, expressão, andamento, repetições e pedais.</li>
+<li><strong>Partitura</strong>: configuração da peça: clave, tonalidade, fórmula de compasso e títulos.</li>
 <li><strong>Instrumentos</strong>: adicionar pauta de instrumento, verificar extensões, extrair uma parte e
 transpor.</li>
 <li><strong>Exibir</strong>: zoom, apresentação da partitura, páginas e texto.</li>
 </ul>
 <p>Novo, Abrir, Salvar, Desfazer e Refazer ficam na ponta esquerda, antes das abas, e Importar, Gravar
-e Exportar à extrema direita, em todas as abas. Numa janela estreita, Importar, Gravar e Exportar
-mostram só os ícones.</p>
+e Exportar à extrema direita, em todas as abas. <strong>Recortar</strong>, <strong>Copiar</strong>, <strong>Colar</strong>, <strong>Duplicar</strong>,
+<strong>Excluir</strong> e <strong>Transpor</strong> ficam depois de Desfazer e Refazer, em cinza enquanto nenhuma nota está
+selecionada. Numa janela estreita, Importar, Gravar e Exportar
+mostram só os ícones, e esses seis cedem o lugar às abas; o menu <em>Editar</em> também os tem.</p>
 <h3 id="anotacoes">Anotações</h3>
 <p>Na aba <strong>Escrever</strong>, escolha <strong>À mão livre</strong> em <strong>Anotações</strong> e arraste para desenhar, ou escolha
 <strong>Bloco de texto</strong> e clique para inserir várias linhas. Os blocos de texto quebram na borda direita
@@ -323,7 +347,8 @@ recebe a tonalidade lida (Ré maior real é Mi maior para clarinete em si bemol)
 sua pauta. Adicione pautas completas de instrumentos pelo <strong>Adicionar instrumento</strong> da aba
 Instrumentos (<a href="composition.html">Composição</a>).</p>
 <h2 id="tocar-enquanto-escreve">Tocar enquanto escreve</h2>
-<p>Toque a partitura (<strong>Ctrl+Espaço</strong>) a qualquer momento. Pautas sem nota em uma linha ficam omitidas nessa
+<p>Toque a partitura a qualquer momento: <strong>Espaço</strong> enquanto você trabalha na partitura, <strong>Ctrl+Espaço</strong> em
+qualquer lugar, também no texto. Pautas sem nota em uma linha ficam omitidas nessa
 linha, como o prelúdio de Rachmaninoff pede, e os cliques ainda encontram a pauta correta.</p>
 <p>As linhas da partitura são espaçadas a partir do que está desenhado: quando notas, sinais ou
 palavras de uma pauta tocam os da pauta abaixo, essa linha é desenhada novamente com espaço entre
@@ -339,6 +364,9 @@ cursor numa única linha musical. Uma página é uma folha: <em>Opções ▸ Vis
 Letter, Legal ou Tabloid; tamanho próprio em milímetros; em pé ou deitado — e as quebras ficam em
 barras para nenhuma linha musical ser cortada ao meio. O papel é A4 com margens de 2 cm até outra
 escolha; <em>Ajustar à janela</em> dá às páginas o tamanho da janela.</p>
+<p><em>Exibir ▸ Ajustar à largura</em> (<strong>Ctrl+0</strong>) regula o zoom para que as linhas de uma página encham a janela
+de um lado ao outro, com as margens da página fora da vista. <strong>Ctrl</strong> e a roda também mudam o zoom, e a
+nota sob o ponteiro fica onde está.</p>
 <p>A página na tela é uma prévia da impressão: <em>Exportar como PDF</em> organiza as mesmas páginas no mesmo
 papel e tamanho em que seriam impressas.</p>
 <h2 id="partitura-com-qualidade-de-impressao">Partitura com qualidade de impressão</h2>

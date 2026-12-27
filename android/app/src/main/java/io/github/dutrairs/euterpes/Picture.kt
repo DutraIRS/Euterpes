@@ -3,6 +3,7 @@ package io.github.dutrairs.euterpes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -14,8 +15,8 @@ import kotlin.math.sin
 /** A played note on a sheet: where, how far it reaches (or not yet), and its ledger line. */
 class Shadow(val page: Int, val x: Float, val y: Float, val end: Float?, val ledger: Boolean)
 
-/** A duration bar: its event, its sheet, from where to where, at what height. */
-class LengthBar(val event: Int, val page: Int, val x: Float, val end: Float, val y: Float)
+/** A duration bar: its event, its sheet and its place there, in staff spaces. */
+class LengthBar(val event: Int, val page: Int, val place: Rect)
 
 /**
  * What practice puts on a score, in a run or a recording of one: the verdicts and the notes
@@ -82,7 +83,8 @@ class Picture {
             val rows = JSONArray(json)
             bars = (0 until rows.length()).map {
                 val r = rows.getJSONArray(it)
-                LengthBar(r.getInt(0), r.getInt(1), r.getDouble(2).toFloat(), r.getDouble(3).toFloat(), r.getDouble(4).toFloat())
+                fun edge(at: Int) = r.getDouble(at).toFloat()
+                LengthBar(r.getInt(0), r.getInt(1), Rect(edge(2), edge(3), edge(4), edge(5)))
             }
         }
     }

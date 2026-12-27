@@ -54,13 +54,9 @@ def test_the_tabs_hold_their_captioned_groups(window):
         "Dictation",
         "View",
     ]
-    assert _captions(ribbon, 0) == [
-        "Mouse",
-        "Bars",
-        "Annotations",
-        "Clipboard",
-        "Words",
-    ]
+    # View, Edit and Move stand before the groups of every tab that edits.
+    assert [group.caption.text() for group in ribbon.pinned.groups] == ["Mouse"]
+    assert _captions(ribbon, 0) == ["Bars", "Annotations", "Clipboard", "Words"]
     assert _captions(ribbon, 1) == ["Note", "Rests", "Accidentals"]
     # Marks: everything written onto the notes to be played and read, tempo and pedal too.
     assert _captions(ribbon, 2) == [
@@ -79,7 +75,14 @@ def test_the_tabs_hold_their_captioned_groups(window):
     assert _captions(ribbon, 3) == ["Clef", "Key", "Time", "Titles"]
     assert _captions(ribbon, 4) == ["Instruments", "Transpose"]
     # Practice: the choices of a run, shown on the Practice page only.
-    assert _captions(ribbon, 5) == ["Part", "Tempo", "Input", "On the score"]
+    assert _captions(ribbon, 5) == [
+        "Play",
+        "Part",
+        "Tempo",
+        "On-screen and computer keys",  # under Setup, which opens the two after it
+        "Input",
+        "On the score",
+    ]
     # The exercises, each a tab of the Practice page.
     assert _captions(ribbon, 6) == ["Level", "Tempo", "Music", "Play"]
     assert _captions(ribbon, 7) == ["Level", "Tempo", "Music", "Play"]  # the clef under Level
@@ -150,6 +153,7 @@ def _weighted(bar, weight: int) -> QFont:
 def test_every_caption_of_a_tab_sits_on_one_line(window, qt):
     """However many rows of tools a group has, its caption is at the foot, level with the rest."""
     ribbon = window._toolbar
+    next(button for button, glyph in window.ribbon.buttons if glyph == "settings").click()
     for index in range(ribbon.tabs.count()):
         ribbon.tabs.setCurrentIndex(index)
         qt.processEvents()
@@ -189,12 +193,112 @@ def test_caesura_and_breath_are_in_their_new_groups(window, qt):
 
 
 def _assert_mouse_and_bar_tools_fit(window):
-    groups = window._toolbar.page(0).groups[:2]
+    groups = (*window._toolbar.pinned.groups, window._toolbar.page(0).groups[0])
     buttons = [button for group in groups for button in group.findChildren(QToolButton)]
     assert len(buttons) == 6
     assert len({(button.width(), button.height()) for button in buttons}) == 1
     assert all(button.width() >= button.sizeHint().width() for button in buttons)
     assert all(button.height() >= button.sizeHint().height() for button in buttons)
+
+
+def test_the_mouse_tools_stand_on_every_editing_tab(window, qt):
+    """The tool in force is seen and changed from any tab, and stays in its place between them."""
+    ribbon = window._toolbar
+    tools = window._palette.tool_buttons
+    mouse = [tools[tool_id] for tool_id in ("view", "edit", "move")]
+    places = set()
+    for index in [i for i in range(ribbon.tabs.count()) if ribbon.tabs.isTabVisible(i)]:
+        ribbon.tabs.setCurrentIndex(index)
+        qt.processEvents()
+        assert all(tool.isVisible() for tool in mouse), ribbon.tabs.tabText(index)
+        assert tools["bar all"].isVisible() is (index == 0), "the bars' tools are the Write tab's"
+        places.add(tuple(tool.mapTo(window, QPoint()).toTuple() for tool in mouse))
+        captions = [g.caption for g in (*ribbon.pinned.groups, *ribbon.page(index).groups)]
+        assert len({c.mapTo(window, c.rect().bottomLeft()).y() for c in captions}) == 1
+    assert len(places) == 1, places
+    tools["edit"].click()
+    assert tools["edit"].isChecked()
+    tools["bar all"].click()
+    assert window._staff_editor.armed == "bar all" and tools["bar all"].isChecked()
+    tools["bar all"].click()
+    assert window._staff_editor.armed is None and tools["edit"].isChecked()
+    ribbon.set_collapsed(True)
+    assert not ribbon.pinned.isVisible()
+    ribbon.set_collapsed(False)
+    assert ribbon.pinned.isVisible()
+    window.show_page(PRACTICE)
+    ribbon.tabs.setCurrentIndex(9)
+    assert not ribbon.pinned.isVisible(), "nothing is edited while practicing"
+
+
+@pytest.fixture
+def themed(qt):
+    """The program's own style on the application, whose scroll bars are thinner than Qt's."""
+    from euterpes.ui.theme import apply_theme
+
+    sheet, colours, font = qt.styleSheet(), qt.palette(), qt.font()
+    apply_theme(qt, "light")
+    yield
+    qt.setStyleSheet(sheet)
+    qt.setPalette(colours)
+    qt.setFont(font)
+
+
+def test_a_tab_that_scrolls_keeps_its_captions_on_the_line_of_the_pinned_ones(themed, window, qt):
+    """The room kept for the scroll bar is the bar's own height, with none left over."""
+    ribbon = window._toolbar
+    window.resize(720, 800)
+    ribbon.tabs.setCurrentIndex(2)
+    qt.processEvents()
+    assert ribbon._scroll.horizontalScrollBar().isVisible()
+    own, pinned = ribbon.page(2).groups[0].caption, ribbon.pinned.groups[0].caption
+    feet = [mark.mapTo(window, mark.rect().bottomLeft()).y() for mark in (own, pinned)]
+    assert feet[0] == feet[1]
+
+
+def test_the_commands_of_the_selection_are_on_every_editing_tab_and_grey_without_one(window, qt):
+    """ADR 9 §3: a group above the ribbon, greyed while no note is selected."""
+    ribbon = window._toolbar
+    window.resize(1500, 800)
+    qt.processEvents()
+    cut, copy, paste, duplicate, delete, transpose = tools = ribbon._yielding.findChildren(
+        QToolButton
+    )
+    for index in [i for i in range(ribbon.tabs.count()) if ribbon.tabs.isTabVisible(i)]:
+        ribbon.tabs.setCurrentIndex(index)
+        assert all(tool.isVisible() for tool in tools)
+    assert not any(tool.isEnabled() for tool in tools)
+    staff_editor = window._staff_editor
+    staff_editor.command("toggle edit")
+    first = next(e for e in window._document.score.events() if e.notes)
+    staff_editor._choose([first.id])
+    assert [tool.isEnabled() for tool in tools] == [True, True, False, True, True, True]
+    before = len([e for e in window._document.score.events() if e.notes])
+    copy.click()
+    assert paste.isEnabled(), "there is something to paste now"
+    paste.click()
+    delete.click()
+    assert len([e for e in window._document.score.events() if e.notes]) in (before - 1, before)
+    staff_editor.command("cancel")
+    assert not any(tool.isEnabled() for tool in (cut, copy, paste, duplicate, delete, transpose))
+    window.show_page(PRACTICE)
+    assert not any(tool.isVisible() for tool in tools)
+    window.show_page(WRITE)
+    assert all(tool.isVisible() for tool in tools)
+
+
+def test_a_narrow_window_gives_up_the_corner_s_words_then_the_selection_s_tools(window, qt):
+    ribbon = window._toolbar
+    export = window.tool_button("export")
+    seen = []
+    for width in range(1600, 700, -50):
+        window.resize(width, 700)
+        qt.processEvents()
+        worded = export.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+        seen.append((worded, ribbon._yielding.isVisible()))
+        if ribbon._yielding.isVisible():
+            assert not any(b.isVisible() for b in ribbon.tabs.findChildren(QToolButton)), width
+    assert list(dict.fromkeys(seen)) == [(True, True), (False, True), (False, False)]
 
 
 def test_mouse_and_bar_tools_have_the_same_size(window):
@@ -217,7 +321,7 @@ def test_mouse_and_bar_tools_fit_in_portuguese(qt, monkeypatch):
 
 
 def test_annotation_tools_and_pen_settings_are_together_on_write(window, qt):
-    group = window._toolbar.page(0).groups[2]
+    group = window._toolbar.page(0).groups[1]
     assert group.caption.text() == "Annotations"
     symbols = [button for button in window._palette._buttons if group.isAncestorOf(button)]
     assert all(button.symbol.command != "scribble" for button in symbols)
@@ -363,8 +467,7 @@ def test_latex_icon_fits_translated_button_without_changing_its_size(qt, monkeyp
 def test_horizontal_ribbon_tools_have_extra_icon_label_gap(window, qt, tab, label, theme):
     window.set_theme(theme)
     window._toolbar.tabs.setCurrentIndex(tab)
-    page = window._toolbar.page(tab)
-    button = next(b for b in page.findChildren(QToolButton) if b.text() == label)
+    button = next(b for b in window._toolbar.findChildren(QToolButton) if b.text() == label)
     reference = QToolButton(button.parentWidget())
     icon = QPixmap(18, 18)
     icon.fill(QColor("red"))
@@ -545,9 +648,11 @@ def test_practicing_puts_the_editing_tabs_away_and_writing_brings_them_back(wind
 def test_practice_controls_have_space_between_rows_and_fit_the_ribbon(window, qt):
     window._panel.set_score(score(staff(), staff(), staff()))
     window.show_page(PRACTICE)
+    next(button for button, glyph in window.ribbon.buttons if glyph == "settings").click()
     qt.processEvents()
     panel = window._panel
     columns = (
+        (panel._start, panel._restart),
         panel._boxes,
         (panel._wait, panel._tempo),
         (panel._hear, panel._octave),

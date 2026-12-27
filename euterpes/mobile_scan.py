@@ -13,13 +13,14 @@ from __future__ import annotations
 import gc
 import importlib
 import io
+import re
 import shutil
 import sys
-import threading
 import types
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Protocol
 
 from euterpes import omr_worker
 from euterpes.core.ports import RecognitionError, Watch
@@ -28,70 +29,130 @@ from euterpes.core.text import N_
 PICTURES = frozenset({".png", ".jpg", ".jpeg"})
 """The pictures a phone takes or keeps that homr reads."""
 
+_SHARE = re.compile(r"page (\d+) ([\d.]+)")
+"""How the worker's line begins that says how many of a page's staves, numbered from 0, are read."""
+
+_STAVES = 0.8
+"""How much of a page's reading its staves are: its words, hairpins and other signs follow."""
+
 _pointed: list[Path] = []
 """The models folder homr was pointed at, once: homr reads it when its modules load."""
 
-_stop = threading.Event()
-"""Set by :func:`stop_scan` to stop the page being read; cleared as each reading begins."""
+
+class Follower(Protocol):
+    """The window that waits for a reading (``Scan.kt``)."""
+
+    def reached(self, share: float) -> bool:
+        """Told how much is read, from 0 to 1, after each staff; answers whether to go on."""
+        ...
 
 
-def stop_scan() -> None:
-    """Stop the page being read, from another thread than the one reading it.
+def followed_by(follower: Follower) -> Watch:
+    """A watch that tells ``follower`` how far the reading is, and stops it when it says so.
 
-    The phone has no process of homr's own to end: the reading looks after each staff it reads
-    and gives up, its models let go of. A new scan waits on the same thread (``Python.kt``), so
-    it no longer waits for the cancelled page to finish unseen.
+    The phone has no process of homr's own to end: the reading asks after each staff it reads
+    and gives up, its models let go of, so the next one does not wait for it to finish unseen.
     """
-    _stop.set()
+
+    def told(share: float) -> None:
+        if not follower.reached(share):
+            watch.stop()
+
+    watch = Watch(told)
+    return watch
+
+
+class _Said(io.StringIO):
+    """What the worker says as it reads, with the share of all the pages told on as it comes."""
+
+    def __init__(self, pages: int, watch: Watch) -> None:
+        super().__init__()
+        self._pages = pages
+        self._watch = watch
+
+    def write(self, said: str) -> int:
+        if found := _SHARE.match(said):
+            self.reached(int(found[1]) + _STAVES * float(found[2]))
+        return super().write(said)
+
+    def reached(self, pages: float) -> None:
+        """Tell on that this many pages, and what part of one, are read."""
+        self._watch.reached(pages / self._pages)
 
 
 class PhoneHomr:
-    """An ``OmrEngine`` that reads a picture with homr in this process."""
+    """An ``OmrEngine`` that reads a picture, or a PDF's pages, with homr in this process.
+
+    The phone's Python has no reader of PDF files: Android draws their pages (``Scan.kt``).
+    """
 
     name = "homr"
 
-    def __init__(self, models: Path) -> None:
+    def __init__(self, models: Path, drawn: Path | None = None) -> None:
+        """Use the models of a folder.
+
+        Args:
+            models: The folder of homr's models.
+            drawn: The folder with a PNG picture of each page of the PDF to read, whose names
+                follow the order of the pages.
+        """
         self._models = models
+        self._drawn = drawn
 
     def available(self) -> bool:
         """Whether homr's models are in the folder."""
         return omr_worker.has_models(self._models)
 
     def recognise(self, page: Path, out_dir: Path, watch: Watch | None = None) -> Path:
-        """Read one picture and return the MusicXML file written in ``out_dir``.
+        """Read a picture, or a PDF's pages, and return the MusicXML file written in ``out_dir``.
 
         Raises:
-            RuntimeError: If the models are missing, the file is not a picture, homr finds
-                no music in it, or the reading was stopped (:func:`stop_scan`, ``watch``).
+            RuntimeError: If the models are missing, the file is neither a picture nor a PDF whose
+                pages were drawn, homr finds no music in it, or ``watch`` stopped the reading.
         """
         if not self.available():
             raise RecognitionError(N_("homr's models are missing"))
-        if page.suffix.lower() not in PICTURES:
-            raise RecognitionError(N_("only a picture can be read on the phone"))
-        _stop.clear()  # a stop asked for when nothing was being read is not this reading's
+        watch = watch or Watch()
+        omr_worker.sweep_stale(keep=out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        pictures = self._pictures(page, out_dir)
         if not _pointed:
             _refusing_what_the_phone_lacks()
             omr_worker.point_homr_at(self._models)
             _pointed.append(self._models)
-        omr_worker.sweep_stale(keep=out_dir)
-        out_dir.mkdir(parents=True, exist_ok=True)
-        picture = out_dir / f"page{page.suffix.lower()}"
-        shutil.copyfile(page, picture)  # homr writes beside the picture
         output = out_dir / "read.musicxml"
-        said = io.StringIO()
-        asked = watch.stopped if watch is not None else None
-
-        def stopped() -> bool:
-            return _stop.is_set() or (asked is not None and asked.is_set())
-
+        said = _Said(len(pictures), watch)
+        paths = [str(picture) for picture in pictures]
+        said.reached(0)  # called off while the models were copied, it stops here
         try:
-            with _homr_as_it_was(self._models):
-                read = omr_worker.read([str(picture)], output, said, stopped)
+            for number in range(len(paths)):
+                with _homr_as_it_was(self._models):  # each page finds the phone's memory free
+                    omr_worker.read_pages(paths, [number], said, watch.stopped.is_set, by_page=True)
+                said.reached(number + 1)
         except omr_worker.StoppedError as error:
             raise RecognitionError(N_("the reading was stopped")) from error
-        if not read or not output.is_file():
-            raise omr_worker.found_no_music(said.getvalue().splitlines(), "no page")
+        lines = said.getvalue().splitlines()
+        results = [omr_worker.picture_result(path) for path in paths]
+        unread = [number for number, result in enumerate(results, 1) if not result.is_file()]
+        if not omr_worker.join_pages(paths, output):
+            raise omr_worker.found_no_music(lines, "no page")
+        watch.unread += unread
+        watch.left_out += omr_worker.left_out_of(lines, [picture.name for picture in pictures])
         return output
+
+    def _pictures(self, page: Path, out_dir: Path) -> list[Path]:
+        """The pictures of the pages to read, where homr may write beside them."""
+        kind = page.suffix.lower()
+        if kind in PICTURES:
+            copy = out_dir / f"page{kind}"
+            shutil.copyfile(page, copy)
+            return [copy]
+        if kind != ".pdf":
+            raise RecognitionError(N_("only a picture can be read on the phone"))
+        pictures = sorted(self._drawn.glob("*.png")) if self._drawn is not None else []
+        if not pictures:
+            raise RecognitionError(N_("{name} could not be drawn as a picture"), name=page.name)
+        return pictures
 
 
 class _RefusedError(OSError):

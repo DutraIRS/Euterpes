@@ -25,14 +25,13 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   `--left-out`, também lista, como observações que não fazem a verificação falhar, as configurações e
   comandos que o texto preserva, mas que a partitura nem mostra nem toca. Coisas que o leitor
   preserva, mas não desenha, não são problemas. Um comando desconhecido é aviso, a menos que o arquivo
-  use `\include` em outro que possa defini-lo.
+  use `\include` em outro que possa defini-lo. A chamada de um dos [comandos silenciosos](score-text.md#silent-commands) próprios do Euterpes em um arquivo sem o bloco que os define é um aviso: o LilyPond não conseguiria executar esse arquivo.
 - **convert** importa um arquivo de outro tipo e escreve texto LilyPond em `-o` ou na saída padrão;
   quando `-o` indica outro formato (`.musicxml`, `.mid`, `.pdf`, `.mp3`, tudo que `export` produz), a
-  música segue para ele. `--piece N` escolhe um fragmento de um arquivo LaTeX com vários, uma melodia de um cancioneiro ABC
-  ou uma peça de um arquivo MEI.
+  música segue para ele. `--piece N` escolhe um fragmento de um arquivo LaTeX com vários, uma melodia de um cancioneiro ABC, uma peça de um arquivo MEI ou uma parte de um PDF que imprime várias.
   Digitalizações (PDF, PNG, JPG, TIFF, SVG) são lidas pelo [homr](https://github.com/liebharc/homr),
   incluído no Euterpes; gravações (WAV, MP3, FLAC, Ogg) são transcritas como uma voz. Um arquivo exportado pelo
-  Euterpes devolve a partitura exatamente ([a cópia dentro dele](import-export.md#uma-copia-da-partitura-em-cada-arquivo)).
+  Euterpes devolve a partitura exatamente ([a cópia dentro dele](import-export.md#uma-copia-da-partitura-em-cada-arquivo)). De uma digitalização são indicados os compassos a comparar com a página (`doubtful_bars` com `--json`), as páginas das quais nenhuma música foi lida (`unread_pages`) e o que falta em uma página quando o leitor das palavras ou de um dos sinais falhou (`left_out`: a página e o que falta), seja qual for o formato indicado por `-o`; se ele indicar um formato diferente de LilyPond, também é dito o que esse formato não consegue guardar (`loses`).
 - **export** escreve uma imagem (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, áudio (`.wav`, `.flac`,
   `.mp3`, `.ogg`), MusicXML (`.musicxml` ou `.xml`) ou uma cópia do texto, conforme o sufixo de `-o`. O arquivo carrega uma
   cópia da partitura, salvo com `--no-copy`, e o que o formato não pode guardar desta partitura é
@@ -51,7 +50,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   [soundfont](soundfonts.md) (`--preset BANK:PROGRAM`, por padrão o primeiro); arquivo inutilizável é
   informado e sai com 1.
 - **info** informa o conteúdo de uma partitura: título e compositor, número de compassos, fórmulas
-  de compasso, tonalidade, indicações de andamento, duração em segundos, os problemas de `check` e,
+  de compasso, tonalidade, indicações de andamento, duração em segundos, o número de problemas no texto e,
   para cada pauta, nome, notas mais grave e mais aguda e, se tiver nome de instrumento, quantas notas
   saem da extensão.
 - **transpose** escreve a partitura transposta com `--to` para uma tonalidade (`D`, `Bb`, `F#m`,
@@ -68,9 +67,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   `move PIECE-OR-FOLDER INTO` move uma peça (pelo slug) ou pasta, sendo `/` o nível superior;
   `render-audio` renderiza novamente o áudio de cada peça.
 
-`--version` imprime a versão e sai. `--json` vem antes do comando. Cada comando responde com um
-objeto como `{"ok": true, "written": "piece.pdf"}` ou `{"ok": false, "error": "..."}`; `check`
-responde com os problemas de cada arquivo.
+`--version` imprime a versão e sai. `--json` vem antes do comando. Um comando que grava um arquivo responde com um objeto como `{"ok": true, "written": "piece.pdf"}`; `info`, `part` sem `--staff` e `library list` respondem com o que encontraram, e `check` com os problemas de cada arquivo. Uma falha é `{"ok": false, "error": "..."}`.
 
 ## Códigos de saída
 

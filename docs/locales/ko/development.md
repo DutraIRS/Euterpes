@@ -77,10 +77,15 @@ CI는 요구 사항의 알려진 취약점도 검사하고(`pip-audit`), Kotlin 
 | `tools/screenshots.py <folder>` | 실제 프로그램의 모든 페이지를 밝은 테마와 어두운 테마로 PNG 파일에 렌더링합니다. |
 | `tools/build_site.py` (`python -m tools.build_site`) | `docs/`와 웹사이트를 `website/`로 렌더링합니다. |
 | `tools/fetch_engines.py` | homr와 그 글자 판독기의 모델을 SHA-256으로 고정해 `engines/`로 받습니다. |
-| `tools/i18n.py extract`, `check` | 인터페이스 텍스트를 `messages.json`에 모으고, 빠졌거나 오래되었거나 깨진 번역을 알려 줍니다. |
+| `tools/accuracy/benchmark.py train` (또는 `test --at COMMIT`) | 인쇄된 악보 가져오기의 벤치마크를 읽습니다. 학습 세트 하나와 테스트 세트 하나가 있으며(`tools/accuracy/benchmark.json`), 각각 실제 인쇄본의 스캔, 합성 곡, Mutopia PDF로 이루어집니다. 뒤의 둘은 스캔으로도, PDF 자체의 기호로도 읽습니다. 각 곡은 별도의 프로세스에서 읽고 읽자마자 저장하므로, 중단된 실행은 멈춘 곳에서 이어집니다. `--at COMMIT`은 어떤 커밋의 프로그램으로 읽고, `--compare`는 두 열을 곡별로 나란히 놓습니다. 테스트 세트는 닫혀 있습니다. 릴리스 때만, 커밋된 프로그램으로 읽으며, 그 곡 이름은 밝히지 않습니다. |
+| `tools/accuracy/omr_accuracy.py --piece NAME --misses` | 학습 세트의 한 곡 또는 한 종류의 곡과, 읽기가 놓치거나 지어낸 것. |
+| `tools/accuracy/accuracy_table.py` | `ACCURACY-TABLE.csv`에 보관된 각 열의 최신 수치를 출력합니다. `benchmark.py`를 실행하면 읽은 열이 거기에 기록됩니다. |
+| `tools/accuracy/release_record.py VERSION RUN` | 릴리스가 읽은 결과를 공개합니다: `tools/accuracy/releases/VERSION.json`과 `ACCURACY.md`. 수치가 이전 릴리스보다 낮으면 거부합니다. |
+| `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | 벤치마크용 새 곡: 시드에서 무작위로 작곡하고 LilyPond로 조판한 음악으로, 한 번도 고치는 데 쓰지 않은 곡으로 읽기를 시험하기 위한 것입니다. |
+| `tools/i18n.py extract`, `check`, `merge`, `rename` | 인터페이스 텍스트를 `messages.json`에 모으고, 빠졌거나 오래되었거나 깨진 번역을 알려 주고, JSON 파일의 번역을 더하고, 고쳐 쓴 텍스트의 번역을 유지합니다. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | 아이콘과 음악 글꼴 부분 집합. |
 
-문서는 `docs/`에, 번역은 `docs/locales/<code>/`에 있습니다. 사이트는 생성되는 것이며 `main`이 바뀔 때마다 `docs/`에서 다시 빌드됩니다(`.github/workflows/pages.yml`). 생성된 HTML을 손으로 편집하지 말고, 문서를 바꿀 때는 다시 빌드한 `website/`를 함께 커밋하세요. 코드와 테스트가 보여 주는 내용만 쓰세요.
+문서는 `docs/`에, 번역은 `docs/locales/<code>/`에 있습니다. 사이트는 생성되는 것이며 `main`이 바뀔 때마다 `docs/`에서 다시 빌드됩니다(`.github/workflows/pages.yml`). 다만 `main`의 버전이 아직 공개되지 않은 동안에는 빌드되지 않고, 공개될 때 빌드됩니다. 생성된 HTML을 손으로 편집하지 말고, 문서를 바꿀 때는 다시 빌드한 `website/`를 함께 커밋하세요. 코드와 테스트가 보여 주는 내용만 쓰세요.
 
 ## Windows 패키지 빌드
 

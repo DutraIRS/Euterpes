@@ -1,5 +1,7 @@
 """A take: where the music was, how notes had gone, and what was held, at any moment."""
 
+from dataclasses import replace
+
 import pytest
 
 from euterpes.core.practice import Verdict
@@ -14,6 +16,7 @@ from euterpes.core.take import (
     mistakes,
     position_at,
     time_at,
+    times_at,
     to_data,
     verdicts_until,
 )
@@ -43,6 +46,17 @@ def test_the_music_moves_evenly_between_samples_and_holds_outside_them():
     assert position_at(TAKE, 2.5) == 1.0
     assert time_at(TAKE, 0.0) == 1.0
     assert time_at(TAKE, 99.0) == TAKE.duration
+
+
+def test_a_place_is_found_once_for_every_time_the_run_came_to_it():
+    assert times_at(TAKE, 0.25) == (pytest.approx(1.25),)
+    assert times_at(TAKE, 1.5) == (), "the run ended before it"
+    # bars from 2 to 4 seconds twice, after waiting at 3; each pass is first seen a little late
+    track = ((0.0, 2.05), (1.0, 3.0), (2.0, 3.0), (3.0, 4.0), (3.1, 2.05), (5.0, 4.0))
+    looped = replace(TAKE, track=track, duration=5.0)
+    assert times_at(looped, 2.0) == (0.0, 3.1)
+    assert times_at(looped, 3.0) == (1.0, pytest.approx(4.026, abs=1e-3))
+    assert times_at(looped, 1.0) == (), "the run began after it"
 
 
 def test_the_colours_at_a_moment_are_the_worst_verdicts_so_far():

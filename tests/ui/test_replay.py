@@ -2,15 +2,18 @@
 
 import shutil
 import wave
+from fractions import Fraction
 
 import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtCore import QEvent
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from euterpes import settings
+from euterpes.core.engraving import Place
 from euterpes.core.practice import Verdict
 from euterpes.services.player import Player
 from euterpes.services.session import Session
@@ -112,6 +115,31 @@ def test_a_recorded_run_replays_with_its_marks_and_jumps_to_each_mistake(window,
     assert 0.0 <= replay.time < take.duration
     replay.seek(0.0)
     assert replay.stage.view._marks == {}
+    replay.deleteLater()
+
+
+def test_a_click_on_the_score_goes_to_when_the_run_was_there(window, qt):
+    _record(window)
+    replay = window.recordings_window()
+    replay.show()
+    qt.processEvents()
+    view = replay.stage.view
+    events = [e for e in view._score.events() if e.notes]
+    second = min((e for e in events if e.onset >= Fraction(3, 4)), key=lambda e: e.onset)
+    QTest.mouseClick(
+        view, Qt.MouseButton.LeftButton, pos=view.event_rect(second.id).center().toPoint()
+    )
+    assert replay.time > 0.5
+    assert float(view._cursor) == pytest.approx(float(second.onset), abs=0.01)
+    view.place_clicked.emit(Place(0, 0, Fraction(1, 4), 0))
+    assert float(view._cursor) == pytest.approx(0.25, abs=0.01)
+    here = replay.time
+    last = max(events, key=lambda e: e.onset)
+    view.note_clicked.emit(last.id)
+    assert replay.time == here, "the run stopped long before it"
+    assert replay.status.text() == "This run did not play there"
+    view.place_clicked.emit(Place(0, 0, Fraction(0), 0))
+    assert replay.status.text() == ""
     replay.deleteLater()
 
 

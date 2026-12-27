@@ -26,8 +26,8 @@ A no máximo 5 cents da nota, o ponteiro fica na faixa verde e você está afina
 escutar** ao terminar.
 
 O afinador escuta o microfone. Ele o abre apenas enquanto Escutar está ativo; o que ouve é analisado
-imediatamente e nunca guardado. Se o microfone estiver silenciado na barra inferior, o botão avisa;
-clique nele para permitir escutar.
+imediatamente e nunca guardado. Se o microfone estiver silenciado, a barra inferior avisa; clique
+no microfone que fica nela para permitir escutar.
 
 ## Afinar de ouvido: o tom
 
@@ -53,8 +53,7 @@ instalador.
 
 ## Nota-alvo
 
-Marque **Definir como nota-alvo** e a roda fica presa à nota exibida: seus botões e arrastos deixam
-de movê-la, e o ponteiro mede a distância até essa nota ou corda, em vez da nota mais próxima. A
+Marque **Definir como nota-alvo** e a roda fica presa à nota exibida: arrastá-la e as teclas de seta deixam de girá-la, enquanto os botões redondos movem a própria nota-alvo, e o ponteiro mede a distância até essa nota ou corda, em vez da nota mais próxima. A
 faixa verde fica a 5 cents de cada lado da meta. Desmarque e a roda volta a acompanhar a nota tocada,
 com o ponteiro mostrando os cents em relação a ela. É o jeito de afinar uma corda muito desafinada:
 você vê quanto girar a cravelha, em vez do nome de outra nota.
@@ -67,7 +66,7 @@ letras). O padrão é 440 Hz. Use
 
 ## Enquanto você afina
 
-**Esta sessão** representa em gráfico os desvios em cents durante toda a sessão, do início à
+**Evolução da afinação** representa em gráfico os desvios em cents durante toda a sessão, do início à
 esquerda até agora à direita, com o tempo embaixo. Assim, um desvio lento (uma flauta que desafina à
 medida que aquece, por exemplo) aparece como inclinação, por mais tempo que você toque. Sob o
 gráfico, a sessão em palavras: duração, parcela afinada e tendência para baixo ou para cima, em

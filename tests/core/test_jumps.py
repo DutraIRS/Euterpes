@@ -60,3 +60,14 @@ def test_the_return_is_heard():
     bar = timeline.seconds(Fraction(1))  # one bar at the default tempo
     assert timeline.duration == 5 * bar
     assert timeline.occurrences(Fraction(0)) == (0.0, 3 * bar)
+
+
+def test_a_score_without_a_jump_is_not_put_in_order_to_say_so(monkeypatch):
+    from euterpes.core import jumps
+
+    def refuse(*_args, **_kwargs):
+        raise AssertionError("the events were put in order though no word of them is a jump")
+
+    score = parse("{ c'1 | d'1" + _words("dolce") + " | e'1 }").score
+    monkeypatch.setattr(jumps, "sorted", refuse, raising=False)  # in place of the built-in
+    assert jumps.find_jump(list(score.events()), score.bars, score.length) is None

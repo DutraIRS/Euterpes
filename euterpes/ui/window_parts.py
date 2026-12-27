@@ -180,13 +180,13 @@ def build_parts(
         EditorHost(host.document, host.reread, host.flash, player.sound, host.read),
     )
 
-    def sing(edit: TextEdit) -> None:
+    def sing(edit: TextEdit, deed: str) -> None:
         """Make an edit of the words as one Undo step, and read the text again.
 
         The score is laid out once the typing pauses (the text's own short wait), not after
         every word: on a long score that took most of a second, and the keys piled up.
         """
-        editor.apply_edit(edit)
+        editor.apply_edit(edit, deed)
         host.read()
 
     lyrics = LyricEntry(view, host.document, sing, host.flash, host.reread)

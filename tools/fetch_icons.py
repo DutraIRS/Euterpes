@@ -37,13 +37,18 @@ SVG_NS = "http://www.w3.org/2000/svg"
 
 
 def wanted() -> list[str]:
-    """The 20 px icon names FLUENT lists, read from the source without importing Qt."""
+    """The 20 px icon names FLUENT lists, read from the source without importing Qt.
+
+    An icon without a size in its name, such as the hand, is the project's own drawing.
+    """
     tree = ast.parse((ROOT / "euterpes" / "ui" / "icons.py").read_text(encoding="utf-8"))
     for node in tree.body:
         if isinstance(node, ast.Assign) and any(
             isinstance(target, ast.Name) and target.id == "FLUENT" for target in node.targets
         ):
-            return sorted(set(ast.literal_eval(node.value).values()))
+            return sorted(
+                {name for name in ast.literal_eval(node.value).values() if "_20_" in name}
+            )
     raise SystemExit("FLUENT not found in euterpes/ui/icons.py")
 
 
@@ -106,7 +111,7 @@ def main() -> None:
         raise SystemExit("unexpected licence text")
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.svg"):
-        if old.stem not in icons:
+        if old.stem not in icons and re.search(r"_(16|20)_", old.stem):
             old.unlink()
     for name, svg in icons.items():
         (OUT / f"{name}.svg").write_text(svg, encoding="utf-8", newline="\n")

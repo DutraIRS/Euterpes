@@ -1,9 +1,11 @@
-"""Extracting one staff of a score as a score of its own."""
+"""Scores made from another: one staff of it, or its staves with only rests."""
 
 import pytest
 
-from euterpes.core.model import GroupKind, StaffGroup
-from euterpes.core.parts import extract_part
+from euterpes.core.importers.writing import write_score
+from euterpes.core.lilypond import parse
+from euterpes.core.model import EventKind, GroupKind, StaffGroup
+from euterpes.core.parts import extract_part, rests_like
 
 from ..builders import melody, score, staff
 
@@ -40,6 +42,52 @@ def test_extract_part_drops_any_staff_grouping():
     part = extract_part(whole, 0)
 
     assert part.groups == ()
+
+
+ENSEMBLE = r"""\version "2.26.0"
+\header { title = "Trio" }
+\score { <<
+  \new Staff \with {
+    instrumentName = "Clarinet" shortInstrumentName = "Cl." midiInstrument = "clarinet"
+  } {
+    \time 5/4 \key d \major \transposition bes \clef treble \partial 4 a'4 |
+    c''1 e''4 | \clef bass c1 e4
+  }
+  \new PianoStaff <<
+    \new Staff \with { \RemoveEmptyStaves } {
+      \key c \major e''4 | e''1 e''4 | \key g \major R1*5/4
+    }
+    \new Staff { \clef bass c4 | c1 c4 | c1 c4 }
+  >>
+>> \layout { \context { \Staff \RemoveAllEmptyStaves } } }
+"""
+
+
+def test_a_score_like_another_has_its_players_and_nothing_to_play():
+    whole = parse(ENSEMBLE).score
+    text = write_score(rests_like(whole, 4))
+    new = parse(text).score
+
+    def players(of):
+        return [
+            (
+                s.instrument,
+                s.short_instrument,
+                s.program,
+                s.sounding,
+                s.clefs[0].clef,
+                s.keys[0].key,
+            )
+            for s in of.staves
+        ]
+
+    assert players(new) == players(whole)
+    assert new.groups == whole.groups
+    assert [bar.length for bar in new.bars] == [whole.times[0].time.bar_length] * 4
+    assert {event.kind for event in new.events()} == {EventKind.MEASURE_REST}
+    assert all(len(s.clefs) == len(s.keys) == 1 for s in new.staves)
+    assert not any(s.remove_empty or s.remove_first for s in new.staves), "all would be hidden"
+    assert new.title == "" and "Trio" not in text
 
 
 def test_extract_part_raises_for_a_staff_that_is_not_there():

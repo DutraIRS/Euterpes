@@ -36,8 +36,12 @@ from euterpes.services.library import Library  # noqa: E402
 from euterpes.ui import theme  # noqa: E402
 
 SIZE = (1440, 900)
-PIECE = "mozart-menuet-kv-2"
-"""The piece shown on the Write and Practice pages."""
+PIECE = "seikilos-epitaph"
+"""The piece shown on the Write and Practice pages, and chosen in the library."""
+SHELF = ("antiquity", "seikilos", PIECE)
+"""Where the library keeps it."""
+TEXT_WIDTH = 325
+"""Wide enough to read the text of the score, in pixels: a window opens with less."""
 
 
 def settle(app: QApplication, ms: int = 300) -> None:
@@ -71,25 +75,33 @@ def demo_tuner() -> None:
 def shoot(app: QApplication, out: Path, mode: str) -> None:
     """Every page of one window in one theme."""
     from euterpes.adapters.clock import SystemClock
+    from euterpes.adapters.pdf_pages import PdfiumPages
     from euterpes.dsp.synth import AdditiveSynth
     from euterpes.services.player import Player
     from euterpes.services.session import Session
     from euterpes.ui.main_window import WRITE, MainWindow
     from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER
     from euterpes.ui.score_view import load_music_font
+    from euterpes.ui.window_parts import Outside
 
     settings.put(settings.THEME, mode)
     theme.apply_theme(app, mode)
-    text = Path(resource_path("library_seed", PIECE, f"{PIECE}.ly")).read_text(encoding="utf-8")
-    window = MainWindow(Session(text), Player(SystemClock(), AdditiveSynth()), load_music_font())
+    source = Path(resource_path("library_seed", PIECE, f"{PIECE}.ly"))
+    session = Session(source.read_text(encoding="utf-8"), source)
+    player = Player(SystemClock(), AdditiveSynth())
+    window = MainWindow(session, player, load_music_font(), Outside(pdf_pages=PdfiumPages()))
     window.resize(*SIZE)
     window.show()
+    settings.put(settings.TEXT_PANEL_WIDTH, TEXT_WIDTH)
+    window._side.sync()
+    window.display.follow_the_window()
     settle(app, 600)
 
     events = [e for e in window._document.score.events() if e.notes]
     window._view.note_pressed.emit(events[5].id, 0)
     window._note_clicked(events[5].id)
     window._palette.set_value(2)
+    window._view._tag.hide()  # what the first click ever is told lies over the music
     settle(app)
     window.grab().save(str(out / f"write-{mode}.png"))
 
@@ -118,6 +130,9 @@ def shoot(app: QApplication, out: Path, mode: str) -> None:
     for page, name in pages:
         window.show_page(page)
         settle(app)
+        if page == LIBRARY:
+            window._library_page.find_item(SHELF).setSelected(True)
+            settle(app, 1000)  # its page is drawn a moment later
         window.grab().save(str(out / f"{name}-{mode}.png"))
 
     window.show_page(WRITE)

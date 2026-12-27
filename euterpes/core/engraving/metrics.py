@@ -103,6 +103,7 @@ far a line's ink reaches and differ from Bravura's. Printed by LilyPond 2.26.0 f
 ``tests/fixtures/lilypond/extents.ly``; the treble clef with an 8 below keeps Bravura's foot."""
 
 
+@cache
 def layout_box(name: str) -> Box:
     """The box of a glyph as LilyPond's layout measures it: Emmentaler's height where it differs.
 

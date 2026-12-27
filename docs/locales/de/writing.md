@@ -8,7 +8,11 @@ Eine Partitur in Euterpes ist eine LilyPond-Textdatei `.ly`. Auf der Seite **Sch
 
 Euterpes hält keine separate Musikkopie, die später in die Datei zurückgeschrieben wird. Ein Klick oder Zug im Notensystem wird als kleine Textänderung ausgeführt, als hättest du sie getippt. Der übrige Dateiinhalt bleibt exakt erhalten: Kommentare, Abstände und unbekannte Befehle. Freihand- und Textanmerkungen sind eine Ausnahme: Sie werden in einer separaten Begleitdatei gespeichert.
 
-Auch eine Bearbeitung im Notensystem nimmt **Strg+Z** deshalb wie jede Texteingabe zurück, pro Aktion ein Schritt. Die Pfeile **Rückgängig** und **Wiederherstellen** stehen ganz links im Menüband vor seinen Reitern, neben Neu, Öffnen und Speichern, sodass sie in jedem Reiter da sind; sie sind ausgegraut, solange es nichts rückgängig zu machen oder wiederherzustellen gibt.
+Auch eine Bearbeitung im Notensystem nimmt **Strg+Z** deshalb wie jede Texteingabe zurück, pro Aktion ein Schritt. Die Pfeile **Rückgängig** und **Wiederherstellen** stehen ganz links im Menüband vor seinen Reitern, neben Neu, Öffnen und Speichern, sodass sie in jedem Reiter da sind; sie sind ausgegraut, solange es nichts rückgängig zu machen oder wiederherzustellen gibt. Lass die Maus auf einem der beiden ruhen, um zu lesen, welchen Schritt er nimmt; die untere Leiste sagt, was rückgängig gemacht oder wiederhergestellt wurde. Was du direkt nach einer Bearbeitung im Notensystem tippst, ist ein eigener Schritt.
+
+## Eine neue Partitur
+
+*Datei ▸ Neu* (**Strg+N**) bietet eine leere Partitur an oder eine **wie die geöffnete**: dieselben Notensysteme, Instrumente, Schlüssel, Ton- und Taktart, mit so vielen Takten, wie du verlangst, und einer Pause in jedem.
 
 ## Im Text schreiben
 
@@ -28,9 +32,11 @@ Schreibe LilyPond. Eine minimale Partitur:
 
 Nach kurzer Tippause folgt das Notensystem. Die untere Leiste spielt die sichtbare Musik.
 
-**Probleme.** Was Euterpes nicht lesen kann, wird im Text unterstrichen. Halte die Maus über die Unterstreichung, um zu lesen, warum. Ein Symbol in der unteren Leiste zählt die Probleme; ein Klick darauf springt zum nächsten. Ein Problem verhindert Anzeige und Wiedergabe des übrigen Inhalts nicht. Bewahrte, aber nicht gezeichnete Bestandteile gelten nicht als Probleme. [Partiturtext](score-text.md) listet die verstandene Syntax.
+**Probleme.** Was Euterpes nicht lesen kann, wird im Text unterstrichen. Halte die Maus über die Unterstreichung, um zu lesen, warum. Ein Symbol in der unteren Leiste zählt die Probleme; ein Klick darauf springt zum nächsten, ein Klick mit gedrückter **Umschalt**taste zum vorherigen. Ein Fenster sagt, was dort nicht stimmt, und hat ebenfalls *Vorheriges Problem* und *Nächstes Problem*. Ein Problem verhindert Anzeige und Wiedergabe des übrigen Inhalts nicht. Bewahrte, aber nicht gezeichnete Bestandteile gelten nicht als Probleme. [Partiturtext](score-text.md) listet die verstandene Syntax.
 
-**Text und Notensystem gemeinsam.** Ein Klick auf eine Note wählt ihren Text; der Textcursor hebt die zugehörige Note hervor.
+**Text und Notensystem gemeinsam.** Ein Klick auf eine Note wählt ihren Text; der Textcursor hebt die zugehörige Note hervor. Was eine Bearbeitung im Notensystem im Text geändert hat, ist farbig hinterlegt, bis du etwas anderes tust.
+
+**Wörter und Takte finden.** **Strg+F** öffnet unter dem Text eine Leiste, die Wörter darin sucht, und die Partitur zeigt jede Stelle; **F3** geht zur nächsten und **Umschalt+F3** zur vorherigen. **Strg+H** ersetzt sie auch, einzeln oder alle; alle zusammen sind ein Schritt für Rückgängig. **Strg+G** fragt nach der Nummer eines Takts und geht dorthin, im Text und in der Partitur. Alle drei stehen im Menü *Bearbeiten*.
 
 **Text ausblenden.** **Strg+T**, die Lasche am Trenner neben dem Text oder **Text** im Reiter Ansicht schiebt den Text nach links weg und mit seiner letzten Breite wieder zurück. *Ansicht ▸ Text anzeigen* tut dasselbe. Ziehe am Trenner, um den Text breiter oder schmaler zu machen. Die Textgröße stellst du unter *Optionen ▸ Erscheinungsbild ▸ Textgröße des Editors* ein.
 
@@ -38,7 +44,13 @@ Nach kurzer Tippause folgt das Notensystem. Die untere Leiste spielt die sichtba
 
 ### Lesen und Bearbeiten
 
-Ein Stück öffnet sich im Modus **Lesen**: Nichts, was du im Notensystem tust, ändert es – kein Klick, kein Ziehen, keine Taste. Ein Klick auf eine Note verschiebt die Stelle, an der die Wiedergabe beginnt, damit du von dort aus zuhören kannst. Drücke **E** oder *Bearbeiten* in der Gruppe **Maus** des Reiters Schreiben, um zu **Bearbeiten** zu wechseln, wo Klicks auswählen und Palette, Tasten und Ziehen die Partitur ändern; **E** (oder *Ansicht*) führt wieder zu Lesen zurück. Der Wiedergabecursor bewegt sich in Bearbeiten nie, damit er nicht im Weg ist. Versuchst du in Lesen eine Änderung, steht in der unteren Leiste „Drücke E, um die Partitur zu ändern“; ein Klick auf ein Werkzeug, das aktiv bleibt – ein Zeichen, ein Vorzeichen, ein Notenwert, Verschieben oder ein Taktmodus –, wechselt stattdessen zu Bearbeiten und aktiviert es dort.
+Ein Stück öffnet sich im Modus **Lesen**: Nichts, was du im Notensystem tust, ändert es – kein Klick, kein Ziehen, keine Taste. Ein Klick auf eine Note verschiebt die Stelle, an der die Wiedergabe beginnt, damit du von dort aus zuhören kannst. Drücke **E** oder *Bearbeiten* in der Gruppe **Maus** links im Menüband, um zu **Bearbeiten** zu wechseln, wo Klicks auswählen und Palette, Tasten und Ziehen die Partitur ändern; **E** (oder *Ansicht*) führt wieder zu Lesen zurück. Diese Gruppe steht dort auf jedem Reiter. In Bearbeiten bewegt ein Klick den Wiedergabecursor nie, damit er nicht im Weg ist. Versuchst du in Lesen eine Änderung, steht in einem kleinen Schild an der angeklickten Stelle und in der unteren Leiste „Drücke E, um die Partitur zu ändern“; ein Klick auf ein Werkzeug, das aktiv bleibt – ein Zeichen, ein Vorzeichen, ein Notenwert, Verschieben oder ein Taktmodus –, wechselt stattdessen zu Bearbeiten und aktiviert es dort.
+
+Die untere Leiste sagt immer, was ein Klick in die Partitur gerade tut: Lesen oder Bearbeiten, das Werkzeug in der Hand oder auf welche Note ein Bindebogen noch wartet.
+
+Lass in Bearbeiten die Maus auf einer Note ruhen, um ihren Namen, ihren Takt und ihren Schlag zu lesen („D5 · Takt 14, Schlag 2“). *Optionen ▸ Barrierefreiheit ▸ Unter der Maus* schaltet das aus.
+
+**Klicke mit der rechten Maustaste** in die Partitur oder drücke die **Menütaste**, um zu sehen, was dort möglich ist: ab hier wiedergeben, eine Schleife ab oder bis zu diesem Takt; in Lesen auch das Stück üben und in Bearbeiten transponieren, Wörter schreiben, eine Pause daraus machen oder duplizieren. Solange du ein Werkzeug in der Hand hast, legt ein Rechtsklick es stattdessen ab.
 
 ### Auswählen
 
@@ -48,11 +60,11 @@ Ein Stück öffnet sich im Modus **Lesen**: Nichts, was du im Notensystem tust, 
 - **Strg+A** wählt alle Noten und Pausen (*Bearbeiten ▸ Alle Noten auswählen*).
 - Ein Klick auf eine leere Stelle des Notensystems hebt die Auswahl auf, wenn in der Palette kein Notenwert gewählt ist.
 
-**Wo die Wiedergabe beginnt.** Im Modus **Lesen** verschiebt ein Klick auf eine Note oder auf das leere Notensystem bei gestoppter oder pausierter Musik den Wiedergabecursor dorthin, und die Wiedergabe beginnt dort. In **Bearbeiten** bewegt sich der Cursor nie: Klicks wählen aus. Der Mauszeiger zeigt, was ein Klick tun wird: ein Kreuz, wo er eine Note schreibt, sonst der einfache Pfeil (über einer Note wählt er aus; auf dem leeren Notensystem verschiebt er in Lesen den Wiedergabecursor). Der Textcursor ist für Text da, den du tippst, nie für das Notensystem.
+**Wo die Wiedergabe beginnt.** Im Modus **Lesen** verschiebt ein Klick auf eine Note oder auf das leere Notensystem bei gestoppter oder pausierter Musik den Wiedergabecursor dorthin, und die Wiedergabe beginnt dort. In **Bearbeiten** wählen Klicks aus und lassen den Cursor, wo er ist; *Ab hier wiedergeben* im Menü eines Rechtsklicks und der [Streifen über der unteren Leiste](playback.md#eine-partitur-abspielen) bewegen ihn. Der Mauszeiger zeigt, was ein Klick tun wird: ein Kreuz, wo er eine Note schreibt, sonst der einfache Pfeil (über einer Note wählt er aus; auf dem leeren Notensystem verschiebt er in Lesen den Wiedergabecursor). Der Textcursor ist für Text da, den du tippst, nie für das Notensystem.
 
 ### Verschieben
 
-- Drücke auf eine Note und ziehe sie nach oben oder unten. Sie rückt stufenweise über das Notensystem; beim Loslassen ändert sich die Tonhöhe im Text. Sind mehrere Noten ausgewählt, drücke auf eine davon, um alle zu verschieben.
+- Wähle das Werkzeug **Verschieben** (die Hand in der Gruppe **Maus**), drücke dann auf eine Note und ziehe sie nach oben oder unten. Sie rückt stufenweise über das Notensystem; beim Loslassen ändert sich die Tonhöhe im Text. Sind mehrere Noten ausgewählt, drücke auf eine davon, um alle zu verschieben.
 - **Hoch** und **Herunter** verschieben die Auswahl um einen Schritt, **Strg+Hoch** und **Strg+Herunter** um eine Oktave.
 - Ziehe eine Note **seitwärts** zu einem anderen Schlag ihrer Stimme und in derselben Bewegung nach oben oder unten, um ihre Tonhöhe zu ändern. Gehört sie zu mehreren aufeinanderfolgenden ausgewählten Noten, bewegen sie sich gemeinsam: Sie nimmt den Platz der gleich langen Note oder Pause dort ein und ihr alter Platz wird zur Pause, damit der Takt vollständig bleibt. Ein einziges Rückgängig nimmt das zurück. Für eine zeitliche Verschiebung muss der Zug mehr als eine Notenbreite seitwärts gehen; ein überwiegend senkrechter Zug verändert nur die Tonhöhe.
 
@@ -62,12 +74,12 @@ Die Palette liegt über dem Notensystem, in den Reitern des Menübands:
 
 - **Schreiben**: Mausmodus, Takte, Anmerkungen, Zwischenablage und Wörter (Liedtext).
 - **Noten**: Notenwerte, Pausen und Vorzeichen (unter Android bleiben sie auf Schreiben).
-- **Zeichen**: alles, was zum Spielen und Lesen an Noten geschrieben wird: Artikulationen, Verzierungen, Dynamik, Zeichen, Ausdruck, Tempo, Wiederholungen und die Pedale.
-- **Partitur**: wie das Stück angelegt ist: Schlüssel, Tonart, Taktart, Takte und Titel.
+- **Zeichen**: alles, was zum Spielen und Lesen an Noten geschrieben wird: Artikulationen, Verzierungen, Dynamik, Streicher und Bläser, Fingersatz, Oktavzeichen, Ausdruck, Tempo, Wiederholungen und die Pedale.
+- **Partitur**: wie das Stück angelegt ist: Schlüssel, Tonart, Taktart und Titel.
 - **Instrumente**: das Notensystem eines Instruments hinzufügen, Tonumfänge prüfen, eine Stimme extrahieren und transponieren.
 - **Ansicht**: Zoom, wie die Partitur angezeigt wird, die Seiten und der Text.
 
-Neu, Öffnen, Speichern, Rückgängig und Wiederherstellen stehen ganz links vor den Reitern, Importieren, Aufnehmen und Exportieren ganz rechts, in jedem Reiter. In einem schmalen Fenster zeigen Importieren, Aufnehmen und Exportieren nur ihre Symbole.
+Neu, Öffnen, Speichern, Rückgängig und Wiederherstellen stehen ganz links vor den Reitern, Importieren, Aufnehmen und Exportieren ganz rechts, in jedem Reiter. **Ausschneiden**, **Kopieren**, **Einfügen**, **Duplizieren**, **Löschen** und **Transponieren** stehen nach Rückgängig und Wiederherstellen, grau, solange keine Note ausgewählt ist. In einem schmalen Fenster zeigen Importieren, Aufnehmen und Exportieren nur ihre Symbole, und diese sechs machen den Reitern Platz; das Menü *Bearbeiten* hat sie ebenfalls.
 
 ### Anmerkungen
 
@@ -87,7 +99,7 @@ Mit **Freihand** werden in **Schreiben ▸ Anmerkungen** die Bedienelemente für
 die Stärke um 0,1 und die Deckkraft um 10 %. Jeder Strich behält seine eigenen Einstellungen,
 auch in gerenderten Exporten.
 
-**In Text** in derselben Gruppe liest, was Sie mit dem Stift geschrieben haben: wählen Sie es und klicken Sie ein Wort an. Dicht beieinander stehende Striche werden mitgelesen, und die Wörter werden zum Berichtigen angezeigt; **OK** setzt sie als Textblock an die Stelle der Handschrift, **Abbrechen** lässt sie stehen, und einmal Rückgängig bringt die Striche zurück. Gelesen wird auf Ihrem Computer, mit dem Wortleser, der zu Euterpes gehört. Er liest lateinische und griechische Buchstaben, Chinesisch und Japanisch, keine kyrillische, arabische oder koreanische Schrift.
+**Tinte in Text**, das unter der Stiftfarbe erscheint, solange **Freihand** gewählt ist, liest alles, was Sie geschrieben haben, seit Sie den Stift gewählt haben, und die Wörter werden zum Berichtigen angezeigt; **OK** setzt sie als Textblock an die Stelle der Handschrift, **Abbrechen** lässt sie stehen, und einmal Rückgängig bringt die Striche zurück. Gelesen wird auf Ihrem Computer, mit dem Wortleser, der zu Euterpes gehört. Er liest lateinische und griechische Buchstaben, Chinesisch und Japanisch, keine kyrillische, arabische oder koreanische Schrift.
 
 **Text an der Note** und **Emoji an der Note** in derselben Gruppe setzen Markierungen über einer Note,
 statt Anmerkungsblöcke frei auf der Seite zu platzieren.
@@ -122,7 +134,7 @@ Klicke auf ein Symbol, um es zu aktivieren, und dann auf die Noten, zu denen es 
 | Streicher und Bläser | Abstrich, Aufstrich, Flageolett, Bartók-Pizzicato, gestopft, offen und Atemzeichen |
 | Oktave | 8va und 8vb: Klicke die erste Note an, dann die letzte. Die Noten klingen wie zuvor und werden eine Oktave versetzt gedruckt; dasselbe noch einmal über denselben Noten entfernt das Zeichen. |
 | Dynamik | ppp bis fff, sfz und fp; Crescendo und Decrescendo, als Gabeln oder als *cresc.* und *dim.* mit gestrichelter Linie. Die Wiedergabe folgt ihnen. Sind mehrere Noten ausgewählt, reicht eine Gabel von der ersten bis zur letzten. Für *p* < *f*: Wähle die Noten aus, wähle Crescendo, klicke dann die erste Note an und wähle *p*, dann die letzte und wähle *f*. |
-| Ausdruck | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, kursiv an der ausgewählten Note; *T* in Zeichen schreibt beliebige andere Wörter; sein Feld hat wie das Titelfeld eine Schaltfläche **☺**, die ein Raster mit Symbolen und Emojis öffnet (Musikzeichen, Pfeile, Mathematik und Griechisch, Buchstaben mit Akzenten, Emojis), die du in den Text klicken kannst |
+| Ausdruck | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, kursiv an der ausgewählten Note; **Text an der Note**, das *T* unter Anmerkungen, schreibt beliebige andere Wörter; sein Feld hat wie das Titelfeld eine Schaltfläche **☺**, die ein Raster mit Symbolen und Emojis öffnet (Musikzeichen, Pfeile, Mathematik und Griechisch, Buchstaben mit Akzenten, Emojis), die du in den Text klicken kannst |
 | Tempo | eine Tempoangabe an der ausgewählten Note: ein Wort (Allegro, Andante … oder ein eigenes), Viertel pro Minute oder beides, geschrieben als `\tempo "Allegro" 4 = 132`; die Wahl eines Worts schlägt sein übliches Tempo vor. *rit.*, *accel.* und *a tempo* kursiv. |
 | Wiederholungen | Wiederholungszeichen und Wiederholung mit zwei Volten: aktiviert wie ein Bogen; klicke die Note an, mit der die Wiederholung beginnt, dann die, mit der sie endet (bei zwei Volten ist der Takt dieser letzten Note die erste Volta und der Takt danach die zweite); Segno; Coda; *D.C. al Fine*, *D.S. al Coda* und *Fine* an der ausgewählten Note |
 | Pedal | das Haltepedal treten (*Ped.*), lösen (✱) oder wechseln (lösen und wieder treten) an der ausgewählten Note; dasselbe noch einmal entfernt es. Noten klingen weiter, bis das Pedal gelöst wird, und das Pedal eines Klaviers hält beide Hände. Das **Sostenuto**-Pedal (*Sost. Ped.* und sein Lösen) hält nur die Noten, die schon klingen, wenn es getreten wird. **Una corda** und **tre corde** treten und lösen das Leisepedal: Darunter angeschlagene Noten klingen leiser. Jedes Pedal ist eigenständig: Eines zu setzen lässt die anderen unberührt. Das Pedallinien-Werkzeug zeichnet das Pedal als Linie von der ersten angeklickten Note bis zur letzten. |
@@ -184,7 +196,7 @@ Ziehe einen Schlüssel oder eine Taktart aus der Palette auf eine Note, um `\cle
 
 ## Während des Schreibens spielen
 
-Spiele jederzeit ab (**Strg+Leertaste**). Systeme ohne Note in einer Zeile werden in dieser Zeile weggelassen, wie es das Präludium von Rachmaninow verlangt, und Klicks finden trotzdem das richtige System.
+Spiele jederzeit ab: mit der **Leertaste**, solange du in der Partitur arbeitest, mit **Strg+Leertaste** überall, auch im Text. Systeme ohne Note in einer Zeile werden in dieser Zeile weggelassen, wie es das Präludium von Rachmaninow verlangt, und Klicks finden trotzdem das richtige System.
 
 Die Partiturzeilen erhalten Abstand nach dem Gezeichneten: Berühren Noten, Zeichen oder Wörter
 eines Systems die des darunterliegenden Systems, wird diese Zeile mit mehr Platz neu gezeichnet.
@@ -197,6 +209,8 @@ Stimmen eines Systems wird nur einmal gezeichnet.
 ## Partiturseiten
 
 Die Partitur kann jeweils eine Seite zeigen (**Ansicht ▸ Jeweils eine Seite anzeigen**, Strg+Umschalt+P) und mit **Strg+Links** und **Strg+Rechts** neben den Seitenpfeilen über der Partitur umblättern, oder dem Cursor entlang einer Musikzeile folgen. Eine Seite ist ein Blatt Papier: *Optionen ▸ Partituransicht ▸ Papier* wählt es – A3, A4, A5, Letter, Legal oder Tabloid, ein selbst in Millimetern vermessenes Blatt, hochkant oder quer –, und die Seiten brechen an Taktstrichen um, sodass eine Musikzeile nie zerschnitten wird. Das Papier ist A4 mit 2 cm Rand, bis du ein anderes wählst; *An Fenster anpassen* gibt den Seiten stattdessen die Größe des Fensters.
+
+*Ansicht ▸ An Breite anpassen* (**Strg+0**) zoomt so, dass die Zeilen einer Seite das Fenster von einer Seite zur anderen füllen und die Seitenränder nicht zu sehen sind. **Strg** und das Mausrad zoomen ebenfalls, und die Note unter dem Mauszeiger bleibt, wo sie ist.
 
 Die Bildschirmseite ist eine Vorschau des Drucks: *Als PDF exportieren* legt ihre Seiten auf dasselbe Papier, in derselben Größe, in der ein Drucker sie drucken würde.
 

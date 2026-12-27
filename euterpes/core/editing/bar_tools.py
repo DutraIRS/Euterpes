@@ -42,7 +42,8 @@ class BarHost:
 
     Attributes:
         document: Gives the score's text as it was last read.
-        flash: Shows a short message.
+        say: Tells which bars are chosen now and what can be done with them.
+        refuse: Says why a click or a command did nothing.
         chosen: Gives the selected events.
         choose: Selects these events.
         apply: Makes an edit and reads the score again; None when it was refused.
@@ -51,7 +52,8 @@ class BarHost:
     """
 
     document: Callable[[], Document]
-    flash: Callable[[str], None]
+    say: Callable[[str], None]
+    refuse: Callable[[str], None]
     chosen: Callable[[], list[int]]
     choose: Callable[[list[int]], None]
     apply: Callable[..., TextEdit | None]
@@ -114,7 +116,7 @@ class BarTools:
         """An armed Bar tool clicked a bar's empty space: the bar is selected, tinted."""
         index = self._bar_at(place.position)
         if index is None:
-            self._host.flash(self._host.translate(CLICK_A_BAR))
+            self._host.refuse(self._host.translate(CLICK_A_BAR))
             return
         self.pick(index, place.staff if this_staff else None, reach)
 
@@ -150,15 +152,19 @@ class BarTools:
         self._host.choose([e.id for e in events])
         self.scope = -1 if staff is None else staff
         self._range = (first, last)
+        self._host.say(self.words())
+
+    def words(self) -> str:
+        """Which bars are chosen and what can be done with them; empty when none are."""
+        bars = self._host.document().score.bars
+        first, last = self._range
+        if self.scope is None or last >= len(bars):
+            return ""
         if first == last:
-            words = self._host.translate(ONE_BAR).format(
-                number=score.bars[first].number, count=len(score.bars)
-            )
-        else:
-            words = self._host.translate(SOME_BARS).format(
-                first=score.bars[first].number, last=score.bars[last].number
-            )
-        self._host.flash(words)
+            return self._host.translate(ONE_BAR).format(number=bars[first].number, count=len(bars))
+        return self._host.translate(SOME_BARS).format(
+            first=bars[first].number, last=bars[last].number
+        )
 
     def _staff_index_of(self, event_id: int) -> int | None:
         """The index of the staff holding an event, for a this-staff bar selection."""
@@ -189,7 +195,7 @@ class BarTools:
             self._edit((count, count), scope, insert_bar, count, scope)
             return
         if bars is None:
-            self._host.flash(self._host.translate(NO_BAR))
+            self._host.refuse(self._host.translate(NO_BAR))
             return
         if action in _ON_CHOSEN_BARS:
             _ON_CHOSEN_BARS[action](self, *bars, scope)

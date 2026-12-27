@@ -129,10 +129,11 @@ def slur_spans(analysis: Analysis, drawn: Sequence[Drawn]) -> Iterator[Span]:
         staff_of[item.event.id] = item.staff.number
     for events in voices.values():
         events.sort(key=lambda event: (event.onset, event.id))
+        place = {event.id: index for index, event in enumerate(events)}
         # Paired before asking what is drawn: a hidden slur's end pairs with its own start.
         for first, last, phrase in slur_pairs(events):
             if first.id in where and last.id in where:
-                under = events[events.index(first) + 1 : events.index(last)]
+                under = events[place[first.id] + 1 : place[last.id]]
                 yield Span(
                     (first.id, last.id),
                     where[first.id],

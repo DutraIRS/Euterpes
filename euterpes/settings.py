@@ -23,6 +23,7 @@ from euterpes import APP_NAME, ORG_NAME
 CALM_MOTION = (
     "ui/calmMotion"  # stop the throb, breathing, shake, bursts, bounce and spotlight pulse
 )
+TELL_NOTE = "ui/tellNote"  # in Edit, name the note the mouse rests on, its bar and its beat
 UI_SCALE = "ui/scalePercent"  # the size of the whole program, 100 to 200; QT_SCALE_FACTOR wins
 THEME = "ui/theme"  # system | light | dark | sepia | midnight | black | contrast
 THEME_COLOUR = "ui/colour/"  # + a name from THEME_COLOURS: "#rrggbb", or "" for the theme's own
@@ -63,6 +64,7 @@ SCORE_THEME = "score/theme"  # match | light | dark | sepia | midnight | black |
 PRACTICE_PANEL = "practice/panelShown"  # the practice panel at the left, open or folded
 PRACTICE_PANEL_WIDTH = "practice/panelWidth"  # its width when shown, in pixels
 PRACTICE_PIANO = "practice/pianoShown"  # the piano under the score, up or folded down
+PRACTICE_SETUP = "practice/setupShown"  # the ribbon's choices that are made once, open or folded
 TEXT_PANEL = "write/textPanel"  # whether the text of the score is shown beside it
 TEXT_PANEL_WIDTH = "write/textPanelWidth"  # its width when shown, in pixels
 RIBBON_COLLAPSED = "write/ribbonCollapsed"  # the ribbon folded away to its tabs
@@ -98,13 +100,13 @@ PRACTICE_EFFECT_COLOUR = "practice/effectColour/"  # + "1" to "3": "#rrggbb" of 
 PRACTICE_RECORD = "practice/record"  # keep a recording of each run
 PRACTICE_BARS = "practice/durationBars"  # a bar as long as each note lasts
 PRACTICE_DELAY_MS = "practice/inputDelayMs"
-RHYTHM_LEVEL = "exercises/rhythmLevel"  # the rhythm game's level, 1 to 3
+RHYTHM_LEVEL = "exercises/rhythmLevel"  # the rhythm game's level, 1 to 6
 RHYTHM_BARS = "exercises/rhythmBars"  # its bars, 1 to 8
 RHYTHM_TEMPO = "exercises/rhythmTempo"  # its beats a minute; 0 means the level's own
-DICTATION_LEVEL = "exercises/dictationLevel"  # the dictation's level, 1 to 3
+DICTATION_LEVEL = "exercises/dictationLevel"  # the dictation's level, 1 to 6
 DICTATION_BARS = "exercises/dictationBars"  # its bars, 1 to 8
 DICTATION_CLEF = "exercises/dictationClef"  # its clef, as LilyPond names it
-SIGHT_LEVEL = "exercises/sightLevel"  # sight-reading's level, 1 to 3
+SIGHT_LEVEL = "exercises/sightLevel"  # sight-reading's level, 1 to 6
 SIGHT_BARS = "exercises/sightBars"  # its bars, 1 to 8
 SIGHT_CLEF = "exercises/sightClef"  # its clef, as LilyPond names it
 SIGHT_TEMPO = "exercises/sightTempo"  # its beats a minute; 0 means the level's own
@@ -112,6 +114,7 @@ EXERCISE_ZOOM = "exercises/zoom"  # the games' staves, in pixels per staff space
 LOOP_ON = "loop/on"  # repeat the chosen bars
 LOOP_FROM = "loop/fromBar"
 LOOP_TO = "loop/toBar"
+LOOP_TOLD = "loop/told"  # it has been said, once, how bars are chosen on the score
 LOOP_SLOWER = "loop/startSlower"  # begin slowly and play each pass faster
 LOOP_START_PERCENT = "loop/startPercent"
 LOOP_STEP_PERCENT = "loop/stepPercent"
@@ -139,6 +142,7 @@ EXPORT_WARN = "export/warnLosses"  # say what a format cannot hold before export
 
 DEFAULTS: dict[str, Any] = {
     CALM_MOTION: False,
+    TELL_NOTE: True,
     UI_SCALE: 100,
     THEME: "system",
     UI_LANGUAGE: "system",
@@ -177,6 +181,7 @@ DEFAULTS: dict[str, Any] = {
     PRACTICE_PANEL: True,
     PRACTICE_PANEL_WIDTH: 290,
     PRACTICE_PIANO: True,
+    PRACTICE_SETUP: False,
     TEXT_PANEL: True,
     TEXT_PANEL_WIDTH: 380,
     RIBBON_COLLAPSED: False,
@@ -221,6 +226,7 @@ DEFAULTS: dict[str, Any] = {
     LOOP_ON: False,
     LOOP_FROM: 1,
     LOOP_TO: 4,
+    LOOP_TOLD: False,
     LOOP_SLOWER: False,
     LOOP_START_PERCENT: 60,
     LOOP_STEP_PERCENT: 10,

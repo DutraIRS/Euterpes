@@ -29,28 +29,11 @@ from PySide6.QtWidgets import (
 )
 
 from euterpes import settings
-from euterpes.core.metronome import LONGEST_COUNT_IN, TapTempo
+from euterpes.core.metronome import LONGEST_COUNT_IN, TapTempo, marking
 from euterpes.i18n import _, n_
 from euterpes.services.player import Player
 from euterpes.ui.beat_views import VIEWS, BallView, BarView, BeatView, CircleView, PolygonView
 from euterpes.ui.pendulum import FASTEST, SLOWEST, PendulumView
-
-MARKINGS = (
-    (40, "Grave"),
-    (60, "Largo"),
-    (66, "Larghetto"),
-    (76, "Adagio"),
-    (108, "Andante"),
-    (120, "Moderato"),
-    (156, "Allegro"),
-    (176, "Vivace"),
-    (200, "Presto"),
-)
-
-
-def marking(per_minute: float) -> str:
-    """The Italian tempo word musicians use for a tempo, such as ``Andante``."""
-    return next((name for limit, name in MARKINGS if per_minute < limit), "Prestissimo")
 
 
 class JumpSlider(QSlider):

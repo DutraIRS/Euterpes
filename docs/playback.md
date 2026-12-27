@@ -4,7 +4,10 @@
 
 ## Playing a score
 
-Press **Ctrl+Space** or the green Play button. The cursor follows the music; press again to pause. You can scroll while it plays (the wheel, the scroll bars, the middle button, the page arrows): the view stays where you put it, and follows the cursor again once the cursor is back in sight or after four seconds untouched. **Ctrl+.** stops and returns to the start.
+Press **Space** on the score, **Ctrl+Space** anywhere, or the green Play button. The cursor follows the music; press again to pause. You can scroll while it plays (the wheel, the scroll bars, the middle button, the page arrows): the view stays where you put it, and follows the cursor again once the cursor is back in sight or after four seconds untouched. **Ctrl+.** stops and returns to the start.
+
+To start elsewhere, right-click the music and choose *Play from here*, or, in Read, click a note and press Play. The **strip over the bottom bar** shows the whole piece and how far it is, with the bars that repeat shaded: rest the mouse on it to read which bar is there, click to go to that bar, or drag to move through the piece, also while it plays.
+
 The sound comes from a built-in synthesizer, which is not a sampled orchestra. To hear something else, add [your own soundfont](#your-own-soundfont).
 
 Written positions are exact fractions of a whole note inside Euterpes; they become seconds only at the sound card, so repeats, tuplets and tempo changes stay in step.
@@ -17,8 +20,8 @@ The bar along the bottom has:
 |---|---|
 | Play, Stop | Start, pause and stop. |
 | Tempo | The speed as a per cent of the written tempo, 25 to 400. The score is unchanged. |
-| Metronome | Starts and stops the metronome. Its arrow opens the Metronome page and sets the count-in. A small pendulum swings beside it while the metronome ticks. |
-| Loop | Repeat bars: those of the selected notes, or else the bars chosen with Alt and a drag over the score (or in the Practice panel). They are shaded. See [Practicing](practice.md#loop). |
+| Metronome | Starts and stops the metronome. Its arrow opens the Metronome page and sets the count-in. Its icon, a small pendulum, swings while the metronome ticks. |
+| Loop | Repeat bars: those of the selected notes, or else the bars chosen with Alt and a drag over the score (or in the Practice panel). They are shaded, and the button names them ("Bars 5 to 8"); a click on it ends the loop. See [Practicing](practice.md#loop). |
 | Constant speed | Space the notes by time, so the cursor moves at one speed along every line of the piece. The piece's busiest bar sets the speed, so dense music spreads out over more lines instead of crowding together; only a bar too long for one line is squeezed. |
 | Microphone | Keep the microphone closed, whatever asks for it. |
 | Sound | Silence the whole program. |
@@ -41,7 +44,7 @@ While it is on, it clicks along with the score when the score plays, on every be
 
 **Count-in before the score starts** (on the page, or *Count-in before playing* in the arrow of the bottom bar's button) sets how many bars, up to four, the metronome clicks after you press Play and before the music starts from the top. It is *Off* by default: the music starts at once.
 
-While the metronome ticks, on whatever page, a small pendulum swings beside its button in the bottom bar. Turn the small pendulum off in Options.
+While the metronome ticks, on whatever page, the small pendulum on its button in the bottom bar swings. Turn the small pendulum off in Options.
 
 The metronome can also swing **behind the score**, large and pale, so you see the beat without looking away from the notes. Tick *Show it behind the score* in the arrow of the bottom bar's button and set its **size** there: it shows while the menu is open, so you see the size as you choose it. After that it appears whenever the metronome ticks, in the look chosen as **View** on the Metronome page. Both choices are in Options too.
 

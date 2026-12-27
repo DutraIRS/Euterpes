@@ -1,8 +1,6 @@
 package io.github.dutrairs.euterpes
 
 import android.graphics.Bitmap
-import android.graphics.pdf.PdfRenderer
-import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,18 +90,10 @@ fun PiecePreview(state: AppState, piece: LibraryPiece, modifier: Modifier) {
  */
 private fun pdfPages(file: File, width: Int, wanted: () -> Boolean, show: (Bitmap) -> Unit) {
     try {
-        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
-            PdfRenderer(descriptor).use { renderer ->
-                for (number in 0 until min(renderer.pageCount, PREVIEW_PAGES)) {
-                    if (!wanted()) break
-                    renderer.openPage(number).use { page ->
-                        val high = width * page.height / page.width
-                        val drawn = Bitmap.createBitmap(width, high, Bitmap.Config.ARGB_8888)
-                        drawn.eraseColor(android.graphics.Color.WHITE) // a PDF paints no paper
-                        page.render(drawn, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        show(drawn)
-                    }
-                }
+        readingPdf(file) { renderer ->
+            for (number in 0 until min(renderer.pageCount, PREVIEW_PAGES)) {
+                if (!wanted()) break
+                renderer.openPage(number).use { page -> show(page.picture(width, width * page.height / page.width)) }
             }
         }
     } catch (_: Exception) {

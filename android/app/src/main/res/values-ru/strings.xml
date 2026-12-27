@@ -58,6 +58,8 @@
     <string name="scan_score">Сканировать страницу камерой</string>
     <string name="scan_reading">Чтение нот…</string>
     <string name="scan_wait">Страница читается на телефоне, за минуту или несколько. Ничто не покидает телефон.</string>
+    <string name="scan_wait_pages">Страницы читаются на телефоне, каждая за минуту или несколько. Ничто не покидает телефон.</string>
+    <string name="scan_page_of">Страница %1$d из %2$d</string>
     <string name="listen_reading">Слушаем запись…</string>
     <string name="listen_wait">Запись прослушивается на телефоне, как на компьютере. Ничто не покидает телефон.</string>
     <string name="listen_cannot_decode">Эту запись нельзя декодировать на этом телефоне</string>
@@ -85,12 +87,17 @@
     <string name="faster">Быстрее</string>
     <string name="metronome">Метроном</string>
     <string name="constant_speed">Постоянная скорость</string>
-    <string name="where">Такт %1$s · %2$d:%3$04.1f</string>
+    <string name="where_bar">Такт %1$s</string>
     <string name="mic_off">Микрофон выключен</string>
     <string name="sound_on">Звук включён: нажмите, чтобы заглушить</string>
     <string name="sound_muted">Звук выключен: нажмите, чтобы услышать снова</string>
     <string name="opened">Открыто: %1$s</string>
-    <string name="problems">В тексте проблем: %1$d — показано то, что удалось прочитать</string>
+    <plurals name="problems">
+        <item quantity="one">В тексте %1$d проблема: показано то, что удалось прочитать</item>
+        <item quantity="few">В тексте %1$d проблемы: показано то, что удалось прочитать</item>
+        <item quantity="many">В тексте %1$d проблем: показано то, что удалось прочитать</item>
+        <item quantity="other">В тексте %1$d проблемы: показано то, что удалось прочитать</item>
+    </plurals>
 
     <!-- The library -->
     <string name="open_this_piece">Открыть это произведение</string>
@@ -158,6 +165,11 @@
     <string name="fewer_bars">Меньше тактов отсчёта</string>
     <string name="more_bars">Больше тактов отсчёта</string>
     <string name="behind_score">Показывать за нотами</string>
+    <string name="behind_score_hint">Виден, пока метроном щёлкает.</string>
+    <string name="fewer_beats">Меньше долей</string>
+    <string name="more_beats">Больше долей</string>
+    <string name="previous_page">Предыдущая страница</string>
+    <string name="next_page">Следующая страница</string>
     <string name="behind_score_size">Размер метронома за нотами</string>
     <string name="metronome_with_score">Пока играет партитура, метроном щёлкает в её темпе.</string>
 
@@ -364,10 +376,9 @@
     <string name="group_clipboard">Буфер обмена</string>
     <string name="delete">Удалить</string>
     <string name="stop_tool">Стоп</string>
-    <string name="armed_value">%1$s: нажмите на место, чтобы записать, или на ноту, чтобы изменить её длительность</string>
+    <string name="armed_value">%1$s: нажмите на место, чтобы записать (удерживайте, чтобы прицелиться), или на ноту, чтобы изменить её длительность</string>
     <string name="armed_span">%1$s: нажмите на первую ноту, затем на последнюю</string>
     <string name="armed_tool">%1$s: нажимайте на ноты, чтобы применить</string>
-    <string name="group_mouse">Мышь</string>
     <string name="move_tool">Перемещение</string>
     <string name="armed_move">Перемещение: перетащите ноту вверх или вниз, чтобы сменить высоту, вбок — долю</string>
     <string name="group_bars">Такты</string>
@@ -407,7 +418,7 @@
     <string name="names_letters">Буквы: C D E F G A B</string>
     <string name="names_german">Немецкие буквы: C D E F G A H, и B для B♭</string>
     <string name="names_solfege">Сольмизация: До Ре Ми Фа Соль Ля Си</string>
-    <string name="note_names_hint">Как ноты называются на экране. В тексте партитуры сохраняются имена LilyPond.</string>
+    <string name="note_names_hint">Как ноты называются на экране. В тексте партитуры сохраняются названия LilyPond.</string>
     <string name="starting_up">Запуск</string>
     <string name="open_last">Открывать произведение, открытое в прошлый раз</string>
     <string name="open_last_hint">Иначе приложение открывается на «Эпитафии Сейкила» — стартовой партитуре.</string>
@@ -442,17 +453,17 @@
     <string name="staff_space">Расстояние между нотными станами</string>
     <string name="title_space">Расстояние между заголовком и подзаголовком</string>
     <string name="composer_space">Отступ над композитором</string>
-    <string name="spacing_hint">В промежутках между линейками нотоносца: зазор между двумя линейками стана.</string>
+    <string name="spacing_hint">В промежутках между линейками нотного стана: зазор между двумя линейками стана.</string>
     <string name="colour_notes">Красить ноты, чтобы их легче читать</string>
     <string name="colour_accidentals">Красить диезы и бемоли</string>
-    <string name="colour_names">Окрашивать каждую ноту по её имени (все «до» — одним цветом…)</string>
-    <string name="colour_notes_hint">Нота со знаком альтерации получает цвет этого знака; остальные — цвет своего имени.</string>
+    <string name="colour_names">Окрашивать каждую ноту по её названию (все «до» — одним цветом…)</string>
+    <string name="colour_notes_hint">Нота со знаком альтерации получает цвет этого знака; остальные — цвет своего названия.</string>
     <string name="sharps">Диезы</string>
     <string name="flats">Бемоли</string>
     <string name="lyrics_tool">Текст песни</string>
     <string name="chord_tool">Аккорд</string>
     <string name="armed_lyrics">Текст песни: нажмите на ноту и введите слова</string>
-    <string name="armed_chord">Аккорд: нажмите на ноту и введите имя аккорда, например Am7</string>
+    <string name="armed_chord">Аккорд: нажмите на ноту и введите название аккорда, например Am7</string>
     <string name="lyrics_box">Слог</string>
     <string name="chord_box">Имя аккорда</string>
     <string name="word_before">Предыдущая нота</string>

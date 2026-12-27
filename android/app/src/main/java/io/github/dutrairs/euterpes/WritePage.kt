@@ -23,6 +23,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.TextLayoutResult
@@ -31,11 +32,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlin.math.ceil
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +50,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,6 +61,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.Role
@@ -114,64 +117,88 @@ fun WritePage(state: AppState) {
 }
 
 /**
- * The Write page on a phone: the score, or the text in its place, and the ribbon's tabs along the
- * foot. A tab opens a second row, the names of its sections, and above it the symbols of the one
- * chosen, the score still in sight, so a symbol can be tapped and then a note, as on the tablet;
- * a second tap on the tab closes both.
+ * The Write page on a phone: the score, or the text in its place, and in Edit the ribbon under it,
+ * or beside it on a phone on its side.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PhoneWritePage(state: AppState) {
-    val palette = colours
-    val border = palette.border
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (state.textView) {
-                TextPanel(state, Modifier.fillMaxSize().questTarget(state, "text"))
-            } else {
-                ScoreView(state, Modifier.fillMaxSize().questTarget(state, "score"))
+    // Out of Edit the score is only read: the tabs go, and the music has the room.
+    // While words are typed, the score has it too.
+    val tools = state.editing && state.entry == null
+    ScoreAndTools(
+        score = {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (state.textView) {
+                    TextPanel(state, Modifier.fillMaxSize().questTarget(state, "text"))
+                } else {
+                    ScoreView(state, Modifier.fillMaxSize().questTarget(state, "score"))
+                }
             }
-        }
-        // Out of Edit the score is only read: the tabs go, and the music has the room.
-        // While words are typed, the score has it too.
-        if (!state.editing || state.entry != null) return@Column
-        Column(Modifier.questTarget(state, "ribbon")) {
+        },
+        tools = if (tools) ({ PhoneRibbon(state) }) else null,
+    )
+}
+
+/**
+ * A phone's ribbon. Under the score its tabs run along the foot: a tab opens a second row, the
+ * names of its sections, and above it the symbols of the one chosen, the score still in sight, so
+ * a symbol can be tapped and then a note, as on the tablet; a second tap on the tab closes both.
+ * Beside the score there is room for all of it, and it is read from the top down.
+ */
+@Composable
+private fun PhoneRibbon(state: AppState) {
+    val beside = LocalLow.current
+    val open = if (beside) state.paletteTab.coerceAtLeast(0) else state.paletteTab
+    val sections = if (open >= 0) sectionsOf(state, open) else emptyList()
+    // At first the Write tab shows its note values, past Mouse and Bars in the row.
+    val first = state.palette?.tab("write")?.firstOrNull()?.caption.takeIf { open == 0 }
+    val section = state.paletteSections[open]?.takeIf { it in sections } ?: first ?: sections.firstOrNull()
+    val names = @Composable { if (section != null) SectionRow(sections, section) { state.paletteSections[open] = it } }
+    val tabs = @Composable { TabRow(open) { state.paletteTab = if (open == it && !beside) -1 else it } }
+    Column(Modifier.questTarget(state, "ribbon")) {
+        if (beside) {
+            tabs()
+            names()
             HintLine(state)
-            val open = state.paletteTab
-            if (open >= 0) {
-                val sections = sectionsOf(state, open)
-                // At first the Write tab shows its note values, past Mouse and Bars in the row.
-                val first = state.palette?.tab("write")?.firstOrNull()?.caption.takeIf { open == 0 }
-                val section = state.paletteSections[open]?.takeIf { it in sections }
-                    ?: first ?: sections.firstOrNull()
-                FlowRow(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 200.dp)
-                        .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 4.dp, vertical = 4.dp),
-                    horizontalArrangement = if (section == null) Arrangement.Start else Arrangement.Center,
-                ) {
-                    CompositionLocalProvider(LocalSection provides section) { RibbonTabContent(state, open) }
-                }
-                if (section != null) SectionRow(sections, section) { state.paletteSections[open] = it }
-            }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 6.dp),
-            ) {
-                Tabs.forEachIndexed { index, label ->
-                    RibbonTab(stringResource(label), open == index) {
-                        state.paletteTab = if (open == index) -1 else index
-                    }
-                }
-            }
+            OpenSection(state, open, section)
+            return@Column
+        }
+        HintLine(state)
+        if (open >= 0) {
+            OpenSection(state, open, section)
+            names()
+        }
+        tabs()
+    }
+}
+
+/** The symbols of a tab's [section], or all of a tab without sections. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OpenSection(state: AppState, tab: Int, section: String?) {
+    FlowRow(
+        Modifier.fillMaxWidth().ruledAbove().panel(200.dp).padding(4.dp),
+        horizontalArrangement = if (section == null) Arrangement.Start else Arrangement.Center,
+    ) {
+        CompositionLocalProvider(LocalSection provides section) { RibbonTabContent(state, tab) }
+    }
+}
+
+/** The phone's ribbon tabs in one row, the [open] one lit: the view is in the page's menu instead. */
+@Composable
+private fun TabRow(open: Int, choose: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().ruledAbove().scrollsSideways().padding(horizontal = 6.dp)) {
+        (Tabs - R.string.tab_view).forEachIndexed { index, label ->
+            RibbonTab(stringResource(label), open == index) { choose(index) }
         }
     }
+}
+
+/** A line along the top, between a row of the phone's ribbon and what stands over it. */
+@Composable
+private fun Modifier.ruledAbove(): Modifier {
+    val border = colours.border
+    return drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
 }
 
 /** The one section of a tab to show, by its caption, or null for every group of it. */
@@ -185,7 +212,7 @@ private val LocalSection = compositionLocalOf<String?> { null }
 private fun sectionsOf(state: AppState, tab: Int): List<String> {
     fun captions(name: String) = state.palette?.tab(name)?.map { it.caption }.orEmpty()
     return when (tab) {
-        0 -> listOf(stringResource(R.string.group_mouse), stringResource(R.string.group_bars)) +
+        0 -> listOf(stringResource(R.string.move_tool), stringResource(R.string.group_bars)) +
             captions("write") + stringResource(R.string.group_annotations) +
             stringResource(R.string.group_clipboard) +
             stringResource(R.string.group_selection) +
@@ -203,13 +230,8 @@ private fun sectionsOf(state: AppState, tab: Int): List<String> {
 @OptIn(ExperimentalFoundationApi::class)
 fun SectionRow(sections: List<String>, chosen: String, choose: (String) -> Unit) {
     val palette = colours
-    val border = palette.border
     Row(
-        Modifier
-            .fillMaxWidth()
-            .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().ruledAbove().scrollsSideways().padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         for (name in sections) {
@@ -368,7 +390,7 @@ private fun Ribbon(state: AppState) {
             Modifier
                 .fillMaxWidth()
                 .height(104.dp)
-                .horizontalScroll(rememberScrollState())
+                .scrollsSideways()
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.Top,
         ) {
@@ -436,7 +458,7 @@ private fun Group(caption: String, content: @Composable () -> Unit) {
     }
 }
 
-/** A large ribbon button: a big icon over its label. */
+/** A large ribbon button: a big icon over its label; without one, [name] is what is read aloud. */
 @Composable
 private fun BigButton(
     icon: String,
@@ -445,6 +467,7 @@ private fun BigButton(
     enabled: Boolean = true,
     checked: Boolean = false,
     width: Dp = 64.dp,
+    name: String = label,
 ) {
     val palette = colours
     Column(
@@ -453,7 +476,7 @@ private fun BigButton(
             .clip(RoundedCornerShape(4.dp))
             .background(if (checked) palette.accentSubtle else Color.Transparent)
             .clickable(enabled = enabled, onClick = onClick)
-            .semantics { contentDescription = label }
+            .semantics { contentDescription = name }
             .padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -470,10 +493,10 @@ private fun BigButton(
     }
 }
 
-/** The Write tab, as the desktop's: Mouse, Bars, the shared palette's groups and Clipboard. */
+/** The Write tab, as the desktop's: Move, Bars, the shared palette's groups and Clipboard. */
 @Composable
 private fun WriteTab(state: AppState) {
-    Group(stringResource(R.string.group_mouse)) {
+    Group(stringResource(R.string.move_tool)) {
         BigButton("hand", stringResource(R.string.move_tool), { state.command(MOVE) }, checked = state.armed == MOVE)
     }
     Group(stringResource(R.string.group_bars)) {
@@ -502,7 +525,7 @@ private fun AnnotationGroup(state: AppState) {
     val scroll = rememberScrollState()
     val section = LocalSection.current
     Group(stringResource(R.string.group_annotations)) {
-        Row(if (section == null) Modifier else Modifier.horizontalScroll(scroll)) {
+        Row(if (section == null) Modifier else Modifier.scrollsSideways(scroll)) {
             BigButton("write", stringResource(R.string.annotation_freehand), { state.armAnnotation("ink") }, checked = state.annotationMode == "ink")
             BigButton("write", stringResource(R.string.annotation_text), { state.armAnnotation("text") }, checked = state.annotationMode == "text")
             BigButton("latex", stringResource(R.string.annotation_latex), { state.armAnnotation("latex") }, checked = state.annotationMode == "latex")
@@ -593,7 +616,7 @@ private fun HintLine(state: AppState) {
     val palette = colours
     val symbols = state.palette?.groups.orEmpty().flatMap { it.symbols }
     // Words, a tempo or a key asked for are armed as "text dolce": named by what was written.
-    val name = symbols.firstOrNull { it.command == armed }?.tip?.substringBefore(" (")?.substringBefore(": ") ?: armed
+    val name = symbols.firstOrNull { it.command == armed }?.name ?: armed
     val hint = when {
         armed == MOVE -> stringResource(R.string.armed_move)
         armed == LYRICS -> stringResource(R.string.armed_lyrics)
@@ -668,11 +691,7 @@ private fun isMusic(glyph: String) = glyph.isNotEmpty() && glyph.all { it.code i
 /** One palette symbol: its glyph in Bravura, or its words; a long press names it. */
 @Composable
 private fun SymbolButton(state: AppState, symbol: Symbol) {
-    val armed = state.armed
-    // A symbol that asks first arms what was written: it is pressed while that is.
-    val pressed = armed == symbol.command ||
-        (symbol.command in AppState.ASKED && armed != null &&
-            armed.substringBefore(' ') == symbol.command.substringBefore(' '))
+    val pressed = state.palette?.isLit(symbol.command, state.armed) == true
     SymbolKey(symbol, pressed, { state.command(symbol.command) }, { state.flash(symbol.tip) })
 }
 
@@ -786,51 +805,65 @@ internal fun MenuChoice(text: String, enabled: Boolean = true, chosen: Boolean =
     )
 }
 
-/** The View tab: zoom, how the score is shown, turning pages, and the text panel. */
+/** The zoom's three buttons. */
 @Composable
-private fun ViewTab(state: AppState) {
+fun ZoomButtons(state: AppState) {
     val sheets = state.sheets
     val view = state.view
-    Group(stringResource(R.string.group_zoom)) {
-        BigButton("zoom_out", stringResource(R.string.smaller), {
-            sheets?.let { view.zoomBy(it, 1 / 1.25f, view.width / 2f, view.height / 2f) }
-        }, enabled = sheets != null)
-        BigButton("zoom_in", stringResource(R.string.larger), {
-            sheets?.let { view.zoomBy(it, 1.25f, view.width / 2f, view.height / 2f) }
-        }, enabled = sheets != null)
-        BigButton("pages", stringResource(R.string.fit), {
-            view.fitting = true
-            sheets?.let(view::fit)
-        }, enabled = sheets != null, checked = view.fitting)
+    BigButton("zoom_out", stringResource(R.string.smaller), {
+        sheets?.let { view.zoomBy(it, 1 / 1.25f, view.width / 2f, view.height / 2f) }
+    }, enabled = sheets != null)
+    BigButton("zoom_in", stringResource(R.string.larger), {
+        sheets?.let { view.zoomBy(it, 1.25f, view.width / 2f, view.height / 2f) }
+    }, enabled = sheets != null)
+    BigButton("pages", stringResource(R.string.fit), {
+        view.fitting = true
+        sheets?.let(view::fit)
+    }, enabled = sheets != null, checked = view.fitting)
+}
+
+/** The page in view, of how many, between a button back and one on: greyed where there are no pages. */
+@Composable
+fun PageTurner(state: AppState, modifier: Modifier = Modifier) {
+    val sheets = state.sheets
+    val view = state.view
+    val turning = sheets != null && state.options.view == PAGES
+    MusicRow(modifier) {
+        BigButton(
+            "back", "", { sheets?.let { view.turnPage(it, -1) } },
+            enabled = turning, width = 44.dp, name = stringResource(R.string.previous_page),
+        )
+        Text(
+            if (sheets == null || !turning) "" else stringResource(R.string.page_of, view.currentPage(sheets) + 1, sheets.pages.size),
+            Modifier.padding(horizontal = 6.dp),
+            color = colours.text,
+            fontSize = 14.sp,
+            style = LocalTextStyle.current.copy(textDirection = TextDirection.Content), // the words' own
+        )
+        BigButton(
+            "forward", "", { sheets?.let { view.turnPage(it, 1) } },
+            enabled = turning, width = 44.dp, name = stringResource(R.string.next_page),
+        )
     }
+}
+
+/** The tablet's View tab: zoom, how the score is shown, turning pages, and the text panel. */
+@Composable
+private fun ViewTab(state: AppState) {
+    Group(stringResource(R.string.group_zoom)) { ZoomButtons(state) }
     Group(stringResource(R.string.group_show)) {
         val shown = state.options.view
         BigButton("pages", stringResource(R.string.show_pages), { state.showAs(PAGES) }, checked = shown == PAGES)
         BigButton("scroll", stringResource(R.string.show_scroll), { state.showAs(SCROLL) }, checked = shown == SCROLL)
         BigButton("follow", stringResource(R.string.show_follow), { state.showAs(FOLLOW) }, checked = shown == FOLLOW)
-        // Turning pages belongs to pages alone: greyed in the other views.
-        val turning = sheets != null && shown == PAGES
-        BigButton("back", "", { sheets?.let { view.turnPage(it, -1) } }, enabled = turning, width = 44.dp)
-        Text(
-            if (sheets == null || shown != PAGES) "" else stringResource(R.string.page_of, view.currentPage(sheets) + 1, sheets.pages.size),
-            Modifier.padding(horizontal = 6.dp),
-            color = colours.text,
-            fontSize = 14.sp,
-        )
-        BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = turning, width = 44.dp)
-        // How the sheets stand: two at a time, as a book's spread, and in one row that scrolls sideways.
-        val options = state.options
+        PageTurner(state)
         BigButton(
-            "two_pages", stringResource(R.string.two_pages),
-            { options.twoPages = !options.twoPages }, enabled = shown == PAGES, checked = options.twoPages,
+            "two_pages", stringResource(R.string.two_pages), state::togglePairs,
+            enabled = shown == PAGES, checked = state.options.twoPages,
         )
         BigButton(
-            "landscape", stringResource(R.string.pages_across),
-            {
-                options.landscape = !options.landscape
-                state.lookChanged(refit = true)
-            },
-            enabled = shown == PAGES, checked = options.landscape,
+            "landscape", stringResource(R.string.pages_across), state::togglePaperSide,
+            enabled = shown == PAGES, checked = state.options.landscape,
         )
     }
     Group(stringResource(R.string.group_text)) {
@@ -912,14 +945,28 @@ private fun TextPanel(state: AppState, modifier: Modifier) {
             sideways.animateScrollTo((layout.getHorizontalPosition(at, true) - margin).toInt().coerceAtLeast(0))
         }
     }
+    // The place written at stays in sight: as the cursor moves, and as the keyboard takes its room.
+    var focused by remember { mutableStateOf(false) }
+    val padding = with(LocalDensity.current) { TEXT_PADDING.toPx() }
+    LaunchedEffect(focused, field.selection, down.viewportSize) {
+        if (!focused) return@LaunchedEffect
+        val length = field.text.length
+        val layout = snapshotFlow { laid }.filterNotNull().first { it.layoutInput.text.length == length }
+        val place = layout.getCursorRect(field.selection.end.coerceIn(0, length)).translate(padding, padding)
+        down.scrollTo(scrolledToSee(place.top - margin / 2, place.bottom + margin / 2, down.value, down.viewportSize))
+        if (!state.options.editorWrap) {
+            sideways.scrollTo(scrolledToSee(place.left - margin, place.right + margin, sideways.value, sideways.viewportSize))
+        }
+    }
     Box(
         modifier
             .background(palette.surface)
             .verticalScroll(down)
             .then(along)
-            .padding(12.dp),
+            .padding(TEXT_PADDING),
     ) {
         key(state.textVersion) { BasicTextField(
+            modifier = Modifier.onFocusChanged { focused = it.isFocused },
             value = field,
             onValueChange = {
                 val moved = it.text == field.text && it.selection != field.selection
@@ -935,6 +982,16 @@ private fun TextPanel(state: AppState, modifier: Modifier) {
         ) }
     }
 }
+
+/** The room round the text in its panel. */
+private val TEXT_PADDING = 12.dp
+
+/**
+ * Where to scroll, from [now], for what lies between [start] and [end] to be in a view of a
+ * [size], moving as little as can be. Of what is longer than the view, its start is shown.
+ */
+fun scrolledToSee(start: Float, end: Float, now: Int, size: Int): Int =
+    now.coerceAtLeast(ceil(end - size).toInt()).coerceAtMost(start.toInt()).coerceAtLeast(0)
 
 /** The text coloured as the desktop's editor colours it; a large score's text is coloured again only when it changed. */
 private class Highlighter(private val syntax: Syntax, private val plain: Color) {

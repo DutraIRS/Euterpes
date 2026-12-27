@@ -20,7 +20,7 @@ from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER, WRITE
 from euterpes.ui.practice_panel import staff_labels
 from euterpes.ui.theme import SCORE_THEMES, THEMES
 from euterpes.ui.window_parts import Parts
-from euterpes.ui.window_ribbon import follow_history
+from euterpes.ui.window_ribbon import follow_history, follow_selection
 
 if TYPE_CHECKING:
     from euterpes.ui.main_window import MainWindow
@@ -123,16 +123,23 @@ class _Menus:
         )
         menu.addSeparator()
         staff = self._parts.staff_editor
+        self._action(menu, _("Select &all notes"), lambda: staff.command("select all"))
         for text, command in (
-            (_("Select &all notes"), "select all"),
             (_("&Copy notes"), "copy"),
             (_("Cu&t notes"), "cut"),
             (_("&Paste notes"), "paste"),
             (_("D&uplicate notes"), "duplicate"),
+            (_("&Delete notes"), "rest"),
         ):
-            self._action(menu, text, lambda _c=False, c=command: staff.command(c))
+            action = self._action(menu, text, lambda _c=False, c=command: staff.command(c))
+            follow_selection(staff, command, action)
         self._action(menu, _("&Transpose…"), self._window.dialogs.transpose, "Ctrl+Shift+T")
         self._action(menu, _("&Lyrics"), self._window.type_lyrics, "Ctrl+L")
+        menu.addSeparator()
+        find = self._window.find_in_text
+        self._action(menu, _("&Find in the text…"), lambda: find(False), "Ctrl+F")
+        self._action(menu, _("R&eplace in the text…"), lambda: find(True), "Ctrl+H")
+        self._action(menu, _("&Go to bar…"), self._window.go_to_bar, "Ctrl+G")
 
     def view(self, menu: QMenu) -> None:
         window = self._window
@@ -172,6 +179,12 @@ class _Menus:
             lambda: display.zoom(1 / 1.15),
             keys.ZoomOut,
         )
+
+        def fit() -> None:
+            if not display.fit_lines():
+                self._window.flash(_("The lines already fill the width"))
+
+        self._action(menu, _("Fit the wi&dth"), fit, "Ctrl+0")
         menu.addSeparator()
         pages = self._action(
             menu, _("Show one &page at a time"), display.toggle_page_mode, "Ctrl+Shift+P"

@@ -60,6 +60,7 @@ from euterpes.mobile_editing import (
 from euterpes.mobile_editing import (
     set_text as set_text,
 )
+from euterpes.mobile_editing import staff_aim as staff_aim
 from euterpes.mobile_editing import (
     staff_bar_drag as staff_bar_drag,
 )
@@ -84,9 +85,7 @@ from euterpes.mobile_editing import (
 from euterpes.mobile_editing import (
     staff_stop as staff_stop,
 )
-from euterpes.mobile_editing import (
-    staff_tap as staff_tap,
-)
+from euterpes.mobile_editing import staff_tap as staff_tap
 from euterpes.mobile_editing import (
     staff_tool as staff_tool,
 )
@@ -108,6 +107,7 @@ from euterpes.mobile_editing import (
 from euterpes.mobile_editing import (
     transpose_to as transpose_to,
 )
+from euterpes.mobile_games import dictation_aim as dictation_aim
 from euterpes.mobile_games import (
     dictation_check as dictation_check,
 )
@@ -138,9 +138,7 @@ from euterpes.mobile_games import (
 from euterpes.mobile_games import (
     dictation_stop as dictation_stop,
 )
-from euterpes.mobile_games import (
-    dictation_tap as dictation_tap,
-)
+from euterpes.mobile_games import dictation_tap as dictation_tap
 from euterpes.mobile_games import (
     dictation_tool as dictation_tool,
 )
@@ -444,15 +442,3 @@ from euterpes.services.app_practice import Session as Session
 
 _state = _MobileState()
 bind_state(lambda: _state)
-
-
-def stop_scan() -> str:
-    """Stop the page being read (:func:`euterpes.mobile_scan.stop_scan`); returns "".
-
-    Imported only when asked: a page is then being read, so homr's reader is loaded already, and
-    the app's start does not pay for it. The answer is text, as the app reads every call's.
-    """
-    from euterpes.mobile_scan import stop_scan as stop
-
-    stop()
-    return ""

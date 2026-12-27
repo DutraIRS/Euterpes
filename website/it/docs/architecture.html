@@ -117,7 +117,7 @@ core/       Il dominio in Python puro, solo libreria standard: il sottoinsieme d
 </tr>
 <tr>
 <td><code>adapters/</code></td>
-<td><code>audio.py</code> (scheda audio), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code> (homr, eseguito da <code>omr_worker.py</code> in un processo a sé; <code>omr_words.py</code>, <code>omr_wedges.py</code> e <code>omr_pedal.py</code>, accanto al worker in <code>euterpes/</code>, leggono le parole, le forcelle e il pedale di una pagina), <code>mp3.py</code> (LAME), <code>ogg.py</code> (Ogg Vorbis, tramite soundfile), <code>sound_files.py</code> (registrazioni, tramite miniaudio), <code>updates.py</code>, <code>downloads.py</code> (soundfont e Tectonic, verificati con SHA-256)</td>
+<td><code>audio.py</code> (scheda audio), <code>midi.py</code>, <code>lilypond.py</code>, <code>omr.py</code> (homr, eseguito da <code>omr_worker.py</code> in un processo a sé; i moduli <code>omr_*.py</code> accanto al worker in <code>euterpes/</code>, un'ottantina, leggono o correggono ciascuno una cosa di una pagina, come le parole, le forcelle o il pedale), <code>mp3.py</code> (LAME), <code>ogg.py</code> (Ogg Vorbis, tramite soundfile), <code>sound_files.py</code> (registrazioni, tramite miniaudio), <code>updates.py</code>, <code>downloads.py</code> (soundfont e Tectonic, verificati con SHA-256)</td>
 </tr>
 <tr>
 <td><code>services/</code></td>

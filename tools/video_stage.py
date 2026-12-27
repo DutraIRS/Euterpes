@@ -394,6 +394,7 @@ def prepare_settings(script: Script) -> None:
     """The same settings for every clip, whatever an earlier clip left behind."""
     settings.put(settings.THEME, script.theme)
     settings.put(settings.TEXT_PANEL, True)
+    settings.put(settings.PRACTICE_SETUP, True)  # its switches are clicked by the clips
     settings.put(settings.PRACTICE_MODE, "wait")
     settings.put(settings.PRACTICE_INPUT, "keyboard")
     settings.put(settings.PRACTICE_HEAR_PART, False)

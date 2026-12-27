@@ -3,7 +3,9 @@
 <p><img loading="lazy" src="../assets/screenshots/write-light.png" alt="The Write page" /></p>
 <h2 id="the-text-is-the-truth">The text is the truth</h2>
 <p>Euterpes never keeps a separate copy of the music that it writes back to the file. When you click or drag on the staff, the program works out a small change to the text and applies it, as if you had typed it. Everything else in the file stays exactly as you wrote it: comments, spacing, commands Euterpes does not know. Freehand and text annotations are an exception: they are kept in a separate sidecar.</p>
-<p>This also means <strong>Ctrl+Z</strong> undoes a staff edit like any typing, one step for each action. The <strong>Undo</strong> and <strong>Redo</strong> arrows sit at the far left of the ribbon, before its tabs, beside New, Open and Save, so they are there whichever tab is open; they are greyed out while there is nothing to undo or redo.</p>
+<p>This also means <strong>Ctrl+Z</strong> undoes a staff edit like any typing, one step for each action. The <strong>Undo</strong> and <strong>Redo</strong> arrows sit at the far left of the ribbon, before its tabs, beside New, Open and Save, so they are there whichever tab is open; they are greyed out while there is nothing to undo or redo. Rest the mouse on one to read which step it takes, and the bottom bar says what was undone or redone. What you type right after an edit on the staff is a step of its own.</p>
+<h2 id="a-new-score">A new score</h2>
+<p><em>File ▸ New</em> (<strong>Ctrl+N</strong>) offers an empty score, or one <strong>like the one open</strong>: the same staves, instruments, clefs, key and time, with a rest in each of as many bars as you ask for.</p>
 <h2 id="writing-in-the-text">Writing in the text</h2>
 <p>Type LilyPond. A minimal score:</p>
 <pre><code class="language-lilypond">\version &quot;2.24.0&quot;
@@ -17,18 +19,27 @@
 }
 </code></pre>
 <p>Stop typing for a moment and the staff follows. The bottom bar plays the music you see.</p>
-<p><strong>Problems.</strong> What Euterpes cannot read is underlined in the text. Rest the mouse on the underline to read why. A sign in the bottom bar counts the problems; click it to go to the next. A problem does not stop the rest of the score from showing and playing. Things the reader keeps but does not draw are not problems. <a href="score-text.html">Score text</a> lists what is understood.</p>
-<p><strong>Text and staff together.</strong> Click a note on the staff and its text is selected. Move the text cursor and its note is highlighted.</p>
+<p><strong>Problems.</strong> What Euterpes cannot read is underlined in the text. Rest the mouse on the underline to read why. A sign in the bottom bar counts the problems; click it to go to the next, or hold <strong>Shift</strong> and click to go to the one before. A window says what is wrong there and has <em>Previous problem</em> and <em>Next problem</em> too. A problem does not stop the rest of the score from showing and playing. Things the reader keeps but does not draw are not problems. <a href="score-text.html">Score text</a> lists what is understood.</p>
+<p><strong>Text and staff together.</strong> Click a note on the staff and its text is selected. Move the text cursor and its note is highlighted. What an edit on the staff changed in the text is tinted until you do something else.</p>
+<p><strong>Finding words and bars.</strong> <strong>Ctrl+F</strong> opens a bar under the text that finds words in it, and the score shows each place; <strong>F3</strong> goes to the next and <strong>Shift+F3</strong> to the one before. <strong>Ctrl+H</strong> also replaces them, one or all; all of them are one step for Undo. <strong>Ctrl+G</strong> asks for the number of a bar and goes there, in the text and on the score. All three are in the <em>Edit</em> menu.</p>
 <p><strong>Hiding the text.</strong> <strong>Ctrl+T</strong>, the tab on the divide beside the text, or <strong>Text</strong> in the View tab slides the text away to the left and back, at the width you left it. <em>View ▸ Show the text</em> does the same. Drag the divide to make the text wider or narrower. The text size is set in <em>Options ▸ Appearance ▸ Text size of the editor</em>.</p>
 <h2 id="writing-on-the-staff">Writing on the staff</h2>
 <h3 id="read-and-edit">Read and Edit</h3>
 <p>A piece opens in <strong>Read</strong>: nothing you do on the staff changes it — not a click, not a drag, not a
 key. A click on a note moves where Play starts, so you can listen from there. Press <strong>E</strong>, or
-<em>Edit</em> in the Write tab's <strong>Mouse</strong> group, to switch to <strong>Edit</strong>, where clicks select and the
-palette, the keys and drags change the score, and <strong>E</strong> again (or <em>View</em>) to return to Read. The playback cursor never moves in Edit,
-so it is never in the way. In Read a change you attempt says &quot;Press E to change the score&quot; in the
-bottom bar; clicking a tool that arms — a mark, an accidental, a duration, Move or a Bar mode —
-passes into Edit and arms there instead.</p>
+<em>Edit</em> in the <strong>Mouse</strong> group at the left of the ribbon, to switch to <strong>Edit</strong>, where clicks select
+and the palette, the keys and drags change the score, and <strong>E</strong> again (or <em>View</em>) to return to Read.
+That group stands there on every tab. In Edit a click never moves the playback cursor, so it is
+never in the way. In Read a change you attempt says &quot;Press E to change
+the score&quot;, in a small tag at the click and in the bottom bar; clicking a tool that arms — a mark, an
+accidental, a duration, Move or a Bar mode — passes into Edit and arms there instead.</p>
+<p>The bottom bar always says what a click on the score does now: Read or Edit, the tool in hand, or
+which note a slur still waits for.</p>
+<p>In Edit, rest the mouse on a note to read its name, its bar and its beat (&quot;D5 · bar 14, beat 2&quot;).
+<em>Options ▸ Accessibility ▸ Under the mouse</em> switches this off.</p>
+<p><strong>Right-click</strong> the score, or press the <strong>Menu</strong> key, for what can be done there: play from here,
+loop from or to this bar; in Read also practice the piece, and in Edit transpose, write words, make a
+rest or duplicate. While a tool is in hand, a right-click puts it down instead.</p>
 <h3 id="select">Select</h3>
 <ul>
 <li>Click a note or rest to select it. A click on a note also sounds it.</li>
@@ -37,10 +48,10 @@ passes into Edit and arms there instead.</p>
 <li><strong>Ctrl+A</strong> selects every note and rest (<em>Edit ▸ Select all notes</em>).</li>
 <li>Click on bare staff, with no note value chosen in the palette, to deselect.</li>
 </ul>
-<p><strong>Where Play starts.</strong> In <strong>Read</strong>, while the music is stopped or paused, a click on a note or on the bare staff moves the playback cursor there, and Play starts from it. In <strong>Edit</strong> the cursor never moves: clicks select. The pointer shows what a click will do: a cross where it writes a note, the plain arrow everywhere else (over a note it selects; on the bare staff it moves the playback cursor in Read). The text cursor is for text you type, never the staff.</p>
+<p><strong>Where Play starts.</strong> In <strong>Read</strong>, while the music is stopped or paused, a click on a note or on the bare staff moves the playback cursor there, and Play starts from it. In <strong>Edit</strong> clicks select and leave the cursor where it is; <em>Play from here</em>, in the menu of a right-click, and the <a href="playback.html#playing-a-score">strip over the bottom bar</a> move it. The pointer shows what a click will do: a cross where it writes a note, the plain arrow everywhere else (over a note it selects; on the bare staff it moves the playback cursor in Read). The text cursor is for text you type, never the staff.</p>
 <h3 id="move">Move</h3>
 <ul>
-<li>Press on a note and drag it up or down. It steps along the staff; letting go changes the pitch in the text. With several notes selected, press on one of them to move them all.</li>
+<li>With the <strong>Move</strong> tool armed (the hand in the <strong>Mouse</strong> group), press on a note and drag it up or down. It steps along the staff; letting go changes the pitch in the text. With several notes selected, press on one of them to move them all.</li>
 <li><strong>Up</strong> and <strong>Down</strong> move the selection a step. <strong>Ctrl+Up</strong> and <strong>Ctrl+Down</strong> move it an octave.</li>
 <li>Drag a note <strong>across</strong> to another beat of its voice, and up or down in the same movement to change its pitch. When it is one of several selected notes that follow each other, they move together: it takes the place of the note or rest of the same length there, and its old place becomes a rest, so the bar still adds up. One Undo takes it back. A move in time needs a drag of more than a note's width across; one that goes mostly up or down changes only the pitch.</li>
 </ul>
@@ -49,12 +60,12 @@ passes into Edit and arms there instead.</p>
 <ul>
 <li><strong>Write</strong>: the mouse mode, bars, annotations, the clipboard and words (lyrics).</li>
 <li><strong>Notes</strong>: note values, rests and accidentals (on Android, these remain on Write).</li>
-<li><strong>Marks</strong>: everything written onto notes to be played and read: articulations, ornaments, dynamics, signs, expression, tempo, repeats and the pedals.</li>
-<li><strong>Score</strong>: how the piece is set up: clef, key, time, bars and titles.</li>
+<li><strong>Marks</strong>: everything written onto notes to be played and read: articulations, ornaments, dynamics, strings and winds, fingering, octave signs, expression, tempo, repeats and the pedals.</li>
+<li><strong>Score</strong>: how the piece is set up: clef, key, time and titles.</li>
 <li><strong>Instruments</strong>: add an instrument's staff, check ranges, extract a part, and transpose.</li>
 <li><strong>View</strong>: zoom, how the score is shown, the pages and the text.</li>
 </ul>
-<p>New, Open, Save, Undo and Redo stand at the far left, before the tabs, and Import, Record and Export at the far right, on every tab. In a narrow window Import, Record and Export show only their icons.</p>
+<p>New, Open, Save, Undo and Redo stand at the far left, before the tabs, and Import, Record and Export at the far right, on every tab. <strong>Cut</strong>, <strong>Copy</strong>, <strong>Paste</strong>, <strong>Duplicate</strong>, <strong>Delete</strong> and <strong>Transpose</strong> stand after Undo and Redo, grey while no note is selected. In a narrow window Import, Record and Export show only their icons, and these six give way to the tabs; the <em>Edit</em> menu has them too.</p>
 <h3 id="annotations">Annotations</h3>
 <p>On the <strong>Write</strong> tab, choose <strong>Freehand</strong> in <strong>Annotations</strong> and drag to draw,
 or choose <strong>Text block</strong> and click to enter multiple lines. Text blocks wrap at the page's right
@@ -134,7 +145,7 @@ mark stays with the note nearest to it as music is added or removed before that 
 </tr>
 <tr>
 <td>Expression</td>
-<td><em>dolce</em>, <em>espressivo</em>, <em>cantabile</em>, <em>con fuoco</em>, <em>maestoso</em>, <em>agitato</em>, in italics at the selected note; <em>T</em> in Signs writes any other words; its box, like the Titles box, has a <strong>☺</strong> button that opens a grid of symbols and emoji (music signs, arrows, maths and Greek, accented letters, emoji) to click into the text</td>
+<td><em>dolce</em>, <em>espressivo</em>, <em>cantabile</em>, <em>con fuoco</em>, <em>maestoso</em>, <em>agitato</em>, in italics at the selected note; <strong>Text on note</strong>, the <em>T</em> in <em>Write ▸ Annotations</em>, writes any other words; its box, like the Titles box, has a <strong>☺</strong> button that opens a grid of symbols and emoji (music signs, arrows, maths and Greek, accented letters, emoji) to click into the text</td>
 </tr>
 <tr>
 <td>Tempo</td>
@@ -272,10 +283,11 @@ mark stays with the note nearest to it as music is added or removed before that 
 <h2 id="keys-metres-and-clefs">Keys, metres and clefs</h2>
 <p>Drag a clef or metre from the palette onto a note to put <code>\clef</code> or <code>\time</code> before it. For a new key, choose one in the Score tab's <strong>Key</strong> group and click a note (seven common keys, or <em>Another key…</em> for all thirty); it is written as <code>\key d \major</code> at the start of that bar. A key or time change goes to every staff of the score, and a transposing instrument's staff gets the key it reads (concert D major is E major for a clarinet in B flat); a clef changes only its own staff. Add whole instrument staves with the Instruments tab's <strong>Add instrument</strong> (<a href="composition.html">Composition</a>).</p>
 <h2 id="playing-as-you-write">Playing as you write</h2>
-<p>Play (<strong>Ctrl+Space</strong>) at any time. Staves with no note in a line are left out of that line, as the prelude by Rachmaninoff asks, and clicks still find the right staff.</p>
+<p>Play at any time: <strong>Space</strong> while you work on the score, <strong>Ctrl+Space</strong> anywhere, also in the text. Staves with no note in a line are left out of that line, as the prelude by Rachmaninoff asks, and clicks still find the right staff.</p>
 <p>The score's lines are spaced from what is drawn: where the notes, marks or words of one staff touch those of the staff under it, that line is drawn again with room between them. An instrument's name stands at the left of the first line, and its short name, where the file gives one, at the left of the later lines, kept clear of the braces; a name of several words goes on two lines when that makes its column narrower. A word that a slur would cross is moved clear of it, and an octave sign over several voices of one staff is drawn once.</p>
 <h2 id="the-pages-of-the-score">The pages of the score</h2>
 <p>The score can show one page at a time (<strong>View ▸ Show one page at a time</strong>, Ctrl+Shift+P), turning pages with <strong>Ctrl+Left</strong> and <strong>Ctrl+Right</strong> beside the page arrows above the score, or follow the cursor along one line of music. A page is a sheet of paper: <em>Options ▸ Score view ▸ Paper</em> chooses it — A3, A4, A5, Letter, Legal or Tabloid, a sheet measured yourself in millimetres, laid upright or sideways — and the pages break at bar lines so a line of music is never cut in two. The paper is A4 with 2 cm margins until you choose another; <em>Fit the window</em> gives the pages the size of the window instead.</p>
+<p><em>View ▸ Fit the width</em> (<strong>Ctrl+0</strong>) zooms so that the lines of a page fill the window from side to side, with the page's margins out of sight. <strong>Ctrl</strong> and the wheel zoom too, and the note under the pointer stays where it is.</p>
 <p>The screen page is a preview of the print: <em>Export as PDF</em> lays its pages out on the same paper, at the same size a printer would print it.</p>
 <h2 id="print-quality-engraving">Print-quality engraving</h2>
 <p>The staff you edit is Euterpes' own quick engraving. If <a href="https://lilypond.org/">LilyPond</a> is installed, <em>Export</em> also offers PDF, PNG and SVG engraved by LilyPond, and a print preview. LilyPond is found in the usual places; if not, say where it is in Options. When LilyPond cannot engrave a score, a window shows what it said, with a <strong>Go to line</strong> button. See <a href="lilypond.html">LilyPond engraving</a>.</p>

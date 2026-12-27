@@ -109,7 +109,7 @@ class Recordings(
         ready = null
         picture.clear()
         scope.launch {
-            val (width, height, _) = if (state.compact) AppState.PHONE_PAPER else state.options.sheet
+            val (width, height, _) = state.strip
             val json = state.guarded {
                 Core.call("recording_open", recording.folder, width, height, measurer)
             } ?: return@launch

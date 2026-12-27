@@ -3,8 +3,6 @@ package io.github.dutrairs.euterpes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -135,7 +133,7 @@ fun WordBox(state: AppState, view: ScoreViewState, sheets: Sheets) {
             ),
             keyboardActions = KeyboardActions(onDone = { write(0) }),
         )
-        Row(
+        MusicRow(
             Modifier
                 .padding(top = 4.dp)
                 .clip(RoundedCornerShape(4.dp))

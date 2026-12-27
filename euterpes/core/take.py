@@ -21,6 +21,10 @@ FORMAT = 1
 ON, OFF, CLICK, SILENCE = "on", "off", "click", "silence"
 """The kinds of sound a take keeps."""
 
+FIRST_SAMPLE = 0.2
+"""The most the music may have moved, in seconds, before the first sample of a run or of a loop's
+pass: a place that near before the sample was played too."""
+
 
 @dataclass(frozen=True, slots=True)
 class SoundEvent:
@@ -125,6 +129,24 @@ def position_at(take: Take, time: float) -> float:
 def time_at(take: Take, position: float) -> float:
     """The first moment of the take at which the music reached a performance time."""
     return next((time for time, here in take.track if here >= position), take.duration)
+
+
+def times_at(take: Take, position: float) -> tuple[float, ...]:
+    """Every moment of the take at which the music came to a performance time, in time order.
+
+    A loop comes to it once a pass; a run that began after it or ended before it never does.
+    """
+    found = []
+    before = None
+    for time, here in take.track:
+        if before is None or here < before[1]:  # the run begins, or its loop goes back
+            if here - FIRST_SAMPLE <= position <= here:
+                found.append(time)
+        elif before[1] < position <= here:
+            share = (position - before[1]) / (here - before[1])
+            found.append(before[0] + (time - before[0]) * share)
+        before = time, here
+    return tuple(found)
 
 
 def verdicts_until(take: Take, time: float) -> Mapping[int, Verdict]:

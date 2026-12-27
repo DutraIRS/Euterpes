@@ -6,16 +6,16 @@ Open **Practice** (**Ctrl+2**). Euterpes plays the rest of the music while you p
 
 ## Where things are
 
-The choices of a run are in the **Practice** tab of the ribbon (it shows on this page only, beside View): **Part**, **Tempo**, **Input** and **On the score**. Beside it are three exercises, each a tab of its own with its own staff: the [rhythm game](#rhythm-game), [sight-reading](#sight-reading) and [dictation](#dictation). None of them touches the open piece, and the choices of each are remembered. In the [Android app](android.md), all three are tabs of the Practice page. The panel at the left, in the place the text has on the Write page, holds the **Loop**, **Start practicing**, **How it went** and **What to practice next**. Its tab on the divide folds it away and brings it back, and dragging the divide sets its width; both are remembered.
+The **Practice** tab of the ribbon (it shows on this page only, beside View) begins with what every run needs: **Start practicing** and **Restart**, your **Part** and the **Tempo**. What is set once is behind the **Setup** button, which says what your notes are played on: press it to show or fold away **Input** and **On the score**. Beside this tab are three exercises, each a tab of its own with its own staff: the [rhythm game](#rhythm-game), [sight-reading](#sight-reading) and [dictation](#dictation). None of them touches the open piece, and the choices of each are remembered. In the [Android app](android.md), all three are tabs of the Practice page. The panel at the left, in the place the text has on the Write page, holds **How it went**, the **Loop**, **Recording** and, at its foot, **What to practice next**. Its tab on the divide folds it away and brings it back, and dragging the divide sets its width; both are remembered.
 
 ## Start a run
 
-1. **Part.** Choose the staff you play: *Right hand*, *Left hand*, or a staff by its instrument's name (*Flute*, *Horn in F*), or by its number and clef when it has none. One voice at a time.
+1. **Part.** Choose the staff you play: *Right hand*, *Left hand*, or a staff by its instrument's name (*Flute*, *Horn in F*), or by its number and clef when it has none. Tick several to play them together, such as both hands.
 2. **Tempo.** Choose how the music behaves:
    - **Wait for me** stops at each note until you play it. Keys struck before the music gets to a note do not count for it, right or wrong: the music waits at every note, however many keys you strike ahead.
    - **Keep tempo** runs on at the tempo set in the bottom bar. Each note is judged *right*, *early*, *late*, *wrong* or *missed*. A wrong key played where a note was due is one mistake: it counts as wrong, not as missed as well.
-3. **Input.** Choose *On-screen and computer keys*, a MIDI keyboard (listed as *MIDI: name*; **Look for MIDI keyboards again** refreshes the list) or *Microphone (one voice)*.
-4. Press **Start practicing**, or Play in the bottom bar (**Ctrl+Space**): on the Practice page it starts a run. Stop (**Ctrl+.**) ends it, and the metronome with it. **Restart** beside Stop (**Ctrl+R**) begins the run again from the start, or the loop's start, with the marks cleared; the unfinished run is not counted in your history.
+3. **Input**, behind **Setup**. Choose *On-screen and computer keys*, a MIDI keyboard (listed as *MIDI: name*; **Look for MIDI keyboards again** refreshes the list) or *Microphone (one voice)*.
+4. Press **Start practicing**, or Play in the bottom bar (**Space** on the score, **Ctrl+Space** anywhere): on the Practice page it starts a run. Stop (**Ctrl+.**) ends it, and the metronome with it. **Restart**, beside *Start practicing* (**Ctrl+R**), begins the run again from the start, or the loop's start, with the marks cleared; the unfinished run is not counted in your history.
 
 **You should see** the cursor move to your first note. In Keep tempo each note is marked on the score as you play, and when you stop a summary says how many of the expected notes you found and what share was on time.
 
@@ -33,7 +33,7 @@ Keys and a MIDI keyboard always tell when a note is let go, and a MIDI keyboard'
 
 ### On-screen keys
 
-With *On-screen and computer keys* a piano appears, with all 88 keys, A0 to C8. Click it, or play from the computer's keys: **A W S E D F T G Y H U J** are one octave from C, **K O L P ; '** continue it, **Z** and **X** move an octave down and up. See [Keyboard shortcuts](keyboard-shortcuts.md#the-on-screen-keyboard).
+With *On-screen and computer keys* a piano appears, with all 88 keys, A0 to C8. In a low window it is folded down when the page opens; its tab raises it. Click it, or play from the computer's keys: **A W S E D F T G Y H U J** are one octave from C, **K O L P ; '** continue it, **Z** and **X** move an octave down and up. See [Keyboard shortcuts](keyboard-shortcuts.md#the-on-screen-keyboard).
 
 ### Microphone
 
@@ -43,7 +43,7 @@ The microphone follows one voice at a time. It opens only while practice (or the
 
 Every note you play reaches the program a few milliseconds late, and the delay differs between inputs.
 
-1. Press the metronome button beside the input list.
+1. Press **Calibrate** beside the input list.
 2. Tap any note, or any key, in time with the clicks.
 3. The median distance between click and tap is measured and set as the input delay.
 
@@ -53,9 +53,9 @@ Every note you play reaches the program a few milliseconds late, and the delay d
 
 Repeat the bars you find hard.
 
-**The quickest way:** select the notes (click one, Shift-click another), then press the **Loop** button in the bottom bar. The bars those notes are in repeat.
+**The quickest way:** select the notes (click one, Shift-click another), then press the **Loop** button in the bottom bar. The bars those notes are in repeat. The button names them, on every page, and a click on it ends the loop.
 
-**Other ways:** hold **Alt** and click or drag over the bars of the score, or set *From bar* and *to* in the panel at the left; then press **Loop**, or tick **Repeat bars**. With no notes selected, Loop repeats the bars chosen this way (bars 1 to 4 if none ever were).
+**Other ways:** right-click a bar and choose *Loop from here* or *Loop to here*. Or hold **Alt** and click or drag over the bars of the score, or set *From bar* and *to* in the panel at the left; then press **Loop**, or tick **Repeat bars**. With no notes selected, Loop repeats the bars chosen this way (bars 1 to 4 if none ever were).
 
 The repeating bars are shaded on the score, and playback jumps back to their start whenever it reaches their end, in plain playback too.
 
@@ -65,7 +65,7 @@ In **Wait for me**, the music waits at the loop's notes on every pass. In **Keep
 
 ## What the score shows while you play
 
-Under **On the score**, three switches, each on its own and remembered:
+Under **On the score**, behind **Setup**, three switches, each on its own and remembered:
 
 - **Show what I played, as a shadow** rings each note you play in blue, at the pitch and moment you played it, with a thin blue bar under it as long as you held the key. A note played right is ringed around the written head, so you see it too; early, late and wrong notes stand apart. Keys pressed during a count-in leave no shadow.
 - **Make the note at the cursor throb** makes it swell and shrink once. In Wait for me, the chord the music waits for breathes until you play it.
@@ -75,7 +75,7 @@ Under **On the score**, three switches, each on its own and remembered:
 
 For the feel of a rhythm game, choose **Follow** in the ribbon's View tab (or *View ▸ Follow the cursor on one line*): the piece becomes one endless line across the middle of the view, the clef, key and time stay put at the left, and the bars slide towards a cursor that stays still. With the **Bouncing dot** cursor (*Options ▸ Practice ▸ Cursor style*) a ball lands on each note as it is due. The cursor style (a bar, a dot, the bouncing dot or an emoji) applies the moment it is chosen, when the score plays as well as when you practice.
 
-*Options ▸ Practice* also chooses the **effects**. On the note you hit, **Throb the head of each note you hit** makes its head swell once, and **Grow and shake the whole note you hit** shakes the whole note; the throb of the note at the cursor, while it waits, is a switch of its own, **Make the note at the cursor throb**, also on the Practice page. The others burst from every note you hit: an expanding halo, a glowing aura, flying sparks, twinkling stars, floating hearts or **fireworks** (sparks that shoot up, arc over and fall), alone or together. The halo and the aura say how the note went: green when it was right and in time, amber when right but early or late (or the colours chosen under *Options ▸ Accessibility ▸ Verdict colours*). **Calm motion**, on the same Accessibility page, stops every one of these movements at once. The sparks, stars, hearts and fireworks shine in every colour. A wrong or missed note does not burst, and its colour on the score says what happened.
+*Options ▸ Practice* also chooses the **effects**. On the note you hit, **Throb the head of each note you hit** makes its head swell once, and **Grow and shake the whole note you hit** shakes the whole note; the throb of the note at the cursor, while it waits, is a switch of its own, **Make the note at the cursor throb**, also on the Practice page. The others burst from every note you hit: an expanding halo, a glowing aura, flying sparks, twinkling stars, floating hearts or **fireworks** (sparks that shoot up, arc over and fall), alone or together. The halo and the aura say how the note went: green when it was right and in time, amber when right but early or late (or the colours chosen under *Options ▸ Accessibility ▸ Verdict colours*). **Calm motion**, on the same Accessibility page, stops every one of these movements at once. The sparks, stars, hearts and fireworks take the palette chosen under *Effect colours*: every colour, unless you choose another. A wrong or missed note does not burst, and its colour on the score says what happened.
 
 ## Rhythm game
 
@@ -119,12 +119,12 @@ Where the melody has no marks of a kind, that kind follows the notes you have at
 
 ## Record a run and watch it again
 
-Tick **Record this run** above *Start practicing*, then practice as usual. When the run ends it is saved, if you played anything. Restarting a run throws the unfinished recording away. A recording stops growing after 30 minutes.
+Tick **Record this run** in the panel at the left, then practice as usual. When the run ends it is saved, if you played anything. Restarting a run throws the unfinished recording away. A recording stops growing after 30 minutes.
 
 **Recordings…** opens the saved runs:
 
 - Choose one at the left. **Rename…** gives it a name; **Delete** removes it from the computer.
-- **Play** runs the score as it ran: the cursor, the colour of each note as it was judged, the notes you played as shadows, and the effects you have chosen. Drag the slider to any moment.
+- **Play** runs the score as it ran: the cursor, the colour of each note as it was judged, the notes you played as shadows, and the effects you have chosen. Drag the slider to any moment, or click the score to go to when the run was there.
 - The list under the score holds every note that was early, late, wrong or missed, with its time and bar. Click one to go to a second before it.
 - You hear the other staves and the metronome as they sounded. With the microphone you hear your own recording; with a keyboard, the notes you played, in the program's sound.
 - **Export audio…** writes that mix as WAV or MP3. **Export video…** writes an MP4 of the running score with the sound. It needs [ffmpeg](https://ffmpeg.org/) installed and on your PATH; Euterpes never downloads it, and the button stays grey without it.

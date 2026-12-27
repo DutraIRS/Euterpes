@@ -12,10 +12,12 @@ from fractions import Fraction
 
 from PySide6.QtCore import QObject
 
+from euterpes import settings
 from euterpes.core.looping import LoopRegion, Ramp, bars_region
 from euterpes.core.model import Bar, Score
+from euterpes.i18n import _
 from euterpes.services.player import Player
-from euterpes.ui.loop_box import LoopBox
+from euterpes.ui.loop_box import CHOOSING_TIP, LoopBox
 from euterpes.ui.score_view import ScoreView
 from euterpes.ui.transport_bar import TransportBar
 
@@ -56,7 +58,7 @@ class LoopController(QObject):
         """Give the player the loop the box describes, and shade it on the score."""
         region = bars_region(self._bars, *self._box.bars) if self._box.enabled else None
         ramp = self._box.ramp if region is not None else None
-        self._bar.show_loop(self._box.enabled)
+        self._bar.show_loop(self._box.enabled, "" if region is None else self._words())
         self._view.set_loop(
             None if region is None else region.start, None if region is None else region.end
         )
@@ -64,17 +66,47 @@ class LoopController(QObject):
             self._applied = (region, ramp)
             self._player.set_loop(region, ramp)
 
+    def _words(self) -> str:
+        """Which bars repeat, for the Loop button to say."""
+        first, last = sorted(self._box.bars)
+        if first == last:
+            return _("Bar {number}").format(number=first)
+        return _("Bars {first} to {last}").format(first=first, last=last)
+
     def _chosen(self, first: int, last: int) -> None:
         """Bars chosen on the score, by index: repeat them."""
-        self._box.set_bars(self._bars[first].number, self._bars[last].number)
+        settings.put(settings.LOOP_TOLD, True)  # whoever does it need not be told how
+        self._repeat(self._bars[first].number, self._bars[last].number)
+
+    def _repeat(self, first: int, last: int) -> None:
+        """Repeat the bars from one number to another."""
+        self._box.set_bars(first, last)
         self._box.set_enabled(True)
         self.apply()
+
+    def loop_from(self, position: Fraction) -> None:
+        """Repeat from the bar here: to the loop's end when it is later, else to the last bar."""
+        after = [bar.number for bar in self._bars if bar.end > position]
+        if after:
+            end = max(self._box.bars) if self._box.enabled else 0
+            self._repeat(after[0], end if end >= after[0] else max(after))
+
+    def loop_to(self, position: Fraction) -> None:
+        """Repeat up to the bar here: from the loop's start when it is earlier, else the first."""
+        until = [bar.number for bar in self._bars if bar.start <= position]
+        if until:
+            start = min(self._box.bars)
+            looped = self._box.enabled and start <= until[-1]
+            self._repeat(start if looped else min(until), until[-1])
 
     def _switched(self, on: bool) -> None:
         """The Loop button: switched on, it repeats the bars of the selected notes, if any."""
         if on:
             self._choose_selected_bars()
         self._box.set_enabled(on)
+        if on and not settings.get(settings.LOOP_TOLD):
+            told = self._view.tell_at_loop(_(CHOOSING_TIP))
+            settings.put(settings.LOOP_TOLD, told)
 
     def _choose_selected_bars(self) -> None:
         onsets = list(self._selection())

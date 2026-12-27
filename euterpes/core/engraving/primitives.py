@@ -69,7 +69,8 @@ class Glyph:
 
     def moved(self, dx: float, dy: float) -> Glyph:
         """The same glyph, moved."""
-        return replace(self, x=self.x + dx, y=self.y + dy)
+        at = self.x + dx, self.y + dy
+        return Glyph(*at, self.name, self.scale, self.event_id, self.note)
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,7 +86,8 @@ class Line:
 
     def moved(self, dx: float, dy: float) -> Line:
         """The same line, moved."""
-        return replace(self, x1=self.x1 + dx, y1=self.y1 + dy, x2=self.x2 + dx, y2=self.y2 + dy)
+        ends = self.x1 + dx, self.y1 + dy, self.x2 + dx, self.y2 + dy
+        return Line(*ends, self.width, self.event_id)
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,7 +99,7 @@ class Polygon:
 
     def moved(self, dx: float, dy: float) -> Polygon:
         """The same polygon, moved."""
-        return replace(self, points=tuple((x + dx, y + dy) for x, y in self.points))
+        return Polygon(tuple([(x + dx, y + dy) for x, y in self.points]), self.event_id)
 
 
 CURVE_ENDS = metrics.default("tieEndpointThickness")

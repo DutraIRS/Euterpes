@@ -250,7 +250,6 @@ def test_f330_a_hairpin_ended_inside_simultaneous_music_stops_in_the_second_bar(
     assert _hairpin_end(system) < _bar_lines(system)[1]
 
 
-@pytest.mark.xfail(strict=True, reason="F336")
 def test_f336_a_grace_slash_crosses_the_upper_half_of_the_stem() -> None:
     system = _layout("F336").systems[0]
     stem = next(

@@ -4,7 +4,10 @@
 
 ## Riprodurre una partitura
 
-Premi **Ctrl+Spazio** o il pulsante verde Riproduci. Il cursore segue la musica; premi di nuovo per mettere in pausa. Puoi scorrere mentre suona (la rotellina, le barre di scorrimento, il tasto centrale, le frecce di pagina): la vista resta dove l'hai messa, e torna a seguire il cursore quando il cursore torna in vista o dopo quattro secondi senza toccarla. **Ctrl+.** ferma e torna all'inizio.
+Premi **Spazio** sulla partitura, **Ctrl+Spazio** ovunque, o il pulsante verde Riproduci. Il cursore segue la musica; premi di nuovo per mettere in pausa. Puoi scorrere mentre suona (la rotellina, le barre di scorrimento, il tasto centrale, le frecce di pagina): la vista resta dove l'hai messa, e torna a seguire il cursore quando il cursore torna in vista o dopo quattro secondi senza toccarla. **Ctrl+.** ferma e torna all'inizio.
+
+Per partire da un altro punto, fai clic destro sulla musica e scegli *Riproduci da qui*, oppure, in Lettura, clicca una nota e premi Riproduci. La **striscia sopra la barra in basso** mostra l'intero pezzo e a che punto è, con le battute che si ripetono ombreggiate: appoggiaci il mouse per leggere quale battuta c'è lì, clicca per andare a quella battuta, o trascina per muoverti nel pezzo, anche mentre suona.
+
 Il suono viene da un sintetizzatore integrato, che non è un'orchestra campionata. Per sentire altro, aggiungi [il tuo soundfont](#il-tuo-soundfont).
 
 Dentro Euterpes le posizioni scritte sono frazioni esatte di una semibreve; diventano secondi solo alla scheda audio, così ripetizioni, gruppi irregolari e cambi di tempo restano allineati.
@@ -17,8 +20,8 @@ La barra in basso contiene:
 |---|---|
 | Riproduci, Ferma | Avvia, mette in pausa e ferma. |
 | Tempo | La velocità come percentuale del tempo scritto, da 25 a 400. La partitura non cambia. |
-| Metronomo | Avvia e ferma il metronomo. La sua freccia apre la pagina Metronomo e imposta il conteggio. Un piccolo pendolo oscilla accanto mentre il metronomo batte. |
-| Ciclo | Ripete delle battute: quelle delle note selezionate, oppure quelle scelte con Alt e un trascinamento sulla partitura (o nel pannello Pratica). Sono ombreggiate. Vedi [Esercitarsi](practice.md#ciclo). |
+| Metronomo | Avvia e ferma il metronomo. La sua freccia apre la pagina Metronomo e imposta il conteggio. La sua icona, un piccolo pendolo, oscilla mentre il metronomo batte. |
+| Ciclo | Ripete delle battute: quelle delle note selezionate, oppure quelle scelte con Alt e un trascinamento sulla partitura (o nel pannello Pratica). Sono ombreggiate, e il pulsante le nomina («Battute da 5 a 8»); un clic su di esso termina il ciclo. Vedi [Esercitarsi](practice.md#ciclo). |
 | Velocità costante | Spazia le note in base al tempo, così il cursore si muove alla stessa velocità lungo ogni riga del pezzo. La battuta più fitta del pezzo fissa la velocità, così la musica densa si distribuisce su più righe invece di affollarsi; solo una battuta troppo lunga per una riga viene compressa. |
 | Microfono | Tiene il microfono chiuso, qualsiasi cosa lo chieda. |
 | Suono | Silenzia l'intero programma. |
@@ -41,7 +44,7 @@ Quando è acceso, batte insieme alla partitura mentre la partitura suona, su ogn
 
 **Conteggio prima dell'avvio della partitura** (sulla pagina, oppure *Conteggio prima della riproduzione* nella freccia del pulsante della barra in basso) imposta quante battute, fino a quattro, il metronomo batte dopo che premi Riproduci e prima che la musica parta dall'inizio. Di base è *Spento*: la musica parte subito.
 
-Mentre il metronomo batte, in qualunque pagina, un piccolo pendolo oscilla accanto al suo pulsante nella barra in basso. Puoi disattivare il piccolo pendolo nelle Opzioni.
+Mentre il metronomo batte, in qualunque pagina, il piccolo pendolo sul suo pulsante nella barra in basso oscilla. Puoi disattivare il piccolo pendolo nelle Opzioni.
 
 Il metronomo può anche oscillare **dietro la partitura**, grande e pallido, così vedi il battito senza staccare gli occhi dalle note. Spunta *Mostralo dietro la partitura* nella freccia del pulsante nella barra in basso e regola lì la **dimensione**: si vede finché il menu è aperto, così vedi la dimensione mentre la scegli. Poi compare ogni volta che il metronomo batte, nella vista scelta nella pagina Metronomo. Le due scelte sono anche nelle Opzioni.
 

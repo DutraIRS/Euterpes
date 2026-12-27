@@ -11,15 +11,25 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PySide6.QtCore import QObject
-from PySide6.QtWidgets import QFileDialog, QMainWindow, QMenu, QMessageBox
+from PySide6.QtWidgets import QDialog, QFileDialog, QMainWindow, QMenu, QMessageBox
 
 from euterpes import APP_NAME, settings
 from euterpes.core.annotations import Annotation, positioned
+from euterpes.core.importers.writing import write_score
 from euterpes.core.lilypond.blank import BLANK_SCORE
+from euterpes.core.parts import rests_like
 from euterpes.core.ports import Engraver, Mp3Encoder
 from euterpes.i18n import _, n_
 from euterpes.paths import default_scores_dir
-from euterpes.services.importing import LOOK_AT, UNREAD, FileKind, Imported, bar_list, kind_of
+from euterpes.services.importing import (
+    LOOK_AT,
+    PARTLY,
+    UNREAD,
+    FileKind,
+    Imported,
+    bar_list,
+    kind_of,
+)
 from euterpes.services.player import Player
 from euterpes.services.session import UNTITLED, keep_copy, spare_name
 from euterpes.services.takes import safe_name
@@ -30,6 +40,7 @@ from euterpes.ui.file_errors import plain_reason
 from euterpes.ui.imports import ALL_FILES
 from euterpes.ui.lilypond_controller import ExportPlace, LilyPondController
 from euterpes.ui.nav_rail import WRITE
+from euterpes.ui.new_score_dialog import NewScoreDialog
 from euterpes.ui.window_parts import Host, Parts
 
 LONG_NOTE = 30_000
@@ -182,10 +193,20 @@ class Files(QObject):
         self._screen.show_page(WRITE)
 
     def new_file(self) -> None:
-        """Start an empty score."""
+        """Start a new score: an empty one, or one with the staves of the score that is open."""
+        bars = None
+        score = self._host.document().score
+        if score.staves:
+            dialog = NewScoreDialog(len(score.bars), self._window)
+            chosen = dialog.exec()
+            bars = dialog.bars
+            dialog.deleteLater()
+            if chosen != QDialog.DialogCode.Accepted:
+                return
         if self.confirm_discard():
+            text = BLANK_SCORE if bars is None else write_score(rests_like(score, bars))
             self.picture_folder = None
-            self._session.new(BLANK_SCORE)
+            self._session.new(text)
             self.show_text(self._session.text)
 
     def open_dialog(self) -> None:
@@ -406,10 +427,12 @@ class Files(QObject):
         self.open_text(text, _("Imported {name}: save it to keep it").format(name=name))
 
     def _look_at(self, read: Imported) -> None:
-        """Say which bars just read to compare with the page, and which pages gave no music."""
+        """Say which bars just read to compare with the page, and which pages gave less."""
         said = []
         if pages := read.unread:
             said.append(n_(*UNREAD, len(pages)).format(name=read.name, pages=bar_list(pages)))
+        if pages := read.partly:
+            said.append(n_(*PARTLY, len(pages)).format(name=read.name, pages=bar_list(pages)))
         if bars := read.doubtful:
             said.append(n_(*LOOK_AT, len(bars)).format(name=read.name, bars=bar_list(bars)))
         self._host.flash(" ".join(said), LONG_NOTE)

@@ -58,6 +58,8 @@
     <string name="scan_score">Digitalizar uma página com a câmera</string>
     <string name="scan_reading">Lendo a música…</string>
     <string name="scan_wait">A página é lida no celular, em um ou poucos minutos. Nada sai do celular.</string>
+    <string name="scan_wait_pages">As páginas são lidas no celular, cada uma em um ou poucos minutos. Nada sai do celular.</string>
+    <string name="scan_page_of">Página %1$d de %2$d</string>
     <string name="listen_reading">Escutando a gravação…</string>
     <string name="listen_wait">A gravação é escutada no celular, como no computador. Nada sai do celular.</string>
     <string name="listen_cannot_decode">Não é possível decodificar esta gravação neste celular</string>
@@ -85,12 +87,16 @@
     <string name="faster">Mais rápido</string>
     <string name="metronome">Metrônomo</string>
     <string name="constant_speed">Velocidade constante</string>
-    <string name="where">Compasso %1$s · %2$d:%3$04.1f</string>
+    <string name="where_bar">Compasso %1$s</string>
     <string name="mic_off">Microfone desligado</string>
     <string name="sound_on">Som ligado: toque para silenciar</string>
     <string name="sound_muted">Som silenciado: toque para ouvir novamente</string>
     <string name="opened">%1$s aberto</string>
-    <string name="problems">O texto tem %1$d problema(s): o que pode ser lido é mostrado</string>
+    <plurals name="problems">
+        <item quantity="one">O texto tem %1$d problema: o que pode ser lido é mostrado</item>
+        <item quantity="many">O texto tem %1$d problemas: o que pode ser lido é mostrado</item>
+        <item quantity="other">O texto tem %1$d problemas: o que pode ser lido é mostrado</item>
+    </plurals>
 
     <!-- The library -->
     <string name="open_this_piece">Abrir esta peça</string>
@@ -156,6 +162,11 @@
     <string name="fewer_bars">Menos compassos de contagem</string>
     <string name="more_bars">Mais compassos de contagem</string>
     <string name="behind_score">Mostrar atrás da partitura</string>
+    <string name="behind_score_hint">Aparece enquanto o metrônomo está ligado.</string>
+    <string name="fewer_beats">Menos tempos</string>
+    <string name="more_beats">Mais tempos</string>
+    <string name="previous_page">Página anterior</string>
+    <string name="next_page">Próxima página</string>
     <string name="behind_score_size">Tamanho do metrônomo atrás da partitura</string>
     <string name="metronome_with_score">Enquanto a partitura toca, o metrônomo marca no andamento dela.</string>
 
@@ -223,7 +234,7 @@
     <string name="pulse_note">Fazer a nota no cursor pulsar</string>
     <string name="length_bars">Mostrar a duração das notas como barras</string>
     <string name="note_you_hit">A nota acertada</string>
-    <string name="effect_head">Pulsar a cabeça de cada nota acertada</string>
+    <string name="effect_head">Fazer pulsar a cabeça de cada nota acertada</string>
     <string name="effect_shake">Aumentar e sacudir a nota inteira que você acertar</string>
     <string name="effect_halo">Anel que se expande</string>
     <string name="effect_glow">Aura brilhante</string>
@@ -362,10 +373,9 @@
     <string name="group_clipboard">Área de transferência</string>
     <string name="delete">Excluir</string>
     <string name="stop_tool">Parar</string>
-    <string name="armed_value">%1$s: toque num lugar para escrever, ou numa nota para mudar a duração</string>
+    <string name="armed_value">%1$s: toque num lugar para escrever (segure para mirar), ou numa nota para mudar a duração</string>
     <string name="armed_span">%1$s: toque na nota em que começa, depois na nota em que termina</string>
     <string name="armed_tool">%1$s: toque nas notas para aplicar</string>
-    <string name="group_mouse">Mouse</string>
     <string name="move_tool">Mover</string>
     <string name="armed_move">Mover: arraste uma nota para cima ou para baixo para mudar a altura, para os lados para mudar o tempo</string>
     <string name="group_bars">Compassos</string>
@@ -434,7 +444,7 @@
     <string name="custom_height">Altura personalizada</string>
     <string name="paper_sideways">Dispor a página na horizontal</string>
     <string name="page_margins">Margens da página</string>
-    <string name="paper_hint">Um tablet mostra estas folhas, e um PDF é impresso nelas; um arquivo que define o próprio papel ou as próprias margens fica com eles.Um celular dispõe a música na própria largura.</string>
+    <string name="paper_hint">Um tablet mostra estas folhas, e um PDF é impresso nelas; um arquivo que define o próprio papel ou as próprias margens fica com eles. Um celular dispõe a música na própria largura.</string>
     <string name="spacing_title">Espaçamento</string>
     <string name="line_space">Espaço entre as linhas de música</string>
     <string name="staff_space">Espaço entre as pautas</string>
@@ -473,7 +483,7 @@
     <string name="annotation_text">Bloco de texto</string>
     <string name="annotation_latex">Bloco LaTeX</string>
     <string name="latex_annotation">Anotação LaTeX</string>
-    <string name="latex_no_mathml">A visualização web deste telefone é antiga demais para desenhar fórmulas: atualize o Android System WebView.</string>
+    <string name="latex_no_mathml">A visualização web deste celular é antiga demais para desenhar fórmulas: atualize o Android System WebView.</string>
     <string name="latex_empty">O bloco LaTeX não contém texto visível.</string>
     <string name="annotation_select">Mover anotações</string>
     <string name="annotation_pen">Caneta</string>

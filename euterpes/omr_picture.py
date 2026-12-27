@@ -29,8 +29,14 @@ def grey_picture(page: Any) -> Any:
     import cv2
 
     if isinstance(page, str | Path):
-        return _grey(str(page), Path(page).stat().st_mtime_ns)
+        return _grey(str(page), version_of(page))
     return page if page.ndim == 2 else cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
+
+
+def version_of(path: str | Path) -> tuple[int, int]:
+    """When a file was changed, and its size: two quick writes can bear the same time."""
+    stat = Path(path).stat()
+    return stat.st_mtime_ns, stat.st_size
 
 
 def ink_of(grey: Any) -> Any:
@@ -82,8 +88,8 @@ def runs_of(flags: Any) -> list[tuple[int, int]]:
 
 
 @lru_cache(maxsize=1)
-def _grey(path: str, _changed: int) -> Any:
-    """:func:`grey_picture` of a file, known by when it was changed: the last one is kept."""
+def _grey(path: str, _version: tuple[int, int]) -> Any:
+    """:func:`grey_picture` of a file, known by its version: the last one is kept."""
     import cv2
 
     picture = _opened(path, cv2.IMREAD_GRAYSCALE)

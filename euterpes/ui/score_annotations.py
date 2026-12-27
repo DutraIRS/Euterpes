@@ -67,6 +67,11 @@ class ScoreAnnotations(QWidget):
         self.update()
         self.annotation_mode_changed.emit(mode)
 
+    @property
+    def annotation_mode(self) -> str | None:
+        """The annotation tool in hand, if any."""
+        return self._annotation_mode
+
     def set_annotation_pen(self, colour: str, width: float, opacity: float) -> None:
         """Set the colour, staff-space width and opacity for new freehand strokes."""
         self._pen_colour, self._pen_width, self._pen_opacity = colour, width, opacity

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from fractions import Fraction
 from pathlib import Path
 
@@ -46,15 +46,17 @@ from PySide6.QtWidgets import (
 
 from euterpes import APP_NAME, SPONSOR_URL, settings
 from euterpes.core.lilypond import Document
+from euterpes.core.model import Bar, EventKind
 from euterpes.core.selection import ScoreState
 from euterpes.core.transport import TransportState
 from euterpes.i18n import _
 from euterpes.paths import resource_path
 from euterpes.services.player import Player
 from euterpes.services.session import Marks, Session
-from euterpes.ui import icons, theme, title_bar
+from euterpes.ui import icons, staff_tools, theme, title_bar
 from euterpes.ui.annotation_history import AnnotationHistory
 from euterpes.ui.background import wait_for_background
+from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.exercises import (
     DictationPage,
     ExercisePage,
@@ -63,6 +65,7 @@ from euterpes.ui.exercises import (
     SightReadingPage,
 )
 from euterpes.ui.file_controller import Files, FileScreen, Writers
+from euterpes.ui.find_bar import FindBar
 from euterpes.ui.handwriting import Handwriting
 from euterpes.ui.instrument_controller import StaffActions, StaffScreen
 from euterpes.ui.latex_setup import ensure_compiler
@@ -70,6 +73,7 @@ from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER, WRITE
 from euterpes.ui.replay import ReplayWindow
 from euterpes.ui.ribbon import icon_content_size, set_spaced_icon
 from euterpes.ui.score_display import ScoreDisplay
+from euterpes.ui.score_menu import Doings, ScoreMenu
 from euterpes.ui.side_pane import Panel, PianoFold, SidePane
 from euterpes.ui.single_instance import valid_token
 from euterpes.ui.sound_controller import Sound
@@ -83,6 +87,7 @@ from euterpes.ui.window_parts import Builder, Host, Outside, Parts, build_parts
 from euterpes.ui.window_ribbon import (
     DICTATION_TAB,
     EDIT_TABS,
+    PINNED_TABS,
     PRACTICE_TAB,
     PRACTICE_TABS,
     RHYTHM_TAB,
@@ -111,6 +116,9 @@ _STACK_OF_PAGE = {WRITE: 0, PRACTICE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3}
 
 TEXT, PRACTICING = "text", "practice"
 """The panels of the pane left of the score."""
+
+LEAST_FOR_PIANO = 640
+"""The height of a window, in pixels, from which the Practice page opens with its piano out."""
 
 COMFORTABLE = QSize(1360, 860)
 """The window's size where the screen has room for it."""
@@ -220,6 +228,7 @@ class MainWindow(QMainWindow):
         self._editor.setPlainText(session.text)
         self._reread_now()
         self.show_page(WRITE)
+        self._view.setFocus()  # so that Space plays at once
         self._ticker.start(TICK_MS)
         self._library_load = QTimer(self, singleShot=True, interval=LIBRARY_DELAY_MS)
         self._library_load.timeout.connect(parts.library.load)
@@ -283,6 +292,14 @@ class MainWindow(QMainWindow):
             lambda: self._document.score,
         )
         build_menus(self, parts, playing)
+        doings = Doings(
+            self._start_from,
+            parts.loop.loop_from,
+            parts.loop.loop_to,
+            self.dialogs.transpose,
+            lambda: None if self._page == PRACTICE else lambda: self.show_page(PRACTICE),
+        )
+        ScoreMenu(self._view, self._staff_editor, self._current, doings)
         self._connect()
         self._view.annotations_changed.connect(self._annotations_changed)
         self._editor.before_undo = self._undo_annotation
@@ -292,6 +309,7 @@ class MainWindow(QMainWindow):
         text.undoCommandAdded.connect(self._show_history)
         text.undoAvailable.connect(lambda _on: self._show_history())
         text.redoAvailable.connect(lambda _on: self._show_history())
+        self._tell_history(self._editor)
         self._view.annotation_text_requested.connect(self._annotation_text_requested)
         self.handwriting = Handwriting(
             self, self._view, self._session, outside.handwriting, self.flash
@@ -316,6 +334,7 @@ class MainWindow(QMainWindow):
         answer = self.dictation_page.answer_editor
         answer.undoAvailable.connect(lambda _on: self._show_history())
         answer.redoAvailable.connect(lambda _on: self._show_history())
+        self._tell_history(answer)
         self._exercise_of_tab: dict[int, ExercisePage] = {
             RHYTHM_TAB: self.rhythm_page,
             SIGHT_TAB: self.sight_page,
@@ -337,7 +356,7 @@ class MainWindow(QMainWindow):
         for page in self._exercise_of_tab.values():
             if page is not chosen:
                 page.deactivate()
-        self._exercises.setCurrentWidget(chosen or self._score_side)
+        self._exercises.setCurrentIndex(self._exercise_places.get(index, 0))  # 0: the score
         self._show_history()
         game = chosen if isinstance(chosen, PlayAlongPage) else None
         sink = game.note if game is not None else None
@@ -396,8 +415,10 @@ class MainWindow(QMainWindow):
         self._side = self._side_pane(side_column, self._text_page())
         self._exercises = QStackedWidget()
         self._exercises.addWidget(self._score_side)
-        for page in self._exercise_of_tab.values():
-            self._exercises.addWidget(page)
+        self._exercise_places = {
+            tab: self._exercises.addWidget(PageScroller(page))
+            for tab, page in self._exercise_of_tab.items()
+        }
         column.addWidget(self._exercises)
         # The piano under the score on the Practice page folds down behind a strip, as the text
         # folds behind the sash; the strip stays to bring it back.
@@ -435,6 +456,8 @@ class MainWindow(QMainWindow):
         column = QVBoxLayout()
         column.setContentsMargins(0, 0, SASH_WIDTH + 2, 0)
         column.addWidget(self._editor)
+        self._find = FindBar(self._editor)
+        column.addWidget(self._find)
         wrap_row = QHBoxLayout()
         # The check box's own height leaves more room above it than below: these even it out.
         wrap_row.setContentsMargins(10, 2, 10, 10)
@@ -521,6 +544,8 @@ class MainWindow(QMainWindow):
         self._editor.textChanged.connect(self._text_changed)
         self._editor.cursorPositionChanged.connect(self._follow_text_cursor)
         self._view.note_clicked.connect(self._note_clicked)
+        for view in (self._view, self.dictation_page.answer.view):
+            view.play_pressed.connect(self._player_toggle)
         self._view.titles_requested.connect(self.dialogs.titles)
         self._view.catch_up = self._catch_up
         self._staff_editor.seek = self._seek_unless_playing
@@ -535,6 +560,7 @@ class MainWindow(QMainWindow):
         self._bar.problems_clicked.connect(self.dialogs.next_problem)
         self._bar.play_pause.connect(self._player_toggle)
         self._bar.stop.connect(self._player_stop)
+        self._bar.strip.sought.connect(self._play_from)
         self._bar.tempo_changed.connect(lambda percent: self._player.set_rate(percent / 100))
         self._bar.metronome_toggled.connect(self._metronome.set_on)
         self._bar.metronome_page_requested.connect(lambda: self.show_page(METRONOME))
@@ -555,6 +581,7 @@ class MainWindow(QMainWindow):
         self._toolbar.collapsed_changed.connect(
             lambda collapsed: settings.put(settings.RIBBON_COLLAPSED, collapsed)
         )
+        self._side.settled.connect(self.display.refit)
         self._nav.page_chosen.connect(self.show_page)
         self._nav.donate_clicked.connect(self.donate)
         self._nav.options_clicked.connect(self.dialogs.options)
@@ -607,6 +634,7 @@ class MainWindow(QMainWindow):
             else:
                 set_spaced_icon(button, icons.icon(glyph))
         self._editor.refresh_colours()
+        self._find.refresh_icons()
         self._palette.refresh_icons()
         self.tutorial.card.restyle()  # its own stylesheet holds the old theme's colours
         for widget in (self._view, self._keyboard, self._tuner, self._metronome):
@@ -661,7 +689,8 @@ class MainWindow(QMainWindow):
         self.ribbon.text_group.setVisible(not practicing)
         self._piano.setVisible(practicing)
         if practicing:
-            self.show_piano(True)  # opening the Practice page always finds the piano out
+            # Opening the page finds the piano out, except where it would leave no room to read.
+            self.show_piano(self.height() >= LEAST_FOR_PIANO)
         self._side.show(PRACTICING if practicing else TEXT)
         self._show_ribbon_tabs(practicing)
         if practicing:
@@ -669,20 +698,23 @@ class MainWindow(QMainWindow):
 
     def _show_ribbon_tabs(self, practicing: bool) -> None:
         """The Practice page's tabs while practicing, the editing ones elsewhere."""
-        exercises = PRACTICE_TABS
+        self._toolbar.pin_on(() if practicing else PINNED_TABS)
+        self._toolbar.offer_yielding(not practicing)
         if practicing:
-            for tab in EDIT_TABS:
-                self._toolbar.set_tab_shown(tab, False)
-            for tab in exercises:
-                self._toolbar.set_tab_shown(tab, True)
-            self._toolbar.tabs.setCurrentIndex(self._exercise_tab)  # the tab left, as it was
+            self._change_tabs(EDIT_TABS, PRACTICE_TABS, self._exercise_tab)
         elif not self._toolbar.tabs.isTabVisible(0):
-            for tab in EDIT_TABS:
-                self._toolbar.set_tab_shown(tab, True)
-            for tab in exercises:  # a hidden current tab gives way to Write's
-                self._toolbar.set_tab_shown(tab, False)
-            self._toolbar.tabs.setCurrentIndex(0)
+            self._change_tabs(PRACTICE_TABS, EDIT_TABS, 0)
         self._ribbon_tab_changed(self._toolbar.tabs.currentIndex())
+
+    def _change_tabs(self, old: Iterable[int], new: Iterable[int], chosen: int) -> None:
+        """Put some of the ribbon's tabs in the place of others, with one of the new chosen."""
+        for tab in new:
+            self._toolbar.set_tab_shown(tab, True)
+        # Before the old ones go: Qt chooses the neighbour of a chosen tab that is hidden, and
+        # the last game would be taken for the tab left.
+        self._toolbar.tabs.setCurrentIndex(chosen)
+        for tab in old:
+            self._toolbar.set_tab_shown(tab, False)
 
     def show_piano(self, shown: bool) -> None:
         """Show the piano on the Practice page or fold it down behind its strip, at one size."""
@@ -696,6 +728,12 @@ class MainWindow(QMainWindow):
             self._text_toggle.setChecked(visible)  # comes back here through its signal
             return
         self._side.set_open(TEXT, visible)
+
+    def find_in_text(self, replacing: bool) -> None:
+        """Open the bar that finds words in the text, or replaces them, with the text shown."""
+        self.show_page(WRITE)
+        self.show_text_panel(True)
+        self._find.open(replacing)
 
     def _pane_folded(self, name: str, shown: bool) -> None:
         """Keep the Text button as the pane is."""
@@ -739,7 +777,7 @@ class MainWindow(QMainWindow):
         timeline = self._player.timeline
         assert timeline is not None
         self._view.set_score(self._document.score, timeline.written_seconds)
-        if self._editor.hasFocus():
+        if self._editor.hasFocus() or self._find.active:
             self._follow_text_cursor()
         elif not (self._lyrics.active or self._chords.active):  # they highlight their own note
             self._staff_editor.show_selection()
@@ -779,28 +817,45 @@ class MainWindow(QMainWindow):
         self.files.update_title()
         self._show_history()
 
+    def _tell_history(self, editor: LilyPondEditor) -> None:
+        """Say what Undo and Redo did to a text: with the score far away nothing else shows it."""
+        editor.named.connect(self._show_history)
+        editor.undid.connect(self._tell_undone)
+        editor.redid.connect(self._tell_redone)
+
+    def _tell_undone(self, deed: str) -> None:
+        self._show_history()
+        self.flash(_("Undone: {deed}").format(deed=deed))
+
+    def _tell_redone(self, deed: str) -> None:
+        self._show_history()
+        self.flash(_("Redone: {deed}").format(deed=deed))
+
     def _show_history(self) -> None:
-        """Grey Undo and Redo out as what they would take back has nothing to.
+        """Grey Undo and Redo out as what they would take back has nothing to, and name it.
 
         That is the dictation's answer while it shows, else the scribbles and the text. The
         buttons and the menu follow the text's signals, so the answer's state is told through
         them.
         """
         if self._exercise_shown() is self.dictation_page:
-            answer = self.dictation_page.answer_editor.document()
-            undo, redo = answer.isUndoAvailable(), answer.isRedoAvailable()
+            answer = self.dictation_page.answer_editor
+            undo, redo = answer.last_deed, answer.next_deed
         else:
-            text = self._editor.document()
-            undo = self._annotation_history.can_undo or text.isUndoAvailable()
-            redo = self._annotation_history.can_redo or text.isRedoAvailable()
-        self._editor.undoAvailable.emit(undo)
-        self._editor.redoAvailable.emit(redo)
+            scribble = _("Annotations")
+            history = self._annotation_history
+            undo = scribble if history.can_undo else self._editor.last_deed
+            redo = scribble if history.can_redo else self._editor.next_deed
+        self._editor.undoAvailable.emit(bool(undo))
+        self._editor.redoAvailable.emit(bool(redo))
+        self.ribbon.name_history(undo, redo)
 
     def _undo_annotation(self) -> bool:
         """Take back the last scribble if it came after what is left of the text's edits."""
         if not self._annotation_history.can_undo:
             return False
         self._restore_annotations(self._annotation_history.undo(self._session.marks()))
+        self._tell_undone(_("Annotations"))
         return True
 
     def _redo_annotation(self) -> bool:
@@ -808,6 +863,7 @@ class MainWindow(QMainWindow):
         if not self._annotation_history.can_redo:
             return False
         self._restore_annotations(self._annotation_history.redo(self._session.marks()))
+        self._tell_redone(_("Annotations"))
         return True
 
     def _annotation_text_requested(self, request: object) -> None:
@@ -861,6 +917,20 @@ class MainWindow(QMainWindow):
         if not self._player.playing:
             self._player.seek(position)
 
+    def _play_from(self, position: Fraction) -> None:
+        """Go to a place of the piece, on from there if it is playing, and show it."""
+        self._player.seek(position)
+        self._follow_playback()
+        rect = self._view.cursor_rect()
+        if rect is not None:
+            self._view.reveal(rect)
+
+    def _start_from(self, position: Fraction) -> None:
+        """Play from a place of the piece."""
+        self._play_from(position)
+        if not self._player.playing:
+            self._player.play()
+
     @property
     def score_state(self) -> ScoreState:
         """Whether the score is read-only (Read) or editable (Edit): ED1, ADR 9 §1."""
@@ -884,13 +954,35 @@ class MainWindow(QMainWindow):
             # Read: a click sets where Play starts. Edit: the cursor never moves (ADR 9 §1).
             self._seek_unless_playing(event.onset)
 
+    def go_to_bar(self) -> None:
+        """Ask for a bar by its number, from the one now at the cursor, and go there."""
+        self.dialogs.go_to_bar(self._player.shown_written_position())
+
+    def show_bar(self, bar: Bar) -> None:
+        """Send the text cursor, the score and Play's start to a bar."""
+        if self._page not in (WRITE, PRACTICE) or self._exercise_shown() is not None:
+            self.show_page(WRITE)
+        self._seek_unless_playing(bar.start)
+        sounding = [
+            event
+            for event in self._document.score.events()
+            if event.span is not None and event.end > bar.start and event.kind is not EventKind.SKIP
+        ]
+        if sounding:
+            first = min(sounding, key=lambda event: event.onset)
+            assert first.span is not None
+            self._editor.select_span(first.span.start, first.span.end)
+            self._staff_editor.text_cursor_at(first.id)
+
     def _follow_text_cursor(self) -> None:
-        """Highlight the note under the text cursor."""
+        """Highlight the note under the text cursor, or the one the find bar found."""
         if self._unread:
             return  # its place is known once the text is read
-        event = self._document.event_at(self._editor.offset(self._editor.textCursor().position()))
+        cursor, searching = self._editor.textCursor(), self._find.active
+        place = cursor.selectionStart() if searching else cursor.position()
+        event = self._document.event_at(self._editor.offset(place))
         found = event.id if event else None
-        if self._editor.hasFocus():
+        if self._editor.hasFocus() or searching:
             self._staff_editor.text_cursor_at(found)
         else:  # an edit on the staff moved it, and chooses what stays selected by itself
             self._view.select([] if found is None else [found])
@@ -1038,6 +1130,7 @@ class MainWindow(QMainWindow):
         if self._page == METRONOME:
             self._metronome.refresh()
         self._follow_playback()
+        self._show_situation()
         self._show_waiting(bool(getattr(self._player, "waiting_for_sound", False)))
         self.sound.show_state()
         self.display.update_page_label()
@@ -1050,6 +1143,19 @@ class MainWindow(QMainWindow):
         interval = TICK_MS if busy else IDLE_TICK_MS
         if self._ticker.interval() != interval:
             self._ticker.setInterval(interval)
+
+    def _show_situation(self) -> None:
+        """Say in the bar what a click on the staff in sight does now, for as long as it does."""
+        exercise = self._exercise_shown()
+        writer = self._staff_editor if exercise is None else None
+        if exercise is self.dictation_page:
+            writer = self.dictation_page.writer
+        if writer is None or self._page not in (WRITE, PRACTICE):
+            self._bar.show_situation("")
+            return
+        mode = self._view.annotation_mode if exercise is None else None
+        words = staff_tools.annotating(mode) if mode else writer.situation
+        self._bar.show_situation(words, in_hand=bool(mode or writer.armed))
 
     def _show_waiting(self, waiting: bool) -> None:
         """The wait cursor (the circle charging) while the sound is prepared before it plays."""
@@ -1070,16 +1176,17 @@ class MainWindow(QMainWindow):
             rect = self._view.cursor_rect()
             if rect is not None and not self._view.follow_held(rect):
                 self._view.reveal(rect)  # not while the person looks elsewhere (G21)
-        bar = self._document.score.bar_at(position)
-        seconds = max(self._player.shown_position(), 0.0)
+        heard, score, loop = self._player, self._document.score, self._view.loop
         exercise = self._exercise_shown()
         if exercise is not None and exercise.player.score is not None:
             # A game plays on its own player: the bar shows that music's place and state.
-            heard = exercise.player
+            heard, score, loop = exercise.player, exercise.player.score, None
             playing = heard.state is TransportState.PLAYING
-            assert heard.score is not None
-            bar = heard.score.bar_at(heard.shown_written_position())
-            seconds = max(heard.shown_position(), 0.0)
+            position = heard.shown_written_position()
+        self._bar.strip.setEnabled(exercise is None and not self._practice.running)
+        self._bar.strip.show_piece(score.bars, position, loop)
+        bar = score.bar_at(position)
+        seconds = max(heard.shown_position(), 0.0)
         where = _("Bar {bar} · {minutes}:{seconds:04.1f}").format(
             bar=bar.number if bar else "–", minutes=int(seconds // 60), seconds=seconds % 60
         )
@@ -1096,7 +1203,7 @@ class MainWindow(QMainWindow):
     # Files and windows --------------------------------------------------------------------------
 
     def new_file(self) -> None:
-        """Start an empty score."""
+        """Start a new score."""
         self.files.new_file()
 
     def open_path(self, path: Path) -> None:

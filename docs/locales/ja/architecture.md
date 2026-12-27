@@ -55,7 +55,7 @@ core/       純粋な Python と標準ライブラリだけで実装したドメ
 | レイヤー | 例 |
 |---|---|
 | `dsp/` | `synth.py`（内蔵の音色）、`sf2.py` と `soundfont.py`（SoundFont 2 ファイル）、`switching.py`、`offline.py`（サンプルへのレンダリング）、`flac.py`（FLAC 書き出し、numpy のみ）、`pitch.py`（YIN）、`click.py`、`woodblock.py`（リズムゲームの音） |
-| `adapters/` | `audio.py`（サウンドカード）、`midi.py`、`lilypond.py`、`omr.py`（homr。`omr_worker.py` が独立したプロセスで実行。ワーカーとともに `euterpes/` にある `omr_words.py`、`omr_wedges.py`、`omr_pedal.py` がページの文字、ヘアピン、ペダルを読む）、`mp3.py`（LAME）、`ogg.py`（Ogg Vorbis。soundfile を使用）、`sound_files.py`（録音。miniaudio を使用）、`updates.py`、`downloads.py`（サウンドフォントと Tectonic。SHA-256 で照合） |
+| `adapters/` | `audio.py`（サウンドカード）、`midi.py`、`lilypond.py`、`omr.py`（homr。`omr_worker.py` が独立したプロセスで実行。ワーカーとともに `euterpes/` にある約 80 個の `omr_*.py` モジュールが、それぞれページの文字、ヘアピン、ペダルなど 1 つのものを読むか直す）、`mp3.py`（LAME）、`ogg.py`（Ogg Vorbis。soundfile を使用）、`sound_files.py`（録音。miniaudio を使用）、`updates.py`、`downloads.py`（サウンドフォントと Tectonic。SHA-256 で照合） |
 | `services/` | `session.py`、`player.py`、`render_playback.py`、`practice.py`、`progress.py`、`recorder.py`、`library.py`、`importing.py`、`listening.py` |
 | `ui/` | `main_window.py`（配線。`window_parts.py` が部品を組み立て、`*_controller.py` が各機能を持つ）、各ページ、`exercises.py`（練習問題のタブ）、`staff_editor.py`（譜表上の操作をテキスト編集に変換）、`score_view.py`、`theme.py`、`tutorial.py` |
 

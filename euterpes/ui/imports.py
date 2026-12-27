@@ -350,7 +350,7 @@ class Imports(QObject):
             self.for_library.emit(text, result.name, list(pictures))
         else:
             self.opened.emit(text, result.name)
-        if result.doubtful or result.unread:
+        if result.doubtful or result.unread or result.left_out:
             self.doubtful.emit(result)
 
     def _choose(self, result: Imported) -> str | None:

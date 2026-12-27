@@ -125,7 +125,7 @@ class ScoreOptions(context: Context) {
     var editorWrap by flag("editor wrap", false)
 
     // Starting up and exporting.
-    var openLast by flag("open last", false)
+    var openLast by flag("open last", true)
     var lastPiece by word("last piece", "")
     var exportCopy by flag("export copy", true)
     var exportWarn by flag("export warn", true)

@@ -5,6 +5,8 @@ import pytest
 pytest.importorskip("PySide6.QtWidgets")
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QTextCursor
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QFileDialog, QLabel, QMenu, QPushButton
 
 from euterpes import app as application
@@ -278,6 +280,36 @@ def test_an_emoji_before_a_problem_moves_neither_its_line_nor_the_way_to_the_nex
         shown.next_problem()
         visited.append(shown._editor.textCursor().selectedText())
     assert visited == ["x", "y", "x"]
+
+
+def test_the_problems_are_walked_backwards_with_shift_and_from_their_window(window, qt):
+    shown, _clock, _synth = window
+    shown._editor.setPlainText("{ x c4 y d z }")
+    shown._reread_now()
+    qt.processEvents()
+    visited = []
+
+    def click(modifier=Qt.KeyboardModifier.NoModifier):
+        QTest.mouseClick(shown._bar._problems, Qt.MouseButton.LeftButton, modifier)
+        visited.append(shown._editor.textCursor().selectedText())
+
+    shown._editor.moveCursor(QTextCursor.MoveOperation.Start)
+    click(Qt.KeyboardModifier.ShiftModifier)
+    click(Qt.KeyboardModifier.ShiftModifier)
+    click()
+    click()
+    assert visited == ["z", "y", "z", "x"]
+    before, after = shown.dialogs._problem.others
+    before.click()
+    assert shown._editor.textCursor().selectedText() == "z"
+    before.click()
+    assert shown._editor.textCursor().selectedText() == "y"
+    after.click()
+    assert shown._editor.textCursor().selectedText() == "z"
+    shown._editor.setPlainText("{ x c4 }")
+    shown._reread_now()
+    shown.next_problem()
+    assert not before.isEnabled() and not after.isEnabled(), "there is no other"
 
 
 def test_problems_are_underlined_counted_and_visited(window):

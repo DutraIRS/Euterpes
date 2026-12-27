@@ -5,7 +5,9 @@ from __future__ import annotations
 import importlib.util
 
 import pytest
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QPoint, QPointF, Qt, QTimer
+from PySide6.QtGui import QWheelEvent
+from PySide6.QtWidgets import QApplication
 
 from euterpes.ui.score_display import ScoreDisplay
 from euterpes.ui.score_view import ScoreView
@@ -58,6 +60,24 @@ def test_a_burst_of_wheel_steps_zooms_once(qt) -> None:
     _settle(display)
     assert relayouts == 1
     assert view.zoom == pytest.approx(started * 1.15**3)
+
+
+@pytest.mark.parametrize(
+    ("turned", "asked"),
+    [((0, 120), [1.15]), ((0, -120), [1 / 1.15]), ((120, 0), []), ((-120, 0), [])],
+    ids=["up", "down", "left", "right"],
+)
+def test_only_a_wheel_turned_up_or_down_zooms(qt, turned, asked) -> None:
+    """With Ctrl held, a finger that slid sideways on a touchpad made the score smaller."""
+    view = ScoreView("Bravura")
+    zooms: list[float] = []
+    view.zoom_requested.connect(lambda factor, _point: zooms.append(factor))
+    kind = Qt.MouseButton.NoButton, Qt.KeyboardModifier.ControlModifier
+    phase = Qt.ScrollPhase.NoScrollPhase
+    spot = QPointF(5, 5)
+    wheel = QWheelEvent(spot, spot, QPoint(), QPoint(*turned), *kind, phase, False)
+    QApplication.sendEvent(view, wheel)
+    assert zooms == asked and wheel.isAccepted()
 
 
 def test_a_single_step_still_applies_after_the_quiet_moment(qt) -> None:

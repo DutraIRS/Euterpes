@@ -1,16 +1,16 @@
 {
-  "version": "1.4.1",
+  "version": "1.4.2",
   "summary": {
-    "ar": "في الصفحات الممسوحة: تقف كلمات الأغنية عند نغماتها، وتُقرأ التقسيمات غير المنتظمة والأقواس بدقة أكبر، ويُعطى كل مدرج محذوف وقت السكوت لصوته الصحيح.",
-    "de": "Scans: Der Liedtext steht bei seinen Noten; Triolen und andere Teilungen, Bögen und Haltebögen werden sicherer gelesen. In Pausen weggelassene Notenzeilen kommen zur richtigen Stimme.",
-    "en": "Scans: the words of a song stand at their notes, and tuplets, slurs and ties are read more surely. Staves left out while they rest are given to their own parts.",
-    "es": "Escaneos: la letra de una canción queda en sus notas, y los grupos irregulares y las ligaduras se leen con más seguridad. Los pentagramas omitidos en silencio van a su propia parte.",
-    "fr": "Numérisations : les paroles sont placées à leurs notes ; n-olets et liaisons sont lus plus sûrement. Les portées omises pendant leurs silences reviennent à la bonne partie.",
-    "it": "Scansioni: il testo cantato sta alle sue note, e gruppi irregolari e legature vengono letti con più sicurezza. I pentagrammi omessi quando tacciono vanno alla parte giusta.",
-    "ja": "スキャン：歌詞が正しい音符に付き、連符、スラー、タイの読み取りがより確実になりました。休みの間に省略された五線も、正しいパートに割り当てられます。",
-    "ko": "스캔: 가사가 제 음표에 놓이고, 잇단음표와 이음줄, 붙임줄을 더 정확하게 읽습니다. 쉬는 동안 생략된 보표도 올바른 성부에 배정됩니다.",
-    "pt_BR": "Digitalizações: a letra da canção fica nas suas notas, e quiálteras e ligaduras são lidas com mais segurança. Pautas omitidas durante as pausas vão para a parte certa.",
-    "ru": "Сканы: слова песни стоят у своих нот, а триоли и другие группы и лиги читаются надёжнее. Нотоносцы, пропущенные на время пауз, попадают в свои партии.",
-    "zh_CN": "扫描页：歌词对准各自的音符，连音、连线和延音线读得更准确；休止时省略的谱表也会归入正确的声部。"
+    "ar": "البحث والاستبدال في النص، وشريط يُظهر القطعة كلها، وقائمة على المدونة، وتبويب تدريب أوضح. وعلى أندرويد: استيراد ملفات PDF وتخطيط للهاتف وهو على جانبه.",
+    "de": "Suchen und Ersetzen im Text, ein Streifen mit dem ganzen Stück, ein Menü auf der Partitur und eine klarere Übungsseite. Android liest PDFs und hat eine Ansicht fürs Querformat.",
+    "en": "Find and replace in the text, a strip that shows the whole piece, a menu on the score and a clearer Practice tab. Android reads PDFs and has a layout for a phone on its side.",
+    "es": "Buscar y reemplazar en el texto, una franja con toda la pieza, un menú sobre la partitura y una pestaña Práctica más clara. Android lee PDF y tiene un diseño para el móvil en horizontal.",
+    "fr": "Rechercher et remplacer dans le texte, une bande qui montre tout le morceau, un menu sur la partition et un onglet Exercice plus clair. Android lit les PDF et s'adapte au téléphone couché.",
+    "it": "Trova e sostituisci nel testo, una striscia con tutto il brano, un menu sulla partitura e una scheda Pratica più chiara. Android legge i PDF e ha un layout per il telefono in orizzontale.",
+    "ja": "テキストの検索と置換、曲全体を示す帯、スコア上のメニュー、わかりやすくなった練習タブ。Android 版は PDF を読み取り、横向きの画面にも対応しました。",
+    "ko": "텍스트 찾기와 바꾸기, 곡 전체를 보여 주는 띠, 악보 위의 메뉴, 더 알기 쉬운 연습 탭. Android에서는 PDF를 읽고 가로 화면 배치를 지원합니다.",
+    "pt_BR": "Localizar e substituir no texto, uma faixa que mostra a peça inteira, um menu na partitura e uma aba Praticar mais clara. O Android lê PDFs e tem um layout para o celular deitado.",
+    "ru": "Поиск и замена в тексте, полоса со всей пьесой, меню на партитуре и более понятная вкладка практики. На Android читаются PDF и есть вид для телефона, лежащего на боку.",
+    "zh_CN": "文本查找和替换、显示整首乐曲的长条、乐谱上的右键菜单，以及更清晰的练习选项卡。Android 版可读取 PDF，并支持手机横屏布局。"
   }
 }

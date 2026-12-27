@@ -8,7 +8,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from euterpes.core.model import Section, TempoMark, TimeChange, TimeSignature
-from euterpes.core.timing import Location, Timeline, beat_unit, beats
+from euterpes.core.timing import Location, Timeline, beat_at, beat_unit, beats
 from tests.builders import simple_score
 
 F = Fraction
@@ -321,6 +321,16 @@ def test_a_change_of_metre_changes_the_beats_and_a_short_last_bar_keeps_what_fit
     )
     found = beat_list(replace(score, bars=_bars(score)))
     assert found[4:] == [(F(1), 1, 1, True), (F(11, 8), 1, 2, False), (F(7, 4), 2, 1, True)]
+
+
+def test_the_beat_of_a_place_is_that_of_the_metronome_and_goes_on_between_two():
+    score = simple_score("G3:1/4 C4:3/4", time=(3, 4), partial=F(1, 4))
+    for beat in beats(score):
+        bar, number = beat_at(score, beat.position)
+        assert (bar.index, number) == (beat.bar, beat.beat)
+    assert beat_at(score, F(3, 8))[1] == F(3, 2)
+    assert beat_at(score, F(9)) is None
+    assert beat_at(simple_score("C4:3/4", time=(6, 8)), F(1, 2))[1] == F(7, 3)
 
 
 def _bars(score):

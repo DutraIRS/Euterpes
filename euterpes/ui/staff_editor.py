@@ -21,6 +21,7 @@ from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication
 
+from euterpes import settings
 from euterpes.core.anchors import renumbered
 from euterpes.core.duration import Duration
 from euterpes.core.editing.bar_tools import BarHost, BarTools
@@ -59,6 +60,7 @@ from euterpes.ui.palette import BAR_AND_MOVE, Palette
 from euterpes.ui.score_view import ScoreView
 from euterpes.ui.staff_writing import (
     beat_target,
+    described,
     dragged_pitch,
     home_voice,
     letter_pitch,
@@ -108,6 +110,9 @@ class StaffEditor(QObject):
     state_changed = Signal(object)
     """The Read/Edit state changed (a ScoreState): the ribbon's tools follow it."""
 
+    selection_changed = Signal()
+    """Other notes are selected, or kept to paste: the commands of the selection follow it."""
+
     def __init__(
         self, view: ScoreView, palette: Palette, editor: LilyPondEditor, host: EditorHost
     ) -> None:
@@ -136,7 +141,8 @@ class StaffEditor(QObject):
         self.bars = BarTools(
             BarHost(
                 host.document,
-                host.flash,
+                lambda _words: None,  # they are in the situation, for as long as they are true
+                self._explain,
                 lambda: self.chosen,
                 self._choose,
                 self._make_and_apply,
@@ -149,6 +155,10 @@ class StaffEditor(QObject):
         """While practicing, the staff selects but does not change the score."""
         self.state: ScoreState = ScoreState.READ
         """Read or Edit (ADR 9 §1): in Read no gesture changes the score; 'E' toggles."""
+        self._doing = ""
+        """The command or armed tool being carried out, which names the edits made for it."""
+        self._coached = False
+        """Whether a first click in Read has been told, at the hand, how to change the score."""
         self.seek: Callable[[Fraction], None] = lambda _position: None
         """Move playback to a written position: a click on the bare staff puts the cursor there."""
         self._listen_to(view, palette)
@@ -166,6 +176,7 @@ class StaffEditor(QObject):
         view.symbol_dropped.connect(self._dropped)
         view.command.connect(self.command)
         view.writes_on_rests = self._writes
+        view.tool_armed = lambda: self.armed is not None
         view.move_armed = lambda: self.armed == "move"
         view.bar_armed = lambda: self.armed in ("bar one", "bar all")
         view.bar_per_staff = lambda: self.armed == "bar one"
@@ -174,12 +185,19 @@ class StaffEditor(QObject):
         view.text_armed = lambda: self.armed in ("lyrics", "chord")
         view.span_waiting = lambda: self.anchor is not None
         view.pointer_miniature = self._miniature
+        view.describe = self._describe
         palette.chosen.connect(self.tool)
         palette.tool_chosen.connect(self.tool)
 
     def _writes(self) -> bool:
         """Whether a click writes a note: Edit state, the value tool armed, no practice going."""
         return self.state is ScoreState.EDIT and self._palette.value is not None and not self.locked
+
+    def _describe(self, event_id: int, note: int | None) -> str:
+        """What the note under the mouse is, in Edit; in Read a click is about where Play starts."""
+        if self.state is ScoreState.READ or self.locked or not settings.get(settings.TELL_NOTE):
+            return ""
+        return described(self._document().score, event_id, note)
 
     def _miniature(self, ratio: float) -> QPixmap | None:
         """The armed tool's icon at the pointer, but not for the hand, Bar and typing tools.
@@ -215,7 +233,6 @@ class StaffEditor(QObject):
             return
         if command == self.armed:
             self._disarm()
-            self._flash(_("Nothing armed: a click selects; click a tool to arm it"))
             return
         if command in BAR_AND_MOVE:
             self._arm(command)
@@ -228,7 +245,7 @@ class StaffEditor(QObject):
     def _arm(self, command: str) -> None:
         """Arm a tool: it stays pressed and each click applies it (ADR 9 §3)."""
         if self.locked:
-            self._flash(_("Stop practicing to change the score"))
+            self._explain(_("Stop practicing to change the score"))
             self._unpress(command)
             return
         if self.state is ScoreState.READ:
@@ -244,7 +261,6 @@ class StaffEditor(QObject):
         elif command not in BAR_AND_MOVE:
             self._palette.set_armed(command)
         self.armed_changed.emit(command)
-        self._flash(staff_tools.hint(command))
         self._view.update()  # the icon at the pointer follows the arming at once
         self._view.refresh_pointer()
 
@@ -274,13 +290,10 @@ class StaffEditor(QObject):
             if self.anchor is None:
                 self.anchor = event_id
                 self._view.refresh_pointer()  # the pointer shows the span is waiting
-                self._flash(staff_tools.second_click(command))
+                self._view.tell(self.situation)
                 return
             anchor, self.anchor = self.anchor, None
-            before = self._editor.toPlainText()
             self._span(command, run_between(self._document().score, anchor, event_id))
-            if self._editor.toPlainText() != before:  # written: "now click the last note" is
-                self._flash(staff_tools.hint(command))  # done with; a refusal keeps its say
             return
         if command == "lyrics":
             self.lyrics_requested.emit(event_id)
@@ -293,12 +306,14 @@ class StaffEditor(QObject):
         found = staff_tools.click_edit(command, note)
         if found is not None:
             make, arguments = found
+            self._doing = command
             self._edit(make, event_id, *arguments)
 
     def _span(self, command: str, ids: list[int]) -> None:
         """One mark over a run of notes (hairpin, slur, octave sign) or a repeat; one Undo."""
         make, arguments = staff_tools.span_edit(command)
-        with self._editor.grouped():  # the span is one Undo (ADR 9 L5)
+        self._doing = command
+        with self._editor.grouped(staff_tools.deed(make, command)):  # one Undo (ADR 9 L5)
             self._edit(make, ids, *arguments)
 
     def _stamp_many(self, command: str, ids: list[int]) -> None:
@@ -307,12 +322,12 @@ class StaffEditor(QObject):
         if found is None or self._refused():
             return
         make, arguments = found
-        with self._editor.grouped():
+        with self._editor.grouped(staff_tools.deed(make, command)):
             for event_id in ids:
                 try:
                     edit = make(self._document(), event_id, *arguments)
                 except EditError as error:
-                    self._flash(_(str(error)))
+                    self._explain(_(str(error)))
                     continue
                 self._editor.apply_edit(edit)
                 self._read()
@@ -330,6 +345,9 @@ class StaffEditor(QObject):
                 self._choose([event_id])
                 self.selected = (event_id, note)
             self._play_note(event_id, note)
+            if self.state is ScoreState.READ and not self.locked and not self._coached:
+                self._coached = True
+                self._view.tell(self.situation)
             return
         if self.armed in ("bar one", "bar all"):
             self.bars.select_of(event_id, this_staff=self.armed == "bar one")
@@ -353,6 +371,18 @@ class StaffEditor(QObject):
             found = self._event(self.chosen[-1])
             self.selected = (self.chosen[-1], 0 if found is not None and found.notes else -1)
         self._view.select(self.chosen)
+        self.selection_changed.emit()
+
+    def point_at(self, event_id: int) -> None:
+        """Select the note a menu is about, or keep the notes selected with it.
+
+        Bars chosen with a Bar tool count as their notes from here on, as the menu's words do.
+        """
+        self._choose(self.chosen if event_id in self.chosen else [event_id])
+
+    def can(self, command: str) -> bool:
+        """Whether a command of the selection has notes to work on, and Paste any to paste."""
+        return bool(self.chosen) and (command != "paste" or bool(self.clips))
 
     def forget(self) -> None:
         """Let the selection go, and a span's first note: another score has been opened."""
@@ -442,6 +472,7 @@ class StaffEditor(QObject):
 
     def _dragged(self, event_id: int, note: int, steps: int) -> None:
         """A note let go after a drag: the whole selection moves if it was part of it."""
+        self._doing = "move"
         if event_id in self.chosen and len(self.chosen) > 1:
             self._edit(move_many, list(self.chosen), steps, keep=True)
         else:
@@ -462,7 +493,7 @@ class StaffEditor(QObject):
             return
         target = beat_target(score, event_id, position)
         if target is None:
-            self._flash(_("Drop the note on a note or rest of its own voice to move it in time"))
+            self._explain(_("Drop the note on a note or rest of its own voice to move it in time"))
             return
         if target.id == event_id:
             if steps and note >= 0:
@@ -475,6 +506,7 @@ class StaffEditor(QObject):
         landing = {e.onset + target.onset - source.onset for e in moved}
         before = self._document().text
         only = note if note >= 0 else None
+        self._doing = "move"
         self._edit(move_in_time, event_id, target.id, steps, only, block)
         if self._document().text == before:
             return  # refused: the selection stays as it was
@@ -490,6 +522,7 @@ class StaffEditor(QObject):
 
     def _staff_dragged(self, event_id: int, staff: int, steps: int) -> None:
         """A note dragged onto its other staff: it moves there, at the pitch it was dragged to."""
+        self._doing = "move"
         self._edit(move_to_staff, event_id, staff, steps)
 
     def _event(self, event_id: int) -> Event | None:
@@ -541,7 +574,7 @@ class StaffEditor(QObject):
         if self.armed is not None:
             return
         if self.state is ScoreState.READ:
-            self._flash(_("Press E to change the score"))
+            self._explain(_("Press E to change the score"))
             return
         self.chord_requested.emit(event_id)
 
@@ -549,7 +582,7 @@ class StaffEditor(QObject):
         """Do an editing command: from a key, a menu, or a drop on the selection."""
         self._catch_up()
         if self.state is ScoreState.READ and command not in _READ_SAFE:
-            self._flash(_("Press E to change the score"))
+            self._explain(_("Press E to change the score"))
             return
         if command == "toggle edit":
             self.toggle_edit_state()
@@ -558,7 +591,6 @@ class StaffEditor(QObject):
             # Esc stops the armed tool first; at rest it clears the selection (ADR 9 §3).
             if self.armed is not None:
                 self._disarm()
-                self._flash(_("Nothing armed: a click selects; click a tool to arm it"))
             else:
                 self._choose([])
             return
@@ -569,6 +601,7 @@ class StaffEditor(QObject):
 
     def _act(self, command: str) -> None:
         """The commands that act: selection walking, values, the clipboard, the edits."""
+        self._doing = command
         word, _space, argument = command.partition(" ")
         if word == "value":
             self._value(int(argument))
@@ -585,13 +618,21 @@ class StaffEditor(QObject):
         elif staff_tools.armable(command):  # e.g. Lyrics with nothing selected: arm it
             self._arm(command)
         else:
-            self._flash(_("Click a note first, then choose what to do with it"))
+            self._explain(_("Click a note first, then choose what to do with it"))
+
+    @property
+    def situation(self) -> str:
+        """What a click on the staff does now, in words; empty while a practice run goes on."""
+        if self.locked:
+            return ""
+        at_bars = self.armed is None or self.armed in ("bar one", "bar all")
+        if at_bars and (words := self.bars.words()):
+            return words  # Delete would take these bars out
+        reading = self.state is ScoreState.READ
+        return staff_tools.situation(reading, self.armed, self.anchor is not None)
 
     def set_state(self, state: ScoreState) -> None:
-        """Be in Read or Edit, quietly: nothing is said in the status line.
-
-        For a staff that is there to be written on, as the dictation's answer staff.
-        """
+        """Be in Read or Edit."""
         if state is self.state:
             return
         self.state = state
@@ -600,13 +641,8 @@ class StaffEditor(QObject):
         self.state_changed.emit(state)
 
     def toggle_edit_state(self) -> None:
-        """Switch between Read and Edit, with 'E' (ED1, ADR 9 §1); say which is now on."""
+        """Switch between Read and Edit, with 'E' (ED1, ADR 9 §1)."""
         self.set_state(ScoreState.READ if self.state is ScoreState.EDIT else ScoreState.EDIT)
-        self._flash(
-            _("Read: a click sets where Play starts; E edits")
-            if self.state is ScoreState.READ
-            else _("Edit: a click selects; E returns to Read")
-        )
 
     def _on_selection(self, command: str, event_id: int, note: int) -> None:
         """Apply a command to the selection: all of it, or the one note clicked."""
@@ -654,7 +690,7 @@ class StaffEditor(QObject):
         if self._refused():
             return
         keys = self._keys(self.chosen)
-        with self._editor.grouped():
+        with self._editor.grouped(staff_tools.deed(make, self._doing)):
             for key in sorted(keys, reverse=True):  # later notes first, so earlier ones stay put
                 ids = self._ids_of([key])
                 if not ids:
@@ -662,7 +698,7 @@ class StaffEditor(QObject):
                 try:
                     edit = make(self._document(), ids[0], *arguments)
                 except EditError as error:
-                    self._flash(_(str(error)))
+                    self._explain(_(str(error)))
                     continue
                 self._editor.apply_edit(edit)
                 self._read()
@@ -693,9 +729,10 @@ class StaffEditor(QObject):
         try:
             self.clips = copy_events(self._document(), self.chosen)
         except EditError as error:
-            self._flash(_(str(error)))
+            self._explain(_(str(error)))
             return
         QApplication.clipboard().setText(clips_text(self.clips))
+        self.selection_changed.emit()
         if command == "cut":
             self._edit(delete_many, list(self.chosen), keep=True)
         elif command == "duplicate":
@@ -707,7 +744,7 @@ class StaffEditor(QObject):
 
     def _paste(self, event_id: int | None) -> None:
         if event_id is None:
-            self._flash(_("Click a note first: pasted notes go after it"))
+            self._explain(_("Click a note first: pasted notes go after it"))
         else:
             self._edit(paste_after, event_id, self.clips)
 
@@ -715,8 +752,9 @@ class StaffEditor(QObject):
         """Transpose the selection, or every note of the score, by an interval."""
         self._catch_up()
         if not whole and not self.chosen:
-            self._flash(_("Select some notes first, or transpose the whole score"))
+            self._explain(_("Select some notes first, or transpose the whole score"))
             return
+        self._doing = "transpose"
         self._edit(transpose_notes, interval, None if whole else list(self.chosen), keep=True)
 
     # Keeping the selection across an edit ---------------------------------------------------
@@ -746,7 +784,7 @@ class StaffEditor(QObject):
         """Write the note named by a letter after the selection, nearest to the note before."""
         event = self._event(self.selected[0]) if self.selected else None
         if event is None:
-            self._flash(_("Click a note first; new notes are written after it"))
+            self._explain(_("Click a note first; new notes are written after it"))
             return
         pitch = letter_pitch(self._staff_of(event), event, letter)
         duration = (
@@ -785,7 +823,7 @@ class StaffEditor(QObject):
             if here is None:
                 # A span's anchor waits through a click off a note; whether such a click
                 # should clear it instead is undecided (Iago, 2026-11-28) — flip here.
-                self._flash(_("Click a note: there is no music there"))
+                self._explain(_("Click a note: there is no music there"))
                 return
             self._stamp_one(self.armed, here.id, 0 if here.notes else -1)
             return
@@ -806,7 +844,7 @@ class StaffEditor(QObject):
             here = sounding_at(self._document().score, place)  # dropped anywhere in a bar
             event_id, note = (here.id, 0) if here is not None else (-1, -1)
         if event_id < 0:
-            self._flash(_("Drop it on a note"))
+            self._explain(_("Drop it on a note"))
             return
         self._arm(command)  # arming first: a drop in View passes into Edit, as a click does
         self._stamp_one(command, event_id, note)
@@ -818,22 +856,28 @@ class StaffEditor(QObject):
             return
         writing = writing_at(score.staves[place.staff], place, duration)
         if writing is None:
-            self._flash(_("Write the first note of a staff in the text"))
+            self._explain(_("Write the first note of a staff in the text"))
             return
+        self._doing = f"value {duration.log2}"
         self._edit(writing.make, *writing.arguments)
         if writing.cut_short:
-            self._flash(_("Only the rest's own length fits there"))
+            self._explain(_("Only the rest's own length fits there"))
         self._play(writing.pitch)
 
     # Making the edit ------------------------------------------------------------------------
 
+    def _explain(self, words: str) -> None:
+        """Say why nothing, or not all, was done: at the hand, where one looks, and in the bar."""
+        self._flash(words)
+        self._view.tell(words)
+
     def _refused(self) -> bool:
         """Whether edits are refused now, saying why: Read state, or a practice run going on."""
         if self.state is ScoreState.READ:
-            self._flash(_("Press E to change the score"))
+            self._explain(_("Press E to change the score"))
             return True
         if self.locked:
-            self._flash(_("Stop practicing to change the score"))
+            self._explain(_("Stop practicing to change the score"))
         return self.locked
 
     def _make_and_apply(self, make: Callable[..., TextEdit], *arguments: object) -> TextEdit | None:
@@ -843,9 +887,9 @@ class StaffEditor(QObject):
         try:
             edit = make(self._document(), *arguments)
         except EditError as error:
-            self._flash(_(str(error)))
+            self._explain(_(str(error)))
             return None
-        self._editor.apply_edit(edit)
+        self._editor.apply_edit(edit, staff_tools.deed(make, self._doing))
         self._reread()
         return edit
 

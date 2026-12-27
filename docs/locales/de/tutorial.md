@@ -17,7 +17,7 @@ Lieber ein Spiel? *Hilfe ▸ Orpheus’ Reise* vermittelt dieselben Fähigkeiten
 
 Drücke **Strg+Leertaste** oder die grüne Schaltfläche Wiedergeben unten links.
 
-**Du solltest sehen:** einen Cursor, der über das Notensystem wandert, während die Musik erklingt. Mit **Strg+Leertaste** pausierst du, mit **Strg+.** hältst du an und springst zum Anfang.
+**Du solltest sehen:** einen Cursor, der über das Notensystem wandert, während die Musik erklingt. Mit **Strg+Leertaste** pausierst du, mit **Strg+.** hältst du an und springst zum Anfang. Solange du in der Partitur arbeitest, tut die **Leertaste** allein dasselbe.
 
 Probiere das Feld **Tempo** neben Wiedergeben: 50 spielt halb so schnell. Die Partitur bleibt unverändert, nur die Wiedergabe wird langsamer.
 
@@ -54,7 +54,7 @@ Wähle in Bearbeiten **Verschieben**, die Hand im Reiter Schreiben. Drücke auf 
 
 ## 8. Die Palette benutzen
 
-Klicke auf ein Symbol im Menüband über dem Notensystem, um es zu aktivieren: einen anderen Notenwert (im Reiter Noten), eine Pause, einen Punkt, ein Kreuz, einen Staccato-Punkt (Zeichen), *mf*. Es bleibt gedrückt, der Mauszeiger trägt es über die Partitur, und die untere Leiste zeigt, was aktiv ist. Klicke dann jede Note an, auf die es angewendet werden soll, oder ziehe das Symbol auf eine Note. Dasselbe Symbol nochmals, **Esc** oder ein Rechtsklick deaktiviert es.
+Klicke auf ein Symbol im Menüband über dem Notensystem, um es zu aktivieren: einen anderen Notenwert (im Reiter Noten), eine Pause, einen Punkt, ein Kreuz, einen Staccato-Punkt (Zeichen), *mf*. Es bleibt gedrückt, der Mauszeiger trägt es über die Partitur, und die untere Leiste zeigt, was aktiv ist. Klicke dann jede Note an, auf die es angewendet werden soll, oder ziehe das Symbol auf eine Note. Dasselbe Symbol nochmals, **Esc** oder ein Rechtsklick deaktiviert es. Ohne Werkzeug in der Hand öffnet ein Rechtsklick ein Menü mit allem, was dort möglich ist.
 
 Ist ein Notenwert aktiv, schreibt ein Klick auf eine freie Stelle des Notensystems dort eine Note.
 
@@ -82,13 +82,13 @@ Drücke **Strg+S** und gib der Partitur einen Namen. Klicke dann ganz rechts im 
 
 ## 12. Üben
 
-Öffne **Üben** (**Strg+2**). Wähle deine Stimme, zum Beispiel *Rechte Hand*, lasse die Eingabe auf *Bildschirm- und Computertasten* und drücke **Üben beginnen**.
+Öffne **Üben** (**Strg+2**). Wähle im Menüband deine Stimme, zum Beispiel *Rechte Hand*, lasse **Einrichtung** auf *Bildschirm- und Computertasten* und drücke **Üben beginnen**.
 
 ![Die Seite „Üben“](../../../website/assets/screenshots/practice-light.png)
 
 Spiele die markierte Note auf der Bildschirmklaviatur (oder der Tastenreihe A, S, D, F …). Bei *Warte auf mich* wartet die Musik, bis du die richtige Note spielst.
 
-**Du solltest sehen:** die Musik an jeder Note anhalten und weiterlaufen, wenn du sie spielst. Am Ende zeigt eine Zusammenfassung, wie viele Noten du gefunden hast und wie viele pünktlich waren. Mit einem MIDI-Keyboard wählst du es unter *Eingabe*.
+**Du solltest sehen:** die Musik an jeder Note anhalten und weiterlaufen, wenn du sie spielst. Am Ende zeigt eine Zusammenfassung, wie viele Noten du gefunden hast und wie viele pünktlich waren. Mit einem MIDI-Keyboard drückst du **Einrichtung** und wählst es unter *Eingabe*.
 
 ## 13. Eine schwere Stelle wiederholen
 

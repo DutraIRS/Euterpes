@@ -5,7 +5,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,9 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Text
@@ -63,76 +59,94 @@ fun DictationPage(state: AppState, practice: PracticeRun) {
     if (LocalCompact.current) PhoneDictation(state, practice) else TabletDictation(state, practice)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PhoneDictation(state: AppState, practice: PracticeRun) {
     val d = practice.dictation
+    val beside = LocalLow.current
     var options by remember { mutableStateOf(false) }
-    BackHandler(enabled = options) { options = false } // Back closes the panel, not the app
-    Column(Modifier.fillMaxSize()) {
-        PracticeTabs(practice)
-        StepLines(state, d)
-        Staves(state, d)
-        DictationOutcome(state, d)
-        if (options) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 280.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                LevelChoice(d, Modifier.fillMaxWidth())
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    BarsChoice(d)
-                    ClefChoice(d)
-                    FirstNoteRow(state, d)
+    BackHandler(enabled = options && !beside) { options = false } // Back closes the panel, not the app
+    ScoreAndTools(
+        heading = {
+            PracticeTabs(practice)
+            if (!beside) StepLines(state, d)
+        },
+        score = {
+            Staves(state, d)
+            DictationOutcome(state, d)
+        },
+        tools = {
+            if (beside) { // the height is short there: what is written with comes first
+                PhoneButtons(d)
+                AnswerTools(state, d)
+                StepLines(state, d)
+                PhoneChoices(state, d)
+            } else {
+                if (options) PhoneChoices(state, d) else AnswerTools(state, d)
+                PhoneButtons(d) {
+                    PushButton(stringResource(R.string.options), { options = !options }, checked = options)
                 }
             }
-        } else {
-            AnswerHint(state, d)
-            val group = d.tools.firstOrNull { it.caption == d.section }
-            if (group != null) {
-                FlowRow(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 160.dp)
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    for (symbol in group.symbols) ToolKey(state, d, symbol, large = true)
-                }
-            }
-            if (d.tools.isNotEmpty()) {
-                // A second tap on the section lit folds the tools away, as on the Write page.
-                SectionRow(d.tools.map { it.caption }, d.section ?: "") {
-                    d.section = if (d.section == it) null else it
-                }
+        },
+    )
+}
+
+/** What melody is made, folded under Options on a phone held upright. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PhoneChoices(state: AppState, d: Dictation) {
+    Column(
+        Modifier.fillMaxWidth().panel(280.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LevelChoice(d, Modifier.fillMaxWidth())
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            BarsChoice(d)
+            ClefChoice(d)
+            FirstNoteRow(state, d)
+        }
+    }
+}
+
+/** The writing tools, a section at a time, and what the one in hand does. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AnswerTools(state: AppState, d: Dictation) {
+    val beside = LocalLow.current
+    val sections = @Composable {
+        if (d.tools.isNotEmpty()) {
+            // A second tap on the section lit folds the tools away, as on the Write page.
+            SectionRow(d.tools.map { it.caption }, d.section ?: "") {
+                d.section = if (d.section == it) null else it
             }
         }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+    }
+    if (beside) sections() // read from the top down there; near the thumb under a score
+    AnswerHint(d)
+    val group = d.tools.firstOrNull { it.caption == d.section }
+    if (group != null) {
+        FlowRow(
+            Modifier.fillMaxWidth().panel(160.dp).padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            PlayButton(d)
-            CheckButton(d)
-            PlayYoursButton(d)
-            UndoButton(d)
-            RedoButton(d)
-            ClearButton(d)
-            NewMelodyButton(d)
-            PushButton(stringResource(R.string.options), { options = !options }, checked = options)
+            for (symbol in group.symbols) ToolKey(state, d, symbol, large = true)
         }
+    }
+    if (!beside) sections()
+}
+
+/** Dictation's buttons on a phone, [more] at their end. */
+@Composable
+private fun PhoneButtons(d: Dictation, more: @Composable () -> Unit = {}) {
+    ButtonRow {
+        PlayButton(d)
+        CheckButton(d)
+        PlayYoursButton(d)
+        UndoButton(d)
+        RedoButton(d)
+        ClearButton(d)
+        NewMelodyButton(d)
+        more()
     }
 }
 
@@ -145,7 +159,7 @@ private fun TabletDictation(state: AppState, practice: PracticeRun) {
             Modifier
                 .fillMaxWidth()
                 .heightIn(max = 180.dp)
-                .horizontalScroll(rememberScrollState())
+                .scrollsSideways()
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -176,12 +190,12 @@ private fun TabletDictation(state: AppState, practice: PracticeRun) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
+                .scrollsSideways()
                 .padding(horizontal = 4.dp),
         ) {
             for (group in d.tools) ToolGroup(state, d, group)
         }
-        AnswerHint(state, d)
+        AnswerHint(d)
         StepLines(state, d)
         Staves(state, d)
         DictationOutcome(state, d)
@@ -306,7 +320,7 @@ private fun ColumnScope.Staves(state: AppState, d: Dictation) {
         overlay = answerOverlay,
         shown = d.answerSheets,
         view = d.answerView,
-        tapped = d::tap,
+        tools = d,
     )
     if (result == null) return
     val melodyOverlay = ScoreOverlay(
@@ -332,55 +346,46 @@ private fun ColumnScope.Staves(state: AppState, d: Dictation) {
 }
 
 /**
- * The armed tool and how to put it down, and for the notes chosen, whatever is armed, what the
- * desktop's keys do to them: a step up or down (the arrows), an octave (Ctrl and the arrows), and
- * Delete, which turns them into rests.
+ * The armed tool and how to put it down, and the moves of the notes chosen, whatever is armed. A
+ * phone has them on a line of their own: beside them the words would have no room.
  */
 @Composable
-private fun AnswerHint(state: AppState, d: Dictation) {
+private fun AnswerHint(d: Dictation) {
     val palette = colours
     val armed = d.armed
     val some = d.chosen.isNotEmpty()
-    if (armed == null && !some) return
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(if (armed != null) palette.accentSubtle else Color.Transparent)
-            .padding(start = 12.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val apart = armed == null || LocalCompact.current
+    Column(Modifier.fillMaxWidth().background(if (armed != null) palette.accentSubtle else Color.Transparent)) {
         if (armed != null) {
-            val name = d.tools.flatMap { it.symbols }.firstOrNull { it.command == armed }?.tip?.substringBefore(" (") ?: armed
+            val name = d.tools.flatMap { it.symbols }.firstOrNull { it.command == armed }?.name ?: armed
             val hint = when {
                 d.waiting -> stringResource(R.string.span_last)
                 armed.startsWith("value ") -> stringResource(R.string.armed_value, name)
                 armed == "legato" -> stringResource(R.string.armed_span, name)
                 else -> stringResource(R.string.armed_tool, name)
             }
-            Text(
-                hint,
-                Modifier
-                    .weight(1f)
-                    .clickable { state.flash(hint) } // cut short beside the buttons: a tap says it all
-                    .padding(vertical = 6.dp),
-                color = palette.text,
-                fontSize = 13.sp,
-                maxLines = if (some) 2 else 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-        } else {
-            Spacer(Modifier.weight(1f))
-        }
-        if (some) {
-            for ((icon, words, command) in MOVES) {
-                ToolButton(icon, stringResource(words), { d.move(command) })
+            Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(hint, Modifier.weight(1f).padding(vertical = 6.dp), color = palette.text, fontSize = 13.sp)
+                if (some && !apart) Moves(d)
+                SmallTool(stringResource(R.string.stop_tool), stringResource(R.string.stop_tool), d::stopTool)
             }
-            ToolButton("clear", stringResource(R.string.delete), d::delete)
         }
-        if (armed != null) {
-            SmallTool(stringResource(R.string.stop_tool), stringResource(R.string.stop_tool), d::stopTool)
+        if (some && apart) {
+            Row(Modifier.fillMaxWidth().padding(end = 4.dp), Arrangement.End) { Moves(d) }
         }
     }
+}
+
+/**
+ * What the desktop's keys do to the notes chosen: a step up or down (the arrows), an octave (Ctrl
+ * and the arrows), and Delete, which turns them into rests.
+ */
+@Composable
+private fun Moves(d: Dictation) {
+    for ((icon, words, command) in MOVES) {
+        ToolButton(icon, stringResource(words), { d.move(command) })
+    }
+    ToolButton("clear", stringResource(R.string.delete), d::delete)
 }
 
 /** The moves of the notes chosen, as the Write page's Selection group has them. */
@@ -421,7 +426,7 @@ private fun DictationOutcome(state: AppState, d: Dictation) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
+                .scrollsSideways()
                 .padding(horizontal = 12.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),

@@ -80,10 +80,15 @@ nada.
 | `tools/screenshots.py <folder>` | Genera capturas de cada página del programa real, en claro y en oscuro, como archivos PNG. |
 | `tools/build_site.py` (`python -m tools.build_site`) | Genera `docs/` y el sitio web en `website/`. |
 | `tools/fetch_engines.py` | Los modelos de homr y de su lector de texto, fijados por SHA-256, en `engines/`. |
-| `tools/i18n.py extract`, `check` | Reúne el texto de la interfaz en `messages.json` e informa de las traducciones que faltan, las obsoletas y las rotas. |
+| `tools/accuracy/benchmark.py train` (o `test --at COMMIT`) | Lee el banco de pruebas de la importación de música impresa: un conjunto de entrenamiento y uno de prueba (`tools/accuracy/benchmark.json`), cada uno con escaneos de impresos reales, piezas sintéticas y PDF de Mutopia, estos dos últimos leídos como escaneo y a partir de los signos del propio PDF. Cada pieza se lee en un proceso propio y se guarda en cuanto se lee, de modo que una ejecución detenida sigue donde estaba. `--at COMMIT` lee con el programa de un commit, `--compare` pone dos columnas lado a lado, pieza por pieza. El conjunto de prueba está cerrado: solo se lee para una versión, con un programa confirmado, y no se nombra ninguna de sus piezas. |
+| `tools/accuracy/omr_accuracy.py --piece NAME --misses` | Una pieza o un tipo de pieza del conjunto de entrenamiento, con lo que la lectura omitió o inventó. |
+| `tools/accuracy/accuracy_table.py` | Muestra los últimos números de cada columna, guardados en `ACCURACY-TABLE.csv`: una ejecución de `benchmark.py` pone allí cada columna que lee. |
+| `tools/accuracy/release_record.py VERSION RUN` | Publica lo que lee una versión: `tools/accuracy/releases/VERSION.json` y `ACCURACY.md`. Se niega cuando un número es más bajo que en la versión anterior. |
+| `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | Piezas nuevas para el banco de pruebas: música compuesta al azar a partir de una semilla y grabada por LilyPond, para probar el lector con piezas sobre las que nunca se corrigió. |
+| `tools/i18n.py extract`, `check`, `merge`, `rename` | Reúne el texto de la interfaz en `messages.json`; informa de las traducciones que faltan, las obsoletas y las rotas; añade las traducciones de un archivo JSON; conserva las traducciones de un texto reformulado. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | El icono y el subconjunto de la fuente musical. |
 
-La documentación está en `docs/`; las traducciones, en `docs/locales/<code>/`. El sitio se genera, y se vuelve a construir a partir de `docs/` cada vez que cambia `main` (`.github/workflows/pages.yml`): no edites a mano el HTML generado, y haz commit del `website/` regenerado junto con los cambios de documentación. Limita las afirmaciones a lo que muestran el código y las pruebas.
+La documentación está en `docs/`; las traducciones, en `docs/locales/<code>/`. El sitio se genera, y se vuelve a construir a partir de `docs/` cada vez que cambia `main` (`.github/workflows/pages.yml`); mientras la versión de `main` no esté publicada, espera, y se construye al publicarla. No edites a mano el HTML generado, y haz commit del `website/` regenerado junto con los cambios de documentación. Limita las afirmaciones a lo que muestran el código y las pruebas.
 
 ## Construir los paquetes de Windows
 

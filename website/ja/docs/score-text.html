@@ -19,16 +19,25 @@
 <li>和音、タイ、スラー、連符（<code>\scaleDurations</code> も含む）、装飾音符、複数の声部と譜表（<code>\new Staff</code>、<code>\new PianoStaff</code>、<code>\parallelMusic</code>、<code>\change Staff</code>）。</li>
 <li>音部記号、調、拍子、テンポ記号、リピート。</li>
 <li><code>\include</code> で取り込む、楽譜と同じ場所のファイル。表示して演奏します。音符の変更はそのファイル側で行います。</li>
-<li><code>\break</code> と <code>\pageBreak</code>。</li>
+<li><code>\break</code>、<code>\pageBreak</code>、<code>\noBreak</code> と、<code>\autoBreaksOff</code>（<code>\autoLineBreaksOff</code> と <code>\autoPageBreaksOff</code> も）。その後は、ファイルが指定した場所でだけ段とページが変わります。</li>
 <li>マークアップが指定する大きさ、色、書体と、Scheme を使わずにファイルが定義するマークアップコマンド。</li>
-<li><code>\paper</code> が指定する用紙、譜表サイズ、間隔、ページ番号、フッター。</li>
+<li><code>\paper</code> が指定する用紙、譜表サイズ、間隔、ページ番号、フッターと、各段の位置（<code>line-break-system-details</code>）。その <code>Y-offset</code> は LilyPond と同じ測り方で、ページの楽譜領域の上端から段のインクの上端までを測ります（その上にページが何を載せていても同じです）。<code>alignment-distances</code> は段の譜表の間隔を決めます。</li>
 <li><code>\score</code> の前にある最上位の <code>\markup</code>（その音楽の上に印刷します）。</li>
 <li>強弱記号、アーティキュレーション、フェルマータ、トリル、その他の一般的な装飾記号と記号。</li>
 <li>サステインペダル（<code>\sustainOn</code>、<code>\sustainOff</code>）、音符に付けた言葉（<code>^&quot;dolce&quot;</code>、<code>-\markup</code>）。</li>
 <li>ファイル独自の記号の短縮名。ファイルの定義どおりに読みます。<code>sn = \sustainOn</code> と <code>sf = \sustainOff</code> があれば、<code>\sf</code> はスフォルツァンドではなくペダルを離す意味になります。</li>
 <li>作曲者名の上の絵: <code>\header</code> の中に <code>composer = \markup \center-column { \image #Y #16 &quot;picture.png&quot; &quot;Name&quot; }</code> と書き、PNG を楽譜の横に置きます（16 は譜線間隔を単位とする高さ）。絵と名前は右余白で互いに中央揃えになります。タイトルの上に <code>dedication</code> として置くこともできます。LilyPond 2.24 以降でも印刷されます。</li>
 <li>楽譜の下の言葉: その後に置いたトップレベルの <code>\markup</code> はそれぞれ 1 つの段落になり、段落の間には余白が入ります。<code>\justify-string</code> は幅いっぱいに揃え（Euterpes は 1 行目を字下げしますが、LilyPond はしません）、<code>\wordwrap-string</code> は行末を揃えずに組み、<code>\fill-line</code> は 1 行を中央揃えにし、<code>\center-column { ... }</code> はまとめた複数行を中央揃えにします。それぞれを <code>\italic</code> や <code>\bold</code> にできます。<code>\with-url</code> はクリックで開くリンクを作ります。</li>
+<li>序文：マークアップだけを含む <code>\bookpart</code> は独自のページを使い、<code>\pageBreak</code> で次のページが始まります。<code>\box \column</code> は枠で囲まれ、<code>\justify-line</code> はその <code>line-width</code> いっぱいに広がります。</li>
 <li>空の間は隠される譜表。1 段目でも <code>\with { \override VerticalAxisGroup.remove-first = ##t }</code> で隠せます。</li>
+<li>段の先頭に置く小節番号の見た目（<code>\context { \Score … }</code> 内）：<code>\omit BarNumber</code> と、<code>font-size</code>、<code>font-series</code>、<code>font-shape</code>、<code>self-alignment-X</code>、<code>padding</code> を指定する <code>\override BarNumber</code>。</li>
+<li>数え順の次ではない小節番号：<code>\set Score.currentBarNumber = #20</code>。</li>
+<li>複数行にわたる <code>\header</code> 内の名前：<code>composer = \markup \right-column { &quot;Franz Schubert&quot; &quot;(1797-1828)&quot; }</code>、または <code>\column</code> や <code>\center-column</code>。</li>
+<li>ページのヘッダーとフッター（<code>oddHeaderMarkup</code>、<code>oddFooterMarkup</code>）：<code>\column</code> 内の行は <code>baseline-skip</code> が示す間隔で並びます。周囲の余白は <code>\pad-markup</code>、行の前は <code>\hspace</code>、さらに <code>\if \on-first-page</code>、<code>\unless \on-first-page</code>、<code>\if \on-last-page</code>。</li>
+<li>歌詞の見た目（<code>\context { \Lyrics … }</code> 内）：<code>font-size</code>、<code>font-series</code>、<code>font-shape</code> を指定する <code>\override LyricText</code> と、<code>nonstaff-relatedstaff-spacing.basic-distance</code>（譜表から 1 番の歌詞まで）、<code>nonstaff-unrelatedstaff-spacing.padding</code>（歌詞の下の譜表までの余白）、<code>nonstaff-nonstaff-spacing.minimum-distance</code>（歌詞の番から番まで）を指定する <code>\override VerticalAxisGroup</code>。</li>
+<li>強弱記号とヘアピンの並ぶ行の位置（譜表の中央から）：<code>\once \override DynamicLineSpanner.Y-offset = #-6</code>。音符からずらした強弱記号：<code>-\tweak extra-offset #'(1.5 . 0)\f</code>。</li>
+<li>テンポ記号の大きさと位置：<code>\once \override Score.MetronomeMark.font-size</code> と <code>extra-offset</code>。</li>
+<li>音部記号から調号までの距離（楽譜全体）：<code>\override Score.Clef.space-alist.key-signature = #'(minimum-space . 3.5)</code>。</li>
 </ul>
 <p>スラー、タイ、アーティキュレーション、フェルマータ、トリル、強弱記号は譜表上に描画されます。</p>
 <p>Euterpes が理解できない部分はテキストに残され、削除されることはなく、問題として示されます。テキストに下線が引かれ、マウスを載せると説明が表示され、下部バーで数えられます。楽譜の残りはそのまま表示・再生されます。読み込み時に保持するが描画しないものは、問題ではありません。</p>
@@ -39,6 +48,30 @@
 <li><strong>プレーンな文字列を引数とする、何もしない関数</strong>。ファイル冒頭のブロックで定義し（<code>euterpes-note = #(define-void-function (text) (string?) #t)</code>）、トップレベル、音楽の中、または音楽を囲む形で呼び出します（<code>\euterpes-note &quot;from page 12 of the scan&quot;</code>）。このファイルはインクルードなしでどの LilyPond でもコンパイルでき、Euterpes は各呼び出しとその引数を 1 バイトも変えずに保持します。</li>
 </ul>
 <p>どちらも黙って読み込まれます。問題にはならず、これによって音符が失われることもありません。</p>
+<h3 id="サイレントコマント">サイレントコマンド</h3>
+<p>ページに必要なことを LilyPond で書き表せない場合は、Euterpes 独自のコマンドで示します。LilyPond は実行して無視し、Euterpes の組版エンジンは従う、何もしない関数です（<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ja/adr/012-silent-commands.md">ADR 12</a>）。これを呼び出すファイルは、Euterpes が <code>\version</code> の後に書くブロック（<code>% euterpes-commands: begin</code> と <code>% euterpes-commands: end</code> の間）で定義します。このブロックがないと LilyPond はファイルを実行できないため、<code>check</code> は警告を報告します。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>コマンド</th>
+<th>意味</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>\euterpes-bars &quot;e1 e2 … en&quot;</code></td>
+<td>段の最初の小節が始まる位置に、<code>line-break-system-details</code> と同じように書きます。段の各小節を終える小節線が始まる位置を、譜線の左端（字下げの後）からの譜線間隔で、小節ごとに 1 つの数で示します。各小節の音符はその幅に合わせて配置され、段は最後の数で終わります。</td>
+</tr>
+<tr>
+<td><code>\euterpes-places &quot;x1 x2 | x3 … xn&quot;</code></td>
+<td><code>\euterpes-bars</code> の隣に書きます。段の音符の位置を小節ごとに示し、小節の間には小節線の記号を置きます。小節の中で、いずれかの譜表で何かが始まる時点ごとに 1 つの数：符頭または休符の中央を、同じ譜線間隔で示します。数のない小節や、数が時点の数と合わない小節（音符が追加された小節）は、Euterpes が配置します。</td>
+</tr>
+<tr>
+<td><code>\euterpes-space &quot;n&quot;</code></td>
+<td>最上位の、スコアとマークアップの間に書きます。Euterpes のページでその場所の余白を譜線間隔 <code>n</code> 個分増やします（負の数なら減らします）。LilyPond のページは動きません。<code>\vspace</code> は両方を動かします。</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="2-つの組版エンシン">2 つの組版エンジン</h2>
 <p>編集する譜表は Euterpes 独自のライブ組版です。高速で、読んで編集するには十分な品質です。印刷するページには、LilyPond が同じテキストをよりきれいに組版します。<a href="lilypond.html">LilyPond による組版</a>を参照してください。</p>
 <h2 id="安全性">安全性</h2>

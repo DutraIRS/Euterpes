@@ -49,9 +49,13 @@ def no_leftover_windows():
 def no_modal_questions(monkeypatch):
     """A question box left unanswered would block the run: closing a window discards changes.
 
-    Tests of a question patch ``QMessageBox.question`` themselves, over this.
+    New takes the empty score it offers first. Tests of a question patch it themselves, over this.
     """
-    from PySide6.QtWidgets import QMessageBox
+    from PySide6.QtWidgets import QDialog, QMessageBox
+
+    from euterpes.ui.new_score_dialog import NewScoreDialog
+
+    monkeypatch.setattr(NewScoreDialog, "exec", lambda _self: QDialog.DialogCode.Accepted)
 
     monkeypatch.setattr(
         QMessageBox, "question", lambda *_args, **_kwargs: QMessageBox.StandardButton.Discard

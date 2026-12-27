@@ -17,7 +17,7 @@ Prefer a game? *Help ▸ Orpheus' Journey* teaches the same skills as a short ad
 
 Press **Ctrl+Space**, or the green Play button at the bottom left.
 
-**You should see** a cursor move across the staff as the music sounds. Press **Ctrl+Space** again to pause and **Ctrl+.** to stop and go back to the start.
+**You should see** a cursor move across the staff as the music sounds. Press **Ctrl+Space** again to pause and **Ctrl+.** to stop and go back to the start. While you work on the score, **Space** alone does the same.
 
 Try the **Tempo** box beside Play: 50 plays at half speed. The score is unchanged; only the playback is slower.
 
@@ -54,7 +54,7 @@ In Edit, choose **Move**, the hand on the Write tab. Press on a notehead and dra
 
 ## 8. Use the palette
 
-Click a symbol in the ribbon above the staff to arm it: a different note value (on the Notes tab), a rest, a dot, a sharp, a staccato dot (Marks), *mf*. It stays pressed, the pointer carries it over the score, and the bottom bar says what is armed. Then click each note it goes on, or drag the symbol onto a note. The same symbol again, **Esc** or a right-click puts it down.
+Click a symbol in the ribbon above the staff to arm it: a different note value (on the Notes tab), a rest, a dot, a sharp, a staccato dot (Marks), *mf*. It stays pressed, the pointer carries it over the score, and the bottom bar says what is armed. Then click each note it goes on, or drag the symbol onto a note. The same symbol again, **Esc** or a right-click puts it down. With nothing in hand, a right-click opens a menu of what can be done there.
 
 With a note value armed, click an empty place on the staff to write a note there.
 
@@ -82,13 +82,13 @@ Press **Ctrl+S** and give the score a name. Then click **Export**, at the far ri
 
 ## 12. Practice
 
-Open **Practice** (**Ctrl+2**). Choose your part, for example *Right hand*, leave the input on *On-screen and computer keys* and press **Start practicing**.
+Open **Practice** (**Ctrl+2**). In the ribbon choose your part, for example *Right hand*, leave **Setup** on *On-screen and computer keys* and press **Start practicing**.
 
 ![The Practice page](../website/assets/screenshots/practice-light.png)
 
 Play the highlighted note on the on-screen keys (or the computer's A, S, D, F… row). In *Wait for me* the music holds until you play the right note.
 
-**You should see** the music stop at each note and go on when you play it. When you finish, a summary shows how many notes you found and how many were on time. With a MIDI keyboard, choose it under *Input*.
+**You should see** the music stop at each note and go on when you play it. When you finish, a summary shows how many notes you found and how many were on time. With a MIDI keyboard, press **Setup** and choose it under *Input*.
 
 ## 13. Loop a hard bar
 

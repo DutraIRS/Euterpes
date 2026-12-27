@@ -8,7 +8,7 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QApplication
 
@@ -307,7 +307,7 @@ def test_a_game_ticks_slowly_while_idle_and_at_full_pace_while_it_plays(qt, play
 def test_ctrl_and_the_wheel_zoom_every_staff_of_a_game_and_the_size_is_kept(qt, player):
     page = DictationPage(player, load_music_font(), seed=2)
     before = page.answer.view.zoom
-    page.stage.view.zoom_requested.emit(1.15)  # as Ctrl and the wheel ask
+    page.stage.view.zoom_requested.emit(1.15, QPointF())  # as Ctrl and the wheel ask
     assert page.answer.view.zoom == pytest.approx(before * 1.15)
     assert page.stage.view.zoom == page.answer.view.zoom
     other = SightReadingPage(player, load_music_font(), seed=2)
@@ -342,6 +342,33 @@ def test_the_answer_staff_has_a_tie_tool_for_notes_held_over_the_bar_line(qt, pl
     page.deactivate()
 
 
+def test_the_practice_page_opens_again_on_the_tab_that_was_left(qt):
+    from euterpes.services.session import Session
+    from euterpes.ui.main_window import WRITE, MainWindow
+    from euterpes.ui.nav_rail import PRACTICE, TUNER
+    from euterpes.ui.window_ribbon import PRACTICE_TAB, RHYTHM_TAB
+    from tests.builders import minuet
+
+    window = MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    tabs = window._toolbar.tabs
+    try:
+        window.show_page(PRACTICE)
+        assert tabs.currentIndex() == PRACTICE_TAB
+        for left in (PRACTICE_TAB, RHYTHM_TAB):
+            tabs.setCurrentIndex(left)
+            for elsewhere in (WRITE, TUNER):
+                window.show_page(elsewhere)
+                assert tabs.currentIndex() == 0, "the Write page's own first tab"
+                assert [tabs.isTabVisible(i) for i in (0, PRACTICE_TAB)] == [True, False]
+                window.show_page(PRACTICE)
+                assert tabs.currentIndex() == left
+                assert [tabs.isTabVisible(i) for i in (0, PRACTICE_TAB)] == [False, True]
+    finally:
+        window.close()
+
+
 def test_the_practice_page_has_a_tab_for_each_exercise_and_leaves_the_piece_alone(qt):
     from euterpes.services.session import Session
     from euterpes.ui.main_window import MainWindow
@@ -363,7 +390,7 @@ def test_the_practice_page_has_a_tab_for_each_exercise_and_leaves_the_piece_alon
             (DICTATION_TAB, window.dictation_page),
         ):
             tabs.setCurrentIndex(tab)
-            assert window._exercises.currentWidget() is page
+            assert window._exercises.currentWidget().widget() is page
         dictation = window.dictation_page
         dictation.writer.tool("value 2")
         dictation.answer.view.place_clicked.emit(Place(0, 0, Fraction(1, 2), 0))

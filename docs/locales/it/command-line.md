@@ -23,14 +23,14 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 
 - **check** legge ogni partitura ed elenca ciò che non ha capito, con riga e colonna. Con `--left-out` elenca anche, come note che non fanno fallire il controllo, le impostazioni e i comandi che il testo conserva ma che la partitura né mostra né suona.
   Le cose che il lettore conserva ma non disegna non sono problemi. Un comando che non conosce è un
-  avviso, a meno che il file non faccia `\include` di un altro che potrebbe definirlo.
+  avviso, a meno che il file non faccia `\include` di un altro che potrebbe definirlo. La chiamata di uno dei [comandi muti](score-text.md#silent-commands) propri di Euterpes in un file senza il blocco che li definisce è un avviso: LilyPond non potrebbe eseguire quel file.
 - **convert** importa un file di un altro tipo e scrive testo LilyPond, in `-o` o sullo standard
   output; quando `-o` indica un altro formato (`.musicxml`, `.mid`, `.pdf`, `.mp3`, qualsiasi cosa
   scriva `export`), la musica prosegue fino a quello. `--piece N` sceglie un frammento di un file LaTeX
-  che ne contiene più d'uno, una melodia di una raccolta ABC o un pezzo di un file MEI. Le scansioni (PDF, PNG, JPG, TIFF, SVG) vengono lette da
+  che ne contiene più d'uno, una melodia di una raccolta ABC, un pezzo di un file MEI o una parte di un PDF che ne stampa più d'una. Le scansioni (PDF, PNG, JPG, TIFF, SVG) vengono lette da
   [homr](https://github.com/liebharc/homr), che viene fornito con Euterpes; le registrazioni (WAV, MP3, FLAC,
   Ogg) vengono trascritte come una voce sola. Un file esportato da Euterpes restituisce esattamente la sua partitura
-  ([la copia al suo interno](import-export.md#una-copia-della-partitura-in-ogni-file)).
+  ([la copia al suo interno](import-export.md#una-copia-della-partitura-in-ogni-file)). Di una scansione vengono indicate le battute da confrontare con la pagina (`doubtful_bars` con `--json`), le pagine da cui non è stata letta musica (`unread_pages`) e ciò che manca a una pagina quando il lettore delle sue parole o di uno dei suoi segni non ha funzionato (`left_out`: la pagina e ciò che manca), qualunque formato indichi `-o`; se indica un formato diverso da LilyPond, viene detto anche ciò che quel formato non può contenere (`loses`).
 - **export** scrive un'immagine (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, audio (`.wav`, `.flac`,
   `.mp3`, `.ogg`), MusicXML (`.musicxml` o `.xml`) o una copia del testo, secondo l'estensione di `-o`. Il file porta una copia
   della partitura a meno che non si indichi `--no-copy`, e ciò che il formato non può contenere di questa partitura viene
@@ -49,8 +49,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   primo); un file inutilizzabile viene segnalato e il comando esce con 1.
 
 - **info** dice cosa contiene una partitura: titolo e compositore, numero di battute, le indicazioni
-  di tempo, la tonalità, le indicazioni di andamento, la durata in secondi, i problemi che `check`
-  elencherebbe, e per ogni rigo il nome, le note più gravi e più acute e, quando porta il nome di
+  di tempo, la tonalità, le indicazioni di andamento, la durata in secondi, il numero di problemi nel testo, e per ogni rigo il nome, le note più gravi e più acute e, quando porta il nome di
   uno strumento, quante note escono dall'estensione di quello strumento.
 - **transpose** scrive la partitura trasportata `--to` una tonalità (`D`, `Bb`, `F#m`, `c minor`) o di
   un `--interval`: qualità e numero, su o giù, come `"up M3"`, `"down P5"`, `+m2` o
@@ -66,9 +65,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   dice il file; `move PEZZO-O-CARTELLA DENTRO` sposta un pezzo (con il suo slug) o una cartella, dove `/`
   è la cima; `render-audio` rigenera l'audio di ogni pezzo.
 
-`--version` stampa la versione ed esce. `--json` va prima del comando. Ogni comando risponde con un oggetto come
-`{"ok": true, "written": "piece.pdf"}`, oppure `{"ok": false, "error": "..."}`; `check` risponde
-con i problemi di ogni file.
+`--version` stampa la versione ed esce. `--json` va prima del comando. Un comando che scrive un file risponde con un oggetto come `{"ok": true, "written": "piece.pdf"}`; `info`, `part` senza `--staff` e `library list` rispondono con ciò che hanno trovato, e `check` con i problemi di ogni file. Un errore è `{"ok": false, "error": "..."}`.
 
 ## Codici di uscita
 

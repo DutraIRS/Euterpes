@@ -6,6 +6,317 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-27
+
+### Added
+
+- Scans: **a page read without one of its parts says so**. When the reader of a page's words,
+  hairpins, fingerings or another of its signs broke down, the notes were still read, as they
+  should be, but the loss passed unseen. The window, the phone and the command line now name the
+  page ("Page 3 of … was read only in part: some of its words or signs may be missing"), in the
+  ten languages, and `euterpes-cli --json convert` lists what was left out under `left_out`.
+- **Each release publishes how well it reads printed music.** `ACCURACY.md` shows, for the last
+  release, every column of the benchmark (the train and the test set; scans, synthetic pieces and
+  PDFs; read as scans and from the PDFs' own signs) by every kind of mark, what changed since the
+  release before, and a line for each release. `tools/accuracy/release_record.py` writes it from
+  the records in `tools/accuracy/releases/` and refuses a release in which a number fell, unless
+  the project's owner accepts the loss with a reason that the record shows. The tests ask for the
+  record of the version being released. The first record is that of 1.4.2.
+- **Find, replace and go to bar.** Ctrl+F opens a bar under the text that finds words in it, from
+  the text of the note clicked, and the score shows each place; Ctrl+H replaces them, all of them
+  as one step for Undo; Ctrl+G asks for a bar by its number and goes there, in the text, on the
+  score and for Play. All three are in the Edit menu.
+- **A strip over the bottom bar shows the whole piece and how far it is**, with the bars that repeat
+  shaded. A click goes to a bar and a drag moves through the piece, while it plays too, and the
+  score follows; the bar under the pointer is named.
+- **A click on the score of a recorded run goes to when the run was there**, while it plays too.
+- **The first time the Loop button is used, the score says how bars are chosen on it**: Alt and a
+  drag over them. It is said once, at the shaded bars, and never to those who do it already.
+- **The problems of a text can be walked backwards**: Shift and a click on their count in the bottom
+  bar, or *Previous problem* in the window that explains them.
+- **View ▸ Fit the width** (Ctrl+0) zooms so the lines of a page fill the window's width, with the
+  sheet's margins out of sight.
+- **New can begin like the open score**: its staves, instruments, clefs, key and time, with a rest in
+  each of as many bars as are asked for, or an empty score as before.
+- **The Practice tab begins with what a run needs**: Start practicing and Restart, which stood under
+  the loop in the panel and out of sight in a low window, then your part and the tempo. What is set
+  once (what you play on, the delay, what the score shows) is behind a **Setup** button that says
+  what the notes are played on. *How it went* stands first in the panel, *What to practice next*
+  at its foot with a scroll of its own.
+- **A right-click on the score opens a menu** while no tool is in hand: play from here, repeat from
+  or up to this bar, and in Edit transpose, words, a rest or a copy for the note, which were three
+  places away in the ribbon and the menus. With a tool in hand it puts the tool down, as before.
+- **In Edit, the note the mouse rests on is named**: "D5 · bar 14, beat 2". Its name could be learnt
+  only by a click. *Options ▸ Accessibility* switches it off.
+- Android: **Import reads PDFs**, and a PDF can be shared to Euterpes from another app. Android
+  draws the pages, homr reads them on the phone one after the other, and they make one score. A
+  PDF was refused as a kind of file that cannot be read. The window that waits shows how much is
+  read, of a picture too, and which page of how many; Cancel holds from the first moment, where one
+  tapped while the reading was being prepared was forgotten.
+- Android: **a layout for a phone on its side**. The pages stand along the left, the title and the
+  playback controls share one bar, and the tools stand beside the music: the ribbon in Edit, the
+  choices and buttons of Practice, Rhythm, Sight-reading and Dictation, the metronome's controls
+  beside its picture, the tuner's tone and chart beside its dial, a piece's details beside the
+  library's tree. The score is laid out for the wide screen. The upright phone's bars left the
+  music hardly any height there.
+- Android: **hold a finger on the staff to aim a note before it is written**. With a note value in
+  hand the note shows on its line or space with its name above the finger, sounds at each new
+  pitch, goes up and down at half the finger's speed, and is written where it shows once the
+  finger lifts; off the music nothing is written. Dictation's answer staff has it too, silent.
+  A tap takes the nearest note as far as a fingertip reaches, however small the page is shown.
+
+### Changed
+
+- **The bottom bar says what a click on the score does now, for as long as it does**: Read or Edit,
+  the tool in hand by its name, which of its two notes a slur waits for, the bars chosen, the
+  annotation tool. It was said once and gone after five seconds, and Read and the annotation tools
+  were not said at all. Messages stand beside it, or in its place in a narrow window. Words too
+  long for two lines are cut, whole in their tip, and the bar keeps its height.
+- **Why a click on the score did nothing is told at the hand**, in a small tag that goes after a few
+  seconds, and in the bottom bar as before: "Press E to change the score", a value that does not
+  fit, a paste with no note chosen. A slur or a repeat asks for its last note there too.
+- The first note clicked in Read is told, at the hand, what a click does and that E edits.
+- **Undo and Redo say what they did**: "Undone: Staccato", in the bottom bar, where the bar changed
+  may be far from the page shown. The tips of their buttons name the step each would do next. What
+  is typed right after an edit made on the staff is a step of its own.
+- **The text shows what an edit on the staff changed**: the words written, each note's when there
+  are several, are tinted until something else is done or the text is typed in.
+- **The Loop button names the bars that repeat**: "Bars 5 to 8", on every page, and a click ends it.
+  A loop's numbers stood on the Practice page alone, and its shading may be far from the page shown.
+- **Ctrl and the wheel keep the note under the pointer in its place** as the score grows or
+  shrinks, also where the lines break anew; the zoom buttons keep the middle of the window. The
+  music slid away, further with every step.
+- **Space plays and pauses** wherever the score has the keys: from the start, in Dictation and in a
+  recorded run too. In the text it is a space, and Ctrl+Space plays from anywhere, as before.
+- **View, Edit and Move stand at the left of every ribbon tab**, in the same place on each. They
+  were on the Write tab alone, away from the note values and the marks they are used with.
+- **Cut, Copy, Paste, Duplicate, Delete and Transpose stand above the ribbon**, on every tab, grey
+  while no note is selected; in a narrow window they give way to the tabs. The Edit menu's are grey
+  then too, and it has Delete.
+- Library: a **New category…** button beside *Add a piece…*. Categories were made only from the
+  menu of a right-click, which the tree now tells of when the mouse rests on it.
+- **One benchmark for the import of printed music**: one train set and one test set, each of
+  scans, synthetic pieces and PDFs, defined in `tools/accuracy/benchmark.json`, in place of the
+  many sets drawn one after another. `tools/accuracy/benchmark.py` reads it, each piece in a
+  process of its own, with the files as they are or with the program of a commit, and goes on
+  where a stopped run was; `accuracy_table.py` prints its ten columns. The test set is closed for
+  work on the reader and on the engraver alike: the tools tell only its totals and read it only
+  with the program of a commit. Three pieces of it whose text was in the repository became train
+  pieces. `benchmark_table.py`, `scoreboard.py` and the old lists of sets are gone.
+- Android: the app opens the piece that was open last time, unless Options says not to. The
+  option was there, off.
+- Android: **on a phone the view is in the menu of the Write page** (⋮ ▸ View): Pages, Scroll and
+  Follow, two pages, the page in view and the zoom. They were in the last tab of Edit, which had
+  to be turned on to change how a score is read. Horizontal is left out: it turns the sheets of
+  the paper chosen, which a phone does not show.
+- Android: Edit on a phone opens with the note values on screen; it showed no tool until a tab was
+  tapped.
+- Android: **Back goes one step out before it leaves the app**: another page to Write, then the
+  tool in hand, the text, and Edit. It left the app from every page, unless a panel of choices
+  was open.
+
+### Fixed
+
+- **The window can be as low as 480 pixels**: the Dictation page, even unseen, kept it from being
+  lower than 725 on the Practice page and 629 elsewhere, more than a small screen has at 150 %. The
+  exercises scroll now, and a low window opens the Practice page with the piano folded down.
+- **In the narrowest window the bottom bar is whole**: the tempo stood over the metronome's button
+  and "Bar 1" was cut. The bar gives up the time, then, and tells only the bar.
+- **Import, Record and Export keep their names in a window 1440 pixels wide** in every language;
+  in German and Russian they were icons.
+- **The Practice page opens again on the tab that was left**: after a visit to any other page it
+  opened on Dictation.
+- **The whole width of the sheet is in sight on the Practice page too**, until a zoom is chosen: it
+  was fitted beside the text, and the practice panel, which is wider, left its right edge out. It
+  is fitted again also when the text is folded, opened or dragged to another width.
+- With Ctrl held, **a wheel or a finger moved only sideways no longer zooms out**.
+- **The parts of a symphony are called by their names where a part is chosen**: its first and
+  second violins, which share a brace, read "Right hand" and "Left hand".
+- **A key in a list is written as its language writes keys**, where a key is chosen to transpose to
+  and over a melody of the Dictation tab: "C-Dur" and "C長調", which were "C Dur" and "C 長調".
+- Scans: **a page's picture written again at once is read again**. The one kept in memory was known
+  only by when its file was changed, and on Linux two quick writes can bear the same time; it is
+  known by its size too.
+- A score's text is read in about a tenth less time: notes and their marks were copied where
+  nothing in them changed.
+- Engraver: a grace note above or below the staff has its **ledger lines**, the slash of an
+  acciaccatura stands on its stem and flag, where it had crossed the head, and grace notes that
+  sound together on two staves share their room, where each staff's had taken its own.
+- Update notice: **a new version is told of only once it can be downloaded**. The merge of a
+  version built the website at once, and its `version.json` named the version before the tag's
+  release had published the downloads, so Linux copies were told of a version they could not
+  get. The Pages workflow now builds nothing while the version on `main` has no published
+  release, and the release runs it once its files are up and the snap is in its store. The
+  hourly check of the Microsoft Store, which ran for ever, is turned on by a release and turns
+  itself off once the Store offers that release and the website tells Windows copies of it.
+- Android: **the music in view stays in view** when the screen turns, Edit or the text opens beside
+  the score, the view changes between pages, scroll and follow, or constant speed or an option of
+  the score lays it out again: all went back to the first bar, or to bars further on. A line
+  scrolled to has room over it for its slurs, fingerings and tempo.
+- Android: **a piece opened shows at once that it is being opened**. The Write page comes up empty
+  under the piece's title 0.6 s after the tap; the score open before stayed, for 6 s with a long
+  piece, as if the tap had been missed. At the start the page no longer says "Untitled" and
+  "Engraving…" while the first piece is read.
+- Android: a score that takes more than a second to be drawn says so in words, "Engraving…", under
+  the circle that turns.
+- Android: **the text being typed stays in sight**. The keyboard opened over the line that was
+  tapped, and on a phone on its side one typed blind; the text now moves to it, and a phone's bars
+  make room while the keyboard is up.
+- Android: the group of the Write tab named "Mouse", with one tool in it, is named after that tool,
+  "Move": a phone has no mouse.
+- Android: the bar that shows how much of a page is read is full once it is read, not already when
+  the last staff was, with half a minute of words and other signs still to come.
+- Android: on an upright phone the playback bar shows the time under the bar's number, both whole.
+  They stood side by side and were cut ("Bar 1 ·…") in most languages, or with a warning beside.
+- Android: **Undo and Redo bring the note they changed into sight**, and choose it unless a tool is
+  in hand, as the desktop's do. Nothing was chosen after them, so that another try began with
+  finding the note again. A single note chosen is lit, and no longer counted in a bubble
+  ("1 selected") over the music.
+- Android: **every button of Dictation is in sight** on an upright phone, on two lines; Clear, New
+  melody and Options stood past the edge, and nothing told of them. A row that does scroll
+  sideways (the ribbon's sections, the tabs of Options) fades out at the edge it goes on past.
+  On a phone on its side the note values come before the words that say what to do: they stood
+  at the bottom edge, with the tie below it.
+- Android: with a note of Dictation's answer chosen, the words that say what the tool in hand does
+  stay whole on a phone. The arrows beside them left them a word or two.
+- Android: with 3/4 in hand only its own button is lit; "…" (another metre, another key, other
+  words) was lit beside it. It is lit while what you wrote there is in hand.
+- Android: the adventure's card keeps its task and its buttons in sight, and only the story
+  scrolls. On a phone on its side "Begin the adventure" stood below the card's edge; there the
+  picture now stands beside the words.
+- Dictation tells you to write the melody on the staff, no longer on "the staff below": on a phone
+  on its side the staff stands beside the words.
+- Android: the message about a text with problems counts them as each language does ("1 problem",
+  "3 problems"), where it said "problem(s)".
+- Android: the Metronome page says that the metronome behind the score shows while it ticks, and a
+  screen reader names the arrows that turn the pages and the − and + of the tempo and of the beats
+  per bar, which it called "Slower" and "Faster". It names every slider too, and the − and + of
+  the picture delay.
+- Android: the screen stays lit while a scanned page is read or a recording listened to. It went
+  dark in the middle, and Android may stop an app that is out of sight.
+- Android: with a dark theme chosen in the app and a light one in the system, the clock and the
+  battery were dark on dark; they follow the app's theme.
+- Android, in Arabic: the arrows of the keyboard, the tuner, the pages and the lyrics box point the
+  way they go. They were mirrored with the rest of the app, but keys, pitches and music run from
+  left to right there too.
+- Android: Follow shows its whole line of music on a low screen, down to the pedal marks, as long as
+  that leaves it 60 % of its size; the lowest signs fell outside.
+- Android: the tabs of the Practice page fit one line of an upright phone, and stand on two where
+  one is too short, so none is out of sight.
+- The line that says which tool is in hand names it alone in every language: in Japanese, Korean
+  and Chinese, whose brackets and colons are other characters, the key and the explanation came
+  with the name.
+- Android: **scrolling and playing are smoother**. Each sheet in sight is kept as it was drawn and
+  is drawn anew only when its music, its colours or the zoom change; the notes practice moves are
+  painted over it. The app's own work for a frame, on an emulated phone: about 25 ms before and
+  5 ms after while a nocturne plays, 17 ms before and 3 to 7 ms after while a concerto scrolls.
+- Android: **beams and slurs are drawn smooth**. A beam came in a stretch for each of its notes,
+  each painted for itself, and showed the seams between them: it is one shape now. A slur is a
+  filled outline, not a filled and stroked one.
+- Android: **note lengths are drawn as on the desktop**: outlined boxes one note head thick, each
+  ending where the next note's begins. The app still drew the thin bars of before 1.4.0, from a
+  sum of its own; both take them from the core now.
+- Editing: **a tempo set at a grace note no longer turns it into a full note**, which moved
+  the rest of the piece. A clef, key or time signature that replaces one keeps its note
+  selected, and a time signature takes the place of the one before the note instead of being
+  written beside it, hiding no clef or key.
+- Speed: **long scores are laid out in less than half the time**. Hairpins were paired again
+  for the whole score on every line drawn, and each beam priced the same places again for all
+  256 pairs of its ends: both are done once now, with the same drawings (first movement of a
+  piano concerto, 16 809 events, constant speed: 90.9 s before, 15.0 s after; engraved 32.8 s
+  before, 13.6 s after). With the note-length bars on, the cursor repaints its two strips and
+  the bars are found once for a layout, not at every paint (a paint in scroll mode: 64.5 ms
+  before, 3.1 ms after). The metronome page takes its tempo words from the core, which held
+  the same table.
+- Speed: **a page is laid out in about half the time again**, with the same drawings. A page tries
+  one size of staff after another until its music fits, and folded, analysed and measured the
+  whole score for each; that is done once now. A line whose staves need no more room is not drawn
+  twice, and a beam prices its likeliest places first and stops when no other can win (the same
+  concerto on a phone's page: 16.5 s before, 8.4 s after; on A4 7.5 s and 4.3 s; a nocturne on a
+  phone's page 0.43 s and 0.25 s). 3,816 layouts of 636 scores were compared: all are equal.
+- Command line: **`--json` says the same whatever is written**. A conversion to MIDI, sound or
+  a picture dropped `doubtful_bars`, `unread_pages` and `left_out`, which only a conversion to
+  LilyPond told; sound and LilyPond's engraving told no `loses`; an SVG page read as a scan
+  dropped its unread pages. `info` counts the problems `check` reports (it counted none for a
+  command the reader does not know). The help of `--piece` names PDFs that print several.
+- Android and the website: the strings of German, Spanish, French, Italian and Portuguese
+  follow the corrected desktop words (41 strings).
+- Translations: the other 949 entries of Arabic, Japanese, Korean, Russian and Chinese read
+  again (51 more corrected; Russian staff is «нотный стан» and names «название», Arabic
+  "unmute" and "duplicate"), their Android strings brought in line (Japanese staff 譜表), the
+  Japanese colon made full-width in 183 texts, and «мультиоли» in the Russian guides.
+- Guides: **the ten translations hold what the English pages hold**. Missing until now: the
+  "Silent commands" section and nine list items of the score text page, the PDF row and the
+  passages on scan layout and the bars to compare of the import page, the JSON fields of the
+  command line page, "Ink to text" on the writing page, the metronome behind the score on the
+  Android page, the accuracy tools on the development page. New in all eleven: the notices
+  after a scan, and the keys of page mode, Escape, the lyrics box and the tuner.
+- Guides: **19 sentences that no longer matched the program are corrected in ten pages**, in
+  all eleven languages: the input delay is started with Calibrate, several staves can be the
+  part to play, dragging a note needs the Move tool, the Marks and Score tabs are told as they
+  are, the tuner's chart is "Tuning evolution" and its round buttons move a goal note,
+  Horizontal on an Android tablet turns the sheets sideways, `--piece` also picks a part of a PDF.
+- Guides: the writing, playback, practice, library, options, keyboard and tutorial pages tell of
+  what is new above, in all eleven languages. The Japanese, Korean and Chinese pages no longer
+  show an asterisk where a name should be in italics (28 places). The options page names the
+  theme's entry on Linux, and the tuner page says where a muted microphone is let in.
+- Guides: the Android page tells of the app as it is now, in all eleven languages: the phone on its
+  side, aiming a note, Back, PDFs read on the phone, a phone's views in its menu.
+- Website and guides: the pictures show the program as it is now; they were of 7 December.
+  `tools/screenshots.py` opens the Epitaph of Seikilos as the program itself does, fitted to the
+  window, and shows its page in the library.
+- Translations: **124 entries corrected in German, Spanish, French, Italian and Portuguese**,
+  all 1496 read again: keys of music said "keys of a keyboard" in four languages, ties and
+  slurs are told apart, the staff is "Notensystem" and "rigo", the bar line "stanghetta", and
+  menus no longer use one letter twice.
+- Translations: **88 entries corrected in Arabic, Japanese, Korean, Russian and Chinese**, of
+  the first 547 read again. Korean named A major as D major; Russian tuplets are «мультиоли»
+  and double accidentals «дубль-диез», «дубль-бемоль»; Japanese brackets, glissando and
+  sforzando; Chinese marcato and the counts of errors; Arabic "copies" for bars, which said
+  "doubles", and the number agreement of sharps and flats.
+- Scans: **a finder of hairpins that breaks down costs the page its hairpins and nothing
+  else**: its staves, which every later reader of the page goes by, are measured first and by
+  themselves. No worker is left running when the program that follows it gives up, and a line
+  of the worker seen half written no longer breaks the reading. The same work is done once
+  where it was done many times: the staff lines are kept as numbers once a page for the digit
+  finder, the figures that run through beams are read several at a time, the pieces of a curve
+  are matched to those after them all at once, and the heads are told apart from one look at
+  the bare paper.
+- PDFs read from their own signs: **a tuplet that begins outside its beam is seen where no
+  figure is printed**. A sextuplet of a rest and five beamed notes, or of a note with a flag of
+  its own and five beamed ones, was told only where its "6" stood; in the bars after, the
+  quarter notes under it were shortened along with it, or the bar was left unread. A beam one
+  note short of a tuplet the piece numbers is now tried with the rest or the lone note before
+  it (one train piece: 1088 of 1236 notes in place before, 1236 after).
+- LilyPond files: **five things that files of the Mutopia Project write no longer stop the
+  reading**. A function the file defines in Scheme takes what its definition says each argument
+  must be: `\moveTuplet 5 ##f \tuplet 6/4 { … }` stopped at its number ("Unexpected 5"), as only
+  plain strings were read past; now all is read past but the music, which stays in its place,
+  and the two names that came first until LilyPond 2.18 are known whatever they are called.
+  LilyPond code inside Scheme inside the code of a function (`#{ … #`(text . ,#{ \markup … #}) …
+  #}`) ends where it should, not at the first `#}`. Lyrics kept in braces with a setting before
+  them (`words = { \set stanza = "1. " \lyricmode { … } }`) are lyrics for `\new Lyrics \words`.
+  An articulation made in Scheme (`#(make-articulation "tenuto")`, also one changed after it is
+  made) is that articulation after a note. `\pushToTag #'name ->` and `\appendToTag` with a sign
+  alone put the sign on the note of that name, as LilyPond 2.26 does (it loses one appended to
+  a chord). All 347 answer files of the train set are now read without an error; the other 344
+  are read as before.
+- LilyPond files: **bars whose length is set apart from the time signature are barred as
+  written**. `\set Timing.measureLength` (or `Score.`) makes the bars so long from there on,
+  prints no time signature and leaves the beats to the time signature in force. It was ignored,
+  so every bar after it was cut in the wrong place, shown and played so; two pieces of the
+  benchmark lost more than a third of their notes for it. Both spellings are read: the number
+  LilyPond 2.26 takes (`#5/8`, `#(/ 5 8)`) and the moment of the versions before it
+  (`#(ly:make-moment 5/8)`), which the files of those years have. MusicXML export and
+  `euterpes-cli info` tell only the time signatures that print.
+- Beams of the metre: **in a bar longer than its metre the beams begin again** each time the
+  metre's length has gone by, and so they do in a pickup longer than a bar, as in LilyPond
+  (eighths in a bar of 4/2 under 4/4 go four and four, not four, four and eight). The beats are
+  those of the last `\time` also where the bars are set to another length at the same moment.
+  46 more pieces measured with LilyPond 2.26 are kept with its answers.
+- LilyPond files: the numbers a time signature only shows are read in the newer spellings too
+  (`\set Score.timeSignatureFraction = 6/8`, and `timeSignature`, its name from 2.26 on).
+
 ## [1.4.1] - 2026-12-25
 
 ### Fixed

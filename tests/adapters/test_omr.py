@@ -171,6 +171,15 @@ def test_how_far_it_is_is_told(monkeypatch, tmp_path, shipped):
     assert shares[-1] == 0.99, "the import is not done until the file is read"
 
 
+def test_a_line_seen_while_it_is_being_written_is_no_fault(tmp_path):
+    """The worker's file is read while it writes: a letter of several bytes may be half there."""
+    progress = tmp_path / "progress.txt"
+    progress.write_bytes("0.400\nfailed page.png: não".encode()[:-2])
+    shares = []
+    assert omr._heard(progress, Watch(shares.append)) == ["failed page.png: n\ufffd"]
+    assert shares == [0.4]
+
+
 def test_a_worker_that_writes_nothing_says_why(monkeypatch, tmp_path, shipped):
     page = tmp_path / "page.png"
     page.write_bytes(b"picture")
@@ -212,6 +221,17 @@ def test_the_pages_nothing_was_read_from_are_told(monkeypatch, tmp_path, shipped
     watch = Watch()
     HomrEngine(shipped).recognise(tmp_path / "book.pdf", tmp_path / "out", watch)
     assert watch.unread == [1]
+
+
+def test_what_a_page_was_read_without_is_told(monkeypatch, tmp_path, shipped):
+    pages = {number: tmp_path / f"page{number}.png" for number in range(2)}
+    monkeypatch.setattr(omr, "draw_pages", lambda pdf, folder: pages)
+    told = ["left out page1.png: hairpins not read: no lines", "1.000"]
+    run_as(monkeypatch, FakeProcess(told))
+    watch = Watch()
+    HomrEngine(shipped).recognise(tmp_path / "book.pdf", tmp_path / "out", watch)
+    assert watch.unread == []
+    assert watch.left_out == [(2, "hairpins not read: no lines")]
 
 
 def test_a_reading_sweeps_the_folders_a_killed_program_left(
@@ -257,6 +277,23 @@ def test_the_worker_is_ended_when_stopped_or_too_slow(monkeypatch, tmp_path, shi
         process.told = ["0.100"]
     with pytest.raises(RuntimeError, match=why):
         HomrEngine(shipped).recognise(page, tmp_path / "out", watch)
+    assert process.ended.is_set()
+
+
+def test_the_worker_is_ended_when_following_it_breaks_down(monkeypatch, tmp_path, shipped):
+    """None is left running, with its models in memory, by a program that gave it up."""
+    page = tmp_path / "page.png"
+    page.write_bytes(b"picture")
+    process = Endless()
+    process.told = ["0.100"]
+    run_as(monkeypatch, process)
+    monkeypatch.setattr(omr, "_end", lambda ending: ending.ended.set())
+
+    def interrupted(share):
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        HomrEngine(shipped).recognise(page, tmp_path / "out", Watch(interrupted))
     assert process.ended.is_set()
 
 

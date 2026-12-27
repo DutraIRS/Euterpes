@@ -48,6 +48,7 @@ from euterpes.ui.window_parts import Parts
 
 if TYPE_CHECKING:
     from euterpes.ui.main_window import MainWindow
+    from euterpes.ui.staff_editor import StaffEditor
 
 PRACTICE_TAB = 5
 """The ribbon's Practice tab: its choices, shown on the Practice page only."""
@@ -66,6 +67,15 @@ PRACTICE_TABS = (PRACTICE_TAB, RHYTHM_TAB, SIGHT_TAB, DICTATION_TAB)
 
 EDIT_TABS = (0, 1, 2, 3, 4)
 """The ribbon's editing tabs: put away while practicing."""
+
+VIEW_TAB = 9
+"""The ribbon's View tab, shown on every page."""
+
+PINNED_TABS = (*EDIT_TABS, VIEW_TAB)
+"""The tabs that begin with View, Edit and Move, in the same place on each."""
+
+INPUT_NAME_WIDTH = 190
+"""The width, in pixels, a MIDI keyboard's name may take under Setup."""
 
 LEADING_TOOLS = ("new", "open", "save", "undo", "redo")
 """The quick tools that stand just after the ribbon's tabs."""
@@ -119,6 +129,16 @@ def follow_history(
     editor.redoAvailable.connect(redo.setEnabled)
 
 
+def follow_selection(staff: StaffEditor, command: str, item: QToolButton | QAction) -> None:
+    """Grey a command of the selection out while it has nothing to work on (ADR 9 §3)."""
+
+    def show() -> None:
+        item.setEnabled(staff.can(command))
+
+    staff.selection_changed.connect(show)
+    show()
+
+
 class WindowRibbon:
     """Builds the ribbon and keeps the buttons the rest of the window needs.
 
@@ -158,7 +178,8 @@ class WindowRibbon:
             )
         }
         self._quick_tools()
-        parts.palette.fill(pages)
+        parts.palette.fill(pages, self.ribbon.pinned)
+        self.ribbon.pin_on(PINNED_TABS)
         self._edit_groups(pages)
         self._instrument_group(pages["instruments"])
         self._practice_groups(pages["practice"])
@@ -215,6 +236,33 @@ class WindowRibbon:
                 self.ribbon.add_corner(corner[tool[0]])
         # Undo and Redo sit with the quick tools, so every tab has them, as in a word processor.
         follow_history(editor, corner["undo"], corner["redo"])
+        self._history = [(corner[name], corner[name].toolTip()) for name in ("undo", "redo")]
+        self._selection_tools()
+
+    def name_history(self, *deeds: str) -> None:
+        """Say in the tips of Undo and Redo what each would take back or do again."""
+        for (button, tip), deed in zip(self._history, deeds, strict=True):
+            button.setToolTip(f"{tip}\n{deed}" if deed else tip)
+
+    def _selection_tools(self) -> None:
+        """What is done to the selection, after the quick tools whatever the tab (ADR 9 §3)."""
+        tools = self._selection_commands(
+            ("cut", "", "cut", _("Cut the selected notes (Ctrl+X)")),
+            ("copy", "", "copy", _("Copy the selected notes (Ctrl+C)")),
+            ("paste", "", "paste", _("Paste after the selected note (Ctrl+V)")),
+            ("duplicate", "", "duplicate", _("Repeat the selected notes after them (Ctrl+D)")),
+            ("delete", "", "rest", _("Delete the selected notes or bars (Del)")),
+        )
+        transpose = self._tool(
+            "transpose",
+            "",
+            lambda: self._window.dialogs.transpose(),
+            _("Transpose the selected notes (Ctrl+Shift+T)"),
+        )
+        follow_selection(self._parts.staff_editor, "transpose", transpose)
+        for tool in (*tools, transpose):
+            self.ribbon.add_yielding(tool)
+        self.ribbon.offer_yielding(True)
 
     def _tool(
         self, glyph: str, text: str, slot: Callable[[], object] | None, tip: str
@@ -252,13 +300,15 @@ class WindowRibbon:
         button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         return button
 
-    def _commands(self, *tools: tuple[str, str, str, str]) -> list[QToolButton]:
-        """Buttons that give the staff editor a command: icon, words, command and tooltip."""
+    def _selection_commands(self, *tools: tuple[str, str, str, str]) -> list[QToolButton]:
+        """Buttons for commands of the selection: icon, words, command and tooltip."""
         editor = self._parts.staff_editor
-        return [
-            self._tool(glyph, text, lambda _c=False, c=command: editor.command(c), tip)
-            for glyph, text, command, tip in tools
-        ]
+        buttons = []
+        for glyph, text, command, tip in tools:
+            button = self._tool(glyph, text, lambda _c=False, c=command: editor.command(c), tip)
+            follow_selection(editor, command, button)
+            buttons.append(button)
+        return buttons
 
     def _edit_groups(self, pages: dict[str, RibbonPage]) -> None:
         """The Write tab's clipboard and words; the Score tab's titles; transposing."""
@@ -272,8 +322,7 @@ class WindowRibbon:
         )
         bar_tools = [palette.tool_buttons[tool_id] for tool_id in ("bar one", "bar all")]
         palette.bar_group.add_stack([*bar_tools, actions], icon=FINE_ICON)
-        mouse_tools = [palette.tool_buttons[tool_id] for tool_id in ("view", "edit", "move")]
-        tools = [*mouse_tools, *bar_tools, actions]
+        tools = [*palette.tool_buttons.values(), actions]
         size = QSize(
             max(button.sizeHint().width() for button in tools),
             max(button.sizeHint().height() for button in tools),
@@ -281,16 +330,16 @@ class WindowRibbon:
         for button in tools:
             button.setFixedSize(size)
         clipboard = pages["write"].add_group(_("Clipboard"))
-        (paste,) = self._commands(
+        (paste,) = self._selection_commands(
             ("paste", _("Paste"), "paste", _("Paste after the selected note (Ctrl+V)"))
         )
         clipboard.add_large(paste)
         clipboard.add_rows(
-            self._commands(
+            self._selection_commands(
                 ("cut", _("Cut"), "cut", _("Cut the selected notes (Ctrl+X)")),
                 ("copy", _("Copy"), "copy", _("Copy the selected notes (Ctrl+C)")),
                 (
-                    "copy",
+                    "duplicate",
                     _("Duplicate"),
                     "duplicate",
                     _("Repeat the selected notes after them (Ctrl+D)"),
@@ -543,14 +592,43 @@ class WindowRibbon:
         )
 
     def _practice_groups(self, page: RibbonPage) -> None:
-        """The Practice tab: the choices of a run, taken out of the side panel."""
-        for key, caption in (
-            ("part", _("Part")),
-            ("music", _("Tempo")),
-            ("input", _("Input")),
-            ("score", _("On the score")),
-        ):
-            page.add_group(caption).add_widget(self._parts.panel.detach(key))
+        """The Practice tab: the choices of a run, taken out of the side panel.
+
+        Start is first, where no list of staves, however long, pushes it out of the window. What
+        is set once is behind Setup, which says what notes are played on while it is folded.
+        """
+        panel = self._parts.panel
+
+        def group(key: str, caption: str) -> RibbonGroup:
+            added = page.add_group(caption)
+            added.add_widget(panel.detach(key))
+            return added
+
+        group("run", _("Play"))
+        group("part", _("Part"))
+        group("music", _("Tempo"))
+        setup = page.add_group("")
+        tip = _("What you play on, how late it is heard, and what the score shows of your playing")
+        button = setup.add_large(self._tool("settings", _("Setup"), lambda: None, tip))
+        button.setCheckable(True)
+        folded = (group("input", _("Input")), group("score", _("On the score")))
+
+        def show(opened: bool) -> None:
+            settings.put(settings.PRACTICE_SETUP, opened)
+            for each in folded:
+                each.setVisible(opened)
+
+        def name(played_on: str) -> None:
+            words = setup.caption.fontMetrics()
+            shown = words.elidedText(played_on, Qt.TextElideMode.ElideRight, INPUT_NAME_WIDTH)
+            setup.caption.setText(shown)
+            setup.caption.setToolTip(played_on)
+
+        button.setChecked(bool(settings.get(settings.PRACTICE_SETUP)))
+        show(button.isChecked())
+        button.toggled.connect(show)
+        name(panel.input_name)
+        panel.input_named.connect(name)
 
     def _exercise_groups(self, pages: dict[str, RibbonPage]) -> None:
         """The exercises' tabs: each one's choices, buttons and tools, from its page."""

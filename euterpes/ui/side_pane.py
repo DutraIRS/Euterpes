@@ -45,6 +45,8 @@ class SidePane(QObject):
 
     folded = Signal(str, bool)
     """A panel was opened or folded away: its name, and whether it is open."""
+    settled = Signal()
+    """The pane has come to a width, which leaves what is beside it more room or less."""
 
     def __init__(self, beside: QWidget, column: QVBoxLayout) -> None:
         """Put the pane and ``beside`` it, side by side, into ``column``."""
@@ -130,12 +132,18 @@ class SidePane(QObject):
         current = self._panels[self._current]
         self.tab.set_words(*current.words)
         self.tab.set_text_shown(shown)
+        if shown:
+            self._widen(current)
+        self.settled.emit()
+
+    def _widen(self, panel: Panel) -> None:
+        """Give an open panel the width it was left at."""
         sizes = self.splitter.sizes()
-        if not shown or len(sizes) < 2:
+        if len(sizes) < 2:
             return
         floor = self.floor()
         self.left.setMinimumWidth(floor)
-        width = max(int(settings.get(current.width_key)), floor)
+        width = max(int(settings.get(panel.width_key)), floor)
         if abs(sizes[0] - width) > 2:
             self.splitter.setSizes([width, max(sum(sizes) - width, NARROWEST_SCORE)])
 
@@ -145,6 +153,7 @@ class SidePane(QObject):
             self.set_open(self._current, False)
         elif width >= self.floor():
             settings.put(self._panels[self._current].width_key, width)
+            self.settled.emit()
 
     def _moving(self, width: int) -> None:
         """Remember useful widths while dragging; only a finished drag may fold the pane."""

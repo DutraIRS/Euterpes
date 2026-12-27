@@ -4,7 +4,10 @@
 
 ## Reproducir una partitura
 
-Pulsa **Ctrl+Espacio** o el botón verde Reproducir. El cursor sigue la música; pulsa otra vez para pausar. Puedes desplazarte mientras suena (la rueda, las barras de desplazamiento, el botón central, las flechas de página): la vista se queda donde la pusiste, y vuelve a seguir al cursor cuando este vuelve a estar a la vista o tras cuatro segundos sin tocarla. **Ctrl+.** detiene y vuelve al inicio.
+Pulsa **Espacio** en la partitura, **Ctrl+Espacio** en cualquier sitio, o el botón verde Reproducir. El cursor sigue la música; pulsa otra vez para pausar. Puedes desplazarte mientras suena (la rueda, las barras de desplazamiento, el botón central, las flechas de página): la vista se queda donde la pusiste, y vuelve a seguir al cursor cuando este vuelve a estar a la vista o tras cuatro segundos sin tocarla. **Ctrl+.** detiene y vuelve al inicio.
+
+Para empezar en otro sitio, haz clic derecho en la música y elige *Reproducir desde aquí*, o bien, en Lectura, pulsa una nota y luego Reproducir. La **franja sobre la barra inferior** muestra la pieza entera y por dónde va, con los compases que se repiten sombreados: deja el ratón encima para leer qué compás hay ahí, haz clic para ir a ese compás o arrastra para recorrer la pieza, también mientras suena.
+
 El sonido proviene de un sintetizador interno, no de una orquesta muestreada. Para oír otra cosa, añade [tu propio soundfont](#tu-propio-soundfont).
 
 Dentro de Euterpes, las posiciones escritas son fracciones exactas de una redonda; solo se convierten en segundos en la tarjeta de sonido, así que las repeticiones, las quiálteras y los cambios de tempo no se desfasan.
@@ -17,8 +20,8 @@ La barra inferior tiene:
 |---|---|
 | Reproducir, Detener | Iniciar, pausar y detener. |
 | Tempo | La velocidad como porcentaje del tempo escrito, de 25 a 400. La partitura no cambia. |
-| Metrónomo | Inicia y detiene el metrónomo. Su flecha abre la página Metrónomo y fija la cuenta previa. A su lado, un pequeño péndulo oscila mientras el metrónomo marca. |
-| Bucle | Repite los compases de las notas seleccionadas o los elegidos con Alt y un arrastre sobre la partitura (o desde el panel Práctica). Aparecen sombreados. Consulta [Practicar](practice.md#bucle). |
+| Metrónomo | Inicia y detiene el metrónomo. Su flecha abre la página Metrónomo y fija la cuenta previa. Su icono, un pequeño péndulo, oscila mientras el metrónomo marca. |
+| Bucle | Repite los compases de las notas seleccionadas o los elegidos con Alt y un arrastre sobre la partitura (o desde el panel Práctica). Aparecen sombreados, y el botón los nombra («Compases 5 a 8»); un clic en él termina el bucle. Consulta [Practicar](practice.md#bucle). |
 | Velocidad constante | Espacia las notas por tiempo, de modo que el cursor se mueva a la misma velocidad a lo largo de cada línea de la pieza. El compás más denso de la pieza marca la velocidad, así que la música densa se reparte en más líneas en lugar de amontonarse; solo se comprime un compás demasiado largo para una línea. |
 | Micrófono | Mantener el micrófono cerrado, lo pida quien lo pida. |
 | Sonido | Silenciar todo el programa. |
@@ -47,7 +50,7 @@ Mientras está encendido, marca el tiempo junto con la partitura cuando esta sue
 
 **Cuenta previa antes de que empiece la partitura** (en la página, o *Cuenta previa antes de tocar* en la flecha del botón de la barra inferior) fija cuántos compases, hasta cuatro, marca el metrónomo después de pulsar Reproducir y antes de que la música empiece desde el principio. Está *Desactivado* de forma predeterminada: la música empieza de inmediato.
 
-Mientras el metrónomo marca, en cualquier página, un pequeño péndulo oscila junto a su botón en la barra inferior. Puedes desactivar el péndulo pequeño en Opciones.
+Mientras el metrónomo marca, en cualquier página, oscila el pequeño péndulo de su botón en la barra inferior. Puedes desactivar el péndulo pequeño en Opciones.
 
 El metrónomo también puede oscilar **detrás de la partitura**, grande y pálido, para ver el pulso sin apartar la vista de las notas. Marca *Mostrarlo detrás de la partitura* en la flecha del botón de la barra inferior y ajusta allí su **tamaño**: se ve mientras el menú está abierto, así que ves el tamaño al elegirlo. Después aparece siempre que el metrónomo marca, con la vista elegida en la página Metrónomo. Las dos opciones están también en Opciones.
 

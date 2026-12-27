@@ -55,7 +55,7 @@ core/       المجال بلغة Python الخالصة، بالمكتبة ال�
 | الطبقة | أمثلة |
 |---|---|
 | `dsp/` | `synth.py` (الأصوات المدمجة)، و`sf2.py` و`soundfont.py` (ملفات SoundFont 2)، و`switching.py`، و`offline.py` (التوليد إلى عينات)، و`flac.py` (التصدير بصيغة FLAC، بـ numpy وحدها)، و`pitch.py` (YIN)، و`click.py`، و`woodblock.py` (صوت لعبة الإيقاع) |
-| `adapters/` | `audio.py` (بطاقة الصوت)، و`midi.py`، و`lilypond.py`، و`omr.py` (homr، يشغّله `omr_worker.py` في عملية خاصة به؛ وتقرأ `omr_words.py` و`omr_wedges.py` و`omr_pedal.py`، بجانب العامل في `euterpes/`، كلماتِ الصفحة وعلامات التصاعد والتخافت والدواسة)، و`mp3.py` (LAME)، و`ogg.py` (Ogg Vorbis، عبر soundfile)، و`sound_files.py` (التسجيلات، عبر miniaudio)، و`updates.py`، و`downloads.py` (ملفات SoundFont وTectonic، يُتحقق منها بـ SHA-256) |
+| `adapters/` | `audio.py` (بطاقة الصوت)، و`midi.py`، و`lilypond.py`، و`omr.py` (homr، يشغّله `omr_worker.py` في عملية خاصة به؛ ووحدات `omr_*.py` بجانب العامل في `euterpes/`، وهي نحو ثمانين، تقرأ كل منها أو تصلح شيئًا واحدًا في الصفحة، مثل كلماتها أو علامات التصاعد والتخافت أو الدواسة)، و`mp3.py` (LAME)، و`ogg.py` (Ogg Vorbis، عبر soundfile)، و`sound_files.py` (التسجيلات، عبر miniaudio)، و`updates.py`، و`downloads.py` (ملفات SoundFont وTectonic، يُتحقق منها بـ SHA-256) |
 | `services/` | `session.py`، و`player.py`، و`render_playback.py`، و`practice.py`، و`progress.py`، و`recorder.py`، و`library.py`، و`importing.py`، و`listening.py` |
 | `ui/` | `main_window.py` (الربط؛ و`window_parts.py` يبني أجزاءها، وملفات `*_controller.py` تحمل ميزاتها)، والصفحات، و`exercises.py` (تبويبات التمارين)، و`staff_editor.py` (إيماءات المدرج إلى تعديلات نصية)، و`score_view.py`، و`theme.py`، و`tutorial.py` |
 

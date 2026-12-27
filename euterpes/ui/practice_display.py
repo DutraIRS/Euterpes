@@ -31,8 +31,13 @@ from PySide6.QtGui import QColor, QPainter, QPen
 
 from euterpes import settings
 from euterpes.core.engraving import Layout
-from euterpes.core.engraving.metrics import Box
-from euterpes.core.engraving.played import PlayedPlaces, bar_end, nearest_staff, spell_midi
+from euterpes.core.engraving.played import (
+    NoteBar,
+    PlayedPlaces,
+    nearest_staff,
+    note_bars,
+    spell_midi,
+)
 from euterpes.core.model import Event, EventKind, Score, Staff
 from euterpes.core.practice import Judgement, Verdict
 from euterpes.services.practice import Played
@@ -61,9 +66,6 @@ BREATH_GROWTH = 0.25
 BAR_HEIGHT = 0.5
 """The thickness of the played-note bar, in staff spaces."""
 
-STAFF_REACH = 12.0
-"""How far above or below a note, in staff spaces, a later note is still on its staff."""
-
 CORNER = 0.22
 """The rounding of a written duration bar's corners, as a share of its thickness."""
 
@@ -75,39 +77,6 @@ BURST_SECONDS = 0.7
 
 _BURSTING = frozenset({Verdict.CORRECT, Verdict.EARLY, Verdict.LATE})
 """The verdicts whose notes burst; the others do not burst, their colour says it."""
-
-
-def _meeting(columns: _Columns, box: Box, event: Event, ends: float) -> float:
-    """Where a written duration bar ends: on the left edge of the bar that follows it.
-
-    The bar stops exactly where the next note's bar begins, so the two share one border with
-    no gap and no overlap. With no note following nearby (a rest, the end of a line), the end
-    the layout gives stands.
-    """
-    middle = box.middle
-    lefts = [
-        left
-        for left, other_middle in columns.starts.get(event.end, ())
-        if left > columns.left[event.id] and abs(other_middle - middle) < STAFF_REACH
-    ]
-    return min(lefts) if lefts else ends
-
-
-class _Columns:
-    """Where each chord's bars begin, and which chords begin at each moment, for one paint."""
-
-    def __init__(self, layout: Layout, events: Mapping[int, Event]) -> None:
-        self.left: dict[int, float] = {}
-        middles: dict[int, float] = {}
-        for box, event_id, note in layout.targets:
-            if note is not None:
-                self.left[event_id] = min(box.left, self.left.get(event_id, box.left))
-                middles[event_id] = box.middle
-        self.starts: dict[Fraction, list[tuple[float, float]]] = {}
-        for event_id, left in self.left.items():
-            event = events.get(event_id)
-            if event is not None:
-                self.starts.setdefault(event.onset, []).append((left, middles[event_id]))
 
 
 def chosen_effects() -> set[str]:
@@ -162,6 +131,8 @@ class PracticeDisplay:
         self._places = PlayedPlaces()
         self._staves: frozenset[int] = frozenset()
         self._bursts: dict[int, tuple[float, Verdict]] = {}
+        self._bars_kept: tuple[Layout, list[NoteBar]] | None = None
+        """The bars of the layout painted last: worked out once for it, not at every paint."""
 
     @property
     def active(self) -> bool:
@@ -227,6 +198,7 @@ class PracticeDisplay:
     def set_score(self, score: Score, seconds_at: Callable[[Fraction], float]) -> None:
         """Take the notes of a score: where each begins, for the pulse and the bars."""
         self._score, self._seconds_at = score, seconds_at
+        self._bars_kept = None
         self._events = {}
         self._at = {}
         for event in score.events():
@@ -273,15 +245,27 @@ class PracticeDisplay:
         marks: Mapping[int, Verdict],
         shown: tuple[float, float],
         cursor: Fraction | None = None,
+        across: tuple[float, float] | None = None,
     ) -> None:
         """Paint the shadow and the bars for what shows between two heights, in pixels.
 
-        A key still held charges its bar up to ``cursor``, where the music is now.
+        A key still held charges its bar up to ``cursor``, where the music is now. ``across``
+        is the part of the layout that shows from left to right, in staff spaces: the bars
+        wholly outside it are not painted. None paints them all.
         """
         if self.bars:
-            self._paint_bars(painter, layout, zoom, marks, *shown)
+            self._paint_bars(painter, layout, zoom, marks, shown, across)
+        else:
+            self._bars_kept = None  # nothing is kept of a layout whose bars do not show
         if self.shadow:
             self._paint_shadow(painter, layout, zoom, cursor)
+
+    def _bars_of(self, layout: Layout) -> list[NoteBar]:
+        """The bars of a layout: found once for it, and again only for another layout."""
+        kept = self._bars_kept
+        if kept is None or kept[0] is not layout:
+            kept = self._bars_kept = (layout, note_bars(layout, self._events))
+        return kept[1]
 
     def _paint_bars(
         self,
@@ -289,20 +273,21 @@ class PracticeDisplay:
         layout: Layout,
         zoom: float,
         marks: Mapping[int, Verdict],
-        top: float,
-        bottom: float,
+        shown: tuple[float, float],
+        across: tuple[float, float] | None,
     ) -> None:
         current = theme.score_theme()
         painter.setPen(Qt.PenStyle.NoPen)
-        columns = _Columns(layout, self._events)
-        for box, event_id, note in layout.targets:
-            event = self._events.get(event_id)
-            if note is None or event is None or box.bottom * zoom < top or box.top * zoom > bottom:
+        top, bottom = shown
+        outline = max(zoom * 0.12, 1.5)
+        reach = outline / 2 + 1.0  # how far a bar's outline stands out of it, smoothing included
+        first = -math.inf if across is None else across[0] * zoom - reach
+        last = math.inf if across is None else across[1] * zoom + reach
+        for event_id, box, start, ends in self._bars_of(layout):
+            if box.bottom * zoom < top or box.top * zoom > bottom:
                 continue
-            ends = bar_end(layout, event)
-            if ends is None or ends - box.right < 0.4:
+            if ends * zoom < first or start * zoom > last:
                 continue
-            ends = _meeting(columns, box, event, ends)
             verdict = marks.get(event_id)
             colour = (
                 verdicts.verdict_colour(current, verdict)
@@ -311,7 +296,6 @@ class PracticeDisplay:
             )
             middle = box.middle
             height = (box.bottom - box.top) * zoom
-            start = columns.left[event_id]
             rect = QRectF(
                 start * zoom,
                 middle * zoom - height / 2,
@@ -321,7 +305,7 @@ class PracticeDisplay:
             radius = min(height * CORNER, rect.width() / 2)
             fill = QColor(colour)
             fill.setAlpha(55)
-            painter.setPen(QPen(colour, max(zoom * 0.12, 1.5)))
+            painter.setPen(QPen(colour, outline))
             painter.setBrush(fill)
             painter.drawRoundedRect(rect, radius, radius)
 

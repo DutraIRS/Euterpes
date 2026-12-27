@@ -17,7 +17,7 @@ Un recorrido práctico. Cada paso dice qué hacer y qué deberías ver. Los paso
 
 Pulsa **Ctrl+Espacio** o el botón verde Reproducir, abajo a la izquierda.
 
-**Deberías ver** un cursor que recorre el pentagrama mientras suena la música. Pulsa **Ctrl+Espacio** otra vez para pausar y **Ctrl+.** para detener y volver al inicio.
+**Deberías ver** un cursor que recorre el pentagrama mientras suena la música. Pulsa **Ctrl+Espacio** otra vez para pausar y **Ctrl+.** para detener y volver al inicio. Mientras trabajas en la partitura, la tecla **Espacio** sola hace lo mismo.
 
 Prueba la casilla **Tempo** junto a Reproducir: 50 reproduce a la mitad de velocidad. La partitura no cambia; solo la reproducción va más lenta.
 
@@ -63,6 +63,7 @@ diferente (en la pestaña Notas), un silencio, un puntillo, un sostenido, un sta
 (Marcas), *mf*. Permanecerá pulsado, el puntero lo llevará sobre la partitura y la barra
 inferior indicará qué está armado. Después pulsa cada nota a la que vaya, o arrastra el
 símbolo sobre una nota. El mismo símbolo otra vez, **Esc** o un clic derecho lo desarma.
+Sin nada en mano, un clic derecho abre un menú de lo que se puede hacer ahí.
 
 Con un valor de nota armado, pulsa un lugar vacío del pentagrama para escribir una nota allí.
 
@@ -90,13 +91,13 @@ Pulsa **Ctrl+S** y dale un nombre a la partitura. Luego pulsa **Exportar**, en e
 
 ## 12. Practica
 
-Abre **Práctica** (**Ctrl+2**). Elige tu parte, por ejemplo *Mano derecha*, deja la entrada en *Teclas en pantalla y del ordenador* y pulsa **Empezar a practicar**.
+Abre **Práctica** (**Ctrl+2**). En la cinta, elige tu parte, por ejemplo *Mano derecha*, deja **Configuración** en *Teclas en pantalla y del ordenador* y pulsa **Empezar a practicar**.
 
 ![La página Práctica](../../../website/assets/screenshots/practice-light.png)
 
 Toca la nota resaltada en las teclas en pantalla (o en la fila A, S, D, F… del ordenador). En *Espérame* la música se detiene hasta que tocas la nota correcta.
 
-**Deberías ver** que la música se detiene en cada nota y sigue cuando la tocas. Al terminar, un resumen muestra cuántas notas encontraste y cuántas llegaron a tiempo. Si tienes un teclado MIDI, elígelo en *Entrada*.
+**Deberías ver** que la música se detiene en cada nota y sigue cuando la tocas. Al terminar, un resumen muestra cuántas notas encontraste y cuántas llegaron a tiempo. Si tienes un teclado MIDI, pulsa **Configuración** y elígelo en *Entrada*.
 
 ## 13. Repite en bucle un compás difícil
 

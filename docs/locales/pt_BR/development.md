@@ -98,13 +98,19 @@ Partituras, metadados e histórico são salvos com `core.files.write_safely`: in
 | `tools/screenshots.py <folder>` | Renderiza cada página real, clara e escura, em PNG. |
 | `tools/build_site.py` (`python -m tools.build_site`) | Gera `docs/` e o site em `website/`. |
 | `tools/fetch_engines.py` | Os modelos do homr e do seu leitor de texto, fixados por SHA-256, em `engines/`. |
-| `tools/i18n.py extract`, `check` | Reúne o texto da interface em `messages.json` e aponta traduções ausentes, obsoletas e quebradas. |
+| `tools/accuracy/benchmark.py train` (ou `test --at COMMIT`) | Lê o benchmark da importação de música impressa: um conjunto de treino e um de teste (`tools/accuracy/benchmark.json`), cada um com digitalizações de impressos reais, peças sintéticas e PDFs do Mutopia, os dois últimos lidos como digitalização e a partir dos sinais do próprio PDF. Cada peça é lida em um processo próprio e guardada assim que é lida, de modo que uma execução interrompida continua de onde parou. `--at COMMIT` lê com o programa de um commit, `--compare` põe duas colunas lado a lado, peça por peça. O conjunto de teste é fechado: só é lido para uma versão, com um programa já em commit, e nenhuma de suas peças é nomeada. |
+| `tools/accuracy/omr_accuracy.py --piece NAME --misses` | Uma peça ou um tipo de peça do conjunto de treino, com o que a leitura perdeu ou inventou. |
+| `tools/accuracy/accuracy_table.py` | Imprime os números mais recentes de cada coluna, guardados em `ACCURACY-TABLE.csv`: uma execução de `benchmark.py` põe ali cada coluna que lê. |
+| `tools/accuracy/release_record.py VERSION RUN` | Publica o que uma versão lê: `tools/accuracy/releases/VERSION.json` e `ACCURACY.md`. Recusa quando um número é menor que na versão anterior. |
+| `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | Peças novas para o benchmark: música composta ao acaso a partir de uma semente e gravada pelo LilyPond, para que o leitor seja testado em peças nas quais nunca foi corrigido. |
+| `tools/i18n.py extract`, `check`, `merge`, `rename` | Reúne o texto da interface em `messages.json`; aponta traduções ausentes, obsoletas e quebradas; acrescenta as traduções de um arquivo JSON; mantém as traduções de um texto reescrito. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | O ícone e o subconjunto da fonte musical. |
 
 A documentação fica em `docs/`; traduções, em `docs/locales/<code>/`. O site é gerado, e é
-reconstruído a partir de `docs/` sempre que `main` muda (`.github/workflows/pages.yml`): não edite
-HTML manualmente e inclua `website/` reconstruído em alterações de documentação. Limite afirmações
-ao que código e testes demonstram.
+reconstruído a partir de `docs/` sempre que `main` muda (`.github/workflows/pages.yml`); enquanto a
+versão em `main` não estiver publicada, ele espera, e é reconstruído quando ela é publicada. Não
+edite HTML manualmente e inclua `website/` reconstruído em alterações de documentação. Limite
+afirmações ao que código e testes demonstram.
 
 ## Compilar os pacotes do Windows
 

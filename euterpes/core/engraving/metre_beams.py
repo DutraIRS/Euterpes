@@ -13,7 +13,10 @@ The beats. A metre is counted in the note of its lower number. Its beats hold on
 each, or three where the upper number is a multiple of three greater than three (6/8, 9/8,
 12/16, 6/4); 4/8, 5/8 and 8/8 have beats of their own (:data:`_BEATS`). A file changes the
 length counted in with ``beatBase`` and the beats with ``beatStructure`` or ``\time 2,2,3 7/8``.
-Beats shorter than the bar begin again when they have all gone by.
+Beats shorter than the bar begin again when they have all gone by. The metre is that of the last
+``\time``: numbers that are only shown (``timeSignatureFraction``) count nothing, and bars set
+to another length (``measureLength``) keep its beats. In a bar longer than the metre, and in a
+pickup longer than a bar, all of this begins again each time the metre's length has gone by.
 
 Where a beam ends. A beam ends where a beat begins, and at each bar line. Some metres end
 beams of short notes elsewhere (:data:`_EXCEPTIONS`, or the file's ``beamExceptions``): a rule
@@ -91,12 +94,15 @@ class BeamRule:
     """Where the beams of a metre end.
 
     Attributes:
+        metre: How long a bar of the metre is. Where the bar is longer, the rule begins again
+            each time so much of it has gone by.
         cycle: How long the beats last together; they begin again after that.
         beats: Where in that stretch a beat begins.
         exceptions: For beams whose shortest note is no longer than a length, the places in the
             bar where they end instead, the shortest length first.
     """
 
+    metre: Fraction
     cycle: Fraction
     beats: frozenset[Fraction]
     exceptions: tuple[tuple[Fraction, frozenset[Fraction]], ...] = ()
@@ -109,6 +115,7 @@ class BeamRule:
 
     def ends(self, place: Fraction, shortest: Fraction) -> bool:
         """Whether a beam whose shortest note has this length ends at a place in the bar."""
+        place %= self.metre
         if place == 0:
             return True
         for length, places in self.exceptions:
@@ -128,7 +135,8 @@ def _rule(over: int, under: int, settings: BeatSettings) -> BeamRule:
     exceptions = sorted(
         ((length, _ends(length, groups)) for length, groups in listed), key=lambda each: each[0]
     )
-    return BeamRule(sum(counts) * beat, _ends(beat, (0, *counts[:-1])), tuple(exceptions))
+    beats = _ends(beat, (0, *counts[:-1]))
+    return BeamRule(Fraction(over, under), sum(counts) * beat, beats, tuple(exceptions))
 
 
 def _beats(over: int) -> _Counts:
@@ -177,10 +185,9 @@ def _counted_time(score: Score, position: Fraction) -> TimeSignature:
     index = 0
     if len(times) > 1:
         index = max(bisect_right(times, position, key=lambda change: change.position) - 1, 0)
-    while index > 0 and times[index].time.whole is not None:
+    while index > 0 and not times[index].counted:
         index -= 1
-    time = times[index].time
-    return DEFAULT_TIME if time.whole is not None else time
+    return times[index].time if times[index].counted else DEFAULT_TIME
 
 
 def _settings(event: Event, score: Score) -> BeatSettings:

@@ -2,17 +2,24 @@ package io.github.dutrairs.euterpes
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -21,6 +28,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,10 +37,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import android.graphics.Typeface
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -42,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -163,6 +180,51 @@ fun ToolButton(
     }
 }
 
+/** How wide the edge is over which a row that goes on past it fades out. */
+private val FADE = 28.dp
+
+/** A row that scrolls sideways, and fades out at an edge past which there is more of it. */
+@Composable
+fun Modifier.scrollsSideways(scroll: ScrollState = rememberScrollState()): Modifier {
+    val fromRight = LocalLayoutDirection.current == LayoutDirection.Rtl
+    return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val fade = Size(FADE.toPx(), size.height)
+            val left = if (fromRight) scroll.canScrollForward else scroll.canScrollBackward
+            val right = if (fromRight) scroll.canScrollBackward else scroll.canScrollForward
+            if (left) {
+                val shade = Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, fade.width)
+                drawRect(shade, size = fade, blendMode = BlendMode.DstIn)
+            }
+            if (right) {
+                val from = size.width - fade.width
+                val shade = Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), from, size.width)
+                drawRect(shade, Offset(from, 0f), fade, blendMode = BlendMode.DstIn)
+            }
+        }
+        .horizontalScroll(scroll)
+}
+
+/**
+ * The buttons of a page: on as many lines as they need, so that every one is seen. Beside the
+ * score of a phone on its side, where the height is short, they are one line that scrolls.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ButtonRow(buttons: @Composable () -> Unit) {
+    val around = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+    val apart = Arrangement.spacedBy(8.dp)
+    if (LocalLow.current) {
+        Row(Modifier.fillMaxWidth().scrollsSideways().then(around), horizontalArrangement = apart) { buttons() }
+    } else {
+        FlowRow(Modifier.fillMaxWidth().then(around), horizontalArrangement = apart, verticalArrangement = apart) { buttons() }
+    }
+}
+
+/** Read aloud as [name] by a screen reader, for a control that shows only a sign. */
+fun Modifier.spoken(name: String): Modifier = semantics { contentDescription = name }
+
 /** The kinds of push button the desktop's stylesheet has. */
 enum class Tone { PLAIN, ACCENT, GO }
 
@@ -175,6 +237,7 @@ fun PushButton(
     tone: Tone = Tone.PLAIN,
     enabled: Boolean = true,
     checked: Boolean = false,
+    sides: Dp = 16.dp,
 ) {
     val palette = colours
     val (fill, ink, edge) = when {
@@ -193,7 +256,7 @@ fun PushButton(
             .border(BorderStroke(1.dp, edge), RoundedCornerShape(4.dp))
             .clickable(enabled = enabled, onClick = onClick)
             .defaultMinSize(minHeight = 40.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = sides, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -351,6 +414,13 @@ fun PageTitle(text: String, modifier: Modifier = Modifier) {
     if (LocalCompact.current) return
     Text(text, modifier, color = colours.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
 }
+
+/** A row from left to right in every language, as keys, pitches, sung words and pages of music go. */
+@Composable
+fun MusicRow(modifier: Modifier = Modifier, spacing: Dp = 0.dp, content: @Composable RowScope.() -> Unit) =
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(modifier, Arrangement.spacedBy(spacing), Alignment.CenterVertically, content)
+    }
 
 /** A page's margins: the desktop's on a tablet, narrower on a phone. */
 @Composable

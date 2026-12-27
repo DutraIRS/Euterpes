@@ -37,8 +37,45 @@ class LineItem(
     val event: Int = -1,
 ) : Primitive
 
-/** A filled polygon: a beam. Points as x, y, x, y... */
-class PolygonItem(val points: FloatArray) : Primitive
+/** A filled polygon: the stretch of a beam that is one note's. Points as x, y, x, y... */
+class PolygonItem(val points: FloatArray, val event: Int = -1) : Primitive
+
+/** A whole beam as one shape, and the stretches it is made of, each to take its note's colour. */
+class BeamItem(val points: FloatArray, val stretches: List<PolygonItem>) : Primitive
+
+/**
+ * The items with the stretches of each beam joined into one. A beam comes in a stretch for each
+ * of its notes; painted each for itself they show their seams.
+ */
+internal fun wholeBeams(items: List<Primitive>): List<Primitive> {
+    val found = ArrayList<Primitive>(items.size)
+    val run = ArrayList<PolygonItem>()
+    fun close() {
+        if (run.size < 2) {
+            found += run
+        } else {
+            val (first, last) = run.first().points to run.last().points
+            val corners = first.copyOfRange(0, 2) + last.copyOfRange(2, 6) + first.copyOfRange(6, 8)
+            found += BeamItem(corners, run.toList())
+        }
+        run.clear()
+    }
+    for (item in items) {
+        if (item is PolygonItem && item.points.size == 8) {
+            if (run.isNotEmpty() && !meets(run.last().points, item.points)) close()
+            run += item
+        } else {
+            close()
+            found += item
+        }
+    }
+    close()
+    return found
+}
+
+/** Whether a stretch of a beam begins where the one before it ends. */
+private fun meets(before: FloatArray, after: FloatArray) =
+    before[2] == after[0] && before[3] == after[1] && before[4] == after[6] && before[5] == after[7]
 
 /** A tie or a slur: a curve from 0 to 3 through 1 and 2, thicker in the middle. */
 class CurveItem(val points: FloatArray, val thickness: Float) : Primitive
@@ -145,6 +182,7 @@ private fun Primitive.bounds(): PrimitiveBounds = when (this) {
     is GlyphItem -> PrimitiveBounds(x - 1f, y - 8f, x + 8f, y + 8f)
     is LineItem -> PrimitiveBounds(min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
     is PolygonItem -> points.bounds()
+    is BeamItem -> points.bounds()
     is CurveItem -> points.bounds()
     is TextItem -> {
         val reach = text.length * size
@@ -396,7 +434,7 @@ class Sheets(
             val pages = root.getJSONArray("pages")
             val read = (0 until pages.length()).map { index ->
                 val items = pages.getJSONObject(index).getJSONArray("items")
-                (0 until items.length()).mapNotNull { primitive(items.getJSONArray(it)) }
+                wholeBeams((0 until items.length()).mapNotNull { primitive(items.getJSONArray(it)) })
             }
             val rows = root.getJSONArray("cursor")
             val cursor = (0 until rows.length()).map { index ->
@@ -451,7 +489,7 @@ class Sheets(
                 item.optInt(5, -1), item.optInt(6, -1),
             )
             "l" -> LineItem(item.f(1), item.f(2), item.f(3), item.f(4), item.f(5), item.optInt(6, -1))
-            "p" -> PolygonItem(item.floats(1))
+            "p" -> PolygonItem(item.floats(2), item.getInt(1))
             "c" -> CurveItem(item.floats(1, 8), item.f(9))
             "t" -> TextItem(
                 item.f(1), item.f(2), item.getString(3), item.f(4),

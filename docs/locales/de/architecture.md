@@ -3,12 +3,12 @@
 Euterpes besteht aus fünf Schichten. Ein Test (`tests/test_architecture.py`) lässt den Build fehlschlagen, wenn ein Import gegen eine Regel verstößt.
 
 ```text
-ui/         Qt widgets. The only package that imports PySide6 widgets.
-services/   Use cases without Qt: the open document, playback, practice, recording, importing.
-adapters/   Hardware and external programs: sound card, MIDI ports, LilyPond, homr, MP3, Ogg.
-dsp/        Signal processing with numpy: synthesiser voices, soundfonts, clicks, pitch tracking.
-core/       The domain in pure Python, standard library only: the LilyPond subset, the
-            score model, timing, engraving layout, practice logic, and the ports.
+ui/         Qt-Widgets. Das einzige Paket, das PySide6-Widgets importiert.
+services/   Anwendungsfälle ohne Qt: das offene Dokument, Wiedergabe, Üben, Aufnahme, Import.
+adapters/   Hardware und externe Programme: Soundkarte, MIDI-Ports, LilyPond, homr, MP3, Ogg.
+dsp/        Signalverarbeitung mit numpy: Synthesizer-Stimmen, Soundfonts, Klicks, Tonhöhenerkennung.
+core/       Die Domäne in reinem Python, nur Standardbibliothek: die LilyPond-Teilmenge, das
+            Partiturmodell, Zeitberechnung, Notensatz-Layout, Übelogik und die Ports.
 ```
 
 - `core` importiert ausschließlich die Standardbibliothek.
@@ -55,7 +55,7 @@ Die Entscheidungen dahinter stehen in den [Entscheidungsprotokollen](https://git
 | Schicht | Beispiele |
 |---|---|
 | `dsp/` | `synth.py` (integrierte Stimmen), `sf2.py` und `soundfont.py` (SoundFont-2-Dateien), `switching.py`, `offline.py` (Rendern in Samples), `flac.py` (FLAC-Export, nur mit numpy), `pitch.py` (YIN), `click.py`, `woodblock.py` (der Klang des Rhythmusspiels) |
-| `adapters/` | `audio.py` (Soundkarte), `midi.py`, `lilypond.py`, `omr.py` (homr, ausgeführt von `omr_worker.py` in einem eigenen Prozess; `omr_words.py`, `omr_wedges.py` und `omr_pedal.py`, neben dem Worker in `euterpes/`, lesen Wörter, Gabeln und Pedal einer Seite), `mp3.py` (LAME), `ogg.py` (Ogg Vorbis, über soundfile), `sound_files.py` (Aufnahmen, über miniaudio), `updates.py`, `downloads.py` (Soundfonts und Tectonic, per SHA-256 geprüft) |
+| `adapters/` | `audio.py` (Soundkarte), `midi.py`, `lilypond.py`, `omr.py` (homr, ausgeführt von `omr_worker.py` in einem eigenen Prozess; die rund achtzig Module `omr_*.py` neben dem Worker in `euterpes/` lesen oder berichtigen je eine Sache einer Seite, etwa Wörter, Gabeln oder Pedal), `mp3.py` (LAME), `ogg.py` (Ogg Vorbis, über soundfile), `sound_files.py` (Aufnahmen, über miniaudio), `updates.py`, `downloads.py` (Soundfonts und Tectonic, per SHA-256 geprüft) |
 | `services/` | `session.py`, `player.py`, `render_playback.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
 | `ui/` | `main_window.py` (die Verdrahtung; `window_parts.py` baut seine Teile, die Dateien `*_controller.py` enthalten seine Funktionen), die Seiten, `exercises.py` (die Reiter der Übungen), `staff_editor.py` (Gesten im Notensystem zu Textänderungen), `score_view.py`, `theme.py`, `tutorial.py` |
 

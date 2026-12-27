@@ -37,7 +37,7 @@
 <li><strong>Читаемые снимки окна без экрана (offscreen)</strong> требуют и <code>QT_QPA_PLATFORM=offscreen</code>, и <code>QT_QPA_FONTDIR=C:/Windows/Fonts</code>; без второго каждая буква — пустой квадратик.</li>
 <li><strong>Никогда не трогайте собственные настройки:</strong> задайте <code>EUTERPES_SETTINGS_FILE=&lt;scratch&gt;/settings.ini</code> и <code>LOCALAPPDATA=&lt;scratch&gt;/local</code> до импорта Qt. Набор тестов и <code>tools/screenshots.py</code> уже так делают.</li>
 <li><strong>Управляйте программой, как человек:</strong> постройте <code>MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())</code>, покажите его и используйте щелчки и клавиши <code>QTest</code> на настоящих виджетах. Продвигайте воспроизведение через <code>clock.advance(dt)</code> и <code>window._tick()</code>. Прочитайте текст сеанса и то, что <code>RecordingSynth</code> попросили сыграть, затем сохраните <code>window.grab()</code> и посмотрите на него.</li>
-<li><strong>Пробуйте крайние случаи:</strong> два нотных стана, аккорды, паузы, лиги, n-оли, первую и последнюю ноту, режимы страниц, прокрутки и следования, масштаб, другую тему, большое произведение из библиотеки, «Отменить» и «Повторить».</li>
+<li><strong>Пробуйте крайние случаи:</strong> два нотных стана, аккорды, паузы, лиги, мультиоли, первую и последнюю ноту, режимы страниц, прокрутки и следования, масштаб, другую тему, большое произведение из библиотеки, «Отменить» и «Повторить».</li>
 </ul>
 <h2 id="что-хранится-на-диске">Что хранится на диске</h2>
 <p>Заморожено в 0.9.0, первой бете: каждая следующая версия читает эти данные, и любое изменение требует миграции.
@@ -102,8 +102,28 @@
 <td>Модели homr и его распознавателя текста, закреплённые по SHA-256, в <code>engines/</code>.</td>
 </tr>
 <tr>
-<td><code>tools/i18n.py extract</code>, <code>check</code></td>
-<td>Собирает тексты интерфейса в <code>messages.json</code> и сообщает о недостающих, устаревших и испорченных переводах.</td>
+<td><code>tools/accuracy/benchmark.py train</code> (или <code>test --at COMMIT</code>)</td>
+<td>Читает бенчмарк импорта печатных нот: один обучающий набор и один тестовый (<code>tools/accuracy/benchmark.json</code>), каждый из сканов настоящих изданий, синтетических пьес и PDF из Mutopia, причём последние два читаются и как скан, и по собственным знакам PDF. Каждая пьеса читается в отдельном процессе и сохраняется сразу после чтения, так что остановленный запуск продолжается с того же места. <code>--at COMMIT</code> читает программой указанного коммита, <code>--compare</code> ставит две колонки рядом, пьеса за пьесой. Тестовый набор закрыт: он читается только для выпуска, закоммиченной программой, и ни одна его пьеса не называется.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/omr_accuracy.py --piece NAME --misses</code></td>
+<td>Одна пьеса или один вид пьес обучающего набора, с тем, что чтение пропустило или выдумало.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/accuracy_table.py</code></td>
+<td>Печатает последние числа каждой колонки, хранящиеся в <code>ACCURACY-TABLE.csv</code>: запуск <code>benchmark.py</code> записывает туда каждую прочитанную им колонку.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/release_record.py VERSION RUN</code></td>
+<td>Публикует то, что читает выпуск: <code>tools/accuracy/releases/VERSION.json</code> и <code>ACCURACY.md</code>. Отказывается, если какое-то число ниже, чем в предыдущем выпуске.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/make_synthetic.py --seed N --count 20 --set train</code></td>
+<td>Новые пьесы для бенчмарка: музыка, сочинённая случайно по начальному числу и набранная LilyPond, чтобы чтение проверялось на пьесах, на которых его никогда не исправляли.</td>
+</tr>
+<tr>
+<td><code>tools/i18n.py extract</code>, <code>check</code>, <code>merge</code>, <code>rename</code></td>
+<td>Собирает тексты интерфейса в <code>messages.json</code>; сообщает о недостающих, устаревших и испорченных переводах; добавляет переводы из файла JSON; сохраняет переводы переформулированного текста.</td>
 </tr>
 <tr>
 <td><code>tools/make_icon.py</code>, <code>make_smufl_subset.py</code></td>
@@ -111,7 +131,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>Документация лежит в <code>docs/</code>; переводы — в <code>docs/locales/&lt;code&gt;/</code>. Сайт генерируется и заново собирается из <code>docs/</code> при каждом изменении <code>main</code> (<code>.github/workflows/pages.yml</code>): не правьте сгенерированный HTML вручную и добавляйте пересобранный <code>website/</code> в коммит вместе с изменениями документации. Описывайте только то, что подтверждают код и тесты.</p>
+<p>Документация лежит в <code>docs/</code>; переводы — в <code>docs/locales/&lt;code&gt;/</code>. Сайт генерируется и заново собирается из <code>docs/</code> при каждом изменении <code>main</code> (<code>.github/workflows/pages.yml</code>); пока версия в <code>main</code> не опубликована, сборка ждёт и запускается при её публикации. Не правьте сгенерированный HTML вручную и добавляйте пересобранный <code>website/</code> в коммит вместе с изменениями документации. Описывайте только то, что подтверждают код и тесты.</p>
 <h2 id="сборка-пакетов-windows">Сборка пакетов Windows</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

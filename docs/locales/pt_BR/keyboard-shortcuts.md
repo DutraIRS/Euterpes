@@ -32,7 +32,7 @@ mouse sobre um botão para ver o atalho na dica.
 
 | Ação | Atalho |
 |---|---|
-| Tocar ou pausar | Ctrl+Espaço |
+| Tocar ou pausar | Espaço na partitura; Ctrl+Espaço em qualquer lugar, também no texto |
 | Parar e voltar ao início (e parar o metrônomo) | Ctrl+. |
 | Recomeçar a rodada de prática | Ctrl+R |
 | Silenciar ou reativar o alto-falante | Ctrl+Shift+K |
@@ -44,13 +44,27 @@ mouse sobre um botão para ver o atalho na dica.
 |---|---|
 | Aumentar o zoom | Ctrl+Mais ou Ctrl e roda para cima |
 | Diminuir o zoom | Ctrl+Menos ou Ctrl e roda para baixo |
+| Ajustar a largura das linhas de uma página à janela | Ctrl+0 |
+| Ir para um compasso pelo número | Ctrl+G |
+| O menu do que pode ser feito aqui | Tecla Menu ou Shift+F10, ou um clique com o botão direito |
 | Mostrar uma página por vez | Ctrl+Shift+P |
 | Acompanhar o cursor em uma linha | Ctrl+Shift+F |
 | A página anterior, a página seguinte | Ctrl+Esquerda, Ctrl+Direita |
+| Virar a página, enquanto uma página por vez é mostrada | Page Up, Page Down; Alt e uma seta; uma seta sozinha quando nenhuma nota está selecionada |
+| A primeira página, a última página | Home, End |
 | Desfazer | Ctrl+Z |
 | Refazer | Ctrl+Y |
 | Transpor | Ctrl+Shift+T |
 | Letra na nota selecionada | Ctrl+L |
+
+## O texto da partitura
+
+| Ação | Atalho |
+|---|---|
+| Localizar palavras no texto | Ctrl+F |
+| Localizar palavras e substituí-las | Ctrl+H |
+| O próximo lugar encontrado, o anterior | F3, Shift+F3 (na caixa de busca também Enter, Shift+Enter) |
+| Fechar a barra de busca | Esc |
 
 ## Edição na pauta
 
@@ -72,6 +86,7 @@ Clique primeiro em uma nota. Estas teclas funcionam quando a partitura está em 
 | Duplicar | Ctrl+D |
 | Inserir compasso vazio antes do escolhido | Ins |
 | Mover o compasso escolhido, com uma ferramenta de compasso | Alt+Esquerda, Alt+Direita |
+| Largar a ferramenta em mãos; sem nenhuma, limpar a seleção | Esc |
 
 ## O mouse na partitura
 
@@ -80,9 +95,31 @@ Clique primeiro em uma nota. Estas teclas funcionam quando a partitura está em 
 | Selecionar uma nota | Clique |
 | Selecionar várias | Arraste um retângulo |
 | Adicionar à seleção ou remover dela | Shift+clique ou Ctrl+clique |
-| Mover uma nota | Arraste-a para cima ou para baixo |
+| Mover uma nota | Com a ferramenta **Mover**, arraste-a para cima ou para baixo |
 | Escolher compassos para repetir | Alt e clique ou arraste sobre os compassos |
-| Zoom | Ctrl e roda |
+| Zoom, com a nota sob o ponteiro parada no lugar | Ctrl e roda |
+| Largar a ferramenta em mãos; sem nenhuma, abrir o menu do que pode ser feito aqui | Clique com o botão direito |
+
+## A caixa da letra
+
+**Ctrl+L** a abre na nota selecionada.
+
+| Ação | Tecla |
+|---|---|
+| Escrever a sílaba e ir para a nota seguinte | Espaço ou Tab |
+| Escrevê-la e uni-la à seguinte com um hífen | - |
+| Escrevê-la e voltar uma nota | Shift+Tab |
+| Escrevê-la e parar | Enter |
+| Sair da caixa | Esc |
+
+## O afinador
+
+Clique primeiro na roda de notas.
+
+| Ação | Tecla |
+|---|---|
+| Girar a roda um semitom para baixo ou para cima | Esquerda, Direita |
+| Girá-la uma oitava para baixo ou para cima | Abaixo, Acima ou Page Down, Page Up |
 
 ## O teclado na tela
 

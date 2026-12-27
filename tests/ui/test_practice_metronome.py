@@ -115,9 +115,9 @@ def test_restart_begins_the_run_again_from_the_start(window):
     shown._metronome.set_on(True)
     shown.show_page(PRACTICE)
     panel = shown._practice._panel
-    assert not panel._restart.isVisible(), "no Restart before a run"
+    assert not panel._restart.isEnabled(), "no Restart before a run"
     shown._practice.start()
-    assert panel._restart.isVisible()
+    assert panel._restart.isEnabled()
     # Play the awaited notes for a while so the run moves on.
     for _ in range(6):
         for pitch in sorted(shown._practice._practice.hints):

@@ -648,10 +648,18 @@ class KeyChange:
 
 @dataclass(frozen=True, slots=True)
 class TimeChange:
-    """A time signature that takes effect at a written position."""
+    r"""A time signature that takes effect at a written position.
+
+    printed: Whether its numbers stand there. They do not where the bars only change their
+        length (``\set Timing.measureLength``): ``time`` then has the numbers still in force.
+    counted: Whether its numbers count the beats. They do not where they are only shown, over
+        bars and beats that go on as before (``\set Staff.timeSignatureFraction``).
+    """
 
     position: Fraction
     time: TimeSignature
+    printed: bool = True
+    counted: bool = True
 
 
 @dataclass(frozen=True, slots=True)

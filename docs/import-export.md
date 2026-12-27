@@ -30,6 +30,8 @@ From a PDF that holds its words as text, the title, subtitle, composer and catal
 
 When a page has been read, Euterpes names the bars to compare with it: those where a staff has a moment with neither a note nor a rest, which a printed page never leaves, and those that hold more than the time signature says. Something in them was probably misread; a bar that is not named can still hold a mistake.
 
+The same note in the bottom bar names the pages that gave less than they hold: *No music was read from page 2 of piece.pdf.* for a page that was left out, and *Page 2 of piece.pdf was read only in part: some of its words or signs may be missing.* for a page where a reader of its words or signs broke down.
+
 A PDF is read a page at a time, and the pages that were read are joined: a page homr finds no music on, such as a title page, is left out, and the others are kept. Staccato dots are kept, except a lone dot at either end of a slur, which is the tip of the slur misread as a dot; a fermata under a note stays a fermata.
 
 Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Where most bars of a section add up to another metre than the one read, that metre is taken; a page printed without bar lines keeps each printed line whole, without bar lines or time signatures. Read the result against the page, fix what is wrong in the text (see [Writing music](writing.md)), and play it to hear errors.

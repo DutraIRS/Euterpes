@@ -123,6 +123,9 @@ class Imported:
         doubtful: The numbers of the bars to compare with the page: something in them may have
             been misread.
         unread: The numbers of the pages, from 1, that no music was read from.
+        left_out: What a page was read without, because a reader of its words or signs broke
+            down there: the page's number, from 1, and what was left out and why, in the
+            engine's own words.
     """
 
     texts: tuple[str, ...]
@@ -130,6 +133,12 @@ class Imported:
     exact: bool = False
     doubtful: tuple[int, ...] = ()
     unread: tuple[int, ...] = ()
+    left_out: tuple[tuple[int, str], ...] = ()
+
+    @property
+    def partly(self) -> tuple[int, ...]:
+        """The numbers of the pages, from 1, that were read without one of their parts."""
+        return tuple(dict.fromkeys(page for page, _what in self.left_out))
 
 
 def piece_names(texts: Sequence[str]) -> list[str]:
@@ -153,6 +162,12 @@ UNREAD = NP_(
     "No music was read from pages {pages} of {name}.",
 )
 """What is said of the pages of an import that gave nothing, with its name and their list."""
+PARTLY = NP_(
+    "Page {pages} of {name} was read only in part: some of its words or signs may be missing.",
+    "Pages {pages} of {name} were read only in part: some of their words or signs may be missing.",
+)
+"""What is said of the pages of an import that a reader broke down on, with its name and their
+list."""
 LONGEST_LIST = 12
 
 
@@ -331,7 +346,13 @@ class Importer:
         finally:
             _remove(folder)
         doubtful = doubtful_bars(parse(text).score)
-        return Imported((text,), path.stem, doubtful=doubtful, unread=tuple(watch.unread))
+        return Imported(
+            (text,),
+            path.stem,
+            doubtful=doubtful,
+            unread=tuple(watch.unread),
+            left_out=tuple(watch.left_out),
+        )
 
 
 def _remove(folder: Path) -> None:

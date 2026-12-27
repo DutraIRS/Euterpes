@@ -59,6 +59,8 @@
     <string name="scan_score">Scan a page with the camera</string>
     <string name="scan_reading">Reading the music…</string>
     <string name="scan_wait">The page is read on the phone, in a minute or a few. Nothing leaves the phone.</string>
+    <string name="scan_wait_pages">The pages are read on the phone, each in a minute or a few. Nothing leaves the phone.</string>
+    <string name="scan_page_of">Page %1$d of %2$d</string>
     <string name="listen_reading">Listening to the recording…</string>
     <string name="listen_wait">The recording is listened to on the phone, as the desktop listens. Nothing leaves the phone.</string>
     <string name="listen_cannot_decode">This recording cannot be decoded on this phone</string>
@@ -103,12 +105,16 @@
     <string name="faster">Faster</string>
     <string name="metronome">Metronome</string>
     <string name="constant_speed">Constant speed</string>
-    <string name="where">Bar %1$s · %2$d:%3$04.1f</string>
+    <string name="where_bar">Bar %1$s</string>
+    <string name="where_time" translatable="false">%1$d:%2$04.1f</string>
     <string name="mic_off">Microphone off</string>
     <string name="sound_on">Sound on: tap to mute</string>
     <string name="sound_muted">Sound muted: tap to hear it again</string>
     <string name="opened">Opened %1$s</string>
-    <string name="problems">The text has %1$d problem(s): what can be read is shown</string>
+    <plurals name="problems">
+        <item quantity="one">The text has %1$d problem: what can be read is shown</item>
+        <item quantity="other">The text has %1$d problems: what can be read is shown</item>
+    </plurals>
 
     <!-- The library -->
     <string name="open_this_piece">Open this piece</string>
@@ -174,6 +180,11 @@
     <string name="fewer_bars">Fewer bars of count-in</string>
     <string name="more_bars">More bars of count-in</string>
     <string name="behind_score">Show it behind the score</string>
+    <string name="behind_score_hint">It shows while the metronome ticks.</string>
+    <string name="fewer_beats">Fewer beats</string>
+    <string name="more_beats">More beats</string>
+    <string name="previous_page">Previous page</string>
+    <string name="next_page">Next page</string>
     <string name="behind_score_size">Size of the metronome behind the score</string>
     <string name="metronome_with_score">While the score plays, the metronome clicks at the score\'s tempo.</string>
 
@@ -383,10 +394,9 @@
     <string name="group_clipboard">Clipboard</string>
     <string name="delete">Delete</string>
     <string name="stop_tool">Stop</string>
-    <string name="armed_value">%1$s: tap a place to write, or a note to change its length</string>
+    <string name="armed_value">%1$s: tap a place to write (hold to aim), or a note to change its length</string>
     <string name="armed_span">%1$s: tap the note it starts on, then the one it ends on</string>
     <string name="armed_tool">%1$s: tap notes to apply</string>
-    <string name="group_mouse">Mouse</string>
     <string name="move_tool">Move</string>
     <string name="armed_move">Move: drag a note up or down for its pitch, sideways for its beat</string>
     <string name="group_bars">Bars</string>

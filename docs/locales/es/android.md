@@ -53,7 +53,8 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   Guardar, Importar, Escanear (cuando la aplicación tiene sus modelos), Grabar y Exportar a su derecha), el texto LilyPond coloreado como en el escritorio con su pestaña deslizante (tócala para ocultar o mostrar el texto, arrástrala de lado para ensancharlo o estrecharlo; el ancho se conserva), y la
   partitura dibujada por el motor de grabado propio de Euterpes en hojas A4 con márgenes de 2 cm: pellizcar para ampliar, arrastrar para
   desplazar, Ajustar, pasar de página y un cursor que sigue la reproducción. La partitura es clara sea cual sea el
-  tema del programa, como en el escritorio.
+  tema del programa, como en el escritorio. Un teléfono no tiene pestaña Vista: sus vistas están
+  en el menú ⋮, en *Vista*, dentro y fuera de Editar.
 - **Edición, armar y aplicar, como en el escritorio** ([ADR 9](../../adr/009-read-and-edit.md)):
   un símbolo de la cinta se arma y permanece pulsado, una línea bajo la cinta indica qué está
   armado y cada toque en una nota lo aplica; el mismo símbolo otra vez, o *Detener*, lo desarma.
@@ -66,7 +67,12 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   Notas. La pestaña Marcas contiene articulaciones, ornamentos, dinámicas, palabras, repeticiones
   y pedal; la pestaña Partitura, claves, tonalidades (*Otra tonalidad…* enumera las treinta) e
   indicaciones de compás. Una pulsación larga nombra un símbolo. Un teléfono muestra una sección de una
-  pestaña cada vez, con su nombre en una fila bajo ella.
+  pestaña cada vez, con su nombre en una fila bajo ella, y Editar se abre en los valores de nota.
+- **Apuntar con una nota:** con un valor de nota armado, un toque escribe la nota en la línea o
+  el espacio más cercano. Si en cambio mantienes el dedo sobre el pentagrama, la nota muestra dónde se
+  escribirá, con su nombre encima del dedo, y suena en cada altura nueva; mueve el dedo para
+  apuntar (la nota sube y baja a la mitad de la velocidad del dedo) y levántalo para escribirla.
+  Fuera del pentagrama no se escribe nada.
 - **Palabras:** *Letra* o *Acorde* se arma; un toque en una nota abre un cuadro bajo ella, como
   en el escritorio, y desarma la herramienta. En la letra, Espacio pasa a la siguiente nota
   y un guion une la sílaba con la siguiente; la tecla Listo o ✓ del teclado escribe y cierra;
@@ -119,19 +125,23 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   instrumento. *Títulos* edita la dedicatoria, el título, el subtítulo, el compositor y el opus
   en un solo paso de Deshacer. *Transponer* lleva las notas elegidas o toda la partitura un
   intervalo arriba o abajo, o a una tonalidad por el camino más corto.
-- **Tres formas de mostrar la partitura**, como en el escritorio, en la pestaña Vista: *Páginas*
-  (hojas del papel elegido), *Desplazamiento* (una tira larga, cuyas líneas ocupan el ancho de la
+- **Tres formas de mostrar la partitura**, como en el escritorio, en la pestaña Vista (en un
+  teléfono, ⋮ ▸ *Vista*): *Páginas* (hojas del papel elegido), *Desplazamiento* (una tira larga,
+  cuyas líneas ocupan el ancho de la
   vista con el zoom actual y se vuelven a disponer al ampliar o reducir) y *Seguimiento* (una línea
   interminable sin los títulos, que se desliza dejando el cursor inmóvil a un quinto del
   principio; la clave, la tonalidad y el compás permanecen a la izquierda sobre los compases que
   pasan). *Velocidad constante*, en la barra inferior, espacia las notas por tiempo para que el
   cursor se mueva a una sola velocidad en cualquiera de las tres formas. La elección se guarda. En *Páginas*, *Dos páginas* muestra las
-  hojas de dos en dos, como un libro abierto, y *Horizontal* las pone en una fila que se
-  desplaza de lado, como en el escritorio.
+  hojas de dos en dos, como un libro abierto, y *Horizontal*, en una tableta, pone las hojas en
+  apaisado, como en el escritorio. La música que está a la vista sigue a la vista cuando cambia la
+  forma de mostrarla o se gira la pantalla.
 - **Editar o leer:** *Editar* (al lado de Deshacer) cambia entre editar y leer la partitura:
   fuera de Editar, un dedo mueve la música en cualquier dirección y la impulsa, dos pellizcan
   para ampliar, un doble toque amplía o vuelve al ancho de la hoja, y no se elige ni se arma
-  nada. Un teléfono muestra las pestañas de la cinta solo en Editar.
+  nada. Un teléfono muestra las pestañas de la cinta solo en Editar. El *Atrás* de Android
+  retrocede un paso cada vez: de otra página a Escribir; luego sale de la herramienta armada, del
+  texto y de Editar, y solo entonces de la aplicación.
 - **Nuevo y Guardar**, como en el escritorio: Nuevo empieza con la breve melodía del escritorio; una pieza
   incluida se abre como copia, así que su primer Guardar pide un título y la guarda como tuya
   en *Mis partituras* de la biblioteca (con sus imágenes), y los guardados siguientes escriben allí. Un
@@ -163,9 +173,14 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   solo en memoria y una toma se detiene a los veinte minutos.
 - **Escanear**, al lado de Importar (en el menú ⋮ en un teléfono): la aplicación de cámara
   fotografía una página y homr lee su música en el teléfono, como el escritorio lee un escaneo,
-  en un minuto o unos pocos (Cancelar deja de esperar). La partitura se abre como una nueva, aún
-  sin guardar. Importar y *Añadir una pieza…* leen del mismo modo una imagen PNG o JPEG, y una
-  foto compartida con Euterpes desde la galería también se abre así. El teléfono lee de una imagen
+  en un minuto o unos pocos (una barra muestra cuánto lleva, y Cancelar interrumpe la lectura). La
+  partitura se abre como una nueva, aún sin guardar. Importar y *Añadir una pieza…* leen del mismo
+  modo una imagen PNG o JPEG, y una foto compartida con Euterpes desde la galería también se abre
+  así. También se lee un PDF, elegido o compartido: Android dibuja sus páginas y homr las lee una
+  tras otra en una sola partitura, así que diez páginas tardan diez veces más; mientras tanto, la
+  pantalla sigue encendida. El escritorio lee un PDF hecho con un programa de música a partir de los
+  signos que contiene el archivo, más rápido y con menos errores; el teléfono lee todos los PDF
+  como un escaneo. El teléfono lee de una imagen
   lo mismo que el escritorio, con los mismos lectores (homr y RapidOCR): las notas, las marcas,
   el pedal y las palabras (título, compositor, *dolce*, nombres de acordes). Nada sale del
   teléfono: la imagen se borra en cuanto se ha leído, y la propia aplicación nunca abre la
@@ -179,8 +194,8 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   pulsación larga crea, cambia el nombre, mueve (*Mover a…*, en vez de arrastrar) o elimina
   categorías y piezas; eliminar una pieza borra sus archivos porque Android no tiene
   papelera. *Añadir una pieza…* lee un archivo LilyPond, MusicXML, MEI, ABC, MIDI o LaTeX,
-  una grabación o (cuando la aplicación tiene sus modelos) una imagen PNG o JPEG de una página,
-  y pide sus detalles. La biblioteca vive en el almacenamiento de la aplicación: no se puede elegir su
+  una grabación o (cuando la aplicación tiene sus modelos) un PDF o una imagen PNG o JPEG de una
+  página, y pide sus detalles. La biblioteca vive en el almacenamiento de la aplicación: no se puede elegir su
   carpeta. Un teléfono muestra los detalles bajo el árbol y las páginas a pantalla completa
   (*Vista previa*).
 - **Práctica**, como en el escritorio: elige tu parte; *Espérame* o *Mantener el tempo*; oye
@@ -247,8 +262,9 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   tono. Android solicita el micrófono la primera vez; no se guarda nada de lo escuchado.
 - **El silencio general del micrófono** en la barra inferior, como en el escritorio: silenciado, no escucha nada.
 - **Opciones**, en las páginas del escritorio. *General*: nombres de notas (letras, letras
-  alemanas o solfeo), empezar con la última pieza, la copia de la partitura guardada en los
-  archivos exportados (no en PDF) y el aviso de lo que no puede contener un formato, Donar, y el
+  alemanas o solfeo), empezar con la última pieza (activado salvo que lo desactives), la copia de la
+  partitura guardada en los archivos exportados (no en PDF) y el aviso de lo que no puede contener
+  un formato, Donar, y el
   menú Ayuda del escritorio (*Documentación*, *Informar de un problema…*, ambos en el
   navegador). *Apariencia*: temas,
   acento, colores propios para texto y selección, tema de la partitura, tamaño y saltos de
@@ -272,9 +288,10 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   tarea en cuanto avanzas más allá de ella.
 - **Vistas del pulso**, como en el escritorio: además del péndulo, una barra de tiempos, una bola
   que se balancea, un círculo y un polígono (Metrónomo, *Vista*); un toque en ellos inicia y detiene el metrónomo.
+- **El metrónomo detrás de la partitura**, como en el escritorio: *Mostrarlo detrás de la partitura* en la página Metrónomo, con su tamaño. Se ve pálido detrás de las notas, en la vista elegida allí, mientras el metrónomo marca. El papel, el metrónomo y las notas son tres capas, así que un cuadro de su oscilación no vuelve a dibujar ninguna de las otras dos.
 - **El icono** es adaptable, hecho a partir del dibujo del escritorio (`tools/lyre.svg`) por
   `tools/make_icon.py`: el lanzador lo recorta con su propia forma y los iconos con tema tiñen la lira.
-- **Teléfonos** (primero en vertical; una sola aplicación, que adopta el diseño de teléfono en una pantalla de menos de
+- **Teléfonos** (una sola aplicación, que adopta el diseño de teléfono en una pantalla de menos de
   600 dp de ancho o de menos de 480 dp de alto, y cambia al instante cuando se gira una tableta o se despliega un teléfono):
   Escribir, Práctica, Herramientas, Biblioteca y Opciones (≡) en la parte inferior, con accesos
   directos al Afinador y al Metrónomo en la barra de controles; una barra superior delgada con
@@ -287,12 +304,17 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   la pantalla. Reproducir, detener, dónde está la música, el Afinador, el Metrónomo, el tempo (su menú contiene
   el interruptor del metrónomo), el micrófono y el sonido permanecen a la vista. La Biblioteca coloca los detalles
   debajo del árbol; los controles del Metrónomo pasan a varias líneas y las tarjetas del Afinador se desplazan.
+- **Un teléfono de lado** tiene las páginas a lo largo de la izquierda, el título y los controles de
+  reproducción en una sola barra, y las herramientas junto a la música en vez de debajo: la cinta en
+  Editar, las opciones de Práctica y de sus juegos, los controles del Metrónomo junto a su imagen,
+  el tono y el gráfico del Afinador junto a su rueda, los detalles de una pieza junto al árbol de la
+  biblioteca. La partitura se dispone para la pantalla ancha.
 
 Todavía no en Android: en Práctica, elegir compases de bucle en la partitura
-y exportar una grabación como vídeo; las exportaciones FLAC y Ogg Vorbis; el tono del afinador con un soundfont (es el sencillo), importar escaneos
-en PDF, y un diseño horizontal para un teléfono girado.
-La sombra de una nota bajo el puntero y sus líneas adicionales, que el escritorio muestra al
-pasar el ratón, no tienen sentido en una pantalla táctil.
+y exportar una grabación como vídeo; las exportaciones FLAC y Ogg Vorbis; y el tono del
+afinador con un soundfont (es el sencillo).
+La sombra de una nota que el escritorio muestra al pasar el ratón aparece aquí mientras se
+mantiene un dedo sobre el pentagrama.
 
 ## Compilación
 
@@ -317,7 +339,7 @@ El proyecto Gradle está en `android/`.
 - Los wheels del escaneo con la cámara (numpy y Pillow, con las bibliotecas que enlazan) vienen
   del índice de paquetes de Chaquopy, fijados por hash y comprobados para la alineación de 16 KB:
   `python android/fetch_wheels.py`, una vez, antes de la primera compilación.
-- Los tres modelos de homr y los tres del lector de texto van en un paquete de recursos de
+- Los seis modelos de homr y los tres del lector de texto van en un paquete de recursos de
   instalación (`android/models`), que Google Play instala con la app: `python tools/fetch_engines.py`
   los pone en `engines/homr`, y la compilación los enlaza en el paquete (enlaces duros, o
   copias donde el disco no los admite). Un APK no lleva paquetes de recursos, así que un APK de

@@ -52,10 +52,14 @@ No new major features are planned beyond two, and bug fixes:
 
 - **Method books and exercises** (Hanon, Wohlfahrt, Taffanel & Gaubert…), offered by the
   installer.
-- **More accurate PDF import:** 95 % of notes right in pitch and length, from 64 % now over
-  fifteen Mutopia pieces (98–100 % on simple two-staff ones). The benchmark will separate what
-  the importer can fix, and bars that do not add up will be repaired from what homr read of each
-  staff, where dense piano and unmarked tuplets go wrong today.
+- **More accurate import of printed music.** It is measured on a closed test set, pieces the
+  work never looks at. With 1.4.2, scans of old study books: 99 % of the notes right in pitch,
+  length and place in the bar, and three fingerings in four. Scores of every kind drawn at
+  random from Mutopia and read as scans: 93 % of the notes; of 68 pieces, 28 come out right to
+  the note and 10 lose more than a tenth of their notes. Those pieces come next, then the
+  fingerings and the other small marks of old prints. From 1.4.2 on, each release
+  publishes its numbers by set, kind of piece and kind of mark in [ACCURACY.md](ACCURACY.md),
+  and one that reads worse than the release before is held back.
 
 ## Try from source
 

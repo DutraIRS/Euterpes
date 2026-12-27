@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import androidx.core.view.WindowCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -41,6 +42,14 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handOver(intent) // not again when Android restores the app
         setContent {
             EuterpesTheme(state.themeName, state.options.accent, state.options.textColour) {
+                val dark = colours.dark
+                LaunchedEffect(dark) {
+                    // The clock and the signs beside it go by the app's theme, not by the system's.
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !dark
+                        isAppearanceLightNavigationBars = !dark
+                    }
+                }
                 LaunchedEffect(Unit) {
                     while (true) {
                         // Asleep until something moves; then follow it every frame, and once more
@@ -51,11 +60,12 @@ class MainActivity : ComponentActivity() {
                         } while (state.moving || state.settling)
                     }
                 }
-                // The screen stays lit while anything sounds, listens or is practiced, and while a
-                // recording into notation goes on: a dark screen sends the app to the background,
-                // which stops them all, and playing an instrument touches no screen.
+                // The screen stays lit while anything sounds, listens or is practiced, while a
+                // recording into notation goes on, and while a page is read, for minutes: a dark
+                // screen sends the app to the background, which stops them all, and playing an
+                // instrument touches no screen.
                 val window = androidx.compose.ui.platform.LocalView.current
-                val awake = state.moving || state.recorder.running
+                val awake = state.moving || state.recorder.running || state.scanning
                 androidx.compose.runtime.DisposableEffect(awake) {
                     window.keepScreenOn = awake
                     onDispose { window.keepScreenOn = false }

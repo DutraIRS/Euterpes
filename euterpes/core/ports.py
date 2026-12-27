@@ -350,6 +350,10 @@ class Watch:
         """Set to ask the reading to give up."""
         self.unread: list[int] = []
         """The numbers of the pages nothing was read from, from 1: the engine says them here."""
+        self.left_out: list[tuple[int, str]] = []
+        """What the engine read a page without, because one of its readers broke down there
+        (the words, the hairpins, the fingerings): the page's number, from 1, and what was left
+        out and why, as the engine says it."""
         self._progress = progress
 
     def stop(self) -> None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import threading
 from collections import defaultdict
 from fractions import Fraction
 from pathlib import Path
@@ -313,11 +314,36 @@ def test_a_box_of_a_page_says_what_is_read_there_surely_and_not_known(
     assert text_in((95.0, 90.0, 125.0, 130.0)) == text
 
 
+def test_a_page_is_opened_once_for_the_boxes_read_in_it_at_one_time(tmp_path, monkeypatch):
+    monkeypatch.setattr(omr_worker, "_words", _says("3"))
+    opened, begun, go_on = [], threading.Event(), threading.Event()
+    open_it = omr_worker.picture_of
+
+    def slowly(path: str) -> Any:
+        opened.append(path)
+        begun.set()
+        go_on.wait(10)
+        return open_it(path)
+
+    monkeypatch.setattr(omr_worker, "picture_of", slowly)
+    text_in = omr_worker._text_in(_page(tmp_path), [])
+    box = (95.0, 90.0, 125.0, 130.0)
+    readers = [threading.Thread(target=text_in, args=(box,)) for _ in range(2)]
+    readers[0].start()
+    assert begun.wait(10)
+    readers[1].start()
+    readers[1].join(0.2)  # it waits for the first one's picture, and opens none meanwhile
+    go_on.set()
+    for reader in readers:
+        reader.join(10)
+    assert len(opened) == 1
+
+
 def test_a_page_whose_dynamics_cannot_be_read_is_mended_all_the_same(tmp_path, monkeypatch):
     monkeypatch.setattr(omr_worker, "_words", lambda *_args, **_options: None)
     monkeypatch.setattr(omr_worker, "letters_clear", lambda *args: 1 / 0)
     mended, said = _mended(_page(tmp_path), _voice(), lines=[[STAFF]], space=float(SPACE))
-    assert said.startswith("letters not read: ")
+    assert said.startswith("left out : letters not read: ")
     assert {note.rhythm for note in _notes(mended)} == {"note_12"}
 
 
@@ -336,7 +362,7 @@ def test_a_page_that_cannot_be_mended_is_written_as_homr_read_it(tmp_path):
     lost = str(tmp_path / "gone.png")
     mended, said = _mended(lost, voice, lines=[[STAFF]], space=float(SPACE))
     assert mended is voice
-    assert said.startswith("lengths not mended: ")
+    assert said.startswith("left out : lengths not mended: ")
 
 
 def _five_at_the_end(folder: Path) -> tuple[str, list[Any]]:

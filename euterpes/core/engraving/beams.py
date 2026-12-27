@@ -242,13 +242,8 @@ class BeamDrawer:
         ]
         middle = y_of(0, first.top)
         given = group[0].place("Beam.positions")  # by hand, in the same frame
-        left_y, right_y = given or beam_positions(
-            beamed,
-            last.x - first.x + QUANT_STEM,
-            QUANT_BEAM,
-            QUANT_LINE,
-            self._room(staff, group, stems, up),
-        )
+        width = last.x - first.x + QUANT_STEM
+        left_y, right_y = given or self._placed(beamed, width, self._room(staff, group, stems, up))
 
         def beam_y(x: float) -> float:
             return middle - (left_y + (right_y - left_y) * (x - left) / span)
@@ -263,6 +258,18 @@ class BeamDrawer:
             self._beamed_at[event.id] = (slope, self._ends[event.id] - sign * depth)
         for level in range(levels):
             self._beam_level(group, stems, level, beam_y, -sign)
+
+    def _placed(
+        self, beamed: list[BeamedStem], width: float, room: BeamRoom | None
+    ) -> tuple[float, float]:
+        """Where a beam lies (:func:`beam_positions`), found once for the same stems."""
+        if room is not None:  # what stands between the stems counts too
+            return beam_positions(beamed, width, QUANT_BEAM, QUANT_LINE, room)
+        known = self._canvas.analysis.beam_places
+        key = tuple(beamed), width
+        if key not in known:
+            known[key] = beam_positions(beamed, width, QUANT_BEAM, QUANT_LINE)
+        return known[key]
 
     def _room(
         self, staff: Staff, group: list[Event], stems: list[_Stem], up: bool
@@ -493,15 +500,12 @@ class BeamDrawer:
             self._tuplet_bracket(min(xs) - 0.6, max(xs) + 0.6, y - 0.75, up)
 
     def _single_unbroken_beam(self, members: list[Placed]) -> bool:
-        """Whether one unbroken beam spans every note of the tuplet group."""
+        """Whether one unbroken beam spans every note of the tuplet group, which has some."""
         if any(item.event.kind is not EventKind.NOTE for item in members):
             return False
         member_ids = {item.event.id for item in members}
-        for _staff, beam_events in self._canvas.analysis.beams:
-            beam_ids = {event.id for event in beam_events}
-            if member_ids.issubset(beam_ids):
-                return True
-        return False
+        beams = self._canvas.analysis.beams_of([members[0].event.id])
+        return any(member_ids <= {event.id for event in events} for _staff, events in beams)
 
     def _tuplet_bracket(self, left: float, right: float, y: float, up: bool) -> None:
         hook = 0.6 if up else -0.6

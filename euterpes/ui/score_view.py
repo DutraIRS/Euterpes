@@ -27,6 +27,7 @@ from typing import Any
 from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QUrl, Signal
 from PySide6.QtGui import (
     QColor,
+    QContextMenuEvent,
     QCursor,
     QDesktopServices,
     QDragEnterEvent,
@@ -34,6 +35,7 @@ from PySide6.QtGui import (
     QDragMoveEvent,
     QDropEvent,
     QFontDatabase,
+    QHelpEvent,
     QKeyEvent,
     QMouseEvent,
     QMoveEvent,
@@ -45,7 +47,14 @@ from PySide6.QtGui import (
     QResizeEvent,
     QWheelEvent,
 )
-from PySide6.QtWidgets import QAbstractScrollArea, QApplication, QSizePolicy, QStyle, QWidget
+from PySide6.QtWidgets import (
+    QAbstractScrollArea,
+    QApplication,
+    QSizePolicy,
+    QStyle,
+    QToolTip,
+    QWidget,
+)
 
 from euterpes import settings
 from euterpes.core import note_colours
@@ -82,6 +91,7 @@ from euterpes.ui import (
     theme,
 )
 from euterpes.ui.metronome_ghost import MetronomeGhost
+from euterpes.ui.pointer_tag import PointerTag
 from euterpes.ui.practice_display import PracticeDisplay
 from euterpes.ui.recent_layouts import RecentLayouts
 from euterpes.ui.score_annotations import ScoreAnnotations
@@ -105,6 +115,9 @@ FIT_MARGIN_SHARE = 0.06
 
 STAFF_SPACE_MM = DEFAULT_SPACE_MM
 """A staff space on paper, as the printed page has it: the page margin's unit."""
+
+LINES_FILL = 0.97
+"""The share of the width in sight that lines fitted to it take."""
 
 REVEAL_MARGIN = 24
 """Room kept above something scrolled into view, in pixels."""
@@ -132,9 +145,9 @@ class ScoreView(ScoreAnnotations):
     note_dragged = Signal(int, int, int)
     """A note let go after a drag: event, note, steps up (negative for down)."""
     staff_dragged = Signal(int, int, int)
+    """A note dragged onto the other staff of its instrument: event, that staff, steps moved."""
     note_shifted = Signal(int, object, int, int)
     """A note dragged sideways and let go: its event id, and the written position it landed on."""
-    """A note dragged onto the other staff of its instrument: event, that staff, steps moved."""
     note_toggled = Signal(int)
     """Shift or Ctrl and a click on an event: add it to the selection or take it out."""
     rectangle_selected = Signal(list, bool)
@@ -145,8 +158,13 @@ class ScoreView(ScoreAnnotations):
     """A palette symbol dropped: the symbol, the event and note under it (or -1), the place."""
     command = Signal(str)
     """An editing key: "up", "octave down", "rest", "value 2", "add c" and so on."""
-    zoom_requested = Signal(float)
-    """Ctrl and the wheel: a factor to zoom by."""
+    menu_requested = Signal(QPoint, int, object)
+    """A menu was asked for: where on the screen, the event it is about or -1, and the written
+    position there."""
+    play_pressed = Signal()
+    """Space was pressed on the score: play or pause."""
+    zoom_requested = Signal(float, QPointF)
+    """Ctrl and the wheel: a factor to zoom by, and the point of the view under the pointer."""
     bars_chosen = Signal(int, int)
     """Alt and a click or drag over bars: the indices of the first and the last bar."""
     bar_insert_requested = Signal(int, object)
@@ -154,13 +172,15 @@ class ScoreView(ScoreAnnotations):
     bar_dragged = Signal(int, int, int)
     """A bar was dragged with a Bar tool: its index, where it was let go, and the staff."""
     page_changed = Signal()
+    """Page mode turned to another page, or the pages were laid out again."""
     physical_scale_changed = Signal()
+    """The score came with another staff size or another paper than the one shown before."""
     titles_requested = Signal()
-    chord_double_clicked = Signal(int)
     """The titles at the head of the score were double-clicked: change them."""
+    chord_double_clicked = Signal(int)
+    """A chord symbol was double-clicked: the event it stands at."""
     score_shown = Signal()
     """A score was laid out and shown: what sits on a note may have to move with it."""
-    """Page mode turned to another page, or the pages were laid out again."""
     FOLLOW_LEAD_SPACES = 5.0
     """The least room between the held signs and the cursor in follow mode, in staff spaces."""
 
@@ -171,6 +191,7 @@ class ScoreView(ScoreAnnotations):
         super().__init__(parent)
         self.ghost = MetronomeGhost()
         """The metronome shown behind the notes, when it is."""
+        self._tag = PointerTag(self)
         self._painter = ScorePainter(music_font)
         self._score: Score | None = None
         self._seconds_at: Callable[[Fraction], float] | None = None
@@ -247,6 +268,8 @@ class ScoreView(ScoreAnnotations):
         self._bars: tuple[int, int] | None = None
         self._bar_drag: bar_handles.BarDrag | None = None
         self._pointer_at: QPointF | None = None
+        self._put_down = False
+        """Whether the last right-click put a tool down, and so opens no menu."""
         self.setMouseTracking(True)  # to show the hand over a link without a button held
 
     def _init_askers(self) -> None:
@@ -255,6 +278,8 @@ class ScoreView(ScoreAnnotations):
         """A widget that takes the keys instead of the score, such as the piano while practicing."""
         self.writes_on_rests: Callable[[], bool] = lambda: False
         """Whether a click on a rest writes a note into it (Edit state, the value tool armed)."""
+        self.tool_armed: Callable[[], bool] = lambda: False
+        """Whether any tool is armed: a right-click then puts it down and opens no menu."""
         self.move_armed: Callable[[], bool] = lambda: False
         """Whether the Move tool is armed: only then does a press on a note start a drag."""
         self.bar_armed: Callable[[], bool] = lambda: False
@@ -267,6 +292,8 @@ class ScoreView(ScoreAnnotations):
         """Whether a span tool holds an anchor: the cross pointer shows it waits (ADR 9 §4)."""
         self.pointer_miniature: Callable[[float], QPixmap | None] | None = None
         """The armed tool's icon carried at the pointer, by the screen's scale; None disarmed."""
+        self.describe: Callable[[int, int | None], str] = lambda _event, _note: ""
+        """What to say of an event, and which note of it, while the mouse rests on it."""
         self.catch_up: Callable[[], None] = lambda: None
         """Called before a press, a key or a drop is taken: a text just typed or undone and not
         yet read is read and shown first, so that what is hit is what the score now says."""
@@ -332,6 +359,54 @@ class ScoreView(ScoreAnnotations):
         self._zoom = min(max(zoom, 2.5), 24.0)
         self._relayout()
 
+    def zoom_at(self, zoom: float, point: QPointF | None = None) -> None:
+        """Change the size of the score and keep a point of it where it is on the screen.
+
+        Args:
+            zoom: Pixels per staff space.
+            point: The point of the view, as under the pointer; the middle of what shows if None.
+        """
+        point = QPointF(self._sight().center()) if point is None else point
+        spot = None
+        if self._layout is not None and not self._follow:  # there the cursor stands still
+            spot = score_geometry.spot_at(self._layout, self._panes, point, self._zoom)
+        area = self._scroll_area()
+        if area is None:
+            self.set_zoom(zoom)
+            return
+        bars = area.horizontalScrollBar(), area.verticalScrollBar()
+        across, down = (bar.value() for bar in bars)  # a smaller score pulls the bars in
+        self.set_zoom(zoom)
+        # The scroll area takes the view's new size, a smaller one too, only once it is told of it.
+        QApplication.sendEvent(area, QEvent(QEvent.Type.LayoutRequest))
+        if spot is None or self._layout is None:
+            return
+        now = score_geometry.point_of(spot, self._layout, self._panes, self._zoom)
+        if now is not None:
+            bars[0].setValue(across + round(now.x() - point.x()))
+            bars[1].setValue(down + round(now.y() - point.y()))
+
+    def fit_lines(self) -> bool:
+        """Zoom so the lines of a sheet fill the width in sight, the sheet's margins out of it.
+
+        Returns:
+            Whether there is paper to fit; without it the lines fill the width at any zoom.
+        """
+        width = self.physical_sheet()[0] if self._page_mode else 0.0
+        area = self._scroll_area()
+        if width <= 0.0 or area is None:
+            return False
+        margins = self.sheet_margins()
+        room = self._room().width()
+        spaces = width * self._together - margins.left - margins.right
+        gaps = (self._together - 1) * SHEET_GAP
+        self.zoom_at((room * LINES_FILL - gaps) / spaces)
+        here = score_panes.pane_at(self._panes, QPointF(self._sight().center()))
+        if here is not None and here.sheet is not None and self._layout is not None:
+            start = score_panes.music_left(self._layout, self._panes, here, self._zoom)
+            area.horizontalScrollBar().setValue(round(start - room * (1 - LINES_FILL) / 2))
+        return True
+
     def set_cursor(self, position: Fraction | None) -> None:
         """Move the playback cursor to a written position, or hide it."""
         if position == self._cursor:
@@ -340,7 +415,7 @@ class ScoreView(ScoreAnnotations):
         if self._follow:  # the whole line slides
             self._recentre_follow()
             self.update()
-        elif self.practice.shadow or self.practice.bars:  # drawn up to the cursor, anywhere
+        elif self.practice.shadow:  # a key still held is drawn up to the cursor, anywhere
             self.update()
         else:
             for place in (old, position):
@@ -547,6 +622,24 @@ class ScoreView(ScoreAnnotations):
     def event_rect(self, event_id: int) -> QRectF | None:
         """Where an event's heads or rest are drawn, in pixels of the view; None if not drawn."""
         return score_geometry.event_rect(self._layout, self._panes, event_id, self._zoom)
+
+    def tell(self, words: str) -> None:
+        """Say something at the hand for a moment: beside the click, or else the notes chosen."""
+        chosen = self.event_rect(max(self._selected)) if self._selected else None
+        self._tag.say(words, self._sight(), chosen)
+
+    def tell_at_loop(self, words: str) -> bool:
+        """Say something where the shaded bars end; False when no end of them is in sight."""
+        if self._loop is None or self._layout is None:
+            return False
+        sight = self._sight()
+        ends = [
+            band.translated(pane.dx, pane.dy)
+            for pane in self._panes
+            for band in score_overlays.loop_bands(self._layout, self._zoom, pane, self._loop)
+        ]
+        seen = [band for band in ends if sight.contains(band.bottomRight().toPoint())]
+        return bool(seen) and self._tag.say(words, sight, seen[-1])
 
     def reveal(self, rect: QRectF) -> None:
         """Scroll so a part of the view shows: by whole sheets in page mode when they fit."""
@@ -1059,7 +1152,9 @@ class ScoreView(ScoreAnnotations):
             painter.setClipRect(pane.sheet.translated(-pane.dx, -pane.dy))
         self._paint_annotations(painter, self._panes.index(pane))
         painter.setClipRect(pane.clip.translated(-pane.dx, -pane.dy))
-        self.practice.paint(painter, self._layout, z, self._marks, (top, bottom), self._cursor)
+        self.practice.paint(
+            painter, self._layout, z, self._marks, (top, bottom), self._cursor, across
+        )
         place = self._cursor_place()
         if place is not None and pane.holds(place.system):
             self._paint_cursor(painter, place)
@@ -1242,11 +1337,13 @@ class ScoreView(ScoreAnnotations):
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Select the note or rest under the mouse, ready to drag it; or report the place."""
         super().mousePressEvent(event)
+        self._tag.hand_at(event.position())
         self.catch_up()
         if event.button() is Qt.MouseButton.MiddleButton:
             self._start_pan(event)
             return
         if event.button() is Qt.MouseButton.RightButton:
+            self._put_down = self.tool_armed() or self.annotation_mode is not None
             self.set_annotation_mode(None)
             self.command.emit("disarm")  # a right-click stops the armed tool (ADR 9 §3)
             return
@@ -1265,6 +1362,29 @@ class ScoreView(ScoreAnnotations):
         if self.bar_armed() and plain and self._press_with_bar_tool(event):
             return
         self._press_on_music(event)
+
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:  # noqa: N802 - Qt's name
+        """Ask for the menu of the place clicked, or of the selection when a key asked for it.
+
+        The right-click that puts a tool down opens none (ADR 9 §3).
+        """
+        put_down, self._put_down = self._put_down, False
+        if event.reason() is QContextMenuEvent.Reason.Mouse:
+            point = QPointF(event.pos())
+            found = self._music_at(point)
+            if put_down or self._layout is None or found is None:
+                return
+            hit = self._layout.event_at(*found)
+            event_id = -1 if hit is None else hit.event_id
+        else:
+            event_id = max(self._selected, default=-1)
+            chosen = self.event_rect(event_id)
+            if chosen is None:
+                return
+            point = chosen.center()
+        place = self._place_under(point)
+        if place is not None:
+            self.menu_requested.emit(self.mapToGlobal(point.toPoint()), event_id, place.position)
 
     def _press_on_music(self, event: QMouseEvent) -> None:
         """A left press on the music: select, start a drag, or begin a rectangle (ADR 9 §3).
@@ -1407,6 +1527,21 @@ class ScoreView(ScoreAnnotations):
             self._update_miniature(old)
         super().leaveEvent(event)
 
+    def event(self, event: QEvent) -> bool:
+        """Say what the note is that the mouse rests on, for as long as it does."""
+        if event.type() == QEvent.Type.ToolTip and isinstance(event, QHelpEvent):
+            found = self._music_at(QPointF(event.pos()))
+            hit = self._layout.event_at(*found) if self._layout and found else None
+            words = self.describe(hit.event_id, hit.note) if hit is not None else ""
+            if hit is not None and words:
+                around = self.event_rect(hit.event_id)
+                area = around.toAlignedRect() if around is not None else QRect()
+                QToolTip.showText(event.globalPos(), words, self, area)
+            else:
+                QToolTip.hideText()
+            return True
+        return super().event(event)
+
     def refresh_pointer(self) -> None:
         """Re-read the pointer's shape where it now hovers: the armed state changed."""
         self._point_at_links(QPointF(self.mapFromGlobal(QCursor.pos())))
@@ -1496,6 +1631,7 @@ class ScoreView(ScoreAnnotations):
         drag, self._drag = self._drag, None
         self.unsetCursor()
         if drag is not None:
+            self._tag.hand_at(event.position())
             self._drop_note(drag, event)
 
     def _drop_note(self, drag: NoteDrag, event: QMouseEvent) -> None:
@@ -1554,7 +1690,10 @@ class ScoreView(ScoreAnnotations):
     def wheelEvent(self, event: QWheelEvent) -> None:  # noqa: N802 - Qt's name
         """Ctrl and the wheel zoom the score; the wheel alone scrolls."""
         if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
-            self.zoom_requested.emit(1.15 if event.angleDelta().y() > 0 else 1 / 1.15)
+            turned = event.angleDelta().y()
+            if turned:  # a wheel or a touchpad may move only sideways
+                factor = 1.15 if turned > 0 else 1 / 1.15
+                self.zoom_requested.emit(factor, event.position())
             event.accept()
             return
         super().wheelEvent(event)
@@ -1574,22 +1713,28 @@ class ScoreView(ScoreAnnotations):
         if self.key_sink is not None:
             QApplication.sendEvent(self.key_sink, event)
             return
-        if self.bar_armed() and event.modifiers() & Qt.KeyboardModifier.AltModifier:
-            moves = {Qt.Key.Key_Left: "bar left", Qt.Key.Key_Right: "bar right"}
-            if event.key() in moves:  # with a Bar tool, Alt and an arrow move the bar
-                self.command.emit(moves[Qt.Key(event.key())])
-                return
+        if event.key() == Qt.Key.Key_Space:
+            if not event.isAutoRepeat():
+                self.play_pressed.emit()
+            return
+        command = self._bar_move(event)
         step = None
-        if self._page_mode:
+        if self._page_mode and command is None:
             step = page_step(event, self.page, len(self._panes), bool(self._selected))
         if step is not None:
             self.turn_page(step)
             return
-        command = key_command(event.key(), event.modifiers(), event.text())
+        command = command or key_command(event.key(), event.modifiers(), event.text())
         if command is None:
             super().keyPressEvent(event)
             return
         self.command.emit(command)
+
+    def _bar_move(self, event: QKeyEvent) -> str | None:
+        """The command of Alt and an arrow with a Bar tool in hand: move the bar."""
+        if not (self.bar_armed() and event.modifiers() & Qt.KeyboardModifier.AltModifier):
+            return None
+        return {Qt.Key.Key_Left: "bar left", Qt.Key.Key_Right: "bar right"}.get(Qt.Key(event.key()))
 
     def keyReleaseEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
         """Hand the release of a key to the widget taking the keys, if one is."""
@@ -1622,6 +1767,7 @@ class ScoreView(ScoreAnnotations):
 
     def dropEvent(self, event: QDropEvent) -> None:  # noqa: N802 - Qt's name
         """Hand over a dropped symbol with the note or the place it landed on."""
+        self._tag.hand_at(event.position())
         self.catch_up()
         self._hover = frozenset()
         self.update()

@@ -20,14 +20,14 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 <li><strong>check</strong> يقرأ كل مدونة ويسرد ما تعذّر فهمه، مع السطر والعمود. ومع <code>--left-out</code>
 يسرد أيضًا، كملاحظات لا تجعل الفحص يفشل، الإعدادات والأوامر التي يحتفظ بها النص
 لكن المدونة لا تعرضها ولا تعزفها. ما يحتفظ به القارئ لكنه لا يرسمه ليس مشكلة.
-والأمر غير المعروف تحذير، إلا إذا كان الملف يضم ملفًا آخر بـ <code>\include</code> قد يعرّفه.</li>
+والأمر غير المعروف تحذير، إلا إذا كان الملف يضم ملفًا آخر بـ <code>\include</code> قد يعرّفه. واستدعاء أحد <a href="score-text.html#الاوامر-الصامتة">الأوامر الصامتة</a> الخاصة بـ Euterpes في ملف يخلو من الكتلة التي تعرّفها تحذير: فـ LilyPond لا يستطيع تشغيل ذلك الملف.</li>
 <li><strong>convert</strong> يستورد ملفًا من نوع آخر ويكتب نص LilyPond إلى <code>-o</code> أو إلى المخرج
 القياسي. حين يعيّن <code>-o</code> صيغة أخرى (<code>.musicxml</code>، <code>.mid</code>، <code>.pdf</code>، <code>.mp3</code>، أو أي
 شيء يكتبه <code>export</code>)، تنتقل الموسيقى إليه. يختار <code>--piece N</code> مقطعًا واحدًا من ملف LaTeX
-يحوي عدة مقاطع، أو لحنًا واحدًا من كتاب ألحان ABC، أو قطعة واحدة من ملف MEI. تُقرأ الصفحات الممسوحة ضوئيًا (PDF وPNG وJPG وTIFF وSVG) بـ
+يحوي عدة مقاطع، أو لحنًا واحدًا من كتاب ألحان ABC، أو قطعة واحدة من ملف MEI، أو جزءًا واحدًا من ملف PDF يطبع عدة أجزاء. تُقرأ الصفحات الممسوحة ضوئيًا (PDF وPNG وJPG وTIFF وSVG) بـ
 <a href="https://github.com/liebharc/homr">homr</a>، الذي يأتي مع Euterpes؛ وتُدوَّن التسجيلات (WAV
 وMP3 وFLAC وOgg) بصوت واحد. يعيد الملف الذي صدّره Euterpes مدونته تمامًا
-(<a href="import-export.html#نسخة-من-المدونة-في-كل-ملف">النسخة المضمّنة فيه</a>).</li>
+(<a href="import-export.html#نسخة-من-المدونة-في-كل-ملف">النسخة المضمّنة فيه</a>). وفي الصفحات الممسوحة تُسمّى المازورات التي تنبغي مقارنتها بالصفحة (<code>doubtful_bars</code> مع <code>--json</code>)، والصفحات التي لم تُقرأ منها موسيقى (<code>unread_pages</code>)، وما قُرئت الصفحة من دونه حين يتعطل قارئ كلماتها أو إحدى علاماتها (<code>left_out</code>: الصفحة وما ينقصها)، أيًّا كانت الصيغة التي يعيّنها <code>-o</code>؛ وإن عيّن صيغة غير LilyPond ذُكر أيضًا ما لا تستطيع تلك الصيغة حمله (<code>loses</code>).</li>
 <li><strong>export</strong> يكتب صورة (<code>.pdf</code>، <code>.png</code>، <code>.jpg</code>، <code>.svg</code>)، أو MIDI، أو صوتًا (<code>.wav</code>، <code>.flac</code>،
 <code>.mp3</code>، <code>.ogg</code>)، أو MusicXML (<code>.musicxml</code> أو <code>.xml</code>)، أو نسخة من النص، وفق امتداد <code>-o</code>. يحمل الملف
 نسخة من المدونة إلا إذا استُخدم <code>--no-copy</code>، ويُذكر على الخطأ القياسي ما لا
@@ -46,7 +46,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 الموسيقى باستخدام <a href="soundfonts.html">ملف SoundFont الخاص بك</a> (<code>--preset BANK:PROGRAM</code>، والأول
 افتراضيًا)؛ ويُبلغ عن الملف غير الصالح ويخرج بالرمز 1.</li>
 <li><strong>info</strong> يصف محتوى المدونة: العنوان والملحّن وعدد المازورات والموازين
-والمقام وعلامات السرعة والمدة بالثواني ومشكلات <code>check</code>، ثم اسم كل مدرّج وأدنى
+والمقام وعلامات السرعة والمدة بالثواني وعدد المشكلات في النص، ثم اسم كل مدرّج وأدنى
 وأعلى نوتاته، وعدد النوتات الخارجة عن مدى آلته إن سُمّي باسم آلة.</li>
 <li><strong>transpose</strong> يكتب المدونة منقولة إلى مقام يعيّنه <code>--to</code> (<code>D</code>، <code>Bb</code>، <code>F#m</code>، <code>c minor</code>)
 أو بفاصلة <code>--interval</code>: النوع والعدد، صعودًا أو هبوطًا، مثل <code>&quot;up M3&quot;</code> أو
@@ -62,9 +62,7 @@ d ناقص). تنتقل دلائل المقام أيضًا، ويبقى باقي
 الملف؛ وينقل <code>move PIECE-OR-FOLDER INTO</code> مقطوعة (بـ slug) أو مجلدًا، و<code>/</code> هو
 المستوى الأعلى؛ ويعيد <code>render-audio</code> توليد صوت كل مقطوعة.</li>
 </ul>
-<p>يطبع <code>--version</code> الإصدار ثم يخرج. يوضع <code>--json</code> قبل الأمر. يجيب كل أمر بكائن مثل
-<code>{&quot;ok&quot;: true, &quot;written&quot;: &quot;piece.pdf&quot;}</code> أو <code>{&quot;ok&quot;: false, &quot;error&quot;: &quot;...&quot;}</code>؛ ويجيب
-<code>check</code> بمشكلات كل ملف.</p>
+<p>يطبع <code>--version</code> الإصدار ثم يخرج. يوضع <code>--json</code> قبل الأمر. الأمر الذي يكتب ملفًا يجيب بكائن مثل <code>{&quot;ok&quot;: true, &quot;written&quot;: &quot;piece.pdf&quot;}</code>؛ ويجيب <code>info</code> و<code>part</code> بلا <code>--staff</code> و<code>library list</code> بما وجدته، ويجيب <code>check</code> بمشكلات كل ملف. والإخفاق هو <code>{&quot;ok&quot;: false, &quot;error&quot;: &quot;...&quot;}</code>.</p>
 <h2 id="رموز-الخروج">رموز الخروج</h2>
 <div class="table-wrap"><table>
 <thead>

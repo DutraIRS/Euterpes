@@ -3,14 +3,12 @@ package io.github.dutrairs.euterpes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -74,7 +72,7 @@ interface PianoKeys {
 fun Piano(played: PianoKeys, modifier: Modifier) {
     val span = if (LocalCompact.current) PHONE_SPAN else TABLET_SPAN
     var first by remember(span) { mutableIntStateOf(if (span == PHONE_SPAN) 60 else 36) }
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    MusicRow(modifier) {
         ToolButton("back", stringResource(R.string.octave_lower), { first = lower(first) })
         Keys(played, first, first + span, Modifier.weight(1f).fillMaxHeight())
         ToolButton("forward", stringResource(R.string.octave_higher), { first = higher(first, span) })

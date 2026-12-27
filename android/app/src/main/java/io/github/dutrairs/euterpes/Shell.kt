@@ -2,6 +2,7 @@ package io.github.dutrairs.euterpes
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -27,16 +28,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -54,6 +49,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -70,8 +66,8 @@ val RailPages = listOf(
 
 /**
  * Everything on screen, laid out for the screen's size: a tablet's as the desktop's, a phone's
- * (narrower than 600 dp, or lower than 480 dp) with the pages along the bottom. Turning a
- * tablet, or unfolding a phone, switches between them at once.
+ * (narrower than 600 dp, or lower than 480 dp) with the pages along the bottom, or along the
+ * left while it lies on its side. Turning the screen, or unfolding a phone, switches at once.
  */
 @Composable
 fun App(state: AppState) {
@@ -89,8 +85,13 @@ fun App(state: AppState) {
         val compact = with(density) {
             constraints.maxWidth.toDp() < COMPACT_WIDTH || constraints.maxHeight.toDp() < COMPACT_HEIGHT
         }
-        SideEffect { state.useCompact(compact) }
-        CompositionLocalProvider(LocalCompact provides compact) {
+        // Wide enough for the tools beside the score, and too low for them under it.
+        val low = with(density) {
+            constraints.maxWidth.toDp() >= COMPACT_WIDTH && constraints.maxHeight.toDp() < COMPACT_HEIGHT
+        }
+        SideEffect { state.useLayout(compact, low) }
+        BackHandler(enabled = state.stepsBack) { state.stepBack() } // a page's own comes before it
+        CompositionLocalProvider(LocalCompact provides compact, LocalLow provides low) {
             if (compact) PhoneApp(state) else TabletApp(state)
             QuestLayer(state)
             // The windows are laid out for the same screen as the pages beneath them.
@@ -414,28 +415,55 @@ fun MicButton(state: AppState) {
 }
 
 /**
- * [where] written out, as a part of the screen on its own: while the time goes by only this is
- * composed again, not the bar around it.
+ * "Bar 3 · 0:07.5": where the music is ([where]), as a part of the screen on its own: while the
+ * time goes by only this is composed again, not the bar around it.
  */
 @Composable
 fun Where(state: AppState, size: TextUnit, modifier: Modifier = Modifier) {
-    // Digits of one width ("tnum"): the time changes ten times a second, and a narrow 1 after a
-    // wide 0 made the text grow and shrink, so a line at the edge of its room flickered between
-    // whole and cut.
+    val (bar, time) = where(state)
+    WhereLine("${stringResource(R.string.where_bar, bar)} · $time", size, modifier)
+}
+
+/** The same for a bar short of room: the time under the bar, and its number alone where the word does not fit. */
+@Composable
+fun WhereInTwo(state: AppState, modifier: Modifier = Modifier) {
+    val (bar, time) = where(state)
+    val named = stringResource(R.string.where_bar, bar)
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val style = whereStyle().copy(fontSize = 12.sp)
+        val fits = measurer.measure(named, style, maxLines = 1).size.width <= constraints.maxWidth
+        Column {
+            WhereLine(if (fits) named else bar, 12.sp, Modifier.semantics { contentDescription = named })
+            WhereLine(time, 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun WhereLine(text: String, size: TextUnit, modifier: Modifier = Modifier) {
     Text(
-        where(state),
+        text,
         modifier,
         color = colours.text,
         fontSize = size,
+        lineHeight = size * 1.4f,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+        style = whereStyle(),
     )
 }
 
-/** "Bar 3 · 0:07.5": the bar the cursor is in and the time played. */
+/**
+ * Digits of one width ("tnum"): the time changes ten times a second, and a narrow 1 after a wide 0
+ * made the text grow and shrink, so a line at the edge of its room flickered between whole and cut.
+ */
 @Composable
-private fun where(state: AppState): String {
+private fun whereStyle() = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+
+/** The bar the cursor is in, "3", and the time played, "0:07.5". */
+@Composable
+private fun where(state: AppState): Pair<String, String> {
     // While practicing, where the run is; while a game's bars are heard, where they are, in its bars.
     val games = state.practice.games
     val dictation = state.practice.dictation
@@ -453,7 +481,7 @@ private fun where(state: AppState): String {
     val bar = sheets?.cursorAt(run ?: state.writtenSeconds)?.bar ?: 1
     val total = run ?: state.seconds
     val minutes = (total / 60).toInt()
-    return stringResource(R.string.where, bar.toString(), minutes, total - minutes * 60)
+    return bar.toString() to stringResource(R.string.where_time, minutes, total - minutes * 60)
 }
 
 /** A thin rule between groups, as the desktop's ribbon and bars have. */

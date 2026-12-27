@@ -7,6 +7,9 @@ then each click says where it applies (§3). An armed tool stops as standard too
 same icon again, **Esc**, a **right-click** — and choosing another tool changes the armed one (§4).
 **Copy, Cut, Paste, Delete and Transpose** are *selection commands*: they live in their own group above
 the ribbon, greyed without a selection, and never arm.
+**Amended (2026-12-27):** a **right-click with no tool in hand opens a menu** of what can be done at that
+place (§3); the playback cursor moves in Edit when it is asked to, never by a click that selects (§1);
+the status line stands in the bottom bar, and what a click could not do is said at the click as well (§3).
 
 ## Context
 
@@ -24,8 +27,9 @@ student who imports, annotates and practices a piece.
   **a click on a note or on the empty space of a bar puts the playback start there** (a thin marker); **Space**
   plays from it; dragging across bars selects a loop; Practice works here.
 - **Edit** (a pencil toggle, key **E**; the state is always shown). A click **selects**; what is selected decides
-  which commands are offered. **The playback cursor never moves in Edit** — it is placed in Read, so it is never
-  in the way of editing (the user, 2026-11-27, replacing "the start follows the selection").
+  which commands are offered. **No click that selects moves the playback cursor in Edit**, so it is never in
+  the way of editing (the user, 2026-11-27, replacing "the start follows the selection"). It moves on request:
+  *Play from here* in the right-click menu, *Go to bar*, and the strip over the bottom bar (2026-12-27).
 
 ### 2. What a click selects in Edit
 
@@ -61,6 +65,10 @@ tool changes the armed one; switching to **Read** disarms it too, and so does le
 page (amended 2026-12-09, the user), which puts down an annotation tool as well. Placing never
 disarms.
 
+**A right-click with no tool in hand** opens a menu (amended 2026-12-27): play from here, loop from or to
+this bar, and in Edit the commands for what is selected. The two meanings never mix, as a right-click that
+puts a tool down opens no menu. The menu offers only what the ribbon and the menus have already.
+
 **Selection commands.** Five commands need a selection and only a selection: **Copy, Cut, Paste,
 Delete** and **Transpose** (the selection's transpose; key and general transpose keep their own places).
 They never arm and never stay pressed. They sit in their own **group above the ribbon**, apart from the
@@ -70,11 +78,11 @@ The code and its tests define the details: the life of an armed tool and the two
 the span tools.
 
 **How you can tell.** Armed tools stay pressed and the pointer carries their miniature; selection
-commands are flat buttons that act at once. A **hint line under the ribbon** states what is in force:
-*"Placing: staccato — click notes to mark · hand: choose Select or press Esc"*, or, with a selection,
-what the commands will do. (Amended 2026-11-28: the Move tool and the Bar tools carry **no miniature** —
-they change the mouse cursor into a hand instead, the Move tool an open hand, the Bar tools a pointing
-hand, over the whole score.)
+commands are flat buttons that act at once. A **status line in the bottom bar** states what is in force,
+for as long as it is: Read or Edit, the tool in hand by its name, the note a span still waits for, the bars
+chosen. A click that can do nothing is answered beside the click too. (Amended 2026-11-28: the Move tool
+and the Bar tools carry **no miniature** — they change the mouse cursor into a hand instead, the Move tool
+an open hand, the Bar tools a pointing hand, over the whole score.)
 
 ### 4. Placing: one clear way, two ways to do it
 

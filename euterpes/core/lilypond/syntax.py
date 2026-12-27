@@ -614,6 +614,17 @@ class PartialNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class MeasureLengthNode(Node):
+    r"""``\set Timing.measureLength = #5/8``: bars this long from here on.
+
+    No time signature is printed for it, the beats stay those of the time signature in force,
+    and the next ``\time`` says how long the bars are.
+    """
+
+    length: Fraction
+
+
+@dataclass(frozen=True, slots=True)
 class BarNode(Node):
     r"""``\bar "|."``."""
 

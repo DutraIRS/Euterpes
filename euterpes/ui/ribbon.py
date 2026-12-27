@@ -8,7 +8,7 @@ stand at the far left, before the tabs, as a word processor's quick tools do.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import (
@@ -29,7 +29,6 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QStackedWidget,
-    QStyle,
     QTabBar,
     QToolButton,
     QVBoxLayout,
@@ -41,6 +40,16 @@ from euterpes.ui.theme import RIBBON_TAB_PAD_X, TAB_CHOSEN_WEIGHT
 
 LEADING_GAP = 28
 """Pixels between the last tab and the file and history tools after it."""
+
+TOOL_SPACING = 2
+"""Pixels between two tools of the row of tabs."""
+
+TAB_ROOM = 2 * RIBBON_TAB_PAD_X + 18
+"""Pixels a tab has beside its name: the padding painted, and as much more as leaves Import,
+Record and Export their names in every language in a window of 1440 pixels."""
+
+YIELDING_GAP = 14
+"""Pixels between the file and history tools and the tools that yield to a narrow window."""
 
 LARGE_ICON = 24
 """The icon size of a large ribbon button, in pixels at 100 % scaling."""
@@ -127,7 +136,7 @@ class RibbonTabs(QTabBar):
         same tab beside it, which moved the tools and brought up scroll arrows.
         """
         chosen = QFontMetrics(self._chosen).horizontalAdvance(self.tabText(index))
-        return QSize(chosen + 4 * RIBBON_TAB_PAD_X, super().tabSizeHint(index).height())
+        return QSize(chosen + TAB_ROOM, super().tabSizeHint(index).height())
 
     @property
     def _chosen(self) -> QFont:
@@ -229,6 +238,7 @@ class Ribbon(QWidget):
         super().__init__(parent)
         self._narrowest = 0
         self._with_words = 0
+        self._with_yielding = 0
         self._names = 0
         self.setObjectName("Ribbon")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -241,7 +251,7 @@ class Ribbon(QWidget):
         column.setSpacing(0)
         top = QHBoxLayout()
         top.setContentsMargins(6, 0, 6, 0)
-        top.setSpacing(2)
+        top.setSpacing(TOOL_SPACING)
         self.tabs = RibbonTabs()
         self.tabs.setDrawBase(False)
         self.tabs.setExpanding(False)
@@ -250,13 +260,22 @@ class Ribbon(QWidget):
         self.tabs.setUsesScrollButtons(True)
         # The quick tools stand at the far left, before the tabs, as a word processor's do.
         self._leading = QHBoxLayout()
-        self._leading.setSpacing(2)
+        self._leading.setSpacing(TOOL_SPACING)
         top.addLayout(self._leading)
+        self._yielding = QWidget()
+        """More tools after the leading ones, put away in a window without the room."""
+        self._yielding_row = QHBoxLayout(self._yielding)
+        self._yielding_row.setContentsMargins(0, 0, 0, 0)
+        self._yielding_row.setSpacing(TOOL_SPACING)
+        self._yielding_row.addSpacing(YIELDING_GAP)
+        self._yielding.hide()
+        self._offered = False
+        top.addWidget(self._yielding)
         top.addSpacing(LEADING_GAP)
         top.addWidget(self.tabs)
         top.addStretch(1)
         self._corner = QHBoxLayout()
-        self._corner.setSpacing(2)
+        self._corner.setSpacing(TOOL_SPACING)
         top.addLayout(self._corner)
         column.addLayout(top)
         self._pages = QStackedWidget()
@@ -266,7 +285,19 @@ class Ribbon(QWidget):
         self._scroll.setWidgetResizable(True)
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        column.addWidget(self._scroll)
+        self.pinned = RibbonPage()
+        """Groups that stand still before a tab's own, on the tabs given to `pin_on`."""
+        self.pinned.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self.pinned.hide()
+        self._pinned_tabs: frozenset[int] = frozenset()
+        groups = QHBoxLayout()
+        groups.setSpacing(0)
+        groups.addWidget(self.pinned, alignment=Qt.AlignmentFlag.AlignTop)
+        groups.addWidget(self._scroll, 1)
+        column.addLayout(groups)
+        # A tab without a scroll bar after one with it is lower: until the window has followed,
+        # the height left over stands here, not over the groups, which would jump.
+        column.addStretch(1)
         self.tabs.currentChanged.connect(self._show)
         self.tabs.tabBarClicked.connect(lambda _index: self.set_collapsed(False))
         self.tabs.tabBarDoubleClicked.connect(lambda _index: self.set_collapsed(True))
@@ -286,7 +317,22 @@ class Ribbon(QWidget):
         """Fold the groups away, leaving the tabs, or bring them back."""
         if collapsed != self.collapsed:
             self._scroll.setVisible(not collapsed)
+            self._pin()
+            self.layout().activate()  # the height it asks for follows at once
             self.collapsed_changed.emit(collapsed)
+
+    def pin_on(self, tabs: Iterable[int]) -> None:
+        """Show the pinned groups on these tabs, and on no other."""
+        self._pinned_tabs = frozenset(tabs)
+        self._pin()
+        self._fit()
+
+    def _pin(self) -> None:
+        """Show the pinned groups, or not, for the tab chosen; the tab's own take what is left."""
+        shown = not self.collapsed and self.tabs.currentIndex() in self._pinned_tabs
+        if shown is self.pinned.isHidden():
+            self.pinned.setVisible(shown)
+            self.layout().activate()  # so that the tab's own groups are fitted to the new width
 
     def _corner_words(self, shown: bool) -> None:
         """Show the corner tools' names beside their icons, or only the icons."""
@@ -308,12 +354,19 @@ class Ribbon(QWidget):
         self.layout().activate()  # so that its smallest size is measured with the new styles
 
     def _measured(self) -> None:
-        """The width from which the corner tools may keep their names, the tabs keeping theirs."""
+        """The widths from which the row may hold more, the tabs keeping their names.
+
+        The corner tools' names go first in a narrow window, then the tools that yield.
+        """
         extra = max(self.tabs.sizeHint().width() - self.tabs.minimumSizeHint().width(), 0)
+        yielding = self._yielding_row.sizeHint().width() + TOOL_SPACING
+        tools = yielding if self._offered else 0
+        shown = 0 if self._yielding.isHidden() else yielding
         self._corner_words(True)
-        self._with_words = self.layout().minimumSize().width() + extra
+        self._with_words = self.layout().minimumSize().width() - shown + tools + extra
         self._corner_words(False)
-        self._narrowest = self.layout().minimumSize().width()
+        self._narrowest = self.layout().minimumSize().width() - shown
+        self._with_yielding = self._narrowest + tools + extra
         self._names = self.tabs.sizeHint().width()
         # Measured whenever the layout asks, so the names are left as the width wants them:
         # left shown, they pushed tabs grown wider under scroll arrows.
@@ -335,6 +388,7 @@ class Ribbon(QWidget):
         """The corner tools give their names up when the row runs short; the tabs keep theirs."""
         self.minimumSizeHint()  # measured again when the tabs' names change size
         self._corner_words(width >= self._with_words)
+        self._yielding.setVisible(self._offered and width >= self._with_yielding)
 
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt's name
         """Fit the height to the groups once they are laid out."""
@@ -358,8 +412,10 @@ class Ribbon(QWidget):
                 button.setMinimumWidth(max(LARGE_WIDTH, button.sizeHint().width()))
         self._pages.updateGeometry()
         wide = current is not None and current.sizeHint().width() > self._scroll.width()
-        extent = self.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent) if wide else 0
+        # The bar's own height: the style's metric counts the theme's margins twice.
+        extent = self._scroll.horizontalScrollBar().sizeHint().height() if wide else 0
         self._scroll.setFixedHeight(content + extent)
+        self.pinned.setFixedHeight(content)  # its caption on the line of the others
 
     def add_tab(self, name: str) -> RibbonPage:
         """Add a tab and give back its page, to put groups in."""
@@ -399,6 +455,18 @@ class Ribbon(QWidget):
         """Put a tool at the far left, before the tabs, shown whichever tab is chosen."""
         self._place(self._leading, widget)
 
+    def add_yielding(self, widget: QWidget) -> None:
+        """Put a tool after the leading ones, where the window has the room and it is offered."""
+        self._yielding_row.addWidget(widget)
+        self._narrowest = 0
+
+    def offer_yielding(self, offered: bool) -> None:
+        """Offer the tools that yield, or keep them away whatever the room."""
+        if offered is not self._offered:
+            self._offered = offered
+            self._narrowest = 0
+            self._corner_fit(self.width())
+
     @staticmethod
     def _place(row: QHBoxLayout, widget: QWidget) -> None:
         if isinstance(widget, QFrame) and widget.frameShape() is QFrame.Shape.VLine:
@@ -412,11 +480,8 @@ class Ribbon(QWidget):
         return page
 
     def set_tab_shown(self, index: int, shown: bool) -> None:
-        """Show or hide a tab; a hidden current tab gives way to the first shown one."""
+        """Show or hide a tab; one that is chosen gives way to its neighbour, as Qt has it."""
         self.tabs.setTabVisible(index, shown)
-        if not shown and self.tabs.currentIndex() == index:
-            first = next((i for i in range(self.tabs.count()) if self.tabs.isTabVisible(i)), 0)
-            self.tabs.setCurrentIndex(first)
         self.tabs.updateGeometry()  # the bar's width follows the tabs it shows
         # Other tabs take another width: the corner tools' names, kept or given up for the
         # tabs that were shown, would otherwise push these under scroll arrows.
@@ -424,5 +489,6 @@ class Ribbon(QWidget):
 
     def _show(self, index: int) -> None:
         self._pages.setCurrentIndex(index)
+        self._pin()
         self._fit()
         self.tab_changed.emit(index)

@@ -791,7 +791,7 @@ def _unfigured(
     if sum((chord.length for chord in _given(chords, groups)), Fraction(0)) <= measure:
         return
     taken = {k for group in groups for k in group.members}
-    runs = _runs(chords, taken)
+    runs = [*_runs(chords, taken), *_begun_apart(chords, taken, sizes, space)]
     shown = {len(group.members): group.ratio for group in groups}
     alike = [Group(run, shown[len(run)], False) for run in runs if len(run) in shown]
     if alike:
@@ -977,6 +977,35 @@ def _by_staff(chords: Sequence[Chord], groups: list[Group]) -> Iterator[list[Gro
 def _runs(chords: Sequence[Chord], taken: set[int]) -> list[tuple[int, ...]]:
     """The runs of equal beamed notes that may be a tuplet, a long run of threes cut in threes."""
     return [part for run in _alike(chords, taken) for part in _cut(run)]
+
+
+def _begun_apart(
+    chords: Sequence[Chord], taken: set[int], sizes: frozenset[int], space: float
+) -> Iterator[tuple[int, ...]]:
+    """The beams one note short of a tuplet the piece numbers, with what stands before them.
+
+    A tuplet may begin with a rest, or with a note that has a flag of its own: no beam joins
+    either to the notes after it.
+    """
+    free = [k for k in range(len(chords)) if k not in taken]
+    for run in _alike(chords, taken):
+        if len(run) < 3 or len(run) + 1 not in sizes:
+            continue
+        first = chords[run[0]]
+        rests = [k for k in _rests_beside(chords, free, run, space) if chords[k].x < first.x]
+        before = [
+            k
+            for k in free
+            if chords[k].staff == first.staff
+            and chords[k].x < first.x
+            and not _one_column(chords[k], first)
+        ]
+        last = max(before, key=lambda k: chords[k].x, default=None)
+        lone = last is not None and chords[last].group < 0 and chords[last].rest is None
+        if rests:
+            yield (rests[0], *run)
+        elif last is not None and lone and chords[last].written == first.written:
+            yield (last, *run)
 
 
 def _with_rests(

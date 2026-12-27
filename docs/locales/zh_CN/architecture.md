@@ -55,7 +55,7 @@ core/       纯 Python 领域层，仅用标准库：LilyPond 子集、乐谱模
 | 层 | 示例 |
 |---|---|
 | `dsp/` | `synth.py`（内置音色）、`sf2.py` 和 `soundfont.py`（SoundFont 2 文件）、`switching.py`、`offline.py`（渲染为采样）、`flac.py`（FLAC 导出，仅用 numpy）、`pitch.py`（YIN）、`click.py`、`woodblock.py`（节奏游戏的声音） |
-| `adapters/` | `audio.py`（声卡）、`midi.py`、`lilypond.py`、`omr.py`（homr，由 `omr_worker.py` 在独立进程中运行；与该进程一同位于 `euterpes/` 中的 `omr_words.py`、`omr_wedges.py` 和 `omr_pedal.py` 读取页面上的文字、渐强渐弱记号和踏板）、`mp3.py`（LAME）、`ogg.py`（Ogg Vorbis，通过 soundfile）、`sound_files.py`（录音，通过 miniaudio）、`updates.py`、`downloads.py`（音色库和 Tectonic，以 SHA-256 校验） |
+| `adapters/` | `audio.py`（声卡）、`midi.py`、`lilypond.py`、`omr.py`（homr，由 `omr_worker.py` 在独立进程中运行；与该进程一同位于 `euterpes/` 中的约八十个 `omr_*.py` 模块各自读取或修正页面上的一样东西，例如文字、渐强渐弱记号或踏板）、`mp3.py`（LAME）、`ogg.py`（Ogg Vorbis，通过 soundfile）、`sound_files.py`（录音，通过 miniaudio）、`updates.py`、`downloads.py`（音色库和 Tectonic，以 SHA-256 校验） |
 | `services/` | `session.py`、`player.py`、`render_playback.py`、`practice.py`、`progress.py`、`recorder.py`、`library.py`、`importing.py`、`listening.py` |
 | `ui/` | `main_window.py`（连接各部分；`window_parts.py` 构建其组成部分，`*_controller.py` 文件承载其各项功能）、各页面、`exercises.py`（练习选项卡）、`staff_editor.py`（把谱表手势转换为文本编辑）、`score_view.py`、`theme.py`、`tutorial.py` |
 

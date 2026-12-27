@@ -72,8 +72,20 @@ fun LibraryPage(state: AppState) {
     Column(Modifier.fillMaxSize().pagePadding()) {
         PageTitle(stringResource(R.string.page_library))
         Spacer(Modifier.height(if (compact) 0.dp else 12.dp))
-        // A tablet sets three columns, as the desktop; a phone the details under the tree.
-        if (compact) {
+        // A tablet sets three columns, as the desktop; a phone the details under the tree, or
+        // beside it on its side.
+        if (LocalLow.current) {
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Tree(state, root, shut, Modifier.weight(1f).fillMaxHeight())
+                Column(
+                    Modifier.weight(0.8f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Search(state)
+                    if (state.chosenPiece != null) Details(state, Modifier.fillMaxWidth()) else AddButtons(state)
+                }
+            }
+        } else if (compact) {
             Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Search(state)
                 Tree(state, root, shut, Modifier.weight(1f).fillMaxWidth())
@@ -157,7 +169,7 @@ private fun Tree(state: AppState, root: LibraryFolder?, shut: MutableList<List<S
                     }
                     is PieceRow -> PieceLine(state, row, state.chosenPiece?.path == row.piece.path) {
                         if (state.chosenPiece?.path == row.piece.path) {
-                            state.openPiece(row.piece.path)
+                            state.openPiece(row.piece.path, row.piece.title)
                         } else {
                             state.chosenPiece = row.piece
                         }
@@ -311,7 +323,7 @@ private fun Details(state: AppState, modifier: Modifier) {
                     Spacer(Modifier.height(4.dp))
                 }
                 Spacer(Modifier.height(10.dp))
-                PushButton(stringResource(R.string.open_this_piece), { state.openPiece(piece.path) })
+                PushButton(stringResource(R.string.open_this_piece), { state.openPiece(piece.path, piece.title) })
             }
         } else {
             Spacer(Modifier.weight(1f))
@@ -343,7 +355,7 @@ private fun BriefDetails(state: AppState, piece: LibraryPiece) {
     )
     Spacer(Modifier.height(8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PushButton(stringResource(R.string.open_this_piece), { state.openPiece(piece.path) }, tone = Tone.ACCENT)
+        PushButton(stringResource(R.string.open_this_piece), { state.openPiece(piece.path, piece.title) }, tone = Tone.ACCENT)
         PushButton(stringResource(R.string.preview), { state.libraryAsk = LibraryAsk.Preview(piece) })
         PushButton(stringResource(R.string.close), { state.chosenPiece = null })
     }

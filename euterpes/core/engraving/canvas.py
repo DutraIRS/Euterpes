@@ -11,6 +11,7 @@ from euterpes.core.engraving.analysis import Analysis, Placed
 from euterpes.core.engraving.arcs import boxes
 from euterpes.core.engraving.letters import outline_of
 from euterpes.core.engraving.metrics import Box
+from euterpes.core.engraving.passages import passage_of
 from euterpes.core.engraving.planning import Plan
 from euterpes.core.engraving.primitives import (
     BOLD_WIDTH,
@@ -208,8 +209,9 @@ class Canvas:
         """Where the clefs and key signatures that open the line end."""
         self.opened = 0.0
         """Where all that opens the line ends, its time signature and repeat sign too."""
-        self.sky = Skyline((), self.words_width)
-        """How high the line reaches, once all that stands inside it is drawn (:meth:`close`)."""
+        self._sky = Skyline((), self.words_width)
+        self._under_sky: list[Primitive] = []
+        """What was drawn since the sky was last asked for, and is not in it yet."""
         self.times: dict[Fraction, float] = {}
         """The left edge of the time signature drawn at a position of this line."""
         self._inks: list[tuple[float, float, float, float]] = []
@@ -244,7 +246,7 @@ class Canvas:
     def add(self, item: Primitive) -> None:
         """Draw one more thing."""
         self.drawn.items.append(item)
-        self.sky.add(item)
+        self._under_sky.append(item)
 
     def add_ledger(self, line: Line) -> None:
         """Draw a ledger line."""
@@ -253,7 +255,19 @@ class Canvas:
 
     def close(self) -> None:
         """Take the line as it now is, slurs and all, for what is set outside it."""
-        self.sky = Skyline(self.drawn.items, self.words_width)
+        self._sky = Skyline((), self.words_width)
+        self._under_sky = list(self.drawn.items)
+
+    @property
+    def sky(self) -> Skyline:
+        """How high the line reaches, once all that stands inside it is drawn (:meth:`close`).
+
+        Most lines have nothing that asks, so what is drawn is sorted into it only then.
+        """
+        for item in self._under_sky:
+            self._sky.add(item)
+        self._under_sky.clear()
+        return self._sky
 
     def top(self, staff: Staff) -> float:
         """The y of a staff's top line."""
@@ -262,10 +276,9 @@ class Canvas:
     def placed(self) -> list[Placed]:
         """The events of this line, on its shown staves. Found once: callers must not change it."""
         if self._placed is None:
+            passage = passage_of(self.analysis, self.plan.bars)
             self._placed = [
-                item
-                for staff in self.drawn.staff_numbers
-                for item in self.analysis.events_between(staff, self.start, self.end)
+                item for staff in self.drawn.staff_numbers for item in passage.events(staff)
             ]
         return self._placed
 

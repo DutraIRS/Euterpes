@@ -16,7 +16,7 @@ Klicke auf **Zuhören** und spiele jeweils eine Note. Das Stimmgerät zeigt:
 
 Innerhalb von 5 Cent zur Note liegt die Nadel im grünen Bereich und das Instrument ist gestimmt. Klicke anschließend auf **Zuhören beenden**.
 
-Das Stimmgerät hört über das Mikrofon. Es öffnet dieses nur, während „Zuhören“ aktiv ist; Gehörtes wird sofort analysiert und nie gespeichert. Ist das Mikrofon in der unteren Leiste stummgeschaltet, weist die Schaltfläche darauf hin; klicke sie an, um das Zuhören zu erlauben.
+Das Stimmgerät hört über das Mikrofon. Es öffnet dieses nur, während „Zuhören“ aktiv ist; Gehörtes wird sofort analysiert und nie gespeichert. Ist das Mikrofon stummgeschaltet, weist die untere Leiste darauf hin; klicke dort auf das Mikrofon, um das Zuhören zu erlauben.
 
 ## Nach Gehör stimmen: der Ton
 
@@ -30,7 +30,7 @@ Das Stimmgerät hört über das Mikrofon. Es öffnet dieses nur, während „Zuh
 
 ## Zielnote
 
-Aktiviere **Als Zielnote festlegen**, um das Rad auf der angezeigten Note zu sperren: Seine Schaltflächen und das Ziehen bewegen es nicht mehr, und die Nadel misst die Abweichung von dieser Note oder Saite statt von der nächstgelegenen Note. Der grüne Bereich liegt 5 Cent um das Ziel. Ohne Sperre dreht das Rad zur gespielten Note und zeigt deren Abweichung. So lässt sich auch eine stark verstimmte Saite stimmen: Du siehst, wie weit du drehen musst, statt nur einen anderen Notennamen.
+Aktiviere **Als Zielnote festlegen**, um das Rad auf der angezeigten Note zu sperren: Ziehen und die Pfeiltasten drehen es nicht mehr, die runden Schaltflächen verschieben dagegen die Zielnote selbst, und die Nadel misst die Abweichung von dieser Note oder Saite statt von der nächstgelegenen Note. Der grüne Bereich liegt 5 Cent um das Ziel. Ohne Sperre dreht das Rad zur gespielten Note und zeigt deren Abweichung. So lässt sich auch eine stark verstimmte Saite stimmen: Du siehst, wie weit du drehen musst, statt nur einen anderen Notennamen.
 
 ## Referenztonhöhe
 
@@ -38,6 +38,6 @@ Aktiviere **Als Zielnote festlegen**, um das Rad auf der angezeigten Note zu spe
 
 ## Während des Stimmens
 
-**Diese Sitzung** stellt die Centabweichung über die ganze Sitzung dar, links vom Beginn bis rechts zur Gegenwart, mit Zeitachse darunter. So erscheint etwa die langsame Verstimmung einer sich erwärmenden Flöte als schräge Linie, unabhängig von der Spieldauer. Unter dem Diagramm stehen Dauer, Anteil im grünen Bereich sowie Richtung und Cent pro Minute der Abweichung. Die Zusammenfassung zählt alle Messwerte der Sitzung, nicht nur die letzten Minuten. Abweichungen über 50 Cent – etwa bei noch stark verstimmter Saite im festgelegten Modus – zählen nicht als Stimmen.
+**Stimmungsverlauf** stellt die Centabweichung über die ganze Sitzung dar, links vom Beginn bis rechts zur Gegenwart, mit Zeitachse darunter. So erscheint etwa die langsame Verstimmung einer sich erwärmenden Flöte als schräge Linie, unabhängig von der Spieldauer. Unter dem Diagramm stehen Dauer, Anteil im grünen Bereich sowie Richtung und Cent pro Minute der Abweichung. Die Zusammenfassung zählt alle Messwerte der Sitzung, nicht nur die letzten Minuten. Abweichungen über 50 Cent – etwa bei noch stark verstimmter Saite im festgelegten Modus – zählen nicht als Stimmen.
 
 Nach dem Ende des Zuhörens bleibt die Zusammenfassung als *Letzte Sitzung* sichtbar, bis erneut zugehört wird. Keine Stimmungsdaten werden gespeichert, auch nicht die Zahlen.

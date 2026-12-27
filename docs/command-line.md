@@ -26,11 +26,12 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   warning, unless the file `\include`s another that could define it.
 - **convert** imports a file of another kind and writes LilyPond text, to `-o` or to standard
   output; when `-o` names another format (`.musicxml`, `.mid`, `.pdf`, `.mp3`, anything
-  `export` writes), the music goes on to it. `--piece N` chooses one fragment of a LaTeX file
-  that holds several, one tune of an ABC tunebook or one piece of an MEI file. Scans (PDF, PNG, JPG, TIFF, SVG) are read by
+  `export` writes), the music goes on to it, and what that format cannot hold is told as `export` tells it (`loses`). `--piece N` chooses one fragment of a LaTeX file
+  that holds several, one tune of an ABC tunebook, one piece of an MEI file or one part of a PDF that prints several. Scans (PDF, PNG, JPG, TIFF, SVG) are read by
   [homr](https://github.com/liebharc/homr), which comes with Euterpes, and the bars to compare
   with the page are named (`doubtful_bars` with `--json`), as are the pages no music was read from
-  (`unread_pages`); recordings (WAV, MP3,
+  (`unread_pages`) and what a page was read without, when the reader of its words or of one of
+  its signs broke down (`left_out`: the page and what is missing), whatever format `-o` names; recordings (WAV, MP3,
   FLAC, Ogg) are written down as one voice. A file Euterpes exported gives back its score exactly
   ([the copy inside it](import-export.md#a-copy-of-the-score-in-every-file)).
 - **export** writes a picture (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, audio (`.wav`, `.flac`,
@@ -51,8 +52,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   first); an unusable file is reported and exits with 1.
 
 - **info** tells what a score holds: its title and composer, the number of bars, the time
-  signatures, the key, the tempo marks, its length in seconds, the problems `check` would
-  list, and for each staff its name, its lowest and highest notes and, when it is named after
+  signatures, the key, the tempo marks, its length in seconds, the number of problems in the text, and for each staff its name, its lowest and highest notes and, when it is named after
   an instrument, how many notes fall outside that instrument's range.
 - **transpose** writes the score transposed `--to` a key (`D`, `Bb`, `F#m`, `c minor`) or by
   an `--interval`: quality and number, up or down, as `"up M3"`, `"down P5"`, `+m2` or
@@ -68,9 +68,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   the file says; `move PIECE-OR-FOLDER INTO` moves a piece (by its slug) or a folder, `/`
   being the top; `render-audio` renders every piece's audio again.
 
-`--version` prints the version and exits. `--json` goes before the command. Every command answers with an object such as
-`{"ok": true, "written": "piece.pdf"}`, or `{"ok": false, "error": "..."}`; `check` answers
-with the problems of each file.
+`--version` prints the version and exits. `--json` goes before the command. A command that writes a file answers with an object such as `{"ok": true, "written": "piece.pdf"}`; `info`, `part` without `--staff` and `library list` answer with what they found, and `check` with the problems of each file. A failure is `{"ok": false, "error": "..."}`.
 
 ## Exit codes
 

@@ -865,9 +865,7 @@ class DictationPage(ExercisePage):
         self.stage.hide()
         self._melody_title.hide()
         self.clear_result()
-        self.say(
-            _("Press Play to hear the melody, as often as you like; write it on the staff below.")
-        )
+        self.say(_("Press Play to hear the melody, as often as you like; write it on the staff."))
 
     def play(self) -> None:
         """Play the melody from its start, after a bar of clicks."""

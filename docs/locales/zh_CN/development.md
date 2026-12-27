@@ -79,10 +79,15 @@ CI 还会审计依赖中的已知漏洞（`pip-audit`），并构建 Android 应
 | `tools/screenshots.py <folder>` | 将真实程序的每个页面以浅色和深色渲染为 PNG 文件。 |
 | `tools/build_site.py`（`python -m tools.build_site`） | 将 `docs/` 和网站渲染到 `website/`。 |
 | `tools/fetch_engines.py` | 将 homr 及其文字识别器的模型（以 SHA-256 固定）下载到 `engines/`。 |
-| `tools/i18n.py extract`、`check` | 将界面文字收集到 `messages.json`，并报告缺失、过时和损坏的翻译。 |
+| `tools/accuracy/benchmark.py train` (或 `test --at COMMIT`) | 读取印刷乐谱导入的基准测试：一个训练集和一个测试集（`tools/accuracy/benchmark.json`），各由真实印刷品的扫描件、合成乐曲和 Mutopia 的 PDF 组成，后两种既作为扫描件读取，也从 PDF 自身的符号读取。每首乐曲在单独的进程中读取，读完立即保存，因此中断的运行会从原处继续。`--at COMMIT` 用某次提交的程序读取，`--compare` 按乐曲并排列出两列。测试集是封闭的：只在发布版本时、用已提交的程序读取，且不指名其中任何乐曲。 |
+| `tools/accuracy/omr_accuracy.py --piece NAME --misses` | 训练集中的一首或一类乐曲，以及读取时漏掉或凭空添加的内容。 |
+| `tools/accuracy/accuracy_table.py` | 输出保存在 `ACCURACY-TABLE.csv` 中的每一列的最新数字：每次运行 `benchmark.py` 都会把它读取的各列写入其中。 |
+| `tools/accuracy/release_record.py VERSION RUN` | 发布某个版本的读取结果：`tools/accuracy/releases/VERSION.json` 和 `ACCURACY.md`。若有数字低于上一个版本，它会拒绝。 |
+| `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | 基准测试用的新乐曲：由种子随机作曲并由 LilyPond 制谱的音乐，使读取器在从未用来修正它的乐曲上接受检验。 |
+| `tools/i18n.py extract`、`check`、`merge`、`rename` | 将界面文字收集到 `messages.json`；报告缺失、过时和损坏的翻译；加入 JSON 文件中的翻译；保留改写后文字的翻译。 |
 | `tools/make_icon.py`、`make_smufl_subset.py` | 图标，以及音乐字体子集。 |
 
-文档位于 `docs/`；译文位于 `docs/locales/<code>/`。网站是生成的，每当 `main` 变化时都会从 `docs/` 重新构建（`.github/workflows/pages.yml`）：不要手动编辑生成的 HTML，文档变更时请把重新构建的 `website/` 一并提交。只陈述代码和测试能证明的内容。
+文档位于 `docs/`；译文位于 `docs/locales/<code>/`。网站是生成的，每当 `main` 变化时都会从 `docs/` 重新构建（`.github/workflows/pages.yml`）；但在 `main` 上的版本尚未发布时不会构建，要等到它发布时才构建。不要手动编辑生成的 HTML，文档变更时请把重新构建的 `website/` 一并提交。只陈述代码和测试能证明的内容。
 
 ## 构建 Windows 软件包
 

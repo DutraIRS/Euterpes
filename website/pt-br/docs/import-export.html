@@ -45,6 +45,11 @@ para a janela: um arquivo LilyPond é aberto, e qualquer outro arquivo da tabela
 <td>O LilyPond dentro do documento. Com várias peças, o Euterpes pergunta <em>Qual?</em></td>
 </tr>
 <tr>
+<td>Um PDF feito por um programa de música</td>
+<td><code>.pdf</code></td>
+<td>Lido a partir de seus próprios sinais, em segundos, quando foi feito pelo LilyPond, pelo Sibelius ou pelo Euterpes. Um PDF que imprime várias partes uma após a outra, cada uma sob o título, pergunta <em>Qual?</em> Os outros são lidos como digitalizações.</td>
+</tr>
+<tr>
 <td>Digitalização ou imagem de música impressa</td>
 <td><code>.pdf</code>, <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.tif</code>, <code>.tiff</code>, <code>.svg</code></td>
 <td>Lida pelo <a href="https://github.com/liebharc/homr">homr</a>.</td>
@@ -68,8 +73,7 @@ compositor, um número de catálogo, um subtítulo e a indicação de andamento 
 cada página, ele lê também as palavras escritas acima, abaixo e entre as pautas (<em>dolce</em>, <em>cresc.</em>,
 <em>poco rit.</em>, <em>a tempo</em>) e põe cada uma na nota em que começa. O Euterpes também encontra os
 reguladores, de crescendo e de decrescendo, e põe cada um da nota em que começa até a nota em que
-termina, mesmo quando passa para a linha seguinte. Lê também o pedal de sustentação: <em>Ped.</em> onde ele desce e a estrela onde ele sobe. A letra e os nomes dos instrumentos
-não são lidos de uma imagem. (A partir do
+termina, mesmo quando passa para a linha seguinte. Lê também o pedal de sustentação: <em>Ped.</em> onde ele desce e a estrela onde ele sobe. Lê também o dedilhado, os algarismos postos acima e abaixo das notas, e dá cada um à sua nota, acima ou abaixo dela; um número de compasso ou de página não é tomado por dedilhado. As frases impressas sob a música, suas notas de rodapé, são postas depois dela como texto, e uma instrução impressa acima da primeira pauta, antes dela: ambas são blocos <code>\markup</code> no arquivo, fora do <code>\score</code>, como o LilyPond os imprime. O rodapé da página, a linha de copyright e o número de chapa, é deixado de fora. Uma página de um método que termina um exercício e começa o seguinte é lida como duas partituras, uma após a outra no arquivo como um livro as imprime, com o número do novo exercício e sua instrução entre elas como blocos <code>\markup</code>, o número em negrito e centralizado, a instrução justificada; a segunda partitura leva a armadura, o compasso e as claves em vigor, e sua primeira linha fica onde a página a tem. As linhas da página são mantidas: cada linha de música depois da primeira começa com um <code>\break</code>, e cada página depois da primeira com um <code>\pageBreak</code>, de modo que a partitura é disposta como a página era. Os tipos de barra de compasso também são lidos da página: uma barra dupla, uma barra final e as barras de uma repetição com seus pontos, cada uma escrita onde um compasso termina nela; o homr lê as repetições e perde a maioria das barras duplas. O layout da página também é lido: a folha e o tamanho da pauta a partir da resolução da imagem (as páginas de um PDF são desenhadas a 300 dpi; uma imagem sua diz a resolução em seu arquivo, ou não tem nenhuma, e então só as distâncias na página são mantidas), as margens a partir das pautas, onde fica cada linha (<code>line-break-system-details</code>, com a distância entre as pautas de uma linha) e onde ficam suas barras de compasso (<code>\euterpes-bars</code>, veja <a href="score-text.html">score-text.md</a>), para que a partitura convertida seja gravada como a página era. A letra e os nomes dos instrumentos não são lidos de uma imagem. (A partir do
 código-fonte, <code>python tools/fetch_engines.py</code> busca os modelos.)</p>
 <p>Uma janela mostra o andamento da leitura. <strong>Continuar em segundo plano</strong> a move para a barra
 inferior, onde você pode pará-la e onde <strong>Abrir</strong> espera quando terminar: sua partitura aberta nunca
@@ -78,6 +82,8 @@ inferior, onde você pode pará-la e onde <strong>Abrir</strong> espera quando t
 lidos, e uma linha tracejada de <em>cresc.</em> ou <em>dim.</em> reconhecida como sinais de tenuto é restaurada.
 Uma parte nomeada para violão recebe clave de sol com um pequeno 8, pois a música de violão
 soa uma oitava abaixo do que está escrito.</p>
+<p>Quando uma página foi lida, o Euterpes nomeia os compassos a comparar com ela: aqueles em que uma pauta tem um momento sem nota nem pausa, o que uma página impressa nunca deixa, e aqueles que contêm mais do que a fórmula de compasso diz. Algo neles provavelmente foi lido errado; um compasso que não é nomeado ainda pode conter um erro.</p>
+<p>O mesmo aviso na barra inferior nomeia as páginas que deram menos do que contêm: <em>Nenhuma música foi lida na página 2 de piece.pdf.</em> para uma página deixada de fora, e <em>A página 2 de piece.pdf foi lida só em parte: algumas de suas palavras ou sinais podem estar faltando.</em> para uma página em que um leitor de suas palavras ou sinais falhou.</p>
 <p>Um PDF é lido página por página, e as páginas lidas são unidas: uma página em que o homr não
 encontra música, como uma folha de rosto, fica de fora, e as outras são mantidas. Pontos de staccato são mantidos, exceto um ponto
 solto em qualquer das pontas de uma ligadura de expressão, que é a ponta da ligadura lida por engano como ponto; uma fermata sob uma nota continua sendo uma fermata.</p>

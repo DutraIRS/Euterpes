@@ -255,7 +255,8 @@ def test_midi_is_written_at_the_tempo_chosen(home, tmp_path):
             ["g", 1.0, 2.0, codepoint("noteheadBlack"), 1.0, 4, 1],
         ),
         (Line(0.0, 1.0, 2.0, 1.0, 0.13), ["l", 0.0, 1.0, 2.0, 1.0, 0.13, -1]),
-        (Polygon(((0.0, 0.0), (1.0, 0.5), (1.0, 1.0))), ["p", 0.0, 0.0, 1.0, 0.5, 1.0, 1.0]),
+        (Polygon(((0.0, 0.0), (1.0, 0.5), (1.0, 1.0))), ["p", -1, 0.0, 0.0, 1.0, 0.5, 1.0, 1.0]),
+        (Polygon(((0.0, 0.0), (1.0, 0.5)), event_id=7), ["p", 7, 0.0, 0.0, 1.0, 0.5]),
         (
             Curve((0.0, 0.0), (1.0, 1.0), (2.0, 1.0), (3.0, 0.0), 0.2),
             ["c", 0.0, 0.0, 1.0, 1.0, 2.0, 1.0, 3.0, 0.0, 0.2],
@@ -307,6 +308,19 @@ def test_the_palette_is_the_desktop_s():
     assert "value 2" in commands and "mark staccato" in commands and r"key d \major" in commands
     assert len(shown["keys"]) == 30
     assert "scribble" not in commands
+
+
+@pytest.mark.parametrize(
+    ("code", "name"), [("en", "Half note"), ("ja", "二分音符"), ("ko", "2분음표")]
+)
+def test_a_tool_is_named_without_its_key_in_every_script(code, name):
+    i18n.load(code)
+    try:
+        groups = json.loads(mobile.palette())["groups"]
+        names = {s[0]: s[3] for group in groups for s in group["symbols"]}
+    finally:
+        i18n.load("en")
+    assert names["value 1"] == name
 
 
 def test_mobile_keeps_note_groups_on_write_and_moves_the_marks():
@@ -436,6 +450,26 @@ def test_a_box_gives_an_armed_tool_every_note_in_it(staff):
     (left, top), (right, bottom) = staff.spot(0, line=8), staff.spot(2, line=-8)
     done = staff.done(mobile.staff_box(0, left - 0.5, top, right + 0.5, bottom))
     assert done["text"].count("->") == 3
+
+
+def test_a_tap_takes_the_nearest_note_as_far_as_the_finger_given_reaches(staff):
+    x, y = staff.spot(1)
+    assert staff.done(mobile.staff_tap(0, x, y + 3.0))["chosen"] == []
+    assert len(staff.done(mobile.staff_tap(0, x, y + 3.0, False, 4.0))["chosen"]) == 1
+
+
+def test_a_note_is_aimed_at_before_it_is_written(staff):
+    x, y = staff.spot(4, line=1)
+    assert mobile.staff_aim(0, x, y) == "{}"  # no note value in hand: nothing to write
+    staff.tool("value 4")
+    aimed = json.loads(mobile.staff_aim(0, x + 0.4, y + 0.1))
+    assert aimed["name"] == "C5" and aimed["sound"] == 72
+    page, at_x, at_y = aimed["ghost"]
+    assert at_y == pytest.approx(y, abs=0.01)  # on its line or space, not where the finger is
+    assert mobile._current().text == r"\relative c' { c4 d e f | g2 r2 }"
+    written = staff.done(mobile.staff_tap(page, at_x, at_y))
+    assert written["sound"] == aimed["sound"]  # let go, it is the note that was shown
+    assert mobile.staff_aim(0, *staff.spot(0, line=40)) == "{}"  # off the music
 
 
 def test_a_tap_far_from_the_music_writes_nothing(staff):
@@ -924,10 +958,12 @@ def test_the_range_check_lists_the_notes_outside_and_where():
 
 def test_notes_are_chosen_moved_and_all_chosen_at_once():
     mobile.open_text("\\new Staff { c'4 d' e' f' }")
-    every = json.loads(mobile.staff_command("select all"))["chosen"]
-    assert len(every) == 4
+    all_of_them = json.loads(mobile.staff_command("select all"))
+    every = all_of_them["chosen"]
+    assert len(every) == 4 and all_of_them["message"] == "4 selected"
     one = json.loads(mobile.staff_choose(json.dumps(every[:1])))
     assert one["chosen"] == every[:1] and one["armed"] is None
+    assert one["message"] == "", "one note is lit, and needs no count"
     up = json.loads(mobile.staff_command("up"))
     assert up["changed"] and "{ d'4 d' e' f' }" in up["text"]
     assert "{ d4 d' e' f' }" in json.loads(mobile.staff_command("octave down"))["text"]
@@ -1231,7 +1267,12 @@ def test_the_input_delay_is_measured_from_taps_with_the_clicks():
 def test_played_notes_and_note_lengths_are_placed_on_the_sheets(practice):
     mobile.engrave()
     bars = json.loads(mobile.practice_bars())
-    assert len(bars) >= 4 and all(row[3] > row[2] for row in bars)
+    assert len(bars) >= 4
+    for _event, _page, left, top, right, bottom in bars:
+        assert right > left
+        assert bottom - top == pytest.approx(1.0, abs=0.1)  # as thick as a note head is high
+    met = {left for _event, _page, left, *_ in bars}
+    assert sum(right in met for *_, right, _bottom in bars) >= 2, "a bar ends on the next one"
     state = _run()
     assert state["sounding"] if state["position"] >= 0 else "sounding" not in state
     practice.time += 0.5

@@ -102,8 +102,28 @@ pas du tout.</p>
 <td>Les modèles de homr et de son lecteur de texte, épinglés par SHA-256, dans <code>engines/</code>.</td>
 </tr>
 <tr>
-<td><code>tools/i18n.py extract</code>, <code>check</code></td>
-<td>Rassemble le texte de l’interface dans <code>messages.json</code>, et signale les traductions manquantes, périmées et cassées.</td>
+<td><code>tools/accuracy/benchmark.py train</code> (ou <code>test --at COMMIT</code>)</td>
+<td>Lit le banc d'essai de l'import de musique imprimée : un jeu d'entraînement et un jeu de test (<code>tools/accuracy/benchmark.json</code>), chacun fait de numérisations d'éditions réelles, de pièces synthétiques et de PDF de Mutopia, ces deux derniers lus à la fois comme numérisation et d'après les signes du PDF lui-même. Chaque pièce est lue dans un processus à part et conservée dès qu'elle est lue : une exécution interrompue reprend où elle en était. <code>--at COMMIT</code> lit avec le programme d'un commit, <code>--compare</code> met deux colonnes côte à côte, pièce par pièce. Le jeu de test est fermé : il n'est lu que pour une version, avec un programme commité, et aucune de ses pièces n'est nommée.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/omr_accuracy.py --piece NAME --misses</code></td>
+<td>Une pièce ou un genre de pièce du jeu d'entraînement, avec ce que la lecture a manqué ou inventé.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/accuracy_table.py</code></td>
+<td>Affiche les derniers chiffres de chaque colonne, conservés dans <code>ACCURACY-TABLE.csv</code> : une exécution de <code>benchmark.py</code> y inscrit chaque colonne qu'elle lit.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/release_record.py VERSION RUN</code></td>
+<td>Publie ce que lit une version : <code>tools/accuracy/releases/VERSION.json</code> et <code>ACCURACY.md</code>. Il refuse quand un chiffre est plus bas que dans la version précédente.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/make_synthetic.py --seed N --count 20 --set train</code></td>
+<td>De nouvelles pièces pour le banc d'essai : de la musique composée au hasard à partir d'une graine et gravée par LilyPond, pour éprouver le lecteur sur des pièces sur lesquelles il n'a jamais été corrigé.</td>
+</tr>
+<tr>
+<td><code>tools/i18n.py extract</code>, <code>check</code>, <code>merge</code>, <code>rename</code></td>
+<td>Rassemble le texte de l’interface dans <code>messages.json</code> ; signale les traductions manquantes, périmées et cassées ; ajoute les traductions d’un fichier JSON ; garde les traductions d’un texte reformulé.</td>
 </tr>
 <tr>
 <td><code>tools/make_icon.py</code>, <code>make_smufl_subset.py</code></td>
@@ -111,7 +131,7 @@ pas du tout.</p>
 </tr>
 </tbody>
 </table></div>
-<p>La documentation se trouve dans <code>docs/</code> ; les traductions dans <code>docs/locales/&lt;code&gt;/</code>. Le site est généré, et reconstruit à partir de <code>docs/</code> à chaque changement de <code>main</code> (<code>.github/workflows/pages.yml</code>) : ne modifiez pas le HTML généré à la main, et incluez le <code>website/</code> reconstruit dans les commits qui changent la documentation. Limitez les affirmations à ce que montrent le code et les tests.</p>
+<p>La documentation se trouve dans <code>docs/</code> ; les traductions dans <code>docs/locales/&lt;code&gt;/</code>. Le site est généré, et reconstruit à partir de <code>docs/</code> à chaque changement de <code>main</code> (<code>.github/workflows/pages.yml</code>) ; tant que la version de <code>main</code> n'est pas publiée, il attend, et sa publication le reconstruit. Ne modifiez pas le HTML généré à la main, et incluez le <code>website/</code> reconstruit dans les commits qui changent la documentation. Limitez les affirmations à ce que montrent le code et les tests.</p>
 <h2 id="construction-des-paquets-windows">Construction des paquets Windows</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>

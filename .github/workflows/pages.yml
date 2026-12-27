@@ -1,14 +1,17 @@
 name: Pages
 
 # Builds the website and publishes it on GitHub Pages: on a push to main that changes it, when
-# run by hand, and when the hourly Store check (store-check.yml) starts it. Windows copies'
-# update notice opens the Microsoft Store, which offers a release only once it has certified
-# it, hours to three business days after the release; so the build asks the Store which
-# version it offers (tools/store_version.py) and writes it into version.json as "windows".
-# The check lives in its own workflow: GitHub turns off a scheduled workflow after 60 days
-# without activity in the repository, and that would stop this one's deploys too. Nothing turns
-# a disabled workflow back on, so every run here enables the check again (job keep-check): after
-# a quiet stretch, the next release merge brings the Windows notice back within the hour.
+# run by hand, when a release has published its downloads (release.yml, job website) and when
+# the Store check (store-check.yml) starts it.
+#
+# The website tells of a version only once it can be had. Copies of the program read its
+# version.json for their update notice, so while the version on main has no published release
+# nothing is built and the site stays as it is: the merge of a new version changes nothing, and
+# its release runs this workflow when its files are up. On Windows the notice opens the
+# Microsoft Store, which offers a release only once it has certified it, hours to three business
+# days after the release; so the build asks the Store which version it offers
+# (tools/store_version.py) and writes it into version.json as "windows", and the Store check
+# runs this workflow when the Store offers another.
 
 on:
   push:
@@ -30,7 +33,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  released:
+    runs-on: ubuntu-latest
+    outputs:
+      released: ${{ steps.release.outputs.released }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - id: release
+        name: Is the version on main released?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(python -c "import euterpes; print(euterpes.__version__)")
+          if [ "$(gh release view "v$version" --json isDraft --jq .isDraft)" = false ]; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Euterpes $version has no published release: the website stays as it is."
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: released
+    if: needs.released.outputs.released == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -54,14 +82,3 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
-
-  keep-check:
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    steps:
-      # Does nothing when the check is already on.
-      - name: Keep the hourly Store check enabled
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow enable store-check.yml --repo "$GITHUB_REPOSITORY"

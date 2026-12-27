@@ -42,7 +42,7 @@ Ja, mit MIDI-Keyboard, Bildschirmtasten oder Mikrofon: *Datei ▸ Über Tastatur
 
 ### Kann ich mit Mikrofon oder MIDI-Keyboard üben?
 
-Ja. Wähle auf der Seite „Üben“ unter *Eingabe* ein MIDI-Keyboard oder das Mikrofon (jeweils eine Stimme). Zählen pünktlich gespielte Noten als zu spät, miss die Eingabeverzögerung. Siehe [Üben](practice.md).
+Ja. Wähle auf der Seite „Üben“ unter *Eingabe* ein MIDI-Keyboard oder das Mikrofon (das Mikrofon hört jeweils eine Stimme). Zählen pünktlich gespielte Noten als zu spät, miss die Eingabeverzögerung. Siehe [Üben](practice.md).
 
 ### Kann ich eigene Instrumentenklänge benutzen?
 
