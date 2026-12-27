@@ -43,6 +43,10 @@ All notable changes to Euterpes are documented here. The format follows
   pieces. `benchmark_table.py`, `scoreboard.py` and the old lists of sets are gone.
 - Android: the app opens the piece that was open last time, unless Options says not to. The
   option was there, off.
+- Android: **on a phone the view is in the menu of the Write page** (⋮ ▸ View): Pages, Scroll and
+  Follow, two pages, the page in view and the zoom. They were in the last tab of Edit, which had
+  to be turned on to change how a score is read. Horizontal is left out: it turns the sheets of
+  the paper chosen, which a phone does not show.
 - Android: Edit on a phone opens with the note values on screen; it showed no tool until a tab was
   tapped.
 - Android: **Back goes one step out before it leaves the app**: another page to Write, then the

@@ -41,6 +41,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -219,72 +220,87 @@ private fun WriteButtons(state: AppState) {
         "panel", stringResource(R.string.text), state::toggleText,
         Modifier.questTarget(state, "text_button"), checked = state.textView,
     )
-    FileMenu(state)
+    MoreMenu(state)
 }
 
-/** One line of a menu: an icon and its words, greyed while it does not work yet. */
+/** One line of a menu: an icon and its words, lit when it is the one [checked]. */
 @Composable
-private fun MenuLine(icon: String, label: Int, enabled: Boolean = true, action: () -> Unit) {
+private fun MenuLine(icon: String, label: Int, checked: Boolean = false, action: () -> Unit) {
     val palette = colours
-    val colour = if (enabled) palette.text else palette.textMuted
+    val colour = if (checked) palette.accent else palette.text
     DropdownMenuItem(
         text = { Text(stringResource(label), color = colour) },
-        leadingIcon = { ToolIcon(icon, 20.dp, colour) },
-        enabled = enabled,
         onClick = action,
+        modifier = Modifier.semantics { selected = checked },
+        leadingIcon = { ToolIcon(icon, 20.dp, colour) },
     )
 }
 
-/** The Write page's file commands, which the tablet has at the ribbon's right. */
+/** What the menu of the Write page shows: its own lines, or in their place those one of them opens. */
+private enum class Menu { FILE, VIEW, EXPORT }
+
+/** The view and the file commands, which the tablet has on its ribbon. */
 @Composable
-private fun FileMenu(state: AppState) {
-    var open by remember { mutableStateOf(false) }
-    var exports by remember { mutableStateOf(false) }
+private fun MoreMenu(state: AppState) {
+    var shown by remember { mutableStateOf<Menu?>(null) }
+    val close = { shown = null }
     Box {
-        ToolButton("more", stringResource(R.string.more), { open = true }, Modifier.questTarget(state, "more"))
-        DropdownMenu(
-            open,
-            onDismissRequest = {
-                open = false
-                exports = false
-            },
-            containerColor = colours.surface,
-        ) {
-            if (exports) { // Export opens its kinds in the same menu
-                ExportLines(state) {
-                    open = false
-                    exports = false
-                }
-                return@DropdownMenu
+        ToolButton("more", stringResource(R.string.more), { shown = Menu.FILE }, Modifier.questTarget(state, "more"))
+        DropdownMenu(shown != null, onDismissRequest = close, containerColor = colours.surface) {
+            when (shown) {
+                Menu.VIEW -> ViewLines(state, close)
+                Menu.EXPORT -> ExportLines(state, close)
+                else -> FileLines(state, close) { shown = it }
             }
-            MenuLine("new", R.string.new_score) {
-                open = false
-                state.newScore()
-            }
-            MenuLine("open", R.string.open_score) {
-                open = false
-                state.page = Page.LIBRARY
-            }
-            MenuLine("save", R.string.save_score) {
-                open = false
-                state.saveScore()
-            }
-            MenuLine("import", R.string.import_score) {
-                open = false
-                state.importScore()
-            }
-            MenuLine("scan", R.string.scan) { // shown without the models too: it says why
-                open = false
-                state.scanScore()
-            }
-            MenuLine("record", R.string.record) {
-                open = false
-                state.recordScore()
-            }
-            MenuLine("export", R.string.export) { exports = true }
         }
     }
 }
+
+/** The menu's own lines; [close] shuts the menu and [open] shows another's lines in it. */
+@Composable
+private fun FileLines(state: AppState, close: () -> Unit, open: (Menu) -> Unit) {
+    val line = @Composable { icon: String, label: Int, action: () -> Unit ->
+        MenuLine(icon, label) {
+            close()
+            action()
+        }
+    }
+    MenuLine("pages", R.string.tab_view) { open(Menu.VIEW) }
+    line("new", R.string.new_score, state::newScore)
+    line("open", R.string.open_score) { state.page = Page.LIBRARY }
+    line("save", R.string.save_score) { state.saveScore() }
+    line("import", R.string.import_score, state::importScore)
+    line("scan", R.string.scan, state::scanScore) // shown without the models too: it says why
+    line("record", R.string.record, state::recordScore)
+    MenuLine("export", R.string.export) { open(Menu.EXPORT) }
+}
+
+/** How the score is shown, the page in view and the zoom: these two rows leave the menu open. */
+@Composable
+private fun ColumnScope.ViewLines(state: AppState, close: () -> Unit) {
+    val options = state.options
+    for ((view, icon, label) in Views) {
+        MenuLine(icon, label, checked = options.view == view) {
+            close()
+            state.showAs(view)
+        }
+    }
+    if (options.view == PAGES) {
+        MenuLine("two_pages", R.string.two_pages, checked = options.twoPages) {
+            close()
+            state.togglePairs()
+        }
+        Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) { PageTurner(state) }
+    }
+    Row(Modifier.align(Alignment.CenterHorizontally)) { ZoomButtons(state) }
+}
+
+/** The ways to show the score: each its name in the options, its icon and its words. */
+private val Views = listOf(
+    Triple(PAGES, "pages", R.string.show_pages),
+    Triple(SCROLL, "scroll", R.string.show_scroll),
+    Triple(FOLLOW, "follow", R.string.show_follow),
+)
 
 /** The kinds of export, as the desktop's Export menu lists them; [close] shuts the menu. */
 @Composable

@@ -181,11 +181,11 @@ private fun OpenSection(state: AppState, tab: Int, section: String?) {
     }
 }
 
-/** The phone's ribbon tabs in one row, the [open] one lit. */
+/** The phone's ribbon tabs in one row, the [open] one lit: the view is in the page's menu instead. */
 @Composable
 private fun TabRow(open: Int, choose: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().ruledAbove().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp)) {
-        Tabs.forEachIndexed { index, label ->
+        (Tabs - R.string.tab_view).forEachIndexed { index, label ->
             RibbonTab(stringResource(label), open == index) { choose(index) }
         }
     }
@@ -805,51 +805,56 @@ internal fun MenuChoice(text: String, enabled: Boolean = true, chosen: Boolean =
     )
 }
 
-/** The View tab: zoom, how the score is shown, turning pages, and the text panel. */
+/** The zoom's three buttons. */
 @Composable
-private fun ViewTab(state: AppState) {
+fun ZoomButtons(state: AppState) {
     val sheets = state.sheets
     val view = state.view
-    Group(stringResource(R.string.group_zoom)) {
-        BigButton("zoom_out", stringResource(R.string.smaller), {
-            sheets?.let { view.zoomBy(it, 1 / 1.25f, view.width / 2f, view.height / 2f) }
-        }, enabled = sheets != null)
-        BigButton("zoom_in", stringResource(R.string.larger), {
-            sheets?.let { view.zoomBy(it, 1.25f, view.width / 2f, view.height / 2f) }
-        }, enabled = sheets != null)
-        BigButton("pages", stringResource(R.string.fit), {
-            view.fitting = true
-            sheets?.let(view::fit)
-        }, enabled = sheets != null, checked = view.fitting)
-    }
+    BigButton("zoom_out", stringResource(R.string.smaller), {
+        sheets?.let { view.zoomBy(it, 1 / 1.25f, view.width / 2f, view.height / 2f) }
+    }, enabled = sheets != null)
+    BigButton("zoom_in", stringResource(R.string.larger), {
+        sheets?.let { view.zoomBy(it, 1.25f, view.width / 2f, view.height / 2f) }
+    }, enabled = sheets != null)
+    BigButton("pages", stringResource(R.string.fit), {
+        view.fitting = true
+        sheets?.let(view::fit)
+    }, enabled = sheets != null, checked = view.fitting)
+}
+
+/** The page in view, of how many, between a button back and one on: greyed where there are no pages. */
+@Composable
+fun PageTurner(state: AppState) {
+    val sheets = state.sheets
+    val view = state.view
+    val turning = sheets != null && state.options.view == PAGES
+    BigButton("back", "", { sheets?.let { view.turnPage(it, -1) } }, enabled = turning, width = 44.dp)
+    Text(
+        if (sheets == null || !turning) "" else stringResource(R.string.page_of, view.currentPage(sheets) + 1, sheets.pages.size),
+        Modifier.padding(horizontal = 6.dp),
+        color = colours.text,
+        fontSize = 14.sp,
+    )
+    BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = turning, width = 44.dp)
+}
+
+/** The tablet's View tab: zoom, how the score is shown, turning pages, and the text panel. */
+@Composable
+private fun ViewTab(state: AppState) {
+    Group(stringResource(R.string.group_zoom)) { ZoomButtons(state) }
     Group(stringResource(R.string.group_show)) {
         val shown = state.options.view
         BigButton("pages", stringResource(R.string.show_pages), { state.showAs(PAGES) }, checked = shown == PAGES)
         BigButton("scroll", stringResource(R.string.show_scroll), { state.showAs(SCROLL) }, checked = shown == SCROLL)
         BigButton("follow", stringResource(R.string.show_follow), { state.showAs(FOLLOW) }, checked = shown == FOLLOW)
-        // Turning pages belongs to pages alone: greyed in the other views.
-        val turning = sheets != null && shown == PAGES
-        BigButton("back", "", { sheets?.let { view.turnPage(it, -1) } }, enabled = turning, width = 44.dp)
-        Text(
-            if (sheets == null || shown != PAGES) "" else stringResource(R.string.page_of, view.currentPage(sheets) + 1, sheets.pages.size),
-            Modifier.padding(horizontal = 6.dp),
-            color = colours.text,
-            fontSize = 14.sp,
-        )
-        BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = turning, width = 44.dp)
-        // How the sheets stand: two at a time, as a book's spread, and in one row that scrolls sideways.
-        val options = state.options
+        PageTurner(state)
         BigButton(
-            "two_pages", stringResource(R.string.two_pages),
-            { options.twoPages = !options.twoPages }, enabled = shown == PAGES, checked = options.twoPages,
+            "two_pages", stringResource(R.string.two_pages), state::togglePairs,
+            enabled = shown == PAGES, checked = state.options.twoPages,
         )
         BigButton(
-            "landscape", stringResource(R.string.pages_across),
-            {
-                options.landscape = !options.landscape
-                state.lookChanged(refit = true)
-            },
-            enabled = shown == PAGES, checked = options.landscape,
+            "landscape", stringResource(R.string.pages_across), state::togglePaperSide,
+            enabled = shown == PAGES, checked = state.options.landscape,
         )
     }
     Group(stringResource(R.string.group_text)) {

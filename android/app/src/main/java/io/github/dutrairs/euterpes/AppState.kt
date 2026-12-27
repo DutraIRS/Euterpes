@@ -1807,6 +1807,19 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         scope.launch { inPlace { engrave() } }
     }
 
+    /** Show the pages two at a time, as a book's spread, or one by one. */
+    fun togglePairs() {
+        options.twoPages = !options.twoPages
+        view.fitting = true
+        inPlace { view.together = if (options.twoPages) 2 else 1 }
+    }
+
+    /** Turn the paper on its side, or upright again. */
+    fun togglePaperSide() {
+        options.landscape = !options.landscape
+        lookChanged(refit = true)
+    }
+
     /** Space the notes by time, so the cursor moves at one speed, or as an engraver does. */
     fun setConstantSpeed(on: Boolean) {
         options.constantSpeed = on
