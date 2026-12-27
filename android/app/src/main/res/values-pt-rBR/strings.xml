@@ -158,6 +158,11 @@
     <string name="fewer_bars">Menos compassos de contagem</string>
     <string name="more_bars">Mais compassos de contagem</string>
     <string name="behind_score">Mostrar atrás da partitura</string>
+    <string name="behind_score_hint">Aparece enquanto o metrônomo está ligado.</string>
+    <string name="fewer_beats">Menos tempos</string>
+    <string name="more_beats">Mais tempos</string>
+    <string name="previous_page">Página anterior</string>
+    <string name="next_page">Próxima página</string>
     <string name="behind_score_size">Tamanho do metrônomo atrás da partitura</string>
     <string name="metronome_with_score">Enquanto a partitura toca, o metrônomo marca no andamento dela.</string>
 

@@ -458,7 +458,7 @@ private fun Group(caption: String, content: @Composable () -> Unit) {
     }
 }
 
-/** A large ribbon button: a big icon over its label. */
+/** A large ribbon button: a big icon over its label; without one, [name] is what is read aloud. */
 @Composable
 private fun BigButton(
     icon: String,
@@ -467,6 +467,7 @@ private fun BigButton(
     enabled: Boolean = true,
     checked: Boolean = false,
     width: Dp = 64.dp,
+    name: String = label,
 ) {
     val palette = colours
     Column(
@@ -475,7 +476,7 @@ private fun BigButton(
             .clip(RoundedCornerShape(4.dp))
             .background(if (checked) palette.accentSubtle else Color.Transparent)
             .clickable(enabled = enabled, onClick = onClick)
-            .semantics { contentDescription = label }
+            .semantics { contentDescription = name }
             .padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -832,7 +833,10 @@ fun PageTurner(state: AppState, modifier: Modifier = Modifier) {
     val view = state.view
     val turning = sheets != null && state.options.view == PAGES
     MusicRow(modifier) {
-        BigButton("back", "", { sheets?.let { view.turnPage(it, -1) } }, enabled = turning, width = 44.dp)
+        BigButton(
+            "back", "", { sheets?.let { view.turnPage(it, -1) } },
+            enabled = turning, width = 44.dp, name = stringResource(R.string.previous_page),
+        )
         Text(
             if (sheets == null || !turning) "" else stringResource(R.string.page_of, view.currentPage(sheets) + 1, sheets.pages.size),
             Modifier.padding(horizontal = 6.dp),
@@ -840,7 +844,10 @@ fun PageTurner(state: AppState, modifier: Modifier = Modifier) {
             fontSize = 14.sp,
             style = LocalTextStyle.current.copy(textDirection = TextDirection.Content), // the words' own
         )
-        BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = turning, width = 44.dp)
+        BigButton(
+            "forward", "", { sheets?.let { view.turnPage(it, 1) } },
+            enabled = turning, width = 44.dp, name = stringResource(R.string.next_page),
+        )
     }
 }
 

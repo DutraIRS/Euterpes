@@ -107,8 +107,10 @@ private fun Controls(state: AppState) {
     )
     Text(state.tempoWord, color = palette.textSecondary, fontSize = 15.sp)
     Spacer(Modifier.height(10.dp))
+    val slower = stringResource(R.string.slower)
+    val faster = stringResource(R.string.faster)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        PushButton("−", { state.changePerMinute(state.perMinute - 1) })
+        PushButton("−", { state.changePerMinute(state.perMinute - 1) }, Modifier.semantics { contentDescription = slower })
         Slider(
             value = state.perMinute.toFloat(),
             onValueChange = { state.changePerMinute(it.roundToInt(), restart = false) },
@@ -121,7 +123,7 @@ private fun Controls(state: AppState) {
                 inactiveTrackColor = palette.borderStrong,
             ),
         )
-        PushButton("+", { state.changePerMinute(state.perMinute + 1) })
+        PushButton("+", { state.changePerMinute(state.perMinute + 1) }, Modifier.semantics { contentDescription = faster })
     }
     Spacer(Modifier.height(10.dp))
     // One row on a tablet; on a phone the controls wrap onto two.
@@ -136,8 +138,8 @@ private fun Controls(state: AppState) {
                 state.beatsPerBar.toString(),
                 { state.changeBeats(state.beatsPerBar - 1) },
                 { state.changeBeats(state.beatsPerBar + 1) },
-                stringResource(R.string.slower),
-                stringResource(R.string.faster),
+                stringResource(R.string.fewer_beats),
+                stringResource(R.string.more_beats),
                 width = 40.dp,
             )
         }
@@ -183,6 +185,9 @@ private fun Controls(state: AppState) {
         if (state.behindScore) BehindScoreSize(state)
     }
     Spacer(Modifier.height(4.dp))
+    if (state.behindScore && !state.metronomeOn) { // switched on, yet not to be seen
+        Text(stringResource(R.string.behind_score_hint), color = palette.textSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
+    }
     Text(stringResource(R.string.metronome_with_score), color = palette.textSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
     val hint = if (state.beatView == BeatView.PENDULUM) R.string.metronome_hint else R.string.beat_view_hint
     Text(stringResource(hint), color = palette.textMuted, fontSize = 13.sp, textAlign = TextAlign.Center)

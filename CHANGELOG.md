@@ -79,6 +79,9 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: **the text being typed stays in sight**. The keyboard opened over the line that was
   tapped, and on a phone on its side one typed blind; the text now moves to it, and a phone's bars
   make room while the keyboard is up.
+- Android: the Metronome page says that the metronome behind the score shows while it ticks, and a
+  screen reader names the arrows that turn the pages and the − and + of the tempo and of the beats
+  per bar, which it called "Slower" and "Faster".
 - Android: the screen stays lit while a scanned page is read or a recording listened to. It went
   dark in the middle, and Android may stop an app that is out of sight.
 - Android: with a dark theme chosen in the app and a light one in the system, the clock and the

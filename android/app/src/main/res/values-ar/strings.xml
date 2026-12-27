@@ -162,6 +162,11 @@
     <string name="fewer_bars">مازورات عدّ أقل</string>
     <string name="more_bars">مازورات عدّ أكثر</string>
     <string name="behind_score">إظهاره خلف المدونة</string>
+    <string name="behind_score_hint">يظهر ما دام المترونوم ينقر.</string>
+    <string name="fewer_beats">نبضات أقل</string>
+    <string name="more_beats">نبضات أكثر</string>
+    <string name="previous_page">الصفحة السابقة</string>
+    <string name="next_page">الصفحة التالية</string>
     <string name="behind_score_size">حجم المترونوم خلف المدونة</string>
     <string name="metronome_with_score">أثناء تشغيل المدونة، ينقر المترونوم بسرعة المدونة.</string>
 
