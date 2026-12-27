@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QObject, Qt, QTimer
+from PySide6.QtCore import QObject, QPointF, Qt, QTimer
 from PySide6.QtWidgets import QWidget
 
 from euterpes import settings
@@ -46,6 +46,7 @@ class ScoreDisplay(QObject):
         self._wheel.setInterval(120)
         self._wheel.timeout.connect(self.settle)
         self._pending = 1.0
+        self._held: QPointF | None = None
 
     def restore(self) -> None:
         """Show the score as it was last shown."""
@@ -79,24 +80,29 @@ class ScoreDisplay(QObject):
 
     # Zoom ---------------------------------------------------------------------------------------
 
-    def zoom(self, factor: float) -> None:
+    def zoom(self, factor: float, point: QPointF | None = None) -> None:
         """Gather a wheel's bursts and lay the score out once, at the zoom they reach.
 
         One step of the wheel relays the whole engraving, so a burst of steps laid out
         once per step and a wheel felt slow. The last zoom of a quiet moment applies.
         A game shown in the score's place is zoomed instead.
+
+        Args:
+            factor: How much larger the score gets.
+            point: What stays where it is, a point of the view; the middle without one.
         """
         if self.zoom_elsewhere(factor):
             return
         self.fitting = False
         self._pending *= factor
+        self._held = point
         self._wheel.start()
 
     def settle(self) -> None:
         """Apply the zoom a wheel burst asked for."""
         if self._pending == 1.0:
             return
-        self._view.set_zoom(self._view.zoom * self._pending)
+        self._view.zoom_at(self._view.zoom * self._pending, self._held)
         self._pending = 1.0
         settings.put(settings.SCORE_ZOOM, self._view.zoom)
 

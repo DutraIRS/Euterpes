@@ -59,6 +59,9 @@ All notable changes to Euterpes are documented here. The format follows
   are several, are tinted until something else is done or the text is typed in.
 - **The Loop button names the bars that repeat**: "Bars 5 to 8", on every page, and a click ends it.
   A loop's numbers stood on the Practice page alone, and its shading may be far from the page shown.
+- **Ctrl and the wheel keep the note under the pointer in its place** as the score grows or
+  shrinks, also where the lines break anew; the zoom buttons keep the middle of the window. The
+  music slid away, further with every step.
 - **Space plays and pauses** wherever the score has the keys: from the start, in Dictation and in a
   recorded run too. In the text it is a space, and Ctrl+Space plays from anywhere, as before.
 - **The mouse tools stand at the left of every ribbon tab**, as icons: View, Edit, Move and the two

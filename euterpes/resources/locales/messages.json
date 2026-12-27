@@ -4983,8 +4983,8 @@
  "Page {page} of {count}": {
   "plural": null,
   "where": [
-   "euterpes/ui/score_display.py:187",
-   "euterpes/ui/score_display.py:191"
+   "euterpes/ui/score_display.py:193",
+   "euterpes/ui/score_display.py:197"
   ]
  },
  "Pages": {

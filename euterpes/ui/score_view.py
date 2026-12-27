@@ -148,8 +148,8 @@ class ScoreView(ScoreAnnotations):
     """An editing key: "up", "octave down", "rest", "value 2", "add c" and so on."""
     play_pressed = Signal()
     """Space was pressed on the score: play or pause."""
-    zoom_requested = Signal(float)
-    """Ctrl and the wheel: a factor to zoom by."""
+    zoom_requested = Signal(float, QPointF)
+    """Ctrl and the wheel: a factor to zoom by, and the point of the view under the pointer."""
     bars_chosen = Signal(int, int)
     """Alt and a click or drag over bars: the indices of the first and the last bar."""
     bar_insert_requested = Signal(int, object)
@@ -335,6 +335,31 @@ class ScoreView(ScoreAnnotations):
         """Change the size of the score: pixels per staff space."""
         self._zoom = min(max(zoom, 2.5), 24.0)
         self._relayout()
+
+    def zoom_at(self, zoom: float, point: QPointF | None = None) -> None:
+        """Change the size of the score and keep a point of it where it is on the screen.
+
+        Args:
+            zoom: Pixels per staff space.
+            point: The point of the view, as under the pointer; the middle of what shows if None.
+        """
+        point = QPointF(self._sight().center()) if point is None else point
+        spot = None
+        if self._layout is not None and not self._follow:  # there the cursor stands still
+            spot = score_geometry.spot_at(self._layout, self._panes, point, self._zoom)
+        self.set_zoom(zoom)
+        area = self._scroll_area()
+        if spot is None or area is None or self._layout is None:
+            return
+        # The scroll area takes the view's new size only once it is told of it.
+        QApplication.sendEvent(self, QEvent(QEvent.Type.LayoutRequest))
+        now = score_geometry.point_of(spot, self._layout, self._panes, self._zoom)
+        if now is not None:
+            for bar, moved in (
+                (area.horizontalScrollBar(), now.x() - point.x()),
+                (area.verticalScrollBar(), now.y() - point.y()),
+            ):
+                bar.setValue(bar.value() + round(moved))
 
     def set_cursor(self, position: Fraction | None) -> None:
         """Move the playback cursor to a written position, or hide it."""
@@ -1567,7 +1592,8 @@ class ScoreView(ScoreAnnotations):
     def wheelEvent(self, event: QWheelEvent) -> None:  # noqa: N802 - Qt's name
         """Ctrl and the wheel zoom the score; the wheel alone scrolls."""
         if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
-            self.zoom_requested.emit(1.15 if event.angleDelta().y() > 0 else 1 / 1.15)
+            factor = 1.15 if event.angleDelta().y() > 0 else 1 / 1.15
+            self.zoom_requested.emit(factor, event.position())
             event.accept()
             return
         super().wheelEvent(event)

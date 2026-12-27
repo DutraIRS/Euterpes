@@ -8,7 +8,7 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QApplication
 
@@ -307,7 +307,7 @@ def test_a_game_ticks_slowly_while_idle_and_at_full_pace_while_it_plays(qt, play
 def test_ctrl_and_the_wheel_zoom_every_staff_of_a_game_and_the_size_is_kept(qt, player):
     page = DictationPage(player, load_music_font(), seed=2)
     before = page.answer.view.zoom
-    page.stage.view.zoom_requested.emit(1.15)  # as Ctrl and the wheel ask
+    page.stage.view.zoom_requested.emit(1.15, QPointF())  # as Ctrl and the wheel ask
     assert page.answer.view.zoom == pytest.approx(before * 1.15)
     assert page.stage.view.zoom == page.answer.view.zoom
     other = SightReadingPage(player, load_music_font(), seed=2)
