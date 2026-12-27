@@ -198,14 +198,24 @@ class Dialogs(QObject):
             # Numbers set by hand may skip one: the bar after the gap is then the nearest.
             self._window.show_bar(next(bar for bar in score.bars if bar.number >= number))
 
-    def next_problem(self) -> None:
-        """Select the next problem after the text cursor, from the top after the last one."""
+    def next_problem(self, back: bool = False) -> None:
+        """Select the next problem after the text cursor, from the top after the last one.
+
+        Args:
+            back: Go the other way: to the one before, from the end before the first one.
+        """
         editor = self._parts.editor
         problems = editor.problems
         if not problems:
             return
-        here = editor.offset(editor.textCursor().selectionEnd())
-        found = next((item for item in problems if item.span.start >= here), problems[0])
+        cursor = editor.textCursor()
+        if back:
+            here = editor.offset(cursor.selectionStart())
+            before = [item for item in problems if item.span.start < here]
+            found = (before or problems)[-1]
+        else:
+            here = editor.offset(cursor.selectionEnd())
+            found = next((item for item in problems if item.span.start >= here), problems[0])
         self._window.show_page(WRITE)
         editor.select_span(found.span.start, max(found.span.end, found.span.start + 1))
         editor.setFocus()

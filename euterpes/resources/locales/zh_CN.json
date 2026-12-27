@@ -993,7 +993,6 @@
   "Show one &page at a time": "一次显示一页(&P)",
   "Show or hide the text of the score (Ctrl+T)": "显示或隐藏乐谱文本（Ctrl+T）",
   "Show the &text": "显示文本(&T)",
-  "Show the next problem in the text": "显示文本中的下一个问题",
   "Show the notes I played, as shadows": "以阴影显示我演奏的音符",
   "Show the piano": "显示钢琴",
   "Show the practice panel": "显示练习面板",
@@ -1628,5 +1627,7 @@
   "Like the one open": "与已打开的乐谱相同",
   "The same staves, instruments, clefs, key and time, with a rest in every bar": "相同的谱表、乐器、谱号、调号和拍号，每个小节都是休止符",
   "Fit the wi&dth": "适应宽度(&D)",
-  "The lines already fill the width": "各行已占满宽度"
+  "The lines already fill the width": "各行已占满宽度",
+  "Previous problem": "上一个问题",
+  "Show the next problem in the text; with Shift, the one before": "显示文本中的下一个问题；按住 Shift 显示上一个"
 }

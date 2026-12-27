@@ -1009,7 +1009,6 @@
   "Show one &page at a time": "Afficher une &page à la fois",
   "Show or hide the text of the score (Ctrl+T)": "Afficher ou masquer le texte de la partition (Ctrl+T)",
   "Show the &text": "Afficher le &texte",
-  "Show the next problem in the text": "Afficher le problème suivant dans le texte",
   "Show the notes I played, as shadows": "Afficher les notes que j'ai jouées, en ombre",
   "Show the piano": "Afficher le piano",
   "Show the practice panel": "Afficher le panneau d'exercice",
@@ -1668,5 +1667,7 @@
   "Like the one open": "Comme celle qui est ouverte",
   "The same staves, instruments, clefs, key and time, with a rest in every bar": "Les mêmes portées, instruments, clefs, armure et mesure, avec un silence dans chaque mesure",
   "Fit the wi&dth": "A&juster à la largeur",
-  "The lines already fill the width": "Les lignes remplissent déjà la largeur"
+  "The lines already fill the width": "Les lignes remplissent déjà la largeur",
+  "Previous problem": "Problème précédent",
+  "Show the next problem in the text; with Shift, the one before": "Afficher le problème suivant dans le texte ; avec Maj, le précédent"
 }

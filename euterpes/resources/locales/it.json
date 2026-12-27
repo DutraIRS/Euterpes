@@ -1009,7 +1009,6 @@
   "Show one &page at a time": "Mostra una &pagina alla volta",
   "Show or hide the text of the score (Ctrl+T)": "Mostra o nascondi il testo della partitura (Ctrl+T)",
   "Show the &text": "Mostra il &testo",
-  "Show the next problem in the text": "Mostra il prossimo problema nel testo",
   "Show the notes I played, as shadows": "Mostra le note che ho suonato, come ombre",
   "Show the piano": "Mostra il pianoforte",
   "Show the practice panel": "Mostra il pannello Pratica",
@@ -1668,5 +1667,7 @@
   "Like the one open": "Come quella aperta",
   "The same staves, instruments, clefs, key and time, with a rest in every bar": "Gli stessi righi, strumenti, chiavi, tonalità e tempo, con una pausa in ogni battuta",
   "Fit the wi&dth": "Adatta alla lar&ghezza",
-  "The lines already fill the width": "Le righe riempiono già la larghezza"
+  "The lines already fill the width": "Le righe riempiono già la larghezza",
+  "Previous problem": "Problema precedente",
+  "Show the next problem in the text; with Shift, the one before": "Mostra il prossimo problema nel testo; con Maiusc, il precedente"
 }

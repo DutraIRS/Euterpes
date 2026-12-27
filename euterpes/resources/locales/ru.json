@@ -1025,7 +1025,6 @@
   "Show one &page at a time": "Показывать по одной &странице",
   "Show or hide the text of the score (Ctrl+T)": "Показать или скрыть текст партитуры (Ctrl+T)",
   "Show the &text": "Показать &текст",
-  "Show the next problem in the text": "Показать следующую проблему в тексте",
   "Show the notes I played, as shadows": "Показывать сыгранные ноты — тенями",
   "Show the piano": "Показать пианино",
   "Show the practice panel": "Показать панель практики",
@@ -1708,5 +1707,7 @@
   "Like the one open": "Как открытая",
   "The same staves, instruments, clefs, key and time, with a rest in every bar": "Те же нотные станы, инструменты, ключи, тональность и размер, с паузой в каждом такте",
   "Fit the wi&dth": "По &ширине",
-  "The lines already fill the width": "Строки уже занимают всю ширину"
+  "The lines already fill the width": "Строки уже занимают всю ширину",
+  "Previous problem": "Предыдущая проблема",
+  "Show the next problem in the text; with Shift, the one before": "Показать следующую проблему в тексте; с Shift — предыдущую"
 }

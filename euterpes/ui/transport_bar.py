@@ -15,6 +15,7 @@ from enum import Enum
 from PySide6.QtCore import QElapsedTimer, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QIcon, QPixmap, QResizeEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QHBoxLayout,
     QLabel,
@@ -121,8 +122,9 @@ class TransportBar(QWidget):
     """The microphone button was clicked: switch the global microphone mute."""
     sound_toggled = Signal(bool)
     """Whether all sound should be muted."""
-    problems_clicked = Signal()
-    """The problems button was clicked: show the next thing that cannot be read."""
+    problems_clicked = Signal(bool)
+    """The problems button was clicked: show the next thing that cannot be read, or, if True (with
+    Shift held), the one before."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -163,7 +165,9 @@ class TransportBar(QWidget):
         self._mic.setObjectName("StatusButton")
         self._sound = _tool("speaker", "", checkable=True)
         self._sound.setObjectName("StatusButton")
-        self._problems = _tool("warning", _("Show the next problem in the text"))
+        self._problems = _tool(
+            "warning", _("Show the next problem in the text; with Shift, the one before")
+        )
         self._problems.setObjectName("StatusButton")
         self._mic_state = MicState.OFF
         self._sounding = False
@@ -295,7 +299,11 @@ class TransportBar(QWidget):
         self._constant.toggled.connect(self.constant_speed_toggled)
         self._loop.toggled.connect(self.loop_toggled)
         self._mic.clicked.connect(self.mic_clicked)
-        self._problems.clicked.connect(self.problems_clicked)
+        self._problems.clicked.connect(
+            lambda: self.problems_clicked.emit(
+                bool(QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier)
+            )
+        )
         self._sound.toggled.connect(self._sound_switched)
 
     def _sound_switched(self, muted: bool) -> None:

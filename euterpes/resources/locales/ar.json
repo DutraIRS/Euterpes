@@ -1073,7 +1073,6 @@
   "Show one &page at a time": "اعرض &صفحة واحدة في كل مرة",
   "Show or hide the text of the score (Ctrl+T)": "أظهر أو أخفِ نص المدونة (Ctrl+T)",
   "Show the &text": "أظهر ال&نص",
-  "Show the next problem in the text": "أظهر المشكلة التالية في النص",
   "Show the notes I played, as shadows": "أظهر النوتات التي عزفتها كظلال",
   "Show the piano": "أظهر البيانو",
   "Show the practice panel": "أظهر لوحة التدريب",
@@ -1828,5 +1827,7 @@
   "Like the one open": "مثل المدونة المفتوحة",
   "The same staves, instruments, clefs, key and time, with a rest in every bar": "المدرجات والآلات والمفاتيح والمقام والميزان نفسها، مع سكتة في كل مازورة",
   "Fit the wi&dth": "ملاءمة ال&عرض",
-  "The lines already fill the width": "الأسطر تملأ العرض بالفعل"
+  "The lines already fill the width": "الأسطر تملأ العرض بالفعل",
+  "Previous problem": "المشكلة السابقة",
+  "Show the next problem in the text; with Shift, the one before": "أظهر المشكلة التالية في النص؛ ومع Shift المشكلة السابقة"
 }
