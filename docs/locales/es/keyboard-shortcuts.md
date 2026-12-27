@@ -46,6 +46,8 @@ Cada menú también tiene teclas de acceso: pulsa **Alt** y luego la letra subra
 | Mostrar una página cada vez | Ctrl+Mayús+P |
 | Seguir el cursor en una línea | Ctrl+Mayús+F |
 | La página anterior, la página siguiente | Ctrl+Izquierda, Ctrl+Derecha |
+| Pasar la página, mientras se muestra una página cada vez | Re Pág, Av Pág; Alt y una flecha; una flecha sola cuando no hay ninguna nota seleccionada |
+| La primera página, la última página | Inicio, Fin |
 | Deshacer | Ctrl+Z |
 | Rehacer | Ctrl+Y |
 | Transponer | Ctrl+Mayús+T |
@@ -71,6 +73,7 @@ Haz clic primero en una nota. Estas teclas funcionan mientras el pentagrama tien
 | Duplicar | Ctrl+D |
 | Insertar un compás vacío antes del elegido | Ins |
 | Mover el compás seleccionado, con una herramienta de compás | Alt+Izquierda, Alt+Derecha |
+| Soltar la herramienta en mano; sin ninguna, quitar la selección | Esc |
 
 ## El ratón sobre la partitura
 
@@ -82,6 +85,27 @@ Haz clic primero en una nota. Estas teclas funcionan mientras el pentagrama tien
 | Mover una nota | Con la herramienta **Mover**, arrastrarla hacia arriba o hacia abajo |
 | Elegir compases para un bucle | Alt y clic o arrastre sobre los compases |
 | Ampliar o reducir | Ctrl+rueda |
+
+## El cuadro de la letra
+
+**Ctrl+L** lo abre en la nota seleccionada.
+
+| Acción | Tecla |
+|---|---|
+| Escribir la sílaba e ir a la nota siguiente | Espacio o Tab |
+| Escribirla y unirla a la siguiente con un guion | - |
+| Escribirla y volver una nota atrás | Mayús+Tab |
+| Escribirla y terminar | Intro |
+| Salir del cuadro | Esc |
+
+## El afinador
+
+Pulsa primero la rueda de notas.
+
+| Acción | Tecla |
+|---|---|
+| Girar la rueda un semitono abajo o arriba | Izquierda, Derecha |
+| Girarla una octava abajo o arriba | Abajo, Arriba o Av Pág, Re Pág |
 
 ## El teclado en pantalla
 

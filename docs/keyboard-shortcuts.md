@@ -46,6 +46,8 @@ Every menu also has access keys: press **Alt**, then the underlined letter. Hove
 | Show one page at a time | Ctrl+Shift+P |
 | Follow the cursor on one line | Ctrl+Shift+F |
 | The page before, the next page | Ctrl+Left, Ctrl+Right |
+| Turn the page, while one page at a time is shown | Page Up, Page Down; Alt and an arrow; an arrow alone when no note is selected |
+| The first page, the last page | Home, End |
 | Undo | Ctrl+Z |
 | Redo | Ctrl+Y |
 | Transpose | Ctrl+Shift+T |
@@ -71,6 +73,7 @@ Click a note first. These keys work while the score has the focus.
 | Duplicate | Ctrl+D |
 | Insert an empty bar before the chosen one | Insert |
 | Move the chosen bar, with a Bar tool | Alt+Left, Alt+Right |
+| Put down the tool in hand; with none, clear the selection | Escape |
 
 ## The mouse on the score
 
@@ -82,6 +85,27 @@ Click a note first. These keys work while the score has the focus.
 | Move a note | With the **Move** tool, drag it up or down |
 | Choose bars to loop | Alt and click or drag over the bars |
 | Zoom | Ctrl and the wheel |
+
+## The lyrics box
+
+**Ctrl+L** opens it at the selected note.
+
+| Action | Key |
+|---|---|
+| Write the syllable and go to the next note | Space or Tab |
+| Write it and join it to the next one with a hyphen | - |
+| Write it and go back a note | Shift+Tab |
+| Write it and stop | Enter |
+| Leave the box | Escape |
+
+## The tuner
+
+Click the wheel of notes first.
+
+| Action | Key |
+|---|---|
+| Turn the wheel a semitone down or up | Left, Right |
+| Turn it an octave down or up | Down, Up or Page Down, Page Up |
 
 ## The on-screen keyboard
 

@@ -254,6 +254,7 @@ novembro de 2026:
   telefone, o cartão é recolhido até a tarefa assim que você passa por ele.
 - **Exibições do pulso**, como no desktop: além do pêndulo, uma barra de tempos, bola oscilante,
   círculo e polígono (Metrônomo, *Visualização*); um toque nelas inicia e para o metrônomo.
+- **O metrônomo atrás da partitura**, como no desktop: *Mostrar atrás da partitura* na página Metrônomo, com seu tamanho. Ele aparece pálido atrás das notas, na visualização escolhida ali, enquanto o metrônomo bate. O papel, o metrônomo e as notas são três camadas, então um quadro da oscilação não redesenha nenhuma das outras duas.
 - **O ícone** é adaptável, feito a partir do desenho do desktop (`tools/lyre.svg`) por
   `tools/make_icon.py`: o iniciador aplica sua máscara, e ícones temáticos tingem a lira.
 - **Telefones** (retrato primeiro; um único aplicativo assume o layout de telefone em tela com

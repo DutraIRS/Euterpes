@@ -46,6 +46,8 @@ Chaque menu possède également des touches d'accès : appuyez sur **Alt**, puis
 | Afficher une page à la fois | Ctrl+Maj+P |
 | Suivre le curseur sur une ligne | Ctrl+Maj+F |
 | La page précédente, la page suivante | Ctrl+Gauche, Ctrl+Droite |
+| Tourner la page, quand une seule page est affichée à la fois | Page précédente, Page suivante ; Alt et une flèche ; une flèche seule quand aucune note n'est sélectionnée |
+| La première page, la dernière page | Début, Fin |
 | Annuler | Ctrl+Z |
 | Rétablir | Ctrl+Y |
 | Transposer | Ctrl+Maj+T |
@@ -71,6 +73,7 @@ Cliquez d'abord sur une note. Ces touches fonctionnent lorsque la partition a le
 | Dupliquer | Ctrl+D |
 | Insérer une mesure vide avant la mesure choisie | Inser |
 | Déplacer la mesure choisie, avec un outil Mesure | Alt+Gauche, Alt+Droite |
+| Poser l'outil en main ; sans outil, effacer la sélection | Échap |
 
 ## La souris sur la partition
 
@@ -82,6 +85,27 @@ Cliquez d'abord sur une note. Ces touches fonctionnent lorsque la partition a le
 | Déplacer une note | Avec l'outil **Déplacer**, la faire glisser vers le haut ou le bas |
 | Choisir les mesures à répéter | Alt et clic, ou glisser sur les mesures |
 | Zoom | Ctrl et molette |
+
+## La zone des paroles
+
+**Ctrl+L** l'ouvre à la note sélectionnée.
+
+| Action | Touche |
+|---|---|
+| Écrire la syllabe et passer à la note suivante | Espace ou Tab |
+| L'écrire et la lier à la suivante par un trait d'union | - |
+| L'écrire et revenir d'une note | Maj+Tab |
+| L'écrire et s'arrêter | Entrée |
+| Quitter la zone | Échap |
+
+## L'accordeur
+
+Cliquez d'abord sur la roue de notes.
+
+| Action | Touche |
+|---|---|
+| Tourner la roue d'un demi-ton vers le bas ou le haut | Gauche, Droite |
+| La tourner d'une octave vers le bas ou le haut | Bas, Haut ou Page suivante, Page précédente |
 
 ## Le clavier à l'écran
 

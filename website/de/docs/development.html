@@ -102,6 +102,26 @@ oder gar nicht.</p>
 <td>Die Modelle von homr und seinem Texterkenner, per SHA-256 festgelegt, nach <code>engines/</code>.</td>
 </tr>
 <tr>
+<td><code>tools/accuracy/benchmark.py train</code> (oder <code>test --at COMMIT</code>)</td>
+<td>Liest den Benchmark des Imports gedruckter Musik: ein Trainingssatz und ein Testsatz (<code>tools/accuracy/benchmark.json</code>), jeder aus Scans echter Drucke, synthetischen Stücken und Mutopia-PDFs, die beiden letzten sowohl als Scan als auch aus den eigenen Zeichen des PDFs gelesen. Jedes Stück wird in einem eigenen Prozess gelesen und sofort gesichert, sodass ein abgebrochener Lauf dort weitermacht, wo er war. <code>--at COMMIT</code> liest mit dem Programm eines Commits, <code>--compare</code> stellt zwei Spalten Stück für Stück nebeneinander. Der Testsatz ist geschlossen: Er wird nur für eine Veröffentlichung gelesen, mit einem committeten Programm, und keines seiner Stücke wird genannt.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/omr_accuracy.py --piece NAME --misses</code></td>
+<td>Ein Stück oder eine Art von Stücken des Trainingssatzes, mit dem, was das Lesen verfehlt oder erfunden hat.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/accuracy_table.py</code></td>
+<td>Gibt die neuesten Zahlen jeder Spalte aus, die in <code>ACCURACY-TABLE.csv</code> stehen: Ein Lauf von <code>benchmark.py</code> trägt jede Spalte, die er liest, dort ein.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/release_record.py VERSION RUN</code></td>
+<td>Veröffentlicht, was eine Version liest: <code>tools/accuracy/releases/VERSION.json</code> und <code>ACCURACY.md</code>. Es weigert sich, wenn eine Zahl niedriger ist als in der Version davor.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/make_synthetic.py --seed N --count 20 --set train</code></td>
+<td>Neue Stücke für den Benchmark: zufällig aus einem Startwert komponierte und von LilyPond gesetzte Musik, damit der Leser an Stücken geprüft wird, an denen er nie nachgebessert wurde.</td>
+</tr>
+<tr>
 <td><code>tools/i18n.py extract</code>, <code>check</code></td>
 <td>Sammelt die Texte der Oberfläche in <code>messages.json</code> und meldet fehlende, veraltete und fehlerhafte Übersetzungen.</td>
 </tr>

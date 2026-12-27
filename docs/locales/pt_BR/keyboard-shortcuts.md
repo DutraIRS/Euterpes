@@ -47,6 +47,8 @@ mouse sobre um botão para ver o atalho na dica.
 | Mostrar uma página por vez | Ctrl+Shift+P |
 | Acompanhar o cursor em uma linha | Ctrl+Shift+F |
 | A página anterior, a página seguinte | Ctrl+Esquerda, Ctrl+Direita |
+| Virar a página, enquanto uma página por vez é mostrada | Page Up, Page Down; Alt e uma seta; uma seta sozinha quando nenhuma nota está selecionada |
+| A primeira página, a última página | Home, End |
 | Desfazer | Ctrl+Z |
 | Refazer | Ctrl+Y |
 | Transpor | Ctrl+Shift+T |
@@ -72,6 +74,7 @@ Clique primeiro em uma nota. Estas teclas funcionam quando a partitura está em 
 | Duplicar | Ctrl+D |
 | Inserir compasso vazio antes do escolhido | Ins |
 | Mover o compasso escolhido, com uma ferramenta de compasso | Alt+Esquerda, Alt+Direita |
+| Largar a ferramenta em mãos; sem nenhuma, limpar a seleção | Esc |
 
 ## O mouse na partitura
 
@@ -83,6 +86,27 @@ Clique primeiro em uma nota. Estas teclas funcionam quando a partitura está em 
 | Mover uma nota | Com a ferramenta **Mover**, arraste-a para cima ou para baixo |
 | Escolher compassos para repetir | Alt e clique ou arraste sobre os compassos |
 | Zoom | Ctrl e roda |
+
+## A caixa da letra
+
+**Ctrl+L** a abre na nota selecionada.
+
+| Ação | Tecla |
+|---|---|
+| Escrever a sílaba e ir para a nota seguinte | Espaço ou Tab |
+| Escrevê-la e uni-la à seguinte com um hífen | - |
+| Escrevê-la e voltar uma nota | Shift+Tab |
+| Escrevê-la e parar | Enter |
+| Sair da caixa | Esc |
+
+## O afinador
+
+Clique primeiro na roda de notas.
+
+| Ação | Tecla |
+|---|---|
+| Girar a roda um semitom para baixo ou para cima | Esquerda, Direita |
+| Girá-la uma oitava para baixo ou para cima | Abaixo, Acima ou Page Down, Page Up |
 
 ## O teclado na tela
 

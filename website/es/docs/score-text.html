@@ -22,10 +22,10 @@
 <li>claves, armaduras, compases, indicaciones de tempo y repeticiones,</li>
 <li>archivos junto a la partitura incluidos con <code>\include</code>, que se muestran y suenan; sus notas se
 cambian en su propio archivo,</li>
-<li><code>\break</code> y <code>\pageBreak</code>,</li>
+<li><code>\break</code>, <code>\pageBreak</code> y <code>\noBreak</code>, y <code>\autoBreaksOff</code> (también <code>\autoLineBreaksOff</code> y <code>\autoPageBreaksOff</code>), tras el cual las líneas y las páginas solo se cortan donde lo dice el archivo,</li>
 <li>el tamaño, el color y el estilo que pide un markup, y las órdenes de markup que un archivo define
 para sí sin Scheme,</li>
-<li>la hoja, el tamaño del pentagrama, los espacios, los números de página y el pie que fija <code>\paper</code>,</li>
+<li>la hoja, el tamaño del pentagrama, los espacios, los números de página y el pie que fija <code>\paper</code>, y dónde está cada línea (<code>line-break-system-details</code>): su <code>Y-offset</code> se mide como lo mide LilyPond, desde lo alto del área de música de la página hasta lo alto de la tinta de la línea, haya lo que haya encima en la página, y <code>alignment-distances</code> separa sus pentagramas,</li>
 <li>un <code>\markup</code> de nivel superior antes de un <code>\score</code>, impreso sobre su música,</li>
 <li>dinámicas, articulaciones, calderones, trinos y demás ornamentos y marcas comunes,</li>
 <li>el pedal de resonancia (<code>\sustainOn</code>, <code>\sustainOff</code>), palabras en las notas (<code>^&quot;dolce&quot;</code>, <code>-\markup</code>),</li>
@@ -39,8 +39,17 @@ entre párrafos: <code>\justify-string</code> llena el ancho (Euterpes también 
 línea; LilyPond no), <code>\wordwrap-string</code> lo deja sin justificar, <code>\fill-line</code> centra una línea,
 <code>\center-column { ... }</code> centra varias líneas mantenidas juntas, cada una en su propio <code>\italic</code>
 o <code>\bold</code>; <code>\with-url</code> crea un enlace que se abre con un clic,</li>
+<li>un prefacio: un <code>\bookpart</code> que solo contiene markups ocupa páginas propias, <code>\pageBreak</code> empieza la siguiente, con <code>\box \column</code> enmarcado y <code>\justify-line</code> repartido a lo ancho de su <code>line-width</code>,</li>
 <li>pentagramas ocultos mientras están vacíos, también en la primera línea, con
-<code>\with { \override VerticalAxisGroup.remove-first = ##t }</code>.</li>
+<code>\with { \override VerticalAxisGroup.remove-first = ##t }</code>,</li>
+<li>el aspecto de los números de compás al principio de las líneas, en <code>\context { \Score … }</code>: <code>\omit BarNumber</code>, y <code>\override BarNumber</code> con <code>font-size</code>, <code>font-series</code>, <code>font-shape</code>, <code>self-alignment-X</code> y <code>padding</code>,</li>
+<li>el número de un compás donde no es el siguiente de la cuenta: <code>\set Score.currentBarNumber = #20</code>,</li>
+<li>un nombre del <code>\header</code> en varias líneas: <code>composer = \markup \right-column { &quot;Franz Schubert&quot; &quot;(1797-1828)&quot; }</code>, o <code>\column</code> o <code>\center-column</code>,</li>
+<li>los encabezados y pies de las páginas (<code>oddHeaderMarkup</code>, <code>oddFooterMarkup</code>): líneas en una <code>\column</code> tan separadas como dice su <code>baseline-skip</code>, <code>\pad-markup</code> para el espacio a su alrededor, <code>\hspace</code> antes de una línea, y <code>\if \on-first-page</code>, <code>\unless \on-first-page</code> o <code>\if \on-last-page</code>,</li>
+<li>el aspecto de la letra, en <code>\context { \Lyrics … }</code>: <code>\override LyricText</code> con <code>font-size</code>, <code>font-series</code> y <code>font-shape</code>, y <code>\override VerticalAxisGroup</code> con <code>nonstaff-relatedstaff-spacing.basic-distance</code> (del pentagrama a la primera estrofa), <code>nonstaff-unrelatedstaff-spacing.padding</code> (el espacio hasta el pentagrama bajo la letra) y <code>nonstaff-nonstaff-spacing.minimum-distance</code> (de estrofa a estrofa),</li>
+<li>dónde está una línea de dinámicas y reguladores, desde el centro del pentagrama: <code>\once \override DynamicLineSpanner.Y-offset = #-6</code>, y una dinámica movida de su nota: <code>-\tweak extra-offset #'(1.5 . 0)\f</code>,</li>
+<li>el tamaño de una indicación de tempo y dónde está: <code>\once \override Score.MetronomeMark.font-size</code> y <code>extra-offset</code>,</li>
+<li>a qué distancia de la clave están las armaduras, para toda la partitura: <code>\override Score.Clef.space-alist.key-signature = #'(minimum-space . 3.5)</code>.</li>
 </ul>
 <p>Sobre el pentagrama se dibujan ligaduras de expresión y de prolongación, articulaciones, calderones, trinos y dinámicas.</p>
 <p>Lo que Euterpes no entiende permanece en el texto, nunca se elimina y se indica como problema: subrayado en el texto, explicado al pasar el ratón y contabilizado en la barra inferior. El resto de la partitura sigue mostrándose y reproduciéndose. Los elementos que el lector conserva pero no dibuja no se consideran problemas.</p>
@@ -56,6 +65,30 @@ dentro de la música o alrededor de ella (<code>\euterpes-note &quot;from page 1
 en cualquier LilyPond sin ningún include, y Euterpes conserva cada llamada y sus argumentos byte a byte.</li>
 </ul>
 <p>Ambas se leen sin avisos: no son problemas, y no se pierde ninguna nota por ellas.</p>
+<h3 id="comandos-silenciosos">Comandos silenciosos</h3>
+<p>Donde LilyPond no tiene una forma de escribir lo que una página necesita, lo dicen los comandos propios de Euterpes: funciones sin efecto que LilyPond ejecuta e ignora, y que el grabador de Euterpes sigue (<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/es/adr/012-silent-commands.md">ADR 12</a>). Un archivo que llama a uno lo define en un bloque que Euterpes escribe después de <code>\version</code>, entre <code>% euterpes-commands: begin</code> y <code>% euterpes-commands: end</code>. Sin el bloque LilyPond no podría ejecutar el archivo, así que <code>check</code> informa de una advertencia.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Comando</th>
+<th>Dice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>\euterpes-bars &quot;e1 e2 … en&quot;</code></td>
+<td>Se escribe donde empieza el primer compás de una línea, como <code>line-break-system-details</code>: dónde empieza la barra que cierra cada compás de la línea, en espacios de pentagrama desde el extremo izquierdo de sus líneas (después de la sangría), un número por compás. Las notas de cada compás se reparten en su anchura, y la línea termina en el último número.</td>
+</tr>
+<tr>
+<td><code>\euterpes-places &quot;x1 x2 | x3 … xn&quot;</code></td>
+<td>Se escribe junto a <code>\euterpes-bars</code>: dónde están las notas de la línea, compás por compás, con un signo de barra entre compases. Un número por cada momento del compás en que algo empieza en cualquier pentagrama: el centro de las cabezas de las notas, o del silencio, en los mismos espacios de pentagrama. Un compás sin números, o con otra cantidad que la de sus momentos (uno al que se añadió una nota), lo reparte Euterpes.</td>
+</tr>
+<tr>
+<td><code>\euterpes-space &quot;n&quot;</code></td>
+<td>Se escribe en el nivel superior, entre partituras y markups: <code>n</code> espacios de pentagrama más de sitio allí en la página de Euterpes, o menos si es negativo. La página de LilyPond no se mueve; <code>\vspace</code> mueve las dos.</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="dos-motores-de-grabado">Dos motores de grabado</h2>
 <p>El pentagrama que editas es el motor de grabado en vivo propio de Euterpes: rápido y suficiente para leer y editar. Para la página que imprimes, LilyPond dibuja mejor el mismo texto. Consulta <a href="lilypond.html">Grabado LilyPond</a>.</p>
 <h2 id="seguridad">Seguridad</h2>

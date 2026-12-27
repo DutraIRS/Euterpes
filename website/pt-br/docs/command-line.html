@@ -21,13 +21,13 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 <code>--left-out</code>, também lista, como observações que não fazem a verificação falhar, as configurações e
 comandos que o texto preserva, mas que a partitura nem mostra nem toca. Coisas que o leitor
 preserva, mas não desenha, não são problemas. Um comando desconhecido é aviso, a menos que o arquivo
-use <code>\include</code> em outro que possa defini-lo.</li>
+use <code>\include</code> em outro que possa defini-lo. A chamada de um dos <a href="score-text.html#comandos-silenciosos">comandos silenciosos</a> próprios do Euterpes em um arquivo sem o bloco que os define é um aviso: o LilyPond não conseguiria executar esse arquivo.</li>
 <li><strong>convert</strong> importa um arquivo de outro tipo e escreve texto LilyPond em <code>-o</code> ou na saída padrão;
 quando <code>-o</code> indica outro formato (<code>.musicxml</code>, <code>.mid</code>, <code>.pdf</code>, <code>.mp3</code>, tudo que <code>export</code> produz), a
 música segue para ele. <code>--piece N</code> escolhe um fragmento de um arquivo LaTeX com vários, uma melodia de um cancioneiro ABC, uma peça de um arquivo MEI ou uma parte de um PDF que imprime várias.
 Digitalizações (PDF, PNG, JPG, TIFF, SVG) são lidas pelo <a href="https://github.com/liebharc/homr">homr</a>,
 incluído no Euterpes; gravações (WAV, MP3, FLAC, Ogg) são transcritas como uma voz. Um arquivo exportado pelo
-Euterpes devolve a partitura exatamente (<a href="import-export.html#uma-copia-da-partitura-em-cada-arquivo">a cópia dentro dele</a>).</li>
+Euterpes devolve a partitura exatamente (<a href="import-export.html#uma-copia-da-partitura-em-cada-arquivo">a cópia dentro dele</a>). De uma digitalização são indicados os compassos a comparar com a página (<code>doubtful_bars</code> com <code>--json</code>), as páginas das quais nenhuma música foi lida (<code>unread_pages</code>) e o que falta em uma página quando o leitor das palavras ou de um dos sinais falhou (<code>left_out</code>: a página e o que falta), seja qual for o formato indicado por <code>-o</code>; se ele indicar um formato diferente de LilyPond, também é dito o que esse formato não consegue guardar (<code>loses</code>).</li>
 <li><strong>export</strong> escreve uma imagem (<code>.pdf</code>, <code>.png</code>, <code>.jpg</code>, <code>.svg</code>), MIDI, áudio (<code>.wav</code>, <code>.flac</code>,
 <code>.mp3</code>, <code>.ogg</code>), MusicXML (<code>.musicxml</code> ou <code>.xml</code>) ou uma cópia do texto, conforme o sufixo de <code>-o</code>. O arquivo carrega uma
 cópia da partitura, salvo com <code>--no-copy</code>, e o que o formato não pode guardar desta partitura é
@@ -63,9 +63,7 @@ qualquer arquivo que <code>convert</code> leia, com PDF, MIDI e áudio; <code>--
 <code>move PIECE-OR-FOLDER INTO</code> move uma peça (pelo slug) ou pasta, sendo <code>/</code> o nível superior;
 <code>render-audio</code> renderiza novamente o áudio de cada peça.</li>
 </ul>
-<p><code>--version</code> imprime a versão e sai. <code>--json</code> vem antes do comando. Cada comando responde com um
-objeto como <code>{&quot;ok&quot;: true, &quot;written&quot;: &quot;piece.pdf&quot;}</code> ou <code>{&quot;ok&quot;: false, &quot;error&quot;: &quot;...&quot;}</code>; <code>check</code>
-responde com os problemas de cada arquivo.</p>
+<p><code>--version</code> imprime a versão e sai. <code>--json</code> vem antes do comando. Um comando que grava um arquivo responde com um objeto como <code>{&quot;ok&quot;: true, &quot;written&quot;: &quot;piece.pdf&quot;}</code>; <code>info</code>, <code>part</code> sem <code>--staff</code> e <code>library list</code> respondem com o que encontraram, e <code>check</code> com os problemas de cada arquivo. Uma falha é <code>{&quot;ok&quot;: false, &quot;error&quot;: &quot;...&quot;}</code>.</p>
 <h2 id="codigos-de-saida">Códigos de saída</h2>
 <div class="table-wrap"><table>
 <thead>

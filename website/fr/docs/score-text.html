@@ -20,11 +20,10 @@
 <li>les clés, tonalités, chiffrages de mesure, indications de tempo et reprises,</li>
 <li>les fichiers placés à côté de la partition et inclus avec <code>\include</code>, affichés et joués ; leurs
 notes se modifient dans leur propre fichier,</li>
-<li><code>\break</code> et <code>\pageBreak</code>,</li>
+<li><code>\break</code>, <code>\pageBreak</code> et <code>\noBreak</code>, et <code>\autoBreaksOff</code> (aussi <code>\autoLineBreaksOff</code> et <code>\autoPageBreaksOff</code>), après quoi les lignes et les pages ne se coupent que là où le fichier le dit,</li>
 <li>la taille, la couleur et le style qu'un markup demande, et les commandes de markup qu'un fichier
 définit pour lui-même sans Scheme,</li>
-<li>la feuille, la taille de portée, les espacements, les numéros de page et le pied de page que fixe
-<code>\paper</code>,</li>
+<li>la feuille, la taille de portée, les espacements, les numéros de page et le pied de page fixés par <code>\paper</code>, et l'endroit où se tient chaque ligne (<code>line-break-system-details</code>) : son <code>Y-offset</code> est mesuré comme LilyPond le mesure, du haut de la zone de musique de la page au haut de l'encre de la ligne, quoi que la page contienne au-dessus, et <code>alignment-distances</code> espace ses portées,</li>
 <li>un <code>\markup</code> de premier niveau avant un <code>\score</code>, imprimé au-dessus de sa musique,</li>
 <li>les nuances, articulations, points d’orgue, trilles et les autres ornements et signes courants,</li>
 <li>la pédale forte (<code>\sustainOn</code>, <code>\sustainOff</code>), le texte sur les notes (<code>^&quot;dolce&quot;</code>, <code>-\markup</code>),</li>
@@ -38,8 +37,17 @@ entre les paragraphes : <code>\justify-string</code> remplit la largeur (Euterpe
 ligne ; LilyPond non), <code>\wordwrap-string</code> le compose en drapeau, <code>\fill-line</code> centre une ligne,
 <code>\center-column { ... }</code> centre plusieurs lignes gardées ensemble, chacune dans son propre <code>\italic</code>
 ou <code>\bold</code> ; <code>\with-url</code> crée un lien qui s’ouvre d’un clic,</li>
+<li>une préface : un <code>\bookpart</code> qui ne contient que des markups occupe ses propres pages, <code>\pageBreak</code> commençant la suivante, avec <code>\box \column</code> encadré et <code>\justify-line</code> réparti sur sa <code>line-width</code>,</li>
 <li>les portées masquées tant qu’elles sont vides, y compris sur la première ligne, avec
-<code>\with { \override VerticalAxisGroup.remove-first = ##t }</code>.</li>
+<code>\with { \override VerticalAxisGroup.remove-first = ##t }</code>,</li>
+<li>l'aspect des numéros de mesure au début des lignes, dans <code>\context { \Score … }</code> : <code>\omit BarNumber</code>, et <code>\override BarNumber</code> avec <code>font-size</code>, <code>font-series</code>, <code>font-shape</code>, <code>self-alignment-X</code> et <code>padding</code>,</li>
+<li>le numéro d'une mesure là où il n'est pas le suivant du compte : <code>\set Score.currentBarNumber = #20</code>,</li>
+<li>un nom du <code>\header</code> sur plusieurs lignes : <code>composer = \markup \right-column { &quot;Franz Schubert&quot; &quot;(1797-1828)&quot; }</code>, ou <code>\column</code> ou <code>\center-column</code>,</li>
+<li>les en-têtes et pieds de page (<code>oddHeaderMarkup</code>, <code>oddFooterMarkup</code>) : des lignes dans une <code>\column</code> aussi espacées que le dit son <code>baseline-skip</code>, <code>\pad-markup</code> pour l'espace autour d'elles, <code>\hspace</code> avant une ligne, et <code>\if \on-first-page</code>, <code>\unless \on-first-page</code> ou <code>\if \on-last-page</code>,</li>
+<li>l'aspect des paroles, dans <code>\context { \Lyrics … }</code> : <code>\override LyricText</code> avec <code>font-size</code>, <code>font-series</code> et <code>font-shape</code>, et <code>\override VerticalAxisGroup</code> avec <code>nonstaff-relatedstaff-spacing.basic-distance</code> (de la portée au premier couplet), <code>nonstaff-unrelatedstaff-spacing.padding</code> (l'espace jusqu'à la portée sous les paroles) et <code>nonstaff-nonstaff-spacing.minimum-distance</code> (d'un couplet à l'autre),</li>
+<li>l'endroit où se tient une ligne de nuances et de soufflets, depuis le milieu de la portée : <code>\once \override DynamicLineSpanner.Y-offset = #-6</code>, et une nuance déplacée de sa note : <code>-\tweak extra-offset #'(1.5 . 0)\f</code>,</li>
+<li>la taille d'une indication de tempo et l'endroit où elle se tient : <code>\once \override Score.MetronomeMark.font-size</code> et <code>extra-offset</code>,</li>
+<li>la distance entre la clef et les armures, pour toute la partition : <code>\override Score.Clef.space-alist.key-signature = #'(minimum-space . 3.5)</code>.</li>
 </ul>
 <p>Les liaisons de phrasé, liaisons de prolongation, articulations, points d’orgue, trilles et nuances sont dessinés sur la portée.</p>
 <p>Ce qu’Euterpes ne comprend pas est conservé dans le texte, jamais supprimé, et signalé comme un problème : souligné dans le texte, expliqué quand la souris s’arrête dessus, et compté dans la barre du bas. Le reste de la partition s’affiche et se joue quand même. Ce que le lecteur conserve sans le dessiner n’est pas un problème.</p>
@@ -55,6 +63,30 @@ dans la musique ou autour de la musique (<code>\euterpes-note &quot;from page 12
 avec n’importe quel LilyPond sans include, et Euterpes conserve chaque appel et ses arguments octet pour octet.</li>
 </ul>
 <p>Les deux sont lus en silence : ce ne sont pas des problèmes, et aucune note n’est perdue à cause d’eux.</p>
+<h3 id="commandes-muettes">Commandes muettes</h3>
+<p>Là où LilyPond n'a pas d'écriture pour ce dont une page a besoin, les commandes propres à Euterpes le disent : des fonctions sans effet que LilyPond exécute et ignore, et que le graveur d'Euterpes suit (<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/fr/adr/012-silent-commands.md">ADR 12</a>). Un fichier qui en appelle une la définit dans un bloc qu'Euterpes écrit après <code>\version</code>, entre <code>% euterpes-commands: begin</code> et <code>% euterpes-commands: end</code>. Sans ce bloc, LilyPond ne pourrait pas exécuter le fichier ; <code>check</code> signale donc un avertissement.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Commande</th>
+<th>Dit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>\euterpes-bars &quot;e1 e2 … en&quot;</code></td>
+<td>S'écrit là où commence la première mesure d'une ligne, comme <code>line-break-system-details</code> : où commence la barre qui termine chaque mesure de la ligne, en interlignes depuis l'extrémité gauche de ses lignes de portée (après le retrait), un nombre par mesure. Les notes de chaque mesure sont espacées sur sa largeur, et la ligne finit au dernier nombre.</td>
+</tr>
+<tr>
+<td><code>\euterpes-places &quot;x1 x2 | x3 … xn&quot;</code></td>
+<td>S'écrit à côté de <code>\euterpes-bars</code> : où se tiennent les notes de la ligne, mesure par mesure, avec un signe de barre entre les mesures. Un nombre pour chaque instant de la mesure où quelque chose commence sur n'importe quelle portée : le milieu des têtes de note, ou du silence, dans les mêmes interlignes. Une mesure sans nombre, ou avec un autre compte que celui de ses instants (une mesure à laquelle une note a été ajoutée), est espacée par Euterpes.</td>
+</tr>
+<tr>
+<td><code>\euterpes-space &quot;n&quot;</code></td>
+<td>S'écrit au premier niveau, entre les partitions et les markups : <code>n</code> interlignes de place en plus à cet endroit sur la page d'Euterpes, ou en moins si le nombre est négatif. La page de LilyPond ne bouge pas ; <code>\vspace</code> déplace les deux.</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="deux-moteurs-de-gravure">Deux moteurs de gravure</h2>
 <p>La portée que vous modifiez vient du moteur de gravure en direct d’Euterpes : rapide, et assez bon pour lire et modifier. Pour la page que vous imprimez, LilyPond grave mieux le même texte. Voir <a href="lilypond.html">Gravure avec LilyPond</a>.</p>
 <h2 id="securite">Sécurité</h2>

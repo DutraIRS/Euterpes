@@ -19,9 +19,9 @@
 <li>和弦、延音线、圆滑线、连音（也支持 <code>\scaleDurations</code>）、倚音，以及多个声部和谱表（<code>\new Staff</code>、<code>\new PianoStaff</code>、<code>\parallelMusic</code>、<code>\change Staff</code>），</li>
 <li>谱号、调号、拍号、速度记号和反复，</li>
 <li>用 <code>\include</code> 引入的、与乐谱放在一起的文件，会显示并播放；其中的音符在各自文件里修改，</li>
-<li><code>\break</code> 和 <code>\pageBreak</code>，</li>
+<li><code>\break</code>、<code>\pageBreak</code> 和 <code>\noBreak</code>，以及 <code>\autoBreaksOff</code>（还有 <code>\autoLineBreaksOff</code> 和 <code>\autoPageBreaksOff</code>），此后只在文件指定处换行和换页，</li>
 <li>标记要求的大小、颜色和样式，以及文件不借助 Scheme 自行定义的标记命令，</li>
-<li><code>\paper</code> 设定的纸张、谱表大小、间距、页码和页脚，</li>
+<li><code>\paper</code> 设定的纸张、谱表大小、间距、页码和页脚，以及每一行的位置（<code>line-break-system-details</code>）：其 <code>Y-offset</code> 按 LilyPond 的量法，从页面音乐区域的顶端量到该行墨迹的顶端，不论页面在它上方有什么；<code>alignment-distances</code> 设定该行各谱表的间距，</li>
 <li><code>\score</code> 之前的顶层 <code>\markup</code>，印在其音乐上方，</li>
 <li>力度记号、奏法记号、延长记号、颤音以及其他常见装饰音和记号，</li>
 <li>延音踏板（<code>\sustainOn</code>、<code>\sustainOff</code>）、写在音符处的文字（<code>^&quot;dolce&quot;</code>、<code>-\markup</code>），</li>
@@ -33,8 +33,17 @@
 <code>\wordwrap-string</code> 左对齐排列，<code>\fill-line</code> 居中一行，
 <code>\center-column { ... }</code> 将几行放在一起居中，每行可使用各自的 <code>\italic</code>
 或 <code>\bold</code>；<code>\with-url</code> 生成单击即可打开的链接，</li>
+<li>前言：只含标记的 <code>\bookpart</code> 占用自己的页面，<code>\pageBreak</code> 开始下一页，<code>\box \column</code> 加框，<code>\justify-line</code> 铺满其 <code>line-width</code>，</li>
 <li>空白时隐藏的谱表（第一行也可以），写法为
-<code>\with { \override VerticalAxisGroup.remove-first = ##t }</code>。</li>
+<code>\with { \override VerticalAxisGroup.remove-first = ##t }</code>，</li>
+<li>行首小节号的外观，在 <code>\context { \Score … }</code> 中：<code>\omit BarNumber</code>，以及带 <code>font-size</code>、<code>font-series</code>、<code>font-shape</code>、<code>self-alignment-X</code> 和 <code>padding</code> 的 <code>\override BarNumber</code>，</li>
+<li>不按计数顺延的小节号：<code>\set Score.currentBarNumber = #20</code>，</li>
+<li><code>\header</code> 中分成几行的名字：<code>composer = \markup \right-column { &quot;Franz Schubert&quot; &quot;(1797-1828)&quot; }</code>，或 <code>\column</code>、<code>\center-column</code>，</li>
+<li>页眉和页脚（<code>oddHeaderMarkup</code>、<code>oddFooterMarkup</code>）：<code>\column</code> 中各行的间距由其 <code>baseline-skip</code> 决定，<code>\pad-markup</code> 设定四周的空白，<code>\hspace</code> 用在一行之前，还有 <code>\if \on-first-page</code>、<code>\unless \on-first-page</code> 或 <code>\if \on-last-page</code>，</li>
+<li>歌词的外观，在 <code>\context { \Lyrics … }</code> 中：带 <code>font-size</code>、<code>font-series</code> 和 <code>font-shape</code> 的 <code>\override LyricText</code>，以及带 <code>nonstaff-relatedstaff-spacing.basic-distance</code>（谱表到第一段歌词）、<code>nonstaff-unrelatedstaff-spacing.padding</code>（到歌词下方谱表的空白）和 <code>nonstaff-nonstaff-spacing.minimum-distance</code>（各段歌词之间）的 <code>\override VerticalAxisGroup</code>，</li>
+<li>一行力度记号和渐强渐弱记号的位置，从谱表中线算起：<code>\once \override DynamicLineSpanner.Y-offset = #-6</code>；以及从音符处移开的力度记号：<code>-\tweak extra-offset #'(1.5 . 0)\f</code>，</li>
+<li>速度记号的大小和位置：<code>\once \override Score.MetronomeMark.font-size</code> 和 <code>extra-offset</code>，</li>
+<li>调号与谱号的距离，用于整份乐谱：<code>\override Score.Clef.space-alist.key-signature = #'(minimum-space . 3.5)</code>。</li>
 </ul>
 <p>圆滑线、延音线、奏法记号、延长记号、颤音和力度记号都会绘制在谱表上。</p>
 <p>Euterpes 不能理解的内容会保留在文本中，绝不删除，并列为问题：在文本中加下划线，鼠标悬停时给出解释，并在底栏中计数。乐谱的其余部分仍会显示和播放。读取器保留但不绘制的内容不算问题。</p>
@@ -49,6 +58,30 @@ LilyPond 会保留未知的标题字段而不报错；以及</li>
 就能在任何 LilyPond 上编译，Euterpes 会逐字节保留每次调用及其参数。</li>
 </ul>
 <p>两者都会被静默读取：它们不算问题，也不会因此丢失任何音符。</p>
+<h3 id="静默命令">静默命令</h3>
+<p>当 LilyPond 没有写法表达页面所需的内容时，由 Euterpes 自己的命令来说明：这些是空操作函数，LilyPond 执行后忽略，Euterpes 的排版引擎则会遵循（<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/zh_CN/adr/012-silent-commands.md">ADR 12</a>）。调用这类命令的文件在一个块中定义它，该块由 Euterpes 写在 <code>\version</code> 之后，位于 <code>% euterpes-commands: begin</code> 和 <code>% euterpes-commands: end</code> 之间。没有这个块，LilyPond 无法运行该文件，因此 <code>check</code> 会报告一条警告。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>命令</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>\euterpes-bars &quot;e1 e2 … en&quot;</code></td>
+<td>写在一行第一个小节开始的地方，与 <code>line-break-system-details</code> 相同：该行每个小节末尾的小节线从哪里开始，以谱线间距为单位，从谱线左端（缩进之后）算起，每小节一个数。每小节的音符按其宽度排布，该行在最后一个数处结束。</td>
+</tr>
+<tr>
+<td><code>\euterpes-places &quot;x1 x2 | x3 … xn&quot;</code></td>
+<td>写在 <code>\euterpes-bars</code> 旁边：该行音符的位置，逐小节给出，小节之间用小节线符号隔开。小节中任一谱表上有内容开始的每个时刻对应一个数：符头或休止符的中心，单位同为谱线间距。没有数的小节，或数的个数与其时刻数不符的小节（添加过音符的小节），由 Euterpes 排布。</td>
+</tr>
+<tr>
+<td><code>\euterpes-space &quot;n&quot;</code></td>
+<td>写在顶层，位于乐谱和标记之间：在 Euterpes 的页面上该处多留 <code>n</code> 个谱线间距的空白，负数则减少。LilyPond 的页面不变；<code>\vspace</code> 会同时移动两者。</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="两种排版引擎">两种排版引擎</h2>
 <p>你编辑的谱表由 Euterpes 自己的实时排版引擎绘制：速度快，足以阅读和编辑。至于要打印的页面，LilyPond 能把同一段文本排版得更好。参见 <a href="lilypond.html">LilyPond 排版</a>。</p>
 <h2 id="安全">安全</h2>

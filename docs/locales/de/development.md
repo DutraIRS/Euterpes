@@ -80,6 +80,11 @@ oder gar nicht.
 | `tools/screenshots.py <folder>` | Rendert jede Seite des echten Programms, hell und dunkel, in PNG-Dateien. |
 | `tools/build_site.py` (`python -m tools.build_site`) | Rendert `docs/` und die Website nach `website/`. |
 | `tools/fetch_engines.py` | Die Modelle von homr und seinem Texterkenner, per SHA-256 festgelegt, nach `engines/`. |
+| `tools/accuracy/benchmark.py train` (oder `test --at COMMIT`) | Liest den Benchmark des Imports gedruckter Musik: ein Trainingssatz und ein Testsatz (`tools/accuracy/benchmark.json`), jeder aus Scans echter Drucke, synthetischen Stücken und Mutopia-PDFs, die beiden letzten sowohl als Scan als auch aus den eigenen Zeichen des PDFs gelesen. Jedes Stück wird in einem eigenen Prozess gelesen und sofort gesichert, sodass ein abgebrochener Lauf dort weitermacht, wo er war. `--at COMMIT` liest mit dem Programm eines Commits, `--compare` stellt zwei Spalten Stück für Stück nebeneinander. Der Testsatz ist geschlossen: Er wird nur für eine Veröffentlichung gelesen, mit einem committeten Programm, und keines seiner Stücke wird genannt. |
+| `tools/accuracy/omr_accuracy.py --piece NAME --misses` | Ein Stück oder eine Art von Stücken des Trainingssatzes, mit dem, was das Lesen verfehlt oder erfunden hat. |
+| `tools/accuracy/accuracy_table.py` | Gibt die neuesten Zahlen jeder Spalte aus, die in `ACCURACY-TABLE.csv` stehen: Ein Lauf von `benchmark.py` trägt jede Spalte, die er liest, dort ein. |
+| `tools/accuracy/release_record.py VERSION RUN` | Veröffentlicht, was eine Version liest: `tools/accuracy/releases/VERSION.json` und `ACCURACY.md`. Es weigert sich, wenn eine Zahl niedriger ist als in der Version davor. |
+| `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | Neue Stücke für den Benchmark: zufällig aus einem Startwert komponierte und von LilyPond gesetzte Musik, damit der Leser an Stücken geprüft wird, an denen er nie nachgebessert wurde. |
 | `tools/i18n.py extract`, `check` | Sammelt die Texte der Oberfläche in `messages.json` und meldet fehlende, veraltete und fehlerhafte Übersetzungen. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | Das Symbol und die Teilmenge der Notenschrift. |
 

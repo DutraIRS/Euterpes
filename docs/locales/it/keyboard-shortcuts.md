@@ -46,6 +46,8 @@ Ogni menu ha anche tasti di accesso: premi **Alt**, poi la lettera sottolineata.
 | Mostra una pagina alla volta | Ctrl+Shift+P |
 | Segui il cursore su una riga | Ctrl+Shift+F |
 | La pagina precedente, la pagina successiva | Ctrl+Sinistra, Ctrl+Destra |
+| Volta pagina, mentre è mostrata una pagina alla volta | Pag su, Pag giù; Alt e una freccia; una freccia da sola quando nessuna nota è selezionata |
+| La prima pagina, l'ultima pagina | Home, Fine |
 | Annulla | Ctrl+Z |
 | Ripeti | Ctrl+Y |
 | Trasporta | Ctrl+Shift+T |
@@ -71,6 +73,7 @@ Prima clicca una nota. Questi tasti funzionano mentre la partitura ha il focus.
 | Duplica | Ctrl+D |
 | Inserisci una battuta vuota prima di quella scelta | Ins |
 | Sposta la battuta scelta, con uno strumento Battute | Alt+Sinistra, Alt+Destra |
+| Posa lo strumento in mano; senza strumento, togli la selezione | Esc |
 
 ## Mouse sulla partitura
 
@@ -82,6 +85,27 @@ Prima clicca una nota. Questi tasti funzionano mentre la partitura ha il focus.
 | Sposta una nota | Con lo strumento **Sposta**, trascinala su o giù |
 | Scegli le battute del ciclo | Alt e clic o trascinamento sulle battute |
 | Ingrandimento | Ctrl e rotellina |
+
+## La casella del testo cantato
+
+**Ctrl+L** la apre alla nota selezionata.
+
+| Azione | Tasto |
+|---|---|
+| Scrivi la sillaba e passa alla nota successiva | Spazio o Tab |
+| Scrivila e uniscila alla successiva con un trattino | - |
+| Scrivila e torna indietro di una nota | Shift+Tab |
+| Scrivila e fermati | Invio |
+| Lascia la casella | Esc |
+
+## Accordatore
+
+Clicca prima la ruota di note.
+
+| Azione | Tasto |
+|---|---|
+| Gira la ruota di un semitono in giù o in su | Sinistra, Destra |
+| Girala di un'ottava in giù o in su | Giù, Su oppure Pag giù, Pag su |
 
 ## Tastiera sullo schermo
 

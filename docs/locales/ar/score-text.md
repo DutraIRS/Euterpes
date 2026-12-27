@@ -26,9 +26,9 @@
 - الكوردات، وأقواس الربط، والأقواس الواصلة، والمجموعات النغمية (ومنها `\scaleDurations`)، والنوتات الزخرفية، وعدة أصوات ومدرجات (`\new Staff`، `\new PianoStaff`، `\parallelMusic`، `\change Staff`)،
 - المفاتيح، والمقامات، والموازين، وعلامات السرعة، والتكرارات،
 - الملفات المجاورة للمدونة التي يجلبها `\include`، تُعرض وتُعزف؛ وتُغيَّر نوتاتها في ملفها،
-- `\break` و`\pageBreak`،
+- `\break` و`\pageBreak` و`\noBreak`، و`\autoBreaksOff` (وكذلك `\autoLineBreaksOff` و`\autoPageBreaksOff`)، وبعده لا تنكسر الأسطر والصفحات إلا حيث يقول الملف،
 - الحجم واللون والأسلوب التي يطلبها markup، وأوامر markup التي يعرّفها الملف لنفسه دون Scheme،
-- الورقة وحجم المدرج والتباعد وأرقام الصفحات والتذييل كما يحددها `\paper`،
+- الورقة وحجم المدرج والتباعد وأرقام الصفحات والتذييل كما يحددها `\paper`، وموضع كل سطر (`line-break-system-details`): يُقاس `Y-offset` الخاص به كما يقيسه LilyPond، من أعلى منطقة الموسيقى في الصفحة إلى أعلى حبر السطر، أيًّا كان ما تحمله الصفحة فوقه، و`alignment-distances` يباعد بين مدرجاته،
 - `\markup` في المستوى الأعلى قبل `\score`، يُطبع فوق موسيقاها،
 - الديناميكية، وعلامات العزف، والفيرماتا، والتريلات، وسائر الزخارف والعلامات الشائعة،
 - دواسة الاحتفاظ (`\sustainOn`، `\sustainOff`)، والكلمات عند النوتات (`^"dolce"`، `-\markup`)،
@@ -43,8 +43,17 @@
   أما LilyPond فلا)، و`\wordwrap-string` يرصفها دون ضبط الحافة، و`\fill-line` يوسّط سطرًا واحدًا،
   و`\center-column { ... }` يوسّط عدة أسطر متماسكة معًا، كلٌّ منها في `\italic`
   أو `\bold` الخاص به؛ و`\with-url` يصنع رابطًا يُفتح بنقرة،
+- مقدمة: `\bookpart` لا يحوي إلا markup يأخذ صفحات خاصة به، و`\pageBreak` يبدأ الصفحة التالية، مع `\box \column` داخل إطار و`\justify-line` ممدودًا على `line-width` الخاص به،
 - المدرجات المخفية ما دامت فارغة، حتى في السطر الأول، باستخدام
-  `\with { \override VerticalAxisGroup.remove-first = ##t }`.
+  `\with { \override VerticalAxisGroup.remove-first = ##t }`،
+- شكل أرقام الموازير في بدايات الأسطر، في `\context { \Score … }`: `\omit BarNumber`، و`\override BarNumber` مع `font-size` و`font-series` و`font-shape` و`self-alignment-X` و`padding`،
+- رقم مازورة حيث لا يكون التالي في العدّ: `\set Score.currentBarNumber = #20`،
+- اسم في `\header` على عدة أسطر: `composer = \markup \right-column { "Franz Schubert" "(1797-1828)" }`، أو `\column` أو `\center-column`،
+- ترويسات الصفحات وتذييلاتها (`oddHeaderMarkup` و`oddFooterMarkup`): أسطر في `\column` متباعدة بقدر ما يقوله `baseline-skip` الخاص به، و`\pad-markup` للفراغ حولها، و`\hspace` قبل سطر، و`\if \on-first-page` و`\unless \on-first-page` أو `\if \on-last-page`،
+- شكل كلمات الغناء، في `\context { \Lyrics … }`: `\override LyricText` مع `font-size` و`font-series` و`font-shape`، و`\override VerticalAxisGroup` مع `nonstaff-relatedstaff-spacing.basic-distance` (من المدرج إلى البيت الأول) و`nonstaff-unrelatedstaff-spacing.padding` (الفراغ حتى المدرج الذي تحت الكلمات) و`nonstaff-nonstaff-spacing.minimum-distance` (من بيت إلى بيت)،
+- موضع سطر من علامات الديناميك وعلامات التدرج، من منتصف المدرج: `\once \override DynamicLineSpanner.Y-offset = #-6`، وعلامة ديناميك منقولة عن نوتتها: `-\tweak extra-offset #'(1.5 . 0)\f`،
+- حجم علامة السرعة وموضعها: `\once \override Score.MetronomeMark.font-size` و`extra-offset`،
+- بُعد دليل المقام عن المفتاح، للمدونة كلها: `\override Score.Clef.space-alist.key-signature = #'(minimum-space . 3.5)`.
 
 تُرسم على المدرج الأقواس الواصلة، وأقواس الربط، وعلامات العزف، والفيرماتا، والتريلات، والديناميكية.
 
@@ -63,6 +72,16 @@
   على أي LilyPond دون أي تضمين، ويحتفظ Euterpes بكل استدعاء ووسائطه بايتًا ببايت.
 
 وكلتاهما تُقرأ بصمت: فليستا مشكلتين، ولا تضيع بسببهما أي نوتة.
+
+### الأوامر الصامتة
+
+حيث لا يملك LilyPond كتابة لما تحتاجه صفحة، تقوله أوامر Euterpes الخاصة: دوال لا تفعل شيئًا ينفذها LilyPond ويتجاهلها، ويتبعها ناقش Euterpes ([ADR 12](adr/012-silent-commands.md)). الملف الذي يستدعي أحدها يعرّفه في كتلة يكتبها Euterpes بعد `\version`، بين `% euterpes-commands: begin` و`% euterpes-commands: end`. ومن دون الكتلة لا يستطيع LilyPond تنفيذ الملف، ولذلك يبلّغ `check` عن تحذير.
+
+| الأمر | ما يقوله |
+|---|---|
+| `\euterpes-bars "e1 e2 … en"` | يُكتب حيث تبدأ أول مازورة في السطر، مثل `line-break-system-details`: أين يبدأ خط المازورة الذي ينهي كل مازورة من موازير السطر، بوحدات فراغ المدرج من الطرف الأيسر لخطوط مدرجه (بعد الإزاحة)، رقم واحد لكل مازورة. تُوزَّع نوتات كل مازورة على عرضها، وينتهي السطر عند الرقم الأخير. |
+| `\euterpes-places "x1 x2 \| x3 … xn"` | يُكتب بجانب `\euterpes-bars`: أين تقف نوتات السطر، مازورة بعد مازورة، مع علامة خط بين الموازير. رقم واحد لكل لحظة من المازورة يبدأ فيها شيء على أي مدرج: منتصف رؤوس النوتات، أو السكتة، بوحدات فراغ المدرج نفسها. والمازورة التي بلا أرقام، أو التي عدد أرقامها غير عدد لحظاتها (مازورة أُضيفت إليها نوتة)، يوزّعها Euterpes. |
+| `\euterpes-space "n"` | يُكتب في المستوى الأعلى، بين المدونات وكتل markup: مكان أكثر بمقدار `n` من وحدات فراغ المدرج هناك في صفحة Euterpes، أو أقل إن كان سالبًا. صفحة LilyPond لا تتحرك؛ أما `\vspace` فيحرّك الاثنتين. |
 
 ## ناقشان
 

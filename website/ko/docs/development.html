@@ -99,6 +99,26 @@
 <td>homr와 그 글자 판독기의 모델을 SHA-256으로 고정해 <code>engines/</code>로 받습니다.</td>
 </tr>
 <tr>
+<td><code>tools/accuracy/benchmark.py train</code> (또는 <code>test --at COMMIT</code>)</td>
+<td>인쇄된 악보 가져오기의 벤치마크를 읽습니다. 학습 세트 하나와 테스트 세트 하나가 있으며(<code>tools/accuracy/benchmark.json</code>), 각각 실제 인쇄본의 스캔, 합성 곡, Mutopia PDF로 이루어집니다. 뒤의 둘은 스캔으로도, PDF 자체의 기호로도 읽습니다. 각 곡은 별도의 프로세스에서 읽고 읽자마자 저장하므로, 중단된 실행은 멈춘 곳에서 이어집니다. <code>--at COMMIT</code>은 어떤 커밋의 프로그램으로 읽고, <code>--compare</code>는 두 열을 곡별로 나란히 놓습니다. 테스트 세트는 닫혀 있습니다. 릴리스 때만, 커밋된 프로그램으로 읽으며, 그 곡 이름은 밝히지 않습니다.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/omr_accuracy.py --piece NAME --misses</code></td>
+<td>학습 세트의 한 곡 또는 한 종류의 곡과, 읽기가 놓치거나 지어낸 것.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/accuracy_table.py</code></td>
+<td><code>ACCURACY-TABLE.csv</code>에 보관된 각 열의 최신 수치를 출력합니다. <code>benchmark.py</code>를 실행하면 읽은 열이 거기에 기록됩니다.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/release_record.py VERSION RUN</code></td>
+<td>릴리스가 읽은 결과를 공개합니다: <code>tools/accuracy/releases/VERSION.json</code>과 <code>ACCURACY.md</code>. 수치가 이전 릴리스보다 낮으면 거부합니다.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/make_synthetic.py --seed N --count 20 --set train</code></td>
+<td>벤치마크용 새 곡: 시드에서 무작위로 작곡하고 LilyPond로 조판한 음악으로, 한 번도 고치는 데 쓰지 않은 곡으로 읽기를 시험하기 위한 것입니다.</td>
+</tr>
+<tr>
 <td><code>tools/i18n.py extract</code>, <code>check</code></td>
 <td>인터페이스 텍스트를 <code>messages.json</code>에 모으고, 빠졌거나 오래되었거나 깨진 번역을 알려 줍니다.</td>
 </tr>

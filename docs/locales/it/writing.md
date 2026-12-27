@@ -91,7 +91,7 @@ Scegli **Mano libera** per abilitare i controlli del colore, dello spessore (in 
 **Scrivi ▸ Annotazioni**. Lo spessore predefinito è 0,2; le frecce cambiano lo spessore di 0,1 e l'opacità del 10%. Ogni tratto conserva le proprie
 impostazioni, anche nelle esportazioni generate.
 
-**In testo**, nello stesso gruppo, legge ciò che hai scritto con la penna: sceglilo e clicca una parola. I tratti scritti vicino vengono letti insieme, e le parole sono mostrate perché tu le corregga; **OK** le mette come blocco di testo dov'era la scrittura, **Annulla** la lascia, e un solo Annulla riporta i tratti. La lettura avviene sul tuo computer, con il lettore di parole fornito con Euterpes. Legge lettere latine e greche, cinese e giapponese, non la scrittura cirillica, araba o coreana.
+**Inchiostro in testo**, mostrato sotto il colore della penna finché **Mano libera** è scelto, legge tutto ciò che hai scritto da quando hai scelto la penna, e le parole sono mostrate perché tu le corregga; **OK** le mette come blocco di testo dov'era la scrittura, **Annulla** la lascia, e un solo Annulla riporta i tratti. La lettura avviene sul tuo computer, con il lettore di parole fornito con Euterpes. Legge lettere latine e greche, cinese e giapponese, non la scrittura cirillica, araba o coreana.
 
 **Testo sulla nota** ed **Emoji sulla nota**, nello stesso gruppo, aggiungono segni sopra una nota invece di inserire liberamente blocchi nella pagina.
 

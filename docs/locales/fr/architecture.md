@@ -3,12 +3,12 @@
 Euterpes comporte cinq couches ; un test (`tests/test_architecture.py`) fait échouer la compilation lorsqu’un import enfreint une règle.
 
 ```text
-ui/         Qt widgets. The only package that imports PySide6 widgets.
-services/   Use cases without Qt: the open document, playback, practice, recording, importing.
-adapters/   Hardware and external programs: sound card, MIDI ports, LilyPond, homr, MP3, Ogg.
-dsp/        Signal processing with numpy: synthesiser voices, soundfonts, clicks, pitch tracking.
-core/       The domain in pure Python, standard library only: the LilyPond subset, the
-            score model, timing, engraving layout, practice logic, and the ports.
+ui/         Widgets Qt. Le seul paquet qui importe les widgets de PySide6.
+services/   Cas d'usage sans Qt : le document ouvert, la lecture, l'exercice, l'enregistrement, l'import.
+adapters/   Matériel et programmes externes : carte son, ports MIDI, LilyPond, homr, MP3, Ogg.
+dsp/        Traitement du signal avec numpy : voix du synthétiseur, soundfonts, clics, détection de hauteur.
+core/       Le domaine en Python pur, bibliothèque standard seule : le sous-ensemble de LilyPond, le
+            modèle de partition, le temps, la mise en page de la gravure, la logique d'exercice et les ports.
 ```
 
 - `core` importe uniquement la bibliothèque standard.

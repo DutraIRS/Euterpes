@@ -238,6 +238,7 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   di un telefono si riduce al suo compito appena vai oltre.
 - **Viste del movimento**, come sul desktop: oltre al pendolo, una barra dei movimenti, una sfera
   oscillante, un cerchio e un poligono (Metronomo, *Vista*); un tocco su di esse avvia e ferma il metronomo.
+- **Il metronomo dietro la partitura**, come sul desktop: *Mostralo dietro la partitura* nella pagina Metronomo, con la sua dimensione. Appare pallido dietro le note, nella vista scelta lì, mentre il metronomo batte. La carta, il metronomo e le note sono tre livelli, così un fotogramma della sua oscillazione non ridisegna nessuno degli altri due.
 - **L'icona** è adattiva, ricavata dal disegno del desktop (`tools/lyre.svg`) da
   `tools/make_icon.py`: il launcher la ritaglia nella sua forma, e le icone a tema colorano la lira.
 - **Telefoni** (prima in verticale; un'unica app, che prende la disposizione da telefono su uno schermo più stretto di

@@ -22,7 +22,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 <code>--left-out</code> también enumera, como notas que no hacen fallar la comprobación, los ajustes y
 comandos que el texto conserva, pero que la partitura ni muestra ni reproduce.
 Las cosas que el lector conserva pero no dibuja no son problemas. Un comando que no conoce es un
-aviso, a menos que el archivo incluya con <code>\include</code> otro que pueda definirlo.</p>
+aviso, a menos que el archivo incluya con <code>\include</code> otro que pueda definirlo. Una llamada a uno de los <a href="score-text.html#comandos-silenciosos">comandos silenciosos</a> propios de Euterpes en un archivo sin el bloque que los define es un aviso: LilyPond no podría ejecutar ese archivo.</p>
 </li>
 <li>
 <p><strong>convert</strong> importa un archivo de otro tipo y escribe texto LilyPond, en <code>-o</code> o en la salida
@@ -31,7 +31,7 @@ escriba <code>export</code>), la música se convierte también a ese formato. <c
 que contiene varios, una melodía de un cancionero ABC, una pieza de un archivo MEI o una parte de un PDF que imprime varias. Los escaneos (PDF, PNG, JPG, TIFF, SVG) los lee
 <a href="https://github.com/liebharc/homr">homr</a>, que viene con Euterpes; las grabaciones (WAV, MP3, FLAC,
 Ogg) se escriben como una sola voz. Un archivo exportado por Euterpes devuelve su partitura exacta
-(<a href="import-export.html#una-copia-de-la-partitura-en-cada-archivo">la copia que contiene</a>).</p>
+(<a href="import-export.html#una-copia-de-la-partitura-en-cada-archivo">la copia que contiene</a>). De un escaneo se nombran los compases que conviene comparar con la página (<code>doubtful_bars</code> con <code>--json</code>), las páginas de las que no se leyó música (<code>unread_pages</code>) y lo que falta en una página cuando falló el lector de sus palabras o de alguno de sus signos (<code>left_out</code>: la página y lo que falta), sea cual sea el formato que indique <code>-o</code>; si indica un formato distinto de LilyPond, se dice también lo que ese formato no puede contener (<code>loses</code>).</p>
 </li>
 <li>
 <p><strong>export</strong> escribe una imagen (<code>.pdf</code>, <code>.png</code>, <code>.jpg</code>, <code>.svg</code>), MIDI, audio (<code>.wav</code>, <code>.flac</code>,
@@ -77,9 +77,7 @@ diga el archivo; <code>move PIECE-OR-FOLDER INTO</code> mueve una pieza (por su 
 el nivel superior; <code>render-audio</code> vuelve a generar el audio de cada pieza.</p>
 </li>
 </ul>
-<p><code>--version</code> muestra la versión y sale. <code>--json</code> va antes del comando. Cada comando responde con un objeto como
-<code>{&quot;ok&quot;: true, &quot;written&quot;: &quot;piece.pdf&quot;}</code> o <code>{&quot;ok&quot;: false, &quot;error&quot;: &quot;...&quot;}</code>; <code>check</code> responde
-con los problemas de cada archivo.</p>
+<p><code>--version</code> muestra la versión y sale. <code>--json</code> va antes del comando. Un comando que escribe un archivo responde con un objeto como <code>{&quot;ok&quot;: true, &quot;written&quot;: &quot;piece.pdf&quot;}</code>; <code>info</code>, <code>part</code> sin <code>--staff</code> y <code>library list</code> responden con lo que encontraron, y <code>check</code> con los problemas de cada archivo. Un fallo es <code>{&quot;ok&quot;: false, &quot;error&quot;: &quot;...&quot;}</code>.</p>
 <h2 id="codigos-de-salida">Códigos de salida</h2>
 <div class="table-wrap"><table>
 <thead>

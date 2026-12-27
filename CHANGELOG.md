@@ -64,6 +64,12 @@ All notable changes to Euterpes are documented here. The format follows
   again (51 more corrected; Russian staff is «нотный стан» and names «название», Arabic
   "unmute" and "duplicate"), their Android strings brought in line (Japanese staff 譜表), the
   Japanese colon made full-width in 183 texts, and «мультиоли» in the Russian guides.
+- Guides: **the ten translations hold what the English pages hold**. Missing until now: the
+  "Silent commands" section and nine list items of the score text page, the PDF row and the
+  passages on scan layout and the bars to compare of the import page, the JSON fields of the
+  command line page, "Ink to text" on the writing page, the metronome behind the score on the
+  Android page, the accuracy tools on the development page. New in all eleven: the notices
+  after a scan, and the keys of page mode, Escape, the lyrics box and the tuner.
 - Guides: **19 sentences that no longer matched the program are corrected in ten pages**, in
   all eleven languages: the input delay is started with Calibrate, several staves can be the
   part to play, dragging a note needs the Move tool, the Marks and Score tabs are told as they

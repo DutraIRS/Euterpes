@@ -20,10 +20,10 @@
 <li>Schlüssel, Tonarten, Taktarten, Tempoangaben und Wiederholungen,</li>
 <li>Dateien neben der Partitur, mit <code>\include</code> eingebunden, angezeigt und abgespielt; ihre Noten
 werden in der eigenen Datei geändert,</li>
-<li><code>\break</code> und <code>\pageBreak</code>,</li>
+<li><code>\break</code>, <code>\pageBreak</code> und <code>\noBreak</code> sowie <code>\autoBreaksOff</code> (auch <code>\autoLineBreaksOff</code> und <code>\autoPageBreaksOff</code>), nach dem Zeilen und Seiten nur dort umbrechen, wo die Datei es sagt,</li>
 <li>Größe, Farbe und Stil, die ein Markup verlangt, und Markup-Befehle, die eine Datei sich ohne
 Scheme selbst definiert,</li>
-<li>Blatt, Notensystemgröße, Abstände, Seitenzahlen und Fußzeile, die <code>\paper</code> festlegt,</li>
+<li>Blatt, Notensystemgröße, Abstände, Seitenzahlen und Fußzeile, die <code>\paper</code> festlegt, und wo jede Zeile steht (<code>line-break-system-details</code>): Ihr <code>Y-offset</code> wird gemessen, wie LilyPond ihn misst, vom oberen Rand des Musikbereichs der Seite bis zur Oberkante der Tinte der Zeile, was immer die Seite darüber enthält, und <code>alignment-distances</code> legt die Abstände ihrer Notensysteme fest,</li>
 <li>ein <code>\markup</code> auf oberster Ebene vor einem <code>\score</code>, über dessen Musik gedruckt,</li>
 <li>Dynamik, Artikulationen, Fermaten, Triller und die anderen gängigen Verzierungen und Zeichen,</li>
 <li>das Haltepedal (<code>\sustainOn</code>, <code>\sustainOff</code>), Wörter an Noten (<code>^&quot;dolce&quot;</code>, <code>-\markup</code>),</li>
@@ -37,8 +37,17 @@ zwischen den Absätzen: <code>\justify-string</code> füllt die Breite (Euterpes
 Zeile ein, LilyPond nicht), <code>\wordwrap-string</code> setzt ihn im Flattersatz, <code>\fill-line</code> zentriert eine Zeile,
 <code>\center-column { ... }</code> zentriert mehrere zusammengehaltene Zeilen, jede in ihrem eigenen <code>\italic</code>
 oder <code>\bold</code>; <code>\with-url</code> erzeugt einen Link, der sich per Klick öffnet,</li>
+<li>ein Vorwort: Ein <code>\bookpart</code>, der nur Markups enthält, bekommt eigene Seiten, <code>\pageBreak</code> beginnt die nächste, mit <code>\box \column</code> im Rahmen und <code>\justify-line</code> über seine <code>line-width</code> verteilt,</li>
 <li>Notensysteme, die ausgeblendet werden, solange sie leer sind, auch in der ersten Zeile, mit
-<code>\with { \override VerticalAxisGroup.remove-first = ##t }</code>.</li>
+<code>\with { \override VerticalAxisGroup.remove-first = ##t }</code>,</li>
+<li>wie die Taktzahlen an den Zeilenanfängen aussehen, in <code>\context { \Score … }</code>: <code>\omit BarNumber</code> und <code>\override BarNumber</code> mit <code>font-size</code>, <code>font-series</code>, <code>font-shape</code>, <code>self-alignment-X</code> und <code>padding</code>,</li>
+<li>die Nummer eines Takts, wo sie nicht die nächste der Zählung ist: <code>\set Score.currentBarNumber = #20</code>,</li>
+<li>ein Name im <code>\header</code> auf mehreren Zeilen: <code>composer = \markup \right-column { &quot;Franz Schubert&quot; &quot;(1797-1828)&quot; }</code>, oder <code>\column</code> oder <code>\center-column</code>,</li>
+<li>die Kopf- und Fußzeilen der Seiten (<code>oddHeaderMarkup</code>, <code>oddFooterMarkup</code>): Zeilen in einer <code>\column</code> so weit auseinander, wie ihr <code>baseline-skip</code> sagt, <code>\pad-markup</code> für den Raum um sie herum, <code>\hspace</code> vor einer Zeile und <code>\if \on-first-page</code>, <code>\unless \on-first-page</code> oder <code>\if \on-last-page</code>,</li>
+<li>wie der Liedtext aussieht, in <code>\context { \Lyrics … }</code>: <code>\override LyricText</code> mit <code>font-size</code>, <code>font-series</code> und <code>font-shape</code> und <code>\override VerticalAxisGroup</code> mit <code>nonstaff-relatedstaff-spacing.basic-distance</code> (vom Notensystem zur ersten Strophe), <code>nonstaff-unrelatedstaff-spacing.padding</code> (der Raum bis zum Notensystem unter dem Text) und <code>nonstaff-nonstaff-spacing.minimum-distance</code> (von Strophe zu Strophe),</li>
+<li>wo eine Zeile aus Dynamikzeichen und Gabeln steht, von der Mitte des Notensystems aus: <code>\once \override DynamicLineSpanner.Y-offset = #-6</code>, und ein von seiner Note verschobenes Dynamikzeichen: <code>-\tweak extra-offset #'(1.5 . 0)\f</code>,</li>
+<li>wie groß eine Tempoangabe ist und wo sie steht: <code>\once \override Score.MetronomeMark.font-size</code> und <code>extra-offset</code>,</li>
+<li>wie weit vom Schlüssel die Vorzeichnungen stehen, für die ganze Partitur: <code>\override Score.Clef.space-alist.key-signature = #'(minimum-space . 3.5)</code>.</li>
 </ul>
 <p>Bögen, Haltebögen, Artikulationen, Fermaten, Triller und Dynamik werden im Notensystem gezeichnet.</p>
 <p>Was Euterpes nicht versteht, bleibt im Text erhalten, wird nie gelöscht und als Problem aufgeführt: im Text unterstrichen, erklärt, wenn die Maus darauf ruht, und in der unteren Leiste gezählt. Der Rest der Partitur wird trotzdem angezeigt und gespielt. Was der Leser behält, aber nicht zeichnet, ist kein Problem.</p>
@@ -54,6 +63,30 @@ innerhalb von Musik oder um Musik herum (<code>\euterpes-note &quot;from page 12
 mit jedem LilyPond ohne Include kompilieren, und Euterpes behält jeden Aufruf und seine Argumente Byte für Byte.</li>
 </ul>
 <p>Beide werden still gelesen: Sie sind keine Probleme, und keine Note geht durch sie verloren.</p>
+<h3 id="stumme-befehle">Stumme Befehle</h3>
+<p>Wo LilyPond keine Schreibweise für das hat, was eine Seite braucht, sagen es Euterpes’ eigene Befehle: wirkungslose Funktionen, die LilyPond ausführt und übergeht und denen Euterpes’ Notensetzer folgt (<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/de/adr/012-silent-commands.md">ADR 12</a>). Eine Datei, die einen davon aufruft, definiert ihn in einem Block, den Euterpes nach <code>\version</code> schreibt, zwischen <code>% euterpes-commands: begin</code> und <code>% euterpes-commands: end</code>. Ohne den Block könnte LilyPond die Datei nicht ausführen, daher meldet <code>check</code> eine Warnung.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Befehl</th>
+<th>Sagt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>\euterpes-bars &quot;e1 e2 … en&quot;</code></td>
+<td>Steht dort, wo der erste Takt einer Zeile beginnt, wie <code>line-break-system-details</code>: wo der Taktstrich beginnt, der jeden Takt der Zeile beendet, in Linienabständen vom linken Ende ihrer Notenlinien (nach dem Einzug), eine Zahl je Takt. Die Noten jedes Takts werden auf seine Breite verteilt, und die Zeile endet bei der letzten Zahl.</td>
+</tr>
+<tr>
+<td><code>\euterpes-places &quot;x1 x2 | x3 … xn&quot;</code></td>
+<td>Steht neben <code>\euterpes-bars</code>: wo die Noten der Zeile stehen, Takt für Takt, mit einem Taktzeichen zwischen den Takten. Eine Zahl für jeden Zeitpunkt des Takts, an dem in irgendeinem Notensystem etwas beginnt: die Mitte der Notenköpfe oder der Pause, in denselben Linienabständen. Einen Takt ohne Zahlen oder mit einer anderen Anzahl als seine Zeitpunkte (einen, dem eine Note hinzugefügt wurde) verteilt Euterpes selbst.</td>
+</tr>
+<tr>
+<td><code>\euterpes-space &quot;n&quot;</code></td>
+<td>Steht auf oberster Ebene, zwischen Partituren und Markups: <code>n</code> Linienabstände mehr Raum dort auf Euterpes’ Seite, oder weniger, wenn negativ. Die Seite von LilyPond bewegt sich nicht; <code>\vspace</code> bewegt beide.</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="zwei-notensetzer">Zwei Notensetzer</h2>
 <p>Das Notensystem, das du bearbeitest, ist Euterpes’ eigener Live-Notensatz: schnell und gut genug zum Lesen und Bearbeiten. Für die Seite, die du druckst, setzt LilyPond denselben Text besser. Siehe <a href="lilypond.html">Notensatz mit LilyPond</a>.</p>
 <h2 id="sicherheit">Sicherheit</h2>

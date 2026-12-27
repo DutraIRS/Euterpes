@@ -46,6 +46,8 @@ Jedes Menü hat Zugriffstasten: Drücke **Alt** und anschließend den unterstric
 | Eine Seite nach der anderen zeigen | Strg+Umschalt+P |
 | Dem Cursor in einer Zeile folgen | Strg+Umschalt+F |
 | Die vorherige, die nächste Seite | Strg+Links, Strg+Rechts |
+| Umblättern, solange eine Seite auf einmal gezeigt wird | Bild auf, Bild ab; Alt und eine Pfeiltaste; eine Pfeiltaste allein, wenn keine Note ausgewählt ist |
+| Die erste, die letzte Seite | Pos1, Ende |
 | Rückgängig | Strg+Z |
 | Wiederherstellen | Strg+Y |
 | Transponieren | Strg+Umschalt+T |
@@ -71,6 +73,7 @@ Klicke zuerst auf eine Note. Diese Tasten funktionieren, während das Notensyste
 | Duplizieren | Strg+D |
 | Leeren Takt vor dem gewählten einfügen | Einfg |
 | Gewählten Takt mit einem Taktwerkzeug verschieben | Alt+Links, Alt+Rechts |
+| Das Werkzeug in der Hand ablegen; ohne Werkzeug die Auswahl aufheben | Esc |
 
 ## Die Maus im Notensystem
 
@@ -82,6 +85,27 @@ Klicke zuerst auf eine Note. Diese Tasten funktionieren, während das Notensyste
 | Note verschieben | Mit dem Werkzeug **Verschieben** nach oben oder unten ziehen |
 | Takte für eine Schleife wählen | Alt gedrückt halten und Takte anklicken oder darüber ziehen |
 | Zoom | Strg und Mausrad |
+
+## Das Liedtextfeld
+
+**Strg+L** öffnet es an der ausgewählten Note.
+
+| Aktion | Taste |
+|---|---|
+| Die Silbe schreiben und zur nächsten Note gehen | Leertaste oder Tab |
+| Sie schreiben und mit einem Bindestrich an die nächste binden | - |
+| Sie schreiben und eine Note zurückgehen | Umschalt+Tab |
+| Sie schreiben und aufhören | Eingabetaste |
+| Das Feld verlassen | Esc |
+
+## Das Stimmgerät
+
+Zuerst das Notenrad anklicken.
+
+| Aktion | Taste |
+|---|---|
+| Das Rad einen Halbton nach unten oder oben drehen | Links, Rechts |
+| Es eine Oktave nach unten oder oben drehen | Herunter, Hoch oder Bild ab, Bild auf |
 
 ## Die Bildschirmklaviatur
 

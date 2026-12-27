@@ -120,6 +120,26 @@ migração. <code>tests/test_formats.py</code> falha quando um formato quebra.</
 <td>Os modelos do homr e do seu leitor de texto, fixados por SHA-256, em <code>engines/</code>.</td>
 </tr>
 <tr>
+<td><code>tools/accuracy/benchmark.py train</code> (ou <code>test --at COMMIT</code>)</td>
+<td>Lê o benchmark da importação de música impressa: um conjunto de treino e um de teste (<code>tools/accuracy/benchmark.json</code>), cada um com digitalizações de impressos reais, peças sintéticas e PDFs do Mutopia, os dois últimos lidos como digitalização e a partir dos sinais do próprio PDF. Cada peça é lida em um processo próprio e guardada assim que é lida, de modo que uma execução interrompida continua de onde parou. <code>--at COMMIT</code> lê com o programa de um commit, <code>--compare</code> põe duas colunas lado a lado, peça por peça. O conjunto de teste é fechado: só é lido para uma versão, com um programa já em commit, e nenhuma de suas peças é nomeada.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/omr_accuracy.py --piece NAME --misses</code></td>
+<td>Uma peça ou um tipo de peça do conjunto de treino, com o que a leitura perdeu ou inventou.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/accuracy_table.py</code></td>
+<td>Imprime os números mais recentes de cada coluna, guardados em <code>ACCURACY-TABLE.csv</code>: uma execução de <code>benchmark.py</code> põe ali cada coluna que lê.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/release_record.py VERSION RUN</code></td>
+<td>Publica o que uma versão lê: <code>tools/accuracy/releases/VERSION.json</code> e <code>ACCURACY.md</code>. Recusa quando um número é menor que na versão anterior.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/make_synthetic.py --seed N --count 20 --set train</code></td>
+<td>Peças novas para o benchmark: música composta ao acaso a partir de uma semente e gravada pelo LilyPond, para que o leitor seja testado em peças nas quais nunca foi corrigido.</td>
+</tr>
+<tr>
 <td><code>tools/i18n.py extract</code>, <code>check</code></td>
 <td>Reúne o texto da interface em <code>messages.json</code> e aponta traduções ausentes, obsoletas e quebradas.</td>
 </tr>

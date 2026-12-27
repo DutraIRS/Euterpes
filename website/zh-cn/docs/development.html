@@ -101,6 +101,26 @@ wheel，会在安装时编译），以及用于声音的 PortAudio（Debian 和 
 <td>将 homr 及其文字识别器的模型（以 SHA-256 固定）下载到 <code>engines/</code>。</td>
 </tr>
 <tr>
+<td><code>tools/accuracy/benchmark.py train</code> (或 <code>test --at COMMIT</code>)</td>
+<td>读取印刷乐谱导入的基准测试：一个训练集和一个测试集（<code>tools/accuracy/benchmark.json</code>），各由真实印刷品的扫描件、合成乐曲和 Mutopia 的 PDF 组成，后两种既作为扫描件读取，也从 PDF 自身的符号读取。每首乐曲在单独的进程中读取，读完立即保存，因此中断的运行会从原处继续。<code>--at COMMIT</code> 用某次提交的程序读取，<code>--compare</code> 按乐曲并排列出两列。测试集是封闭的：只在发布版本时、用已提交的程序读取，且不指名其中任何乐曲。</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/omr_accuracy.py --piece NAME --misses</code></td>
+<td>训练集中的一首或一类乐曲，以及读取时漏掉或凭空添加的内容。</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/accuracy_table.py</code></td>
+<td>输出保存在 <code>ACCURACY-TABLE.csv</code> 中的每一列的最新数字：每次运行 <code>benchmark.py</code> 都会把它读取的各列写入其中。</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/release_record.py VERSION RUN</code></td>
+<td>发布某个版本的读取结果：<code>tools/accuracy/releases/VERSION.json</code> 和 <code>ACCURACY.md</code>。若有数字低于上一个版本，它会拒绝。</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/make_synthetic.py --seed N --count 20 --set train</code></td>
+<td>基准测试用的新乐曲：由种子随机作曲并由 LilyPond 制谱的音乐，使读取器在从未用来修正它的乐曲上接受检验。</td>
+</tr>
+<tr>
 <td><code>tools/i18n.py extract</code>、<code>check</code></td>
 <td>将界面文字收集到 <code>messages.json</code>，并报告缺失、过时和损坏的翻译。</td>
 </tr>

@@ -271,6 +271,7 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   tarea en cuanto avanzas más allá de ella.
 - **Vistas del pulso**, como en el escritorio: además del péndulo, una barra de tiempos, una bola
   que se balancea, un círculo y un polígono (Metrónomo, *Vista*); un toque en ellos inicia y detiene el metrónomo.
+- **El metrónomo detrás de la partitura**, como en el escritorio: *Mostrarlo detrás de la partitura* en la página Metrónomo, con su tamaño. Se ve pálido detrás de las notas, en la vista elegida allí, mientras el metrónomo marca. El papel, el metrónomo y las notas son tres capas, así que un cuadro de su oscilación no vuelve a dibujar ninguna de las otras dos.
 - **El icono** es adaptable, hecho a partir del dibujo del escritorio (`tools/lyre.svg`) por
   `tools/make_icon.py`: el lanzador lo recorta con su propia forma y los iconos con tema tiñen la lira.
 - **Teléfonos** (primero en vertical; una sola aplicación, que adopta el diseño de teléfono en una pantalla de menos de

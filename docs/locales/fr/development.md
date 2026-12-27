@@ -80,6 +80,11 @@ pas du tout.
 | `tools/screenshots.py <folder>` | Rend chaque page du vrai programme, en clair et en sombre, en fichiers PNG. |
 | `tools/build_site.py` (`python -m tools.build_site`) | Rend `docs/` et le site web dans `website/`. |
 | `tools/fetch_engines.py` | Les modèles de homr et de son lecteur de texte, épinglés par SHA-256, dans `engines/`. |
+| `tools/accuracy/benchmark.py train` (ou `test --at COMMIT`) | Lit le banc d'essai de l'import de musique imprimée : un jeu d'entraînement et un jeu de test (`tools/accuracy/benchmark.json`), chacun fait de numérisations d'éditions réelles, de pièces synthétiques et de PDF de Mutopia, ces deux derniers lus à la fois comme numérisation et d'après les signes du PDF lui-même. Chaque pièce est lue dans un processus à part et conservée dès qu'elle est lue : une exécution interrompue reprend où elle en était. `--at COMMIT` lit avec le programme d'un commit, `--compare` met deux colonnes côte à côte, pièce par pièce. Le jeu de test est fermé : il n'est lu que pour une version, avec un programme commité, et aucune de ses pièces n'est nommée. |
+| `tools/accuracy/omr_accuracy.py --piece NAME --misses` | Une pièce ou un genre de pièce du jeu d'entraînement, avec ce que la lecture a manqué ou inventé. |
+| `tools/accuracy/accuracy_table.py` | Affiche les derniers chiffres de chaque colonne, conservés dans `ACCURACY-TABLE.csv` : une exécution de `benchmark.py` y inscrit chaque colonne qu'elle lit. |
+| `tools/accuracy/release_record.py VERSION RUN` | Publie ce que lit une version : `tools/accuracy/releases/VERSION.json` et `ACCURACY.md`. Il refuse quand un chiffre est plus bas que dans la version précédente. |
+| `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | De nouvelles pièces pour le banc d'essai : de la musique composée au hasard à partir d'une graine et gravée par LilyPond, pour éprouver le lecteur sur des pièces sur lesquelles il n'a jamais été corrigé. |
 | `tools/i18n.py extract`, `check` | Rassemble le texte de l’interface dans `messages.json`, et signale les traductions manquantes, périmées et cassées. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | L’icône et le sous-ensemble de la police musicale. |
 

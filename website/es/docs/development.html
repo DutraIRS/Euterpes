@@ -102,6 +102,26 @@ nada.</p>
 <td>Los modelos de homr y de su lector de texto, fijados por SHA-256, en <code>engines/</code>.</td>
 </tr>
 <tr>
+<td><code>tools/accuracy/benchmark.py train</code> (o <code>test --at COMMIT</code>)</td>
+<td>Lee el banco de pruebas de la importación de música impresa: un conjunto de entrenamiento y uno de prueba (<code>tools/accuracy/benchmark.json</code>), cada uno con escaneos de impresos reales, piezas sintéticas y PDF de Mutopia, estos dos últimos leídos como escaneo y a partir de los signos del propio PDF. Cada pieza se lee en un proceso propio y se guarda en cuanto se lee, de modo que una ejecución detenida sigue donde estaba. <code>--at COMMIT</code> lee con el programa de un commit, <code>--compare</code> pone dos columnas lado a lado, pieza por pieza. El conjunto de prueba está cerrado: solo se lee para una versión, con un programa confirmado, y no se nombra ninguna de sus piezas.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/omr_accuracy.py --piece NAME --misses</code></td>
+<td>Una pieza o un tipo de pieza del conjunto de entrenamiento, con lo que la lectura omitió o inventó.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/accuracy_table.py</code></td>
+<td>Muestra los últimos números de cada columna, guardados en <code>ACCURACY-TABLE.csv</code>: una ejecución de <code>benchmark.py</code> pone allí cada columna que lee.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/release_record.py VERSION RUN</code></td>
+<td>Publica lo que lee una versión: <code>tools/accuracy/releases/VERSION.json</code> y <code>ACCURACY.md</code>. Se niega cuando un número es más bajo que en la versión anterior.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/make_synthetic.py --seed N --count 20 --set train</code></td>
+<td>Piezas nuevas para el banco de pruebas: música compuesta al azar a partir de una semilla y grabada por LilyPond, para probar el lector con piezas sobre las que nunca se corrigió.</td>
+</tr>
+<tr>
 <td><code>tools/i18n.py extract</code>, <code>check</code></td>
 <td>Reúne el texto de la interfaz en <code>messages.json</code> e informa de las traducciones que faltan, las obsoletas y las rotas.</td>
 </tr>

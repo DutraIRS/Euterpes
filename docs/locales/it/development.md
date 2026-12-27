@@ -80,6 +80,11 @@ per niente.
 | `tools/screenshots.py <cartella>` | Disegna ogni pagina del programma vero, chiara e scura, in file PNG. |
 | `tools/build_site.py` (`python -m tools.build_site`) | Genera `docs/` e il sito web in `website/`. |
 | `tools/fetch_engines.py` | I modelli di homr e del suo lettore di testo, fissati con SHA-256, in `engines/`. |
+| `tools/accuracy/benchmark.py train` (o `test --at COMMIT`) | Legge il banco di prova dell'importazione di musica stampata: un insieme di addestramento e uno di prova (`tools/accuracy/benchmark.json`), ciascuno fatto di scansioni di stampe reali, pezzi sintetici e PDF di Mutopia, gli ultimi due letti sia come scansione sia dai segni del PDF stesso. Ogni pezzo è letto in un processo a sé e conservato appena letto, così un'esecuzione interrotta riprende da dov'era. `--at COMMIT` legge con il programma di un commit, `--compare` affianca due colonne pezzo per pezzo. L'insieme di prova è chiuso: viene letto solo per una versione, con un programma registrato in un commit, e nessuno dei suoi pezzi è nominato. |
+| `tools/accuracy/omr_accuracy.py --piece NAME --misses` | Un pezzo o un tipo di pezzo dell'insieme di addestramento, con ciò che la lettura ha mancato o inventato. |
+| `tools/accuracy/accuracy_table.py` | Stampa gli ultimi numeri di ogni colonna, conservati in `ACCURACY-TABLE.csv`: un'esecuzione di `benchmark.py` vi mette ogni colonna che legge. |
+| `tools/accuracy/release_record.py VERSION RUN` | Pubblica ciò che una versione legge: `tools/accuracy/releases/VERSION.json` e `ACCURACY.md`. Rifiuta quando un numero è più basso che nella versione precedente. |
+| `tools/accuracy/make_synthetic.py --seed N --count 20 --set train` | Nuovi pezzi per il banco di prova: musica composta a caso da un seme e incisa da LilyPond, così che il lettore sia provato su pezzi su cui non è mai stato corretto. |
 | `tools/i18n.py extract`, `check` | Raccoglie il testo dell'interfaccia in `messages.json`, e segnala le traduzioni mancanti, superate e rotte. |
 | `tools/make_icon.py`, `make_smufl_subset.py` | L'icona, e il sottoinsieme del font musicale. |
 

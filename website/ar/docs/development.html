@@ -102,6 +102,26 @@
 <td>نماذج homr وقارئ نصوصه، مثبَّتة بـ SHA-256، إلى <code>engines/</code>.</td>
 </tr>
 <tr>
+<td><code>tools/accuracy/benchmark.py train</code> (أو <code>test --at COMMIT</code>)</td>
+<td>تقرأ معيار استيراد الموسيقى المطبوعة: مجموعة تدريب واحدة ومجموعة اختبار واحدة (<code>tools/accuracy/benchmark.json</code>)، في كل منهما مسوح لمطبوعات حقيقية وقطع اصطناعية وملفات PDF من Mutopia، ويُقرأ الأخيران مرة كمسح ومرة من علامات ملف PDF نفسه. تُقرأ كل قطعة في عملية خاصة بها وتُحفظ فور قراءتها، فالتشغيل الذي أُوقف يكمل من حيث توقف. <code>--at COMMIT</code> يقرأ ببرنامج إيداع معيّن، و<code>--compare</code> يضع عمودين جنبًا إلى جنب قطعةً قطعة. مجموعة الاختبار مغلقة: لا تُقرأ إلا لإصدار، ببرنامج مودَع، ولا تُسمّى أي قطعة منها.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/omr_accuracy.py --piece NAME --misses</code></td>
+<td>قطعة واحدة أو نوع واحد من قطع مجموعة التدريب، مع ما فات القراءة أو ما اختلقته.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/accuracy_table.py</code></td>
+<td>تطبع أحدث أرقام كل عمود، المحفوظة في <code>ACCURACY-TABLE.csv</code>: كل تشغيل لـ <code>benchmark.py</code> يضع فيه كل عمود يقرؤه.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/release_record.py VERSION RUN</code></td>
+<td>تنشر ما يقرؤه إصدار: <code>tools/accuracy/releases/VERSION.json</code> و<code>ACCURACY.md</code>. وترفض إذا كان رقم أدنى مما في الإصدار السابق.</td>
+</tr>
+<tr>
+<td><code>tools/accuracy/make_synthetic.py --seed N --count 20 --set train</code></td>
+<td>قطع جديدة للمعيار: موسيقى مؤلفة عشوائيًا من بذرة ومنقوشة بـ LilyPond، ليُجرَّب القارئ على قطع لم يُصلَح عليها قط.</td>
+</tr>
+<tr>
 <td><code>tools/i18n.py extract</code>، <code>check</code></td>
 <td>تجمع نصوص الواجهة في <code>messages.json</code>، وتبلّغ عن الترجمات الناقصة والقديمة والمعطوبة.</td>
 </tr>
