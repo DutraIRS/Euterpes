@@ -1625,5 +1625,20 @@
   "Make a category inside the one chosen, or at the top when none is": "Eine Kategorie in der gewählten anlegen, oder ganz oben, wenn keine gewählt ist",
   "Delete the selected notes or bars (Del)": "Ausgewählte Noten oder Takte löschen (Entf)",
   "Transpose the selected notes (Ctrl+Shift+T)": "Ausgewählte Noten transponieren (Strg+Umschalt+T)",
-  "&Delete notes": "Noten lös&chen"
+  "&Delete notes": "Noten lös&chen",
+  "Find in the text": "Im Text suchen",
+  "Replace with": "Ersetzen durch",
+  "The one before (Shift+Enter)": "Vorheriger Treffer (Umschalt+Eingabe)",
+  "The next one (Enter)": "Nächster Treffer (Eingabe)",
+  "Close (Esc)": "Schließen (Esc)",
+  "Replace": "Ersetzen",
+  "Replace all": "Alle ersetzen",
+  "{place} of {count}": "{place} von {count}",
+  "Not found": "Nicht gefunden",
+  "&Find in the text…": "Im Text &suchen…",
+  "R&eplace in the text…": "Im Text &ersetzen…",
+  "&Go to bar…": "&Gehe zu Takt…",
+  "Go to bar": "Gehe zu Takt",
+  "Bar, from {first} to {last}:": "Takt, von {first} bis {last}:",
+  "Replaced: {count}": "Ersetzt: {count}"
 }

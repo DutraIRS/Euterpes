@@ -1625,5 +1625,20 @@
   "Make a category inside the one chosen, or at the top when none is": "Crea una categoria dentro quella scelta, o in cima se non ne è scelta nessuna",
   "Delete the selected notes or bars (Del)": "Elimina le note o le battute selezionate (Canc)",
   "Transpose the selected notes (Ctrl+Shift+T)": "Trasporta le note selezionate (Ctrl+Shift+T)",
-  "&Delete notes": "&Elimina note"
+  "&Delete notes": "&Elimina note",
+  "Find in the text": "Cerca nel testo",
+  "Replace with": "Sostituisci con",
+  "The one before (Shift+Enter)": "Il precedente (Maiusc+Invio)",
+  "The next one (Enter)": "Il successivo (Invio)",
+  "Close (Esc)": "Chiudi (Esc)",
+  "Replace": "Sostituisci",
+  "Replace all": "Sostituisci tutto",
+  "{place} of {count}": "{place} di {count}",
+  "Not found": "Non trovato",
+  "&Find in the text…": "Cerca nel te&sto…",
+  "R&eplace in the text…": "S&ostituisci nel testo…",
+  "&Go to bar…": "&Vai alla battuta…",
+  "Go to bar": "Vai alla battuta",
+  "Bar, from {first} to {last}:": "Battuta, da {first} a {last}:",
+  "Replaced: {count}": "Sostituzioni: {count}"
 }

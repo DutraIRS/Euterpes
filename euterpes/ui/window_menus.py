@@ -135,6 +135,11 @@ class _Menus:
             follow_selection(staff, command, action)
         self._action(menu, _("&Transpose…"), self._window.dialogs.transpose, "Ctrl+Shift+T")
         self._action(menu, _("&Lyrics"), self._window.type_lyrics, "Ctrl+L")
+        menu.addSeparator()
+        find = self._window.find_in_text
+        self._action(menu, _("&Find in the text…"), lambda: find(False), "Ctrl+F")
+        self._action(menu, _("R&eplace in the text…"), lambda: find(True), "Ctrl+H")
+        self._action(menu, _("&Go to bar…"), self._window.go_to_bar, "Ctrl+G")
 
     def view(self, menu: QMenu) -> None:
         window = self._window

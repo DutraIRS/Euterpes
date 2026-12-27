@@ -1585,5 +1585,20 @@
   "Make a category inside the one chosen, or at the top when none is": "선택한 카테고리 안에, 선택한 것이 없으면 맨 위에 카테고리를 만듭니다",
   "Delete the selected notes or bars (Del)": "선택한 음표 또는 마디 삭제(Del)",
   "Transpose the selected notes (Ctrl+Shift+T)": "선택한 음표 조옮김(Ctrl+Shift+T)",
-  "&Delete notes": "음표 삭제(&D)"
+  "&Delete notes": "음표 삭제(&D)",
+  "Find in the text": "텍스트에서 찾기",
+  "Replace with": "바꿀 내용",
+  "The one before (Shift+Enter)": "이전(Shift+Enter)",
+  "The next one (Enter)": "다음(Enter)",
+  "Close (Esc)": "닫기(Esc)",
+  "Replace": "바꾸기",
+  "Replace all": "모두 바꾸기",
+  "{place} of {count}": "{place} / {count}",
+  "Not found": "없음",
+  "&Find in the text…": "텍스트에서 찾기(&F)…",
+  "R&eplace in the text…": "텍스트에서 바꾸기(&E)…",
+  "&Go to bar…": "마디로 이동(&G)…",
+  "Go to bar": "마디로 이동",
+  "Bar, from {first} to {last}:": "마디({first}~{last}):",
+  "Replaced: {count}": "바꾼 수: {count}"
 }

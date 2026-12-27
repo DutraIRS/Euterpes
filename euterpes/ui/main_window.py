@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
 
 from euterpes import APP_NAME, SPONSOR_URL, settings
 from euterpes.core.lilypond import Document
+from euterpes.core.model import Bar, EventKind
 from euterpes.core.selection import ScoreState
 from euterpes.core.transport import TransportState
 from euterpes.i18n import _
@@ -63,6 +64,7 @@ from euterpes.ui.exercises import (
     SightReadingPage,
 )
 from euterpes.ui.file_controller import Files, FileScreen, Writers
+from euterpes.ui.find_bar import FindBar
 from euterpes.ui.handwriting import Handwriting
 from euterpes.ui.instrument_controller import StaffActions, StaffScreen
 from euterpes.ui.latex_setup import ensure_compiler
@@ -437,6 +439,8 @@ class MainWindow(QMainWindow):
         column = QVBoxLayout()
         column.setContentsMargins(0, 0, SASH_WIDTH + 2, 0)
         column.addWidget(self._editor)
+        self._find = FindBar(self._editor)
+        column.addWidget(self._find)
         wrap_row = QHBoxLayout()
         # The check box's own height leaves more room above it than below: these even it out.
         wrap_row.setContentsMargins(10, 2, 10, 10)
@@ -611,6 +615,7 @@ class MainWindow(QMainWindow):
             else:
                 set_spaced_icon(button, icons.icon(glyph))
         self._editor.refresh_colours()
+        self._find.refresh_icons()
         self._palette.refresh_icons()
         self.tutorial.card.restyle()  # its own stylesheet holds the old theme's colours
         for widget in (self._view, self._keyboard, self._tuner, self._metronome):
@@ -703,6 +708,12 @@ class MainWindow(QMainWindow):
             return
         self._side.set_open(TEXT, visible)
 
+    def find_in_text(self, replacing: bool) -> None:
+        """Open the bar that finds words in the text, or replaces them, with the text shown."""
+        self.show_page(WRITE)
+        self.show_text_panel(True)
+        self._find.open(replacing)
+
     def _pane_folded(self, name: str, shown: bool) -> None:
         """Keep the Text button as the pane is."""
         if name == TEXT:
@@ -745,7 +756,7 @@ class MainWindow(QMainWindow):
         timeline = self._player.timeline
         assert timeline is not None
         self._view.set_score(self._document.score, timeline.written_seconds)
-        if self._editor.hasFocus():
+        if self._editor.hasFocus() or self._find.active:
             self._follow_text_cursor()
         elif not (self._lyrics.active or self._chords.active):  # they highlight their own note
             self._staff_editor.show_selection()
@@ -890,13 +901,35 @@ class MainWindow(QMainWindow):
             # Read: a click sets where Play starts. Edit: the cursor never moves (ADR 9 §1).
             self._seek_unless_playing(event.onset)
 
+    def go_to_bar(self) -> None:
+        """Ask for a bar by its number, from the one now at the cursor, and go there."""
+        self.dialogs.go_to_bar(self._player.shown_written_position())
+
+    def show_bar(self, bar: Bar) -> None:
+        """Send the text cursor, the score and Play's start to a bar."""
+        if self._page not in (WRITE, PRACTICE) or self._exercise_shown() is not None:
+            self.show_page(WRITE)
+        self._seek_unless_playing(bar.start)
+        sounding = [
+            event
+            for event in self._document.score.events()
+            if event.span is not None and event.end > bar.start and event.kind is not EventKind.SKIP
+        ]
+        if sounding:
+            first = min(sounding, key=lambda event: event.onset)
+            assert first.span is not None
+            self._editor.select_span(first.span.start, first.span.end)
+            self._staff_editor.text_cursor_at(first.id)
+
     def _follow_text_cursor(self) -> None:
-        """Highlight the note under the text cursor."""
+        """Highlight the note under the text cursor, or the one the find bar found."""
         if self._unread:
             return  # its place is known once the text is read
-        event = self._document.event_at(self._editor.offset(self._editor.textCursor().position()))
+        cursor, searching = self._editor.textCursor(), self._find.active
+        place = cursor.selectionStart() if searching else cursor.position()
+        event = self._document.event_at(self._editor.offset(place))
         found = event.id if event else None
-        if self._editor.hasFocus():
+        if self._editor.hasFocus() or searching:
             self._staff_editor.text_cursor_at(found)
         else:  # an edit on the staff moved it, and chooses what stays selected by itself
             self._view.select([] if found is None else [found])

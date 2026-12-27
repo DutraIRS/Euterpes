@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from bisect import bisect_left
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 
 from PySide6.QtCore import QEvent, QMimeData, Qt
@@ -30,6 +30,9 @@ from euterpes.ui.relexing import Tokens
 
 _ASTRAL = re.compile("[\U00010000-\U0010ffff]")
 """A character that Qt counts twice, being two UTF-16 units."""
+
+MOST_TINTED = 1000
+"""The most places of a search that are tinted: a letter's thousands would slow the typing."""
 
 _STYLES = {
     TokenKind.COMMENT: ("comment", False, True),
@@ -144,6 +147,8 @@ class LilyPondEditor(QPlainTextEdit):
         self.set_wrap(settings.get(settings.EDITOR_WRAP))
         self._highlighter = LilyPondHighlighter(self.document())
         self._diagnostics: tuple[Diagnostic, ...] = ()
+        self._underlined: list[QTextEdit.ExtraSelection] = []
+        self._tinted: list[QTextEdit.ExtraSelection] = []
         self._groups = 0  # how many grouped steps are open
         self._focus: QTextCursor | None = None  # where the cursor goes once they are closed
         self.before_undo: Callable[[], bool] | None = None
@@ -267,23 +272,47 @@ class LilyPondEditor(QPlainTextEdit):
         self._diagnostics = tuple(
             item for item in diagnostics if item.severity is not Severity.INFO
         )
+        current = theme.current()
+        looks, spans = [], []
+        for diagnostic in self._diagnostics:
+            look = QTextCharFormat()
+            look.setUnderlineStyle(QTextCharFormat.UnderlineStyle.WaveUnderline)
+            colour = current.danger if diagnostic.severity is Severity.ERROR else current.warning
+            look.setUnderlineColor(QColor(colour))
+            looks.append(look)
+            start = diagnostic.span.start
+            spans.append((start, max(diagnostic.span.end, start + 1)))
+        self._underlined = self._painted(spans, looks)
+        self.setExtraSelections([*self._tinted, *self._underlined])
+
+    def highlight(self, spans: Sequence[tuple[int, int]]) -> None:
+        """Tint stretches of the text, given as offsets: the places a search found.
+
+        More of them than can be told apart are left as they are.
+        """
+        look = QTextCharFormat()
+        look.setBackground(QColor(theme.current().accent_subtle))
+        shown = spans if len(spans) <= MOST_TINTED else []
+        self._tinted = self._painted(shown, [look] * len(shown))
+        self.setExtraSelections([*self._tinted, *self._underlined])
+
+    def _painted(
+        self, spans: Sequence[tuple[int, int]], looks: Sequence[QTextCharFormat]
+    ) -> list[QTextEdit.ExtraSelection]:
+        """Stretches of the text, given as offsets, each with its look over the text's own."""
         text = self.toPlainText()
         wide = [found.start() for found in _ASTRAL.finditer(text)]
-        marks = []
-        for diagnostic in self._diagnostics:
+        painted = []
+        for (start, end), look in zip(spans, looks, strict=True):
+            end = min(end, len(text))
             selection = QTextEdit.ExtraSelection()
-            selection.format.setUnderlineStyle(QTextCharFormat.UnderlineStyle.WaveUnderline)
-            current = theme.current()
-            colour = current.danger if diagnostic.severity is Severity.ERROR else current.warning
-            selection.format.setUnderlineColor(QColor(colour))
+            selection.format = look
             cursor = QTextCursor(self.document())
-            start = diagnostic.span.start
-            end = min(max(diagnostic.span.end, start + 1), len(text))
             cursor.setPosition(start + bisect_left(wide, start))
             cursor.setPosition(end + bisect_left(wide, end), QTextCursor.MoveMode.KeepAnchor)
             selection.cursor = cursor
-            marks.append(selection)
-        self.setExtraSelections(marks)
+            painted.append(selection)
+        return painted
 
     @property
     def problems(self) -> tuple[Diagnostic, ...]:

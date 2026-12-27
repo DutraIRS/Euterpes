@@ -1665,5 +1665,20 @@
   "Make a category inside the one chosen, or at the top when none is": "Создать категорию внутри выбранной или на верхнем уровне, если ничего не выбрано",
   "Delete the selected notes or bars (Del)": "Удалить выбранные ноты или такты (Del)",
   "Transpose the selected notes (Ctrl+Shift+T)": "Транспонировать выбранные ноты (Ctrl+Shift+T)",
-  "&Delete notes": "&Удалить ноты"
+  "&Delete notes": "&Удалить ноты",
+  "Find in the text": "Найти в тексте",
+  "Replace with": "Заменить на",
+  "The one before (Shift+Enter)": "Предыдущее (Shift+Enter)",
+  "The next one (Enter)": "Следующее (Enter)",
+  "Close (Esc)": "Закрыть (Esc)",
+  "Replace": "Заменить",
+  "Replace all": "Заменить все",
+  "{place} of {count}": "{place} из {count}",
+  "Not found": "Не найдено",
+  "&Find in the text…": "&Найти в тексте…",
+  "R&eplace in the text…": "За&менить в тексте…",
+  "&Go to bar…": "Перейти к т&акту…",
+  "Go to bar": "Перейти к такту",
+  "Bar, from {first} to {last}:": "Такт, от {first} до {last}:",
+  "Replaced: {count}": "Заменено: {count}"
 }

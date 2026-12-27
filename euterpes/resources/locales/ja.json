@@ -1585,5 +1585,20 @@
   "Make a category inside the one chosen, or at the top when none is": "選択中のカテゴリの中に、選択がなければ一番上にカテゴリを作ります",
   "Delete the selected notes or bars (Del)": "選択した音符または小節を削除（Del）",
   "Transpose the selected notes (Ctrl+Shift+T)": "選択した音符を移調（Ctrl+Shift+T）",
-  "&Delete notes": "音符を削除(&D)"
+  "&Delete notes": "音符を削除(&D)",
+  "Find in the text": "テキスト内を検索",
+  "Replace with": "置換後の文字列",
+  "The one before (Shift+Enter)": "前へ（Shift+Enter）",
+  "The next one (Enter)": "次へ（Enter）",
+  "Close (Esc)": "閉じる（Esc）",
+  "Replace": "置換",
+  "Replace all": "すべて置換",
+  "{place} of {count}": "{place} / {count}",
+  "Not found": "見つかりません",
+  "&Find in the text…": "テキスト内を検索(&F)…",
+  "R&eplace in the text…": "テキスト内を置換(&E)…",
+  "&Go to bar…": "小節へ移動(&G)…",
+  "Go to bar": "小節へ移動",
+  "Bar, from {first} to {last}:": "小節（{first}～{last}）：",
+  "Replaced: {count}": "置換した数：{count}"
 }

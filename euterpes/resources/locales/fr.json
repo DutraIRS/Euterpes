@@ -1625,5 +1625,20 @@
   "Make a category inside the one chosen, or at the top when none is": "Créer une catégorie dans celle choisie, ou tout en haut si aucune ne l'est",
   "Delete the selected notes or bars (Del)": "Supprimer les notes ou les mesures sélectionnées (Suppr)",
   "Transpose the selected notes (Ctrl+Shift+T)": "Transposer les notes sélectionnées (Ctrl+Maj+T)",
-  "&Delete notes": "&Supprimer les notes"
+  "&Delete notes": "&Supprimer les notes",
+  "Find in the text": "Rechercher dans le texte",
+  "Replace with": "Remplacer par",
+  "The one before (Shift+Enter)": "Le précédent (Maj+Entrée)",
+  "The next one (Enter)": "Le suivant (Entrée)",
+  "Close (Esc)": "Fermer (Échap)",
+  "Replace": "Remplacer",
+  "Replace all": "Tout remplacer",
+  "{place} of {count}": "{place} sur {count}",
+  "Not found": "Introuvable",
+  "&Find in the text…": "Rec&hercher dans le texte…",
+  "R&eplace in the text…": "Remplacer dans le te&xte…",
+  "&Go to bar…": "Aller à la &mesure…",
+  "Go to bar": "Aller à la mesure",
+  "Bar, from {first} to {last}:": "Mesure, de {first} à {last} :",
+  "Replaced: {count}": "Remplacements : {count}"
 }

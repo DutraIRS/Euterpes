@@ -8,7 +8,7 @@ from fractions import Fraction
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject
-from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
+from PySide6.QtWidgets import QApplication, QDialog, QInputDialog, QMessageBox
 
 from euterpes import APP_NAME, __version__, i18n, settings
 from euterpes.adapters.lilypond import LilyPondAdapter
@@ -177,6 +177,26 @@ class Dialogs(QObject):
         dialog.verdicts_changed.connect(on_apply(parts.practice.refresh_display))
         # Choosing where the library lives is a button that moves it there and then.
         dialog.library_requested.connect(parts.library.choose_location)
+
+    def go_to_bar(self, playing_from: Fraction) -> None:
+        """Ask for a bar by its number and go there, in the text and on the score."""
+        score = self._host.document().score
+        if not score.bars or self._parts.staff_editor.locked:
+            return
+        numbers = [bar.number for bar in score.bars]
+        first, last = min(numbers), max(numbers)
+        here = score.bar_at(playing_from)
+        number, accepted = QInputDialog.getInt(
+            self._window,
+            _("Go to bar"),
+            _("Bar, from {first} to {last}:").format(first=first, last=last),
+            here.number if here is not None else first,
+            first,
+            last,
+        )
+        if accepted:
+            # Numbers set by hand may skip one: the bar after the gap is then the nearest.
+            self._window.show_bar(next(bar for bar in score.bars if bar.number >= number))
 
     def next_problem(self) -> None:
         """Select the next problem after the text cursor, from the top after the last one."""

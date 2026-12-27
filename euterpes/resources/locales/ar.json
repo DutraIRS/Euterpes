@@ -1785,5 +1785,20 @@
   "Make a category inside the one chosen, or at the top when none is": "أنشئ فئة داخل الفئة المختارة، أو في الأعلى إن لم تُختر فئة",
   "Delete the selected notes or bars (Del)": "احذف النوتات أو المازورات المحددة (Del)",
   "Transpose the selected notes (Ctrl+Shift+T)": "انقل النوتات المحددة (Ctrl+Shift+T)",
-  "&Delete notes": "&حذف النوتات"
+  "&Delete notes": "&حذف النوتات",
+  "Find in the text": "ابحث في النص",
+  "Replace with": "استبدل بـ",
+  "The one before (Shift+Enter)": "السابق (Shift+Enter)",
+  "The next one (Enter)": "التالي (Enter)",
+  "Close (Esc)": "إغلاق (Esc)",
+  "Replace": "استبدال",
+  "Replace all": "استبدال الكل",
+  "{place} of {count}": "{place} من {count}",
+  "Not found": "غير موجود",
+  "&Find in the text…": "&بحث في النص…",
+  "R&eplace in the text…": "ا&ستبدال في النص…",
+  "&Go to bar…": "ا&نتقل إلى مازورة…",
+  "Go to bar": "انتقل إلى مازورة",
+  "Bar, from {first} to {last}:": "المازورة، من {first} إلى {last}:",
+  "Replaced: {count}": "تم الاستبدال: {count}"
 }

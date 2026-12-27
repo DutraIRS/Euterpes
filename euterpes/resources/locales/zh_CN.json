@@ -1585,5 +1585,20 @@
   "Make a category inside the one chosen, or at the top when none is": "在所选分类中新建分类；未选择时建在最上层",
   "Delete the selected notes or bars (Del)": "删除所选音符或小节（Del）",
   "Transpose the selected notes (Ctrl+Shift+T)": "移调所选音符（Ctrl+Shift+T）",
-  "&Delete notes": "删除音符(&D)"
+  "&Delete notes": "删除音符(&D)",
+  "Find in the text": "在文本中查找",
+  "Replace with": "替换为",
+  "The one before (Shift+Enter)": "上一个（Shift+Enter）",
+  "The next one (Enter)": "下一个（Enter）",
+  "Close (Esc)": "关闭（Esc）",
+  "Replace": "替换",
+  "Replace all": "全部替换",
+  "{place} of {count}": "{place} / {count}",
+  "Not found": "未找到",
+  "&Find in the text…": "在文本中查找(&F)…",
+  "R&eplace in the text…": "在文本中替换(&E)…",
+  "&Go to bar…": "转到小节(&G)…",
+  "Go to bar": "转到小节",
+  "Bar, from {first} to {last}:": "小节（{first} 到 {last}）：",
+  "Replaced: {count}": "已替换：{count}"
 }

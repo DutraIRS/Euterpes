@@ -20,6 +20,10 @@ All notable changes to Euterpes are documented here. The format follows
   the records in `tools/accuracy/releases/` and refuses a release in which a number fell, unless
   the project's owner accepts the loss with a reason that the record shows. The tests ask for the
   record of the version being released. The first record is that of the release after 1.4.1.
+- **Find, replace and go to bar.** Ctrl+F opens a bar under the text that finds words in it, from
+  the text of the note clicked, and the score shows each place; Ctrl+H replaces them, all of them
+  as one step for Undo; Ctrl+G asks for a bar by its number and goes there, in the text, on the
+  score and for Play. All three are in the Edit menu.
 - Android: **Import reads PDFs**, and a PDF can be shared to Euterpes from another app. Android
   draws the pages, homr reads them on the phone one after the other, and they make one score. A
   PDF was refused as a kind of file that cannot be read. The window that waits shows how much is
