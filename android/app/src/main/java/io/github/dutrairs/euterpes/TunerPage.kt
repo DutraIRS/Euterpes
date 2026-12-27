@@ -45,27 +45,51 @@ private val Instruments = listOf(
 /** Wide enough for the step buttons to stand at the dial's sides, as on the desktop. */
 private val SIDES_FROM = 640.dp
 
+/** How tall the dial is on a phone on its side, for its card to be whole there. */
+private val LOW_DIAL = 170.dp
+
 /**
  * The Tuner, as on the desktop, in three cards: the dial with its step buttons, the goal note and
- * A4; the reference tone and what is being tuned; and how the tuning went over the session.
+ * A4; the reference tone and what is being tuned; and how the tuning went over the session. On a
+ * phone on its side the dial stays in sight, and the other two scroll beside it.
  */
 @Composable
 fun TunerPage(state: AppState) {
+    if (LocalLow.current) {
+        Row(Modifier.fillMaxSize()) {
+            Cards(Modifier.weight(1f)) { DialCard(state) }
+            Cards(Modifier.weight(1f)) { OtherCards(state) }
+        }
+    } else {
+        Cards(Modifier.fillMaxSize()) {
+            DialCard(state)
+            OtherCards(state)
+        }
+    }
+}
+
+/** A column of cards, which scrolls. */
+@Composable
+private fun Cards(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).pagePadding(),
+        modifier.verticalScroll(rememberScrollState()).pagePadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        DialCard(state)
-        ToneCard(state)
-        ChartCard(state)
-        Text(
-            stringResource(R.string.tuner_private),
-            color = colours.textMuted,
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center,
-        )
-    }
+        content = content,
+    )
+}
+
+/** The cards after the dial's, and where what the microphone hears goes. */
+@Composable
+private fun OtherCards(state: AppState) {
+    ToneCard(state)
+    ChartCard(state)
+    Text(
+        stringResource(R.string.tuner_private),
+        color = colours.textMuted,
+        fontSize = 12.sp,
+        textAlign = TextAlign.Center,
+    )
 }
 
 /** A card of the page: a bordered surface, no wider than reads comfortably. */
@@ -117,7 +141,7 @@ private fun DialCard(state: AppState) {
                 }
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    TunerDial(state, listen, Modifier.fillMaxWidth(), 300.dp)
+                    TunerDial(state, listen, Modifier.fillMaxWidth(), if (LocalLow.current) LOW_DIAL else 300.dp)
                     Row(
                         Modifier.padding(top = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,

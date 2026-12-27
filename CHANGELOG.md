@@ -23,7 +23,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: **a layout for a phone on its side**. The pages stand along the left, the title and the
   playback controls share one bar, and the tools stand beside the music: the ribbon in Edit, the
   choices and buttons of Practice, Rhythm, Sight-reading and Dictation, the metronome's controls
-  beside its picture, a piece's details beside the library's tree. The score is laid out for the
+  beside its picture, the tuner's tone and chart beside its dial, a piece's details beside the
+  library's tree. The score is laid out for the
   wide screen. The upright phone's bars left the music hardly any height there.
 - Android: **hold a finger on the staff to aim a note before it is written**. With a note value in
   hand the note shows on its line or space with its name above the finger, sounds at each new
