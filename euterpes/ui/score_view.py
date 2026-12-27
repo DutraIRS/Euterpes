@@ -145,9 +145,9 @@ class ScoreView(ScoreAnnotations):
     note_dragged = Signal(int, int, int)
     """A note let go after a drag: event, note, steps up (negative for down)."""
     staff_dragged = Signal(int, int, int)
+    """A note dragged onto the other staff of its instrument: event, that staff, steps moved."""
     note_shifted = Signal(int, object, int, int)
     """A note dragged sideways and let go: its event id, and the written position it landed on."""
-    """A note dragged onto the other staff of its instrument: event, that staff, steps moved."""
     note_toggled = Signal(int)
     """Shift or Ctrl and a click on an event: add it to the selection or take it out."""
     rectangle_selected = Signal(list, bool)
@@ -172,13 +172,15 @@ class ScoreView(ScoreAnnotations):
     bar_dragged = Signal(int, int, int)
     """A bar was dragged with a Bar tool: its index, where it was let go, and the staff."""
     page_changed = Signal()
+    """Page mode turned to another page, or the pages were laid out again."""
     physical_scale_changed = Signal()
+    """The score came with another staff size or another paper than the one shown before."""
     titles_requested = Signal()
-    chord_double_clicked = Signal(int)
     """The titles at the head of the score were double-clicked: change them."""
+    chord_double_clicked = Signal(int)
+    """A chord symbol was double-clicked: the event it stands at."""
     score_shown = Signal()
     """A score was laid out and shown: what sits on a note may have to move with it."""
-    """Page mode turned to another page, or the pages were laid out again."""
     FOLLOW_LEAD_SPACES = 5.0
     """The least room between the held signs and the cursor in follow mode, in staff spaces."""
 

@@ -16,7 +16,7 @@ Dans la roue, l'aiguille indique les cents et le bouton rond **Écouter** se tro
 
 À moins de 5 cents, l'aiguille entre dans la zone verte : l'accord est juste. Appuyez sur **Arrêter l'écoute** pour terminer.
 
-L'accordeur écoute le microphone, ouvert uniquement pendant l'écoute. Le son est analysé aussitôt et jamais conservé. Si le microphone est coupé dans la barre inférieure, le bouton l'indique ; cliquez dessus pour autoriser l'écoute.
+L'accordeur écoute le microphone, ouvert uniquement pendant l'écoute. Le son est analysé aussitôt et jamais conservé. Si le microphone est coupé, la barre inférieure l'indique ; cliquez-y sur le microphone pour autoriser l'écoute.
 
 ## Accorder à l'oreille : le son de référence
 

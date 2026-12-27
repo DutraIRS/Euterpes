@@ -15,7 +15,7 @@
 
 ## Aspetto
 
-- **Tema** del programma: segui Windows, chiaro, scuro, seppia, mezzanotte, nero o contrasto elevato. **Nero** è il tema scuro su nero vero: su uno schermo OLED i pixel neri sono spenti, il che risparmia energia e appare più profondo in una stanza buia.
+- **Tema** del programma: segui Windows (su Linux, segui il sistema), chiaro, scuro, seppia, mezzanotte, nero o contrasto elevato. **Nero** è il tema scuro su nero vero: su uno schermo OLED i pixel neri sono spenti, il che risparmia energia e appare più profondo in una stanza buia.
 - **Colore d'accento**, **Colore del testo**, **Colore dei collegamenti** e **Colore di selezione**: i tuoi colori sopra qualunque tema sia scelto. Il colore dei collegamenti è per i collegamenti, come quelli sulle schede del tutorial; il colore di selezione è per il testo selezionato e per le note selezionate sulla partitura. Se non li scegli, i collegamenti e la selezione prendono il colore d'accento. Clicca il campione per scegliere un colore; il programma lo adotta con Applica e lo conserva, anche quando cambi tema. **Usa il colore del tema** rimette quello del tema. Il testo sul colore d'accento, e sulla selezione, diventa nero o bianco, quale si legge meglio.
 - **Tema della partitura**: i colori della carta e dell'inchiostro della partitura, separati dal tema del programma.
 - **Dimensione testo dell'editor**, e se le righe lunghe **vanno a capo al bordo della finestra**.

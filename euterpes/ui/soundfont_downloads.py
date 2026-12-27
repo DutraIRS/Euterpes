@@ -37,7 +37,7 @@ KINDS = {
     "best": N_("Best: {name}"),
 }
 """The installer's three choices, named before the soundfont's own name as Options says them.
-(The installer speaks only English; the playful ones keep the names the guide gives them.)"""
+(The installer names them in English alone; the playful ones keep the names the guide gives.)"""
 
 
 @dataclass(frozen=True, slots=True)

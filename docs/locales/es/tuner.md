@@ -16,7 +16,7 @@ Pulsa **Escuchar** y toca una nota cada vez. El afinador muestra:
 
 A menos de 5 cents de la nota, la aguja entra en la zona verde y el instrumento está afinado. Pulsa **Dejar de escuchar** cuando termines.
 
-El afinador usa el micrófono solo mientras **Escuchar** está activado; lo analiza de inmediato y nunca lo almacena. Si el micrófono está silenciado en la barra inferior, el botón lo indica; haz clic para permitir la escucha.
+El afinador usa el micrófono solo mientras **Escuchar** está activado; lo analiza de inmediato y nunca lo almacena. Si el micrófono está silenciado, la barra inferior lo indica; haz clic en el micrófono que hay en ella para permitir la escucha.
 
 ## Afinar de oído: el tono de referencia
 

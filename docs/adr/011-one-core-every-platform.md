@@ -1,7 +1,7 @@
 # ADR 11: One core, every platform
 
 Status: **accepted** as a direction (2026-11-26).
-Amends ADR 7 (`007-android-with-chaquopy.md`, which exists only on the `android-port` branch until it merges).
+Amends ADR 7 (`007-android-with-chaquopy.md`).
 
 ## Context
 

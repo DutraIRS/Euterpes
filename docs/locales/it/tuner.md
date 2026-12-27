@@ -16,7 +16,7 @@ Premi **Ascolta** e suona una nota alla volta. L'accordatore mostra:
 
 Entro 5 cent dalla nota, l'ago è nella zona verde e sei intonato. Premi **Ferma l'ascolto** quando hai finito.
 
-L'accordatore ascolta il microfono. Lo apre solo mentre Ascolta è attivo; ciò che sente viene analizzato subito e non viene mai conservato. Se il microfono è disattivato nella barra in basso, il pulsante lo dice; cliccalo per consentire l'ascolto.
+L'accordatore ascolta il microfono. Lo apre solo mentre Ascolta è attivo; ciò che sente viene analizzato subito e non viene mai conservato. Se il microfono è disattivato, la barra in basso lo dice; clicca lì sul microfono per consentire l'ascolto.
 
 ## Accordare a orecchio: il tono
 

@@ -15,7 +15,7 @@
 
 ## Apparence
 
-- **Thème** du programme : suivre Windows, clair, sombre, sépia, minuit, noir ou contraste élevé. **Noir** est le thème sombre sur un noir pur : sur un écran OLED, les pixels noirs sont éteints, ce qui économise l'énergie et donne le rendu le plus profond dans une pièce sombre.
+- **Thème** du programme : suivre Windows (sous Linux, suivre le système), clair, sombre, sépia, minuit, noir ou contraste élevé. **Noir** est le thème sombre sur un noir pur : sur un écran OLED, les pixels noirs sont éteints, ce qui économise l'énergie et donne le rendu le plus profond dans une pièce sombre.
 - **Couleur d'accentuation**, **Couleur du texte**, **Couleur des liens** et **Couleur de sélection** : vos propres couleurs par-dessus le thème choisi. La couleur des liens sert aux liens, comme ceux des cartes du tutoriel ; la couleur de sélection sert au texte sélectionné et aux notes sélectionnées sur la partition. Si vous ne les choisissez pas, les liens et la sélection prennent la couleur d'accentuation. Cliquez sur la pastille pour choisir une couleur ; le programme l'adopte à l'application et la garde, même quand vous changez de thème. **Utiliser la couleur du thème** rétablit celle du thème. Le texte sur l'accentuation, et sur la sélection, devient noir ou blanc, selon ce qui se lit le mieux.
 - **Thème de la partition** : les couleurs du papier et de l'encre de la partition, indépendamment du thème du programme.
 - **Taille du texte de l'éditeur**, et si les longues lignes **sont coupées au bord de la fenêtre**.

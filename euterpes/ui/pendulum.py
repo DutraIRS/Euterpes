@@ -28,8 +28,10 @@ from euterpes.core.metronome import Swing
 from euterpes.ui import theme
 
 SWING_DEGREES = 28.0
-DRAG_START = 4.0  # pixels the mouse moves before a press on a swinging stick becomes a drag
 """How far the stick leans at each end of its swing."""
+
+DRAG_START = 4.0
+"""How many pixels the mouse moves before a press on a swinging stick becomes a drag."""
 
 SLOWEST, FASTEST = 30.0, 250.0
 """The tempos at the top and the bottom of the weight's travel: the metronome page's range."""
@@ -173,8 +175,8 @@ class PendulumView(QWidget):
         height = self._geometry.height()
         if height <= 0.0:
             return
-        length = height * 0.72
-        pivot_y = self._geometry.top() + height * 0.8
+        length = height * STICK_SHARE
+        pivot_y = self._geometry.top() + height * PIVOT_SHARE
         share = min(max((pivot_y - position.y()) / length, 0.25), 0.85)
         tempo = round(SLOWEST + (0.85 - share) / 0.6 * (FASTEST - SLOWEST))
         if tempo != self._held:
@@ -185,7 +187,7 @@ class PendulumView(QWidget):
         """The mouse's angle about the pivot, in degrees, clamped to the stick's swing."""
         pivot = QPointF(
             self._geometry.left() + self._geometry.width() / 2,
-            self._geometry.top() + self._geometry.height() * 0.8,
+            self._geometry.top() + self._geometry.height() * PIVOT_SHARE,
         )
         dx = position.x() - pivot.x()
         dy = pivot.y() - position.y()  # up is positive

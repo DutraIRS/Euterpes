@@ -34,8 +34,8 @@ são a mesma configuração: alterá-las em um lugar atualiza o outro.
 
 ## Aparência
 
-- **Tema** do programa: seguir o Windows, claro, escuro, sépia, meia-noite, preto ou alto contraste.
-  **Preto** é o tema escuro sobre preto verdadeiro: numa tela OLED, os pixels pretos se apagam,
+- **Tema** do programa: seguir o Windows (no Linux, seguir o sistema), claro, escuro, sépia,
+  meia-noite, preto ou alto contraste. **Preto** é o tema escuro sobre preto verdadeiro: numa tela OLED, os pixels pretos se apagam,
   economizando energia e dando mais profundidade no escuro.
 - **Cor de destaque**, **Cor do texto**, **Cor dos links** e **Cor da seleção**: suas cores sobre
   qualquer tema escolhido. A cor dos links vale para links, como os cartões do tutorial; a da

@@ -16,7 +16,7 @@ Press **Listen** and play one note at a time. The tuner shows:
 
 Within 5 cents of the note, the needle is in the green zone and you are in tune. Press **Stop listening** when you are done.
 
-The tuner listens to the microphone. It opens it only while Listen is on; what it hears is analyzed at once and never stored. If the microphone is muted in the bottom bar, the button says so; click it to allow listening.
+The tuner listens to the microphone. It opens it only while Listen is on; what it hears is analyzed at once and never stored. If the microphone is muted, the bottom bar says so; click the microphone there to allow listening.
 
 ## Tune by ear: the tone
 

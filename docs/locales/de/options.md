@@ -15,7 +15,7 @@
 
 ## Erscheinungsbild
 
-- **Design** des Programms: Windows folgen, Hell, Dunkel, Sepia, Mitternacht, Schwarz oder Hoher Kontrast. **Schwarz** ist das dunkle Design auf echtem Schwarz: Auf einem OLED-Bildschirm sind schwarze Pixel ausgeschaltet, was Strom spart und in einem dunklen Raum am tiefsten wirkt.
+- **Design** des Programms: Windows folgen (unter Linux Systemeinstellung folgen), Hell, Dunkel, Sepia, Mitternacht, Schwarz oder Hoher Kontrast. **Schwarz** ist das dunkle Design auf echtem Schwarz: Auf einem OLED-Bildschirm sind schwarze Pixel ausgeschaltet, was Strom spart und in einem dunklen Raum am tiefsten wirkt.
 - **Akzentfarbe**, **Textfarbe**, **Linkfarbe** und **Auswahlfarbe**: deine eigenen Farben über dem jeweils gewählten Design. Die Linkfarbe gilt für Links, etwa auf den Karten des Tutorials; die Auswahlfarbe gilt für ausgewählten Text und für ausgewählte Noten in der Partitur. Solange du sie nicht wählst, nehmen Links und Auswahl die Akzentfarbe an. Klicke auf das Farbfeld, um eine Farbe zu wählen; das Programm übernimmt sie mit Anwenden und behält sie, auch wenn du das Design wechselst. **Farbe des Designs verwenden** stellt die eigene Farbe des Designs wieder her. Text auf dem Akzent und auf der Auswahl wird schwarz oder weiß, je nachdem, was sich besser liest.
 - **Design der Partitur**: die Papier- und Tintenfarben der Partitur, unabhängig vom Design des Programms.
 - **Textgröße des Editors** und, ob lange Zeilen **am Fensterrand umbrechen**.

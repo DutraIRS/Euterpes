@@ -235,7 +235,8 @@ All notable changes to Euterpes are documented here. The format follows
   Horizontal on an Android tablet turns the sheets sideways, `--piece` also picks a part of a PDF.
 - Guides: the writing, playback, practice, library, options, keyboard and tutorial pages tell of
   what is new above, in all eleven languages. The Japanese, Korean and Chinese pages no longer
-  show an asterisk where a name should be in italics (28 places).
+  show an asterisk where a name should be in italics (28 places). The options page names the
+  theme's entry on Linux, and the tuner page says where a muted microphone is let in.
 - Guides: the Android page tells of the app as it is now, in all eleven languages: the phone on its
   side, aiming a note, Back, PDFs read on the phone, a phone's views in its menu.
 - Translations: **124 entries corrected in German, Spanish, French, Italian and Portuguese**,

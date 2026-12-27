@@ -26,8 +26,8 @@ A no máximo 5 cents da nota, o ponteiro fica na faixa verde e você está afina
 escutar** ao terminar.
 
 O afinador escuta o microfone. Ele o abre apenas enquanto Escutar está ativo; o que ouve é analisado
-imediatamente e nunca guardado. Se o microfone estiver silenciado na barra inferior, o botão avisa;
-clique nele para permitir escutar.
+imediatamente e nunca guardado. Se o microfone estiver silenciado, a barra inferior avisa; clique
+no microfone que fica nela para permitir escutar.
 
 ## Afinar de ouvido: o tom
 

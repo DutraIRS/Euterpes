@@ -16,7 +16,7 @@ Klicke auf **Zuhören** und spiele jeweils eine Note. Das Stimmgerät zeigt:
 
 Innerhalb von 5 Cent zur Note liegt die Nadel im grünen Bereich und das Instrument ist gestimmt. Klicke anschließend auf **Zuhören beenden**.
 
-Das Stimmgerät hört über das Mikrofon. Es öffnet dieses nur, während „Zuhören“ aktiv ist; Gehörtes wird sofort analysiert und nie gespeichert. Ist das Mikrofon in der unteren Leiste stummgeschaltet, weist die Schaltfläche darauf hin; klicke sie an, um das Zuhören zu erlauben.
+Das Stimmgerät hört über das Mikrofon. Es öffnet dieses nur, während „Zuhören“ aktiv ist; Gehörtes wird sofort analysiert und nie gespeichert. Ist das Mikrofon stummgeschaltet, weist die untere Leiste darauf hin; klicke dort auf das Mikrofon, um das Zuhören zu erlauben.
 
 ## Nach Gehör stimmen: der Ton
 
