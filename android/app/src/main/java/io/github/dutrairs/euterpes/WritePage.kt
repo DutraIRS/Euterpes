@@ -212,7 +212,7 @@ private val LocalSection = compositionLocalOf<String?> { null }
 private fun sectionsOf(state: AppState, tab: Int): List<String> {
     fun captions(name: String) = state.palette?.tab(name)?.map { it.caption }.orEmpty()
     return when (tab) {
-        0 -> listOf(stringResource(R.string.group_mouse), stringResource(R.string.group_bars)) +
+        0 -> listOf(stringResource(R.string.move_tool), stringResource(R.string.group_bars)) +
             captions("write") + stringResource(R.string.group_annotations) +
             stringResource(R.string.group_clipboard) +
             stringResource(R.string.group_selection) +
@@ -493,10 +493,10 @@ private fun BigButton(
     }
 }
 
-/** The Write tab, as the desktop's: Mouse, Bars, the shared palette's groups and Clipboard. */
+/** The Write tab, as the desktop's: Move, Bars, the shared palette's groups and Clipboard. */
 @Composable
 private fun WriteTab(state: AppState) {
-    Group(stringResource(R.string.group_mouse)) {
+    Group(stringResource(R.string.move_tool)) {
         BigButton("hand", stringResource(R.string.move_tool), { state.command(MOVE) }, checked = state.armed == MOVE)
     }
     Group(stringResource(R.string.group_bars)) {

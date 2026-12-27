@@ -79,6 +79,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: **the text being typed stays in sight**. The keyboard opened over the line that was
   tapped, and on a phone on its side one typed blind; the text now moves to it, and a phone's bars
   make room while the keyboard is up.
+- Android: the group of the Write tab named "Mouse", with one tool in it, is named after that tool,
+  "Move": a phone has no mouse.
 - Android: the bar that shows how much of a page is read is full once it is read, not already when
   the last staff was, with half a minute of words and other signs still to come.
 - Android: on an upright phone the playback bar shows the time under the bar's number, both whole.

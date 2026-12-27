@@ -376,7 +376,6 @@
     <string name="armed_value">%1$s: انقر مكانًا للكتابة (أو اضغط مطوّلًا للتصويب)، أو نوتة لتغيير طولها</string>
     <string name="armed_span">%1$s: انقر النوتة التي يبدأ عندها، ثم التي ينتهي عندها</string>
     <string name="armed_tool">%1$s: انقر النوتات لتطبيقه</string>
-    <string name="group_mouse">الفأرة</string>
     <string name="move_tool">نقل</string>
     <string name="armed_move">نقل: اسحب نوتة لأعلى أو أسفل لطبقتها، وجانبيًا لموضعها في الميزان</string>
     <string name="group_bars">المازورات</string>

@@ -372,7 +372,6 @@
     <string name="armed_value">%1$s : touchez un emplacement pour écrire (maintenez pour viser), ou une note pour changer sa durée</string>
     <string name="armed_span">%1$s : touchez la note de début, puis celle de fin</string>
     <string name="armed_tool">%1$s : touchez les notes pour appliquer</string>
-    <string name="group_mouse">Souris</string>
     <string name="move_tool">Déplacer</string>
     <string name="armed_move">Déplacer : faites glisser une note vers le haut ou le bas pour la hauteur, latéralement pour le temps</string>
     <string name="group_bars">Mesures</string>

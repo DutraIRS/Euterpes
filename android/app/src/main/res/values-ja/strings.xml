@@ -388,7 +388,6 @@
     <string name="armed_value">%1$s：書き込む場所をタップ（長押しで位置合わせ）、または音符をタップして長さを変更します</string>
     <string name="armed_span">%1$s：始まりの音符をタップし、次に終わりの音符をタップします</string>
     <string name="armed_tool">%1$s：音符をタップして適用します</string>
-    <string name="group_mouse">マウス</string>
     <string name="move_tool">移動</string>
     <string name="armed_move">移動：音符を上下にドラッグで音の高さ、左右で拍を変えます</string>
     <string name="group_bars">小節</string>

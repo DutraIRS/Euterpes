@@ -372,7 +372,6 @@
     <string name="armed_value">%1$s: tocca un punto dove scrivere (tieni premuto per mirare), o una nota per cambiarne la durata</string>
     <string name="armed_span">%1$s: tocca la nota su cui inizia, poi quella su cui finisce</string>
     <string name="armed_tool">%1$s: tocca le note per applicarlo</string>
-    <string name="group_mouse">Mouse</string>
     <string name="move_tool">Sposta</string>
     <string name="armed_move">Sposta: trascina una nota in su o in giù per l\'altezza, in orizzontale per il suo movimento</string>
     <string name="group_bars">Battute</string>

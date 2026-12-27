@@ -388,7 +388,6 @@
     <string name="armed_value">%1$s: 쓸 곳을 탭하거나(길게 눌러 위치 맞추기), 길이를 바꿀 음표를 탭하세요</string>
     <string name="armed_span">%1$s: 시작하는 음표를 탭한 뒤 끝나는 음표를 탭하세요</string>
     <string name="armed_tool">%1$s: 적용할 음표를 탭하세요</string>
-    <string name="group_mouse">마우스</string>
     <string name="move_tool">이동</string>
     <string name="armed_move">이동: 음표를 위아래로 드래그하면 음높이가, 좌우로 드래그하면 박자가 바뀝니다</string>
     <string name="group_bars">마디</string>

@@ -372,7 +372,6 @@
     <string name="armed_value">%1$s: Tippe auf eine Stelle, um zu schreiben (halte zum Zielen), oder auf eine Note, um ihre Länge zu ändern</string>
     <string name="armed_span">%1$s: Tippe auf die Anfangsnote und dann auf die Endnote</string>
     <string name="armed_tool">%1$s: Tippe auf Noten, um es anzuwenden</string>
-    <string name="group_mouse">Maus</string>
     <string name="move_tool">Verschieben</string>
     <string name="armed_move">Verschieben: Ziehe eine Note nach oben oder unten für ihre Tonhöhe, seitwärts für ihren Schlag</string>
     <string name="group_bars">Takte</string>

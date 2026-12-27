@@ -372,7 +372,6 @@
     <string name="armed_value">%1$s: toque num lugar para escrever (segure para mirar), ou numa nota para mudar a duração</string>
     <string name="armed_span">%1$s: toque na nota em que começa, depois na nota em que termina</string>
     <string name="armed_tool">%1$s: toque nas notas para aplicar</string>
-    <string name="group_mouse">Mouse</string>
     <string name="move_tool">Mover</string>
     <string name="armed_move">Mover: arraste uma nota para cima ou para baixo para mudar a altura, para os lados para mudar o tempo</string>
     <string name="group_bars">Compassos</string>
