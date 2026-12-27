@@ -233,4 +233,5 @@ class FindBar(QWidget):
         new = self._new.text()
         text = self._pattern.sub(lambda _match: new, self._editor.toPlainText()[start:end])
         self._editor.apply_edit(TextEdit(start, end, text), _("Replace all"))
+        self._editor.select_span(start, start)  # the first of them, not what lies between them
         self._count.setText(_("Replaced: {count}").format(count=count))

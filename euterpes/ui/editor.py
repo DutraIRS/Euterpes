@@ -6,10 +6,12 @@ import re
 from bisect import bisect_left
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
+from itertools import takewhile
 
 from PySide6.QtCore import QEvent, QMimeData, Qt, Signal
 from PySide6.QtGui import (
     QColor,
+    QFocusEvent,
     QFont,
     QFontDatabase,
     QHelpEvent,
@@ -47,6 +49,47 @@ _STYLES = {
     TokenKind.CLOSE_SIMULTANEOUS: ("brace", True, False),
 }
 """How each kind of token looks: a colour of the theme's syntax, bold, italic."""
+
+
+def _alike(one: Iterable[str], other: Iterable[str]) -> int:
+    """How many characters two texts have in common before they first differ."""
+    pairs = zip(one, other, strict=False)
+    return sum(1 for _pair in takewhile(lambda pair: pair[0] == pair[1], pairs))
+
+
+def words_changed(before: str, edit: TextEdit) -> tuple[int, int]:
+    """Where the words that an edit changed stand in the text after it.
+
+    What the edit writes again as it was is left out at both ends; a word changed in part, as by
+    a dot put to a note, counts whole.
+    """
+    old, new, after = before[edit.start : edit.end], edit.text, edit.apply(before)
+    same = _alike(old, new)
+    alike = _alike(reversed(old[same:]), reversed(new[same:]))
+    start, end = edit.start + same, edit.start + len(new) - alike
+    while start < end and after[start].isspace():
+        start += 1
+    while start < end and after[end - 1].isspace():
+        end -= 1
+    while start > 0 and not after[start - 1].isspace():
+        start -= 1
+    while end < len(after) and not after[end].isspace():
+        end += 1
+    return start, end
+
+
+def _tint() -> QTextCharFormat:
+    """The look of a place in the text that is pointed out."""
+    look = QTextCharFormat()
+    look.setBackground(QColor(theme.current().accent_subtle))
+    return look
+
+
+def _painted(cursor: QTextCursor, look: QTextCharFormat) -> QTextEdit.ExtraSelection:
+    """A stretch of the text with a look over the text's own."""
+    selection = QTextEdit.ExtraSelection()
+    selection.cursor, selection.format = cursor, look
+    return selection
 
 
 def _format(colour: str, bold: bool, italic: bool) -> QTextCharFormat:
@@ -159,7 +202,9 @@ class LilyPondEditor(QPlainTextEdit):
         self._highlighter = LilyPondHighlighter(self.document())
         self._diagnostics: tuple[Diagnostic, ...] = ()
         self._underlined: list[QTextEdit.ExtraSelection] = []
-        self._tinted: list[QTextEdit.ExtraSelection] = []
+        self._found: list[QTextEdit.ExtraSelection] = []
+        self._changed: list[QTextEdit.ExtraSelection] = []
+        self._changing: list[QTextCursor] = []  # the words changed by the step now being made
         self._groups = 0  # how many grouped steps are open
         self._focus: QTextCursor | None = None  # where the cursor goes once they are closed
         self.before_undo: Callable[[], bool] | None = None
@@ -272,30 +317,35 @@ class LilyPondEditor(QPlainTextEdit):
         """
         if end > len(self.toPlainText()):
             return
-        cursor = self.textCursor()
+        self._show_changed([])  # another place is shown now
+        self.setTextCursor(self._over(start, end))
+        self.ensureCursorVisible()
+
+    def _over(self, start: int, end: int) -> QTextCursor:
+        """A cursor that selects a stretch of the text, given as offsets."""
+        cursor = QTextCursor(self.document())
         cursor.setPosition(self.position(start))
         cursor.setPosition(self.position(end), QTextCursor.MoveMode.KeepAnchor)
-        self.setTextCursor(cursor)
-        self.ensureCursorVisible()
+        return cursor
 
     def apply_edit(self, edit: TextEdit, deed: str = "") -> None:
         """Make an edit as one step that Undo takes back, and put the cursor at its focus.
 
-        ``deed`` is what it does, in a word or two, for Undo to say.
+        ``deed`` is what it does, in a word or two, for Undo to say. The words it changed are
+        tinted until something else is done, unless the keys are typing here: it was made
+        elsewhere then, on the staff for one, and here nothing else would tell where.
         """
-        cursor = QTextCursor(self.document())
+        changed = words_changed(self.toPlainText(), edit)
+        cursor = self._over(edit.start, edit.end)
         cursor.beginEditBlock()
-        cursor.setPosition(self.position(edit.start))
-        cursor.setPosition(self.position(edit.end), QTextCursor.MoveMode.KeepAnchor)
         cursor.insertText(edit.text)
         cursor.endEditBlock()
+        self._changing.append(self._over(*changed))  # kept in place by Qt through later edits
         if edit.focus is not None:
-            focus = QTextCursor(self.document())  # kept in place by Qt through later edits
-            focus.setPosition(self.position(edit.focus))
-            self._focus = focus
+            self._focus = self._over(edit.focus, edit.focus)
         if not self._groups:
             self._name_step(deed)
-            self._show_focus()
+            self._show_step()
 
     @contextmanager
     def grouped(self, deed: str = "") -> Iterator[None]:
@@ -316,14 +366,29 @@ class LilyPondEditor(QPlainTextEdit):
             if not self._groups:
                 if self.document().availableUndoSteps() > before:  # else every edit was refused
                     self._name_step(deed)
-                self._show_focus()
+                self._show_step()
 
-    def _show_focus(self) -> None:
-        """Put the cursor at the focus of the last edit, and scroll to the cursor."""
+    def _show_step(self) -> None:
+        """Put the cursor at the focus of the last edit, and show the words that were changed."""
         if self._focus is not None:
             self.setTextCursor(self._focus)
             self._focus = None
         self.ensureCursorVisible()
+        self._show_changed([] if self.hasFocus() else self._changing)
+        self._changing = []
+
+    def _show_changed(self, places: Sequence[QTextCursor]) -> None:
+        """Tint the words that were changed, and no longer those changed before."""
+        self._changed = [_painted(place, _tint()) for place in places]
+        self._show_marks()
+
+    def _show_marks(self) -> None:
+        self.setExtraSelections([*self._changed, *self._found, *self._underlined])
+
+    def focusInEvent(self, event: QFocusEvent) -> None:  # noqa: N802 - Qt's name
+        """The keys type here now: where the last edit was no longer has to be told."""
+        self._show_changed([])
+        super().focusInEvent(event)
 
     def mark(self, diagnostics: Iterable[Diagnostic]) -> None:
         """Underline the places of errors and warnings, which then explain themselves."""
@@ -340,37 +405,32 @@ class LilyPondEditor(QPlainTextEdit):
             looks.append(look)
             start = diagnostic.span.start
             spans.append((start, max(diagnostic.span.end, start + 1)))
-        self._underlined = self._painted(spans, looks)
-        self.setExtraSelections([*self._tinted, *self._underlined])
+        self._underlined = [
+            _painted(place, look) for place, look in zip(self._places(spans), looks, strict=True)
+        ]
+        self._show_marks()
 
     def highlight(self, spans: Sequence[tuple[int, int]]) -> None:
         """Tint stretches of the text, given as offsets: the places a search found.
 
         More of them than can be told apart are left as they are.
         """
-        look = QTextCharFormat()
-        look.setBackground(QColor(theme.current().accent_subtle))
-        shown = spans if len(spans) <= MOST_TINTED else []
-        self._tinted = self._painted(shown, [look] * len(shown))
-        self.setExtraSelections([*self._tinted, *self._underlined])
+        shown = self._places(spans) if len(spans) <= MOST_TINTED else []
+        self._found = [_painted(place, _tint()) for place in shown]
+        self._show_marks()
 
-    def _painted(
-        self, spans: Sequence[tuple[int, int]], looks: Sequence[QTextCharFormat]
-    ) -> list[QTextEdit.ExtraSelection]:
-        """Stretches of the text, given as offsets, each with its look over the text's own."""
+    def _places(self, spans: Sequence[tuple[int, int]]) -> list[QTextCursor]:
+        """Cursors that select stretches of the text, given as offsets: many at once, quickly."""
         text = self.toPlainText()
         wide = [found.start() for found in _ASTRAL.finditer(text)]
-        painted = []
-        for (start, end), look in zip(spans, looks, strict=True):
+        places = []
+        for start, end in spans:
             end = min(end, len(text))
-            selection = QTextEdit.ExtraSelection()
-            selection.format = look
             cursor = QTextCursor(self.document())
             cursor.setPosition(start + bisect_left(wide, start))
             cursor.setPosition(end + bisect_left(wide, end), QTextCursor.MoveMode.KeepAnchor)
-            selection.cursor = cursor
-            painted.append(selection)
-        return painted
+            places.append(cursor)
+        return places
 
     @property
     def problems(self) -> tuple[Diagnostic, ...]:

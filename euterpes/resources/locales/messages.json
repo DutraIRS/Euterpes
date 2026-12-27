@@ -5797,7 +5797,7 @@
  "Replaced: {count}": {
   "plural": null,
   "where": [
-   "euterpes/ui/find_bar.py:236"
+   "euterpes/ui/find_bar.py:237"
   ]
  },
  "Report a &problem…": {
@@ -8554,8 +8554,8 @@
  "Typing": {
   "plural": null,
   "where": [
-   "euterpes/ui/editor.py:191",
-   "euterpes/ui/editor.py:198"
+   "euterpes/ui/editor.py:236",
+   "euterpes/ui/editor.py:243"
   ]
  },
  "Ukulele": {
