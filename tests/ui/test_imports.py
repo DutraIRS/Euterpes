@@ -57,7 +57,7 @@ def _drop(window, path: Path) -> None:
     data.setUrls([QUrl.fromLocalFile(str(path))])
     point = QPointF(window.width() / 2, window.height() / 2)
     enter = QDragEnterEvent(
-        point.toPoint(),
+        point,
         Qt.DropAction.CopyAction,
         data,
         Qt.MouseButton.NoButton,
