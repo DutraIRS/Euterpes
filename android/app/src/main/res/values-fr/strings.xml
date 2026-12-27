@@ -93,7 +93,7 @@
     <string name="problems">Le texte comporte %1$d problème(s) : ce qui peut être lu est affiché</string>
 
     <!-- The library -->
-    <string name="open_this_piece">Ouvrir ce morceau</string>
+    <string name="open_this_piece">Ouvrir cette pièce</string>
     <string name="library_hint">Appuyez longuement pour créer, renommer, déplacer ou supprimer des catégories et des pièces. Touchez deux fois une pièce pour l’ouvrir.</string>
     <string name="library_search">Rechercher par titre, compositeur, numéro ou dossier</string>
     <string name="clear_search">Effacer la recherche</string>
@@ -157,7 +157,7 @@
     <string name="more_bars">Plus de mesures de décompte</string>
     <string name="behind_score">L\'afficher derrière la partition</string>
     <string name="behind_score_size">Taille du métronome derrière la partition</string>
-    <string name="metronome_with_score">Pendant la lecture de la partition, le métronome clique au tempo de celle-ci.</string>
+    <string name="metronome_with_score">Pendant la lecture de la partition, le métronome bat au tempo de celle-ci.</string>
 
     <!-- The tuner -->
     <string name="listen">Écouter</string>
@@ -183,7 +183,7 @@
     <string name="a4_higher">Monter le %1$s</string>
     <string name="tuning_evolution">Évolution de l\'accordage</string>
     <string name="chart_empty">Jouez une note pour commencer le graphique</string>
-    <string name="in_tune_band">accordé, ±%1$d ¢</string>
+    <string name="in_tune_band">juste, ±%1$d ¢</string>
     <string name="session_text">%1$s : %2$.1f min, %3$d%% juste, %4$s</string>
     <string name="this_session">Cette session</string>
     <string name="last_session">Dernière session</string>
@@ -232,7 +232,7 @@
     <string name="effect_hearts">Cœurs flottants</string>
     <string name="effect_fireworks">Feu d\'artifice : il monte, s\'arque et retombe</string>
     <string name="effect_colours">Couleurs des effets</string>
-    <string name="effect_colours_hint">Le halo et la lueur prennent toujours la couleur du résultat de la note (vert à temps, orange en avance ou en retard). Les étincelles, étoiles, cœurs et feux d\'artifice utilisent cette palette.</string>
+    <string name="effect_colours_hint">Le halo et l\'aura prennent toujours la couleur du résultat de la note (vert à temps, ambre en avance ou en retard). Les étincelles, étoiles, cœurs et feux d\'artifice utilisent cette palette.</string>
     <string name="palette_rainbow">Arc-en-ciel</string>
     <string name="palette_warm">Chaude : rouges, oranges et jaunes</string>
     <string name="palette_cool">Froide : bleus, turquoises et violets</string>
@@ -407,7 +407,7 @@
     <string name="names_solfege">Solfège : Do Ré Mi Fa Sol La Si</string>
     <string name="note_names_hint">Façon dont les notes sont nommées à l’écran. Le texte de la partition conserve les noms de LilyPond.</string>
     <string name="starting_up">Démarrage</string>
-    <string name="open_last">Ouvrir le morceau qui était ouvert la dernière fois</string>
+    <string name="open_last">Ouvrir la pièce qui était ouverte la dernière fois</string>
     <string name="open_last_hint">Sinon, l’application s’ouvre sur l’Épitaphe de Seikilos, sa partition initiale.</string>
     <string name="exporting_title">Exportation</string>
     <string name="export_keep_copy">Conserver une copie de la partition dans les fichiers exportés</string>
@@ -434,7 +434,7 @@
     <string name="custom_height">Hauteur personnalisée</string>
     <string name="paper_sideways">Mettre la page en paysage</string>
     <string name="page_margins">Marges de la page</string>
-    <string name="paper_hint">Une tablette affiche ces feuilles, et un PDF est imprimé dessus ; un fichier qui fixe son propre papier ou ses propres marges les garde.Un téléphone met la musique en page à sa propre largeur.</string>
+    <string name="paper_hint">Une tablette affiche ces feuilles, et un PDF est imprimé dessus ; un fichier qui fixe son propre papier ou ses propres marges les garde. Un téléphone met la musique en page à sa propre largeur.</string>
     <string name="spacing_title">Espacement</string>
     <string name="line_space">Espace entre les lignes de musique</string>
     <string name="staff_space">Espace entre les portées</string>
@@ -566,9 +566,9 @@
     <string name="problem_next">Problème suivant</string>
     <string name="resize_text">Faites glisser pour élargir ou rétrécir le texte</string>
     <plurals name="pieces_which">
-        <item quantity="one">Ce fichier contient %1$d morceau de musique. Lequel ?</item>
-        <item quantity="many">Ce fichier contient %1$d morceaux de musique. Lequel ?</item>
-        <item quantity="other">Ce fichier contient %1$d morceaux de musique. Lequel ?</item>
+        <item quantity="one">Ce fichier contient %1$d pièce de musique. Laquelle ?</item>
+        <item quantity="many">Ce fichier contient %1$d pièces de musique. Laquelle ?</item>
+        <item quantity="other">Ce fichier contient %1$d pièces de musique. Laquelle ?</item>
     </plurals>
     <string name="piece_number">Pièce %1$d</string>
     <string name="not_saved">Impossible de sauvegarder %1$s : %2$s</string>
@@ -579,7 +579,7 @@
     <string name="soundfont_add">Ajouter une soundfont…</string>
     <string name="soundfont_music">Son de la musique</string>
     <string name="soundfont_free">Soundfonts gratuites à télécharger</string>
-    <string name="soundfont_playful">Des sons ludiques, pas faits pour tous les morceaux</string>
+    <string name="soundfont_playful">Des sons ludiques, pas faits pour toutes les pièces</string>
     <string name="soundfont_in_use">En cours d\'utilisation</string>
     <string name="soundfont_use">Utiliser</string>
     <string name="soundfont_about_size">environ %1$d Mo · %2$s</string>

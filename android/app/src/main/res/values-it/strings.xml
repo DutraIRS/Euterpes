@@ -133,8 +133,8 @@
 
     <!-- The metronome -->
     <string name="per_minute">%1$d al minuto</string>
-    <string name="beats_per_bar">Battiti per battuta</string>
-    <string name="accent_first">Accentua il primo battito</string>
+    <string name="beats_per_bar">Movimenti per battuta</string>
+    <string name="accent_first">Accentua il primo movimento</string>
     <string name="tap">Tocca</string>
     <string name="start">Avvia</string>
     <string name="stop_short">Ferma</string>
@@ -142,7 +142,7 @@
     <string name="beat_view_hint">Tocca la vista, o Avvia, per avviare e fermare; imposta il tempo con il cursore o con Tocca.</string>
     <string name="show_beat">Vista</string>
     <string name="view_pendulum">Pendolo</string>
-    <string name="view_bar">Barra dei battiti</string>
+    <string name="view_bar">Barra dei movimenti</string>
     <string name="view_ball">Sfera oscillante</string>
     <string name="view_circle">Cerchio</string>
     <string name="view_polygon">Poligono</string>
@@ -184,7 +184,7 @@
     <string name="tuning_evolution">Evoluzione dell\'accordatura</string>
     <string name="chart_empty">Suona una nota per avviare il grafico</string>
     <string name="in_tune_band">intonato, ±%1$d ¢</string>
-    <string name="session_text">%1$s: %2$.1f min, %3$d%% in intonazione, %4$s</string>
+    <string name="session_text">%1$s: %2$.1f min, %3$d%% intonato, %4$s</string>
     <string name="this_session">Questa sessione</string>
     <string name="last_session">Ultima sessione</string>
     <string name="going_flat">scende di %1$.0f ¢ al minuto</string>
@@ -258,7 +258,7 @@
     <string name="midi_failed">Non è stato possibile aprire %1$s</string>
     <string name="calibration_title">Misura il ritardo dell\'input</string>
     <string name="calibration_tap">Tocca a tempo con i clic: il pad, un tasto o la tua tastiera. Contati: %1$d</string>
-    <string name="calibration_found">Ritardo dell\'input: %1$d ms. È impostato per l\'esercitazione.</string>
+    <string name="calibration_found">Ritardo dell\'input: %1$d ms. È impostato per la pratica.</string>
     <string name="calibration_too_few">Sono stati contati troppo pochi tocchi.</string>
     <string name="try_again">Riprova</string>
     <string name="hear_my_part">Ascolta anche la mia parte</string>
@@ -367,7 +367,7 @@
     <string name="armed_tool">%1$s: tocca le note per applicarlo</string>
     <string name="group_mouse">Mouse</string>
     <string name="move_tool">Sposta</string>
-    <string name="armed_move">Sposta: trascina una nota in su o in giù per l\'altezza, in orizzontale per il suo battito</string>
+    <string name="armed_move">Sposta: trascina una nota in su o in giù per l\'altezza, in orizzontale per il suo movimento</string>
     <string name="group_bars">Battute</string>
     <string name="bar_one">Questo rigo</string>
     <string name="bar_all">Tutti i righi</string>
@@ -384,13 +384,13 @@
     <string name="options_general">Generale</string>
     <string name="options_appearance">Aspetto</string>
     <string name="keeps_on_device">Euterpes conserva le tue partiture e le tue impostazioni su questo dispositivo. Il microfono si apre solo mentre l\'accordatore o la pratica ascolta.</string>
-    <string name="a_practice_run">Una prova di esercitazione</string>
+    <string name="a_practice_run">Una prova di pratica</string>
     <string name="practice_mode">Modalità pratica</string>
     <string name="play_with">Suona con</string>
     <string name="a_slow_loop">Un ciclo lento</string>
     <string name="faster_by_each">Accelera di, a ogni passaggio</string>
     <string name="timing">Tempistica</string>
-    <string name="input_delay">Ritardo dell\'input durante l\'esercitazione</string>
+    <string name="input_delay">Ritardo dell\'input durante la pratica</string>
     <string name="input_delay_hint">Alzalo quando le note suonate a tempo contano come in ritardo.</string>
     <string name="effects_title">Effetti e cursore</string>
     <string name="silence_all">Silenzia l\'intero programma</string>
@@ -427,14 +427,14 @@
     <string name="score_theme">Tema della partitura</string>
     <string name="text_editor">L\'editor di testo</string>
     <string name="editor_size">Dimensione testo dell\'editor</string>
-    <string name="editor_wrap">Va\' a capo automaticamente nell\'editor al suo bordo</string>
+    <string name="editor_wrap">Manda a capo le righe lunghe dell\'editor al suo bordo</string>
     <string name="paper_title">Carta</string>
     <string name="paper_custom">Personalizzato…</string>
     <string name="custom_width">Larghezza personalizzata</string>
     <string name="custom_height">Altezza personalizzata</string>
     <string name="paper_sideways">Disponi la pagina in orizzontale</string>
     <string name="page_margins">Margini pagina</string>
-    <string name="paper_hint">Un tablet mostra questi fogli, e un PDF viene stampato su di essi; un file che stabilisce la propria carta o i propri margini li mantiene.Un telefono dispone la musica alla propria larghezza.</string>
+    <string name="paper_hint">Un tablet mostra questi fogli, e un PDF viene stampato su di essi; un file che stabilisce la propria carta o i propri margini li mantiene. Un telefono dispone la musica alla propria larghezza.</string>
     <string name="spacing_title">Spaziatura</string>
     <string name="line_space">Spazio tra le righe di musica</string>
     <string name="staff_space">Spazio tra i righi</string>
@@ -547,7 +547,7 @@
     <string name="record_choose">Scegli come suonare, poi premi Avvia.</string>
     <string name="record_going">Registrazione… suona quando finisce il conteggio, poi premi «Ferma e crea la partitura».</string>
     <string name="record_counting">Conteggio… preparati.</string>
-    <string name="record_at">Registrazione: battuta %1$d, battito %2$d.</string>
+    <string name="record_at">Registrazione: battuta %1$d, movimento %2$d.</string>
     <string name="record_nothing">Non è stato suonato nulla. Premi Avvia per riprovare.</string>
     <string name="record_stop">Ferma e crea la partitura</string>
     <string name="record_privacy">Il microfono viene analizzato mentre suoni e non è mai registrato. Le note restano in memoria finché non salvi la partitura.</string>

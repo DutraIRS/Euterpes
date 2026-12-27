@@ -276,7 +276,7 @@
     <string name="start_practicing">Üben beginnen</string>
     <string name="restart">Neu starten</string>
     <string name="piano">Piano</string>
-    <string name="octave_lower">Niedrigere Tasten</string>
+    <string name="octave_lower">Tiefere Tasten</string>
     <string name="octave_higher">Höhere Tasten</string>
     <string name="tick_a_staff">Wähle mindestens ein Notensystem als deine Stimme aus.</string>
     <string name="how_it_went">Wie es lief</string>
@@ -379,7 +379,7 @@
     <string name="bar_clear">Leeren</string>
     <string name="bar_left">Früher verschieben</string>
     <string name="bar_right">Später verschieben</string>
-    <string name="armed_bar_one">Takte dieses Systems: Tippe auf einen, um ihn auszuwählen, ziehe ihn seitwärts zum Verschieben, tippe auf ⊕, um einen hinzuzufügen</string>
+    <string name="armed_bar_one">Takte dieses Notensystems: Tippe auf einen, um ihn auszuwählen, ziehe ihn seitwärts zum Verschieben, tippe auf ⊕, um einen hinzuzufügen</string>
     <string name="armed_bar_all">Takte aller Notensysteme: Tippe auf einen, um ihn auszuwählen, ziehe ihn seitwärts zum Verschieben, tippe auf ⊕, um einen hinzuzufügen</string>
     <string name="options_general">Allgemein</string>
     <string name="options_appearance">Erscheinungsbild</string>
@@ -434,7 +434,7 @@
     <string name="custom_height">Benutzerdefinierte Höhe</string>
     <string name="paper_sideways">Seite quer ausrichten</string>
     <string name="page_margins">Seitenränder</string>
-    <string name="paper_hint">Ein Tablet zeigt diese Seiten, und ein PDF wird darauf gedruckt; eine Datei, die ihr eigenes Papier oder eigene Ränder festlegt, behält sie.Ein Telefon passt die Musik an seine eigene Breite an.</string>
+    <string name="paper_hint">Ein Tablet zeigt diese Seiten, und ein PDF wird darauf gedruckt; eine Datei, die ihr eigenes Papier oder eigene Ränder festlegt, behält sie. Ein Telefon passt die Musik an seine eigene Breite an.</string>
     <string name="spacing_title">Abstände</string>
     <string name="line_space">Abstand zwischen Musikzeilen</string>
     <string name="staff_space">Abstand zwischen Notensystemen</string>
@@ -496,7 +496,7 @@
     <string name="page_running_header">Laufende Kopfzeile</string>
     <string name="page_running_footer">Fußzeile</string>
     <string name="page_templates_hint">Verwende {title}, {composer}, {page} und {pages}. Die Kopfzeile beginnt auf der zweiten Seite.</string>
-    <string name="repeat_instrument_names">Volle Instrumentnamen wiederholen, wenn es keinen Kurznamen gibt</string>
+    <string name="repeat_instrument_names">Volle Instrumentennamen wiederholen, wenn es keinen Kurznamen gibt</string>
     <string name="printed_score_size">Druckgröße der Partitur</string>
     <string name="printed_score_size_hint">Prozentsatz der automatischen Notensystemgröße auf gedruckten Seiten und im PDF. Größere Noten können mehr Seiten brauchen; sehr hohe Systeme werden passend verkleinert.</string>
     <string name="instruments_window">Instrumente…</string>
@@ -511,7 +511,7 @@
     <string name="staff_rename">Umbenennen…</string>
     <string name="staff_remove">Entfernen</string>
     <string name="name_staff">Dieses Notensystem benennen</string>
-    <string name="name_staff_prompt">Der über der ersten Zeile stehende Name, etwa \"Violine I\":</string>
+    <string name="name_staff_prompt">Der über der ersten Zeile stehende Name, etwa „Violine I“:</string>
     <string name="transpose_by_interval">Um ein Intervall</string>
     <string name="transpose_to_key">In eine Tonart</string>
     <string name="transpose_direction">Richtung</string>
@@ -534,7 +534,7 @@
     <string name="group_help">Hilfe</string>
 
     <!-- Record into notation, as the desktop's Record window -->
-    <string name="record_title">Ins Notenbild aufnehmen</string>
+    <string name="record_title">In Notenschrift aufnehmen</string>
     <string name="record_tempo">Tempo (Viertel pro Minute)</string>
     <string name="time_signature">Taktart</string>
     <string name="round_rhythm">Rhythmus runden auf</string>
@@ -590,7 +590,7 @@
     <string name="soundfont_unusable">Diese Datei konnte nicht verwendet werden: %1$s</string>
     <string name="download_cancelled">Download abgebrochen.</string>
     <string name="download_failed">Es konnte nicht heruntergeladen werden: %1$s</string>
-    <string name="soundfont_hint">Eine Soundfont spielt die Musik mit aufgenommenen Instrumenten, jedes System mit seinem eigenen. Das Telefon berechnet den Klang zuerst: Bis er fertig ist, spielt der eingebaute Klang.</string>
+    <string name="soundfont_hint">Eine Soundfont spielt die Musik mit aufgenommenen Instrumenten, jedes Notensystem mit seinem eigenen. Das Telefon berechnet den Klang zuerst: Bis er fertig ist, spielt der eingebaute Klang.</string>
     <string name="soundfont_preparing">Soundfont: %1$d %%</string>
     <string name="soundfont_failed">Die Soundfont konnte nicht spielen: %1$s</string>
     <string name="download_not_the_file">die heruntergeladene Datei ist nicht die erwartete (ihr SHA-256 weicht ab)</string>

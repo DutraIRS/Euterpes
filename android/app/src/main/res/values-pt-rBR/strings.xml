@@ -223,7 +223,7 @@
     <string name="pulse_note">Fazer a nota no cursor pulsar</string>
     <string name="length_bars">Mostrar a duração das notas como barras</string>
     <string name="note_you_hit">A nota acertada</string>
-    <string name="effect_head">Pulsar a cabeça de cada nota acertada</string>
+    <string name="effect_head">Fazer pulsar a cabeça de cada nota acertada</string>
     <string name="effect_shake">Aumentar e sacudir a nota inteira que você acertar</string>
     <string name="effect_halo">Anel que se expande</string>
     <string name="effect_glow">Aura brilhante</string>
@@ -434,7 +434,7 @@
     <string name="custom_height">Altura personalizada</string>
     <string name="paper_sideways">Dispor a página na horizontal</string>
     <string name="page_margins">Margens da página</string>
-    <string name="paper_hint">Um tablet mostra estas folhas, e um PDF é impresso nelas; um arquivo que define o próprio papel ou as próprias margens fica com eles.Um celular dispõe a música na própria largura.</string>
+    <string name="paper_hint">Um tablet mostra estas folhas, e um PDF é impresso nelas; um arquivo que define o próprio papel ou as próprias margens fica com eles. Um celular dispõe a música na própria largura.</string>
     <string name="spacing_title">Espaçamento</string>
     <string name="line_space">Espaço entre as linhas de música</string>
     <string name="staff_space">Espaço entre as pautas</string>
@@ -473,7 +473,7 @@
     <string name="annotation_text">Bloco de texto</string>
     <string name="annotation_latex">Bloco LaTeX</string>
     <string name="latex_annotation">Anotação LaTeX</string>
-    <string name="latex_no_mathml">A visualização web deste telefone é antiga demais para desenhar fórmulas: atualize o Android System WebView.</string>
+    <string name="latex_no_mathml">A visualização web deste celular é antiga demais para desenhar fórmulas: atualize o Android System WebView.</string>
     <string name="latex_empty">O bloco LaTeX não contém texto visível.</string>
     <string name="annotation_select">Mover anotações</string>
     <string name="annotation_pen">Caneta</string>

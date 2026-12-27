@@ -223,7 +223,7 @@
     <string name="pulse_note">Hacer que la nota del cursor palpite</string>
     <string name="length_bars">Mostrar la duración de las notas como barras</string>
     <string name="note_you_hit">La nota acertada</string>
-    <string name="effect_head">Palpitar la cabeza de cada nota acertada</string>
+    <string name="effect_head">Hacer palpitar la cabeza de cada nota acertada</string>
     <string name="effect_shake">Agrandar y agitar toda la nota acertada</string>
     <string name="effect_halo">Anillo que se expande</string>
     <string name="effect_glow">Aura brillante</string>
@@ -434,7 +434,7 @@
     <string name="custom_height">Altura personalizada</string>
     <string name="paper_sideways">Poner la página en horizontal</string>
     <string name="page_margins">Márgenes de página</string>
-    <string name="paper_hint">Una tableta muestra estas hojas, y un PDF se imprime en ellas; un archivo que define su propio papel o sus propios márgenes los conserva.Un teléfono dispone la música a su propio ancho.</string>
+    <string name="paper_hint">Una tableta muestra estas hojas, y un PDF se imprime en ellas; un archivo que define su propio papel o sus propios márgenes los conserva. Un teléfono dispone la música a su propio ancho.</string>
     <string name="spacing_title">Espaciado</string>
     <string name="line_space">Espacio entre líneas de música</string>
     <string name="staff_space">Espacio entre pentagramas</string>
@@ -450,7 +450,7 @@
     <string name="lyrics_tool">Letra</string>
     <string name="chord_tool">Acorde</string>
     <string name="armed_lyrics">Letra: toca una nota y escribe las palabras</string>
-    <string name="armed_chord">Acorde: toca una nota y escribe una cifra como Am7</string>
+    <string name="armed_chord">Acorde: toca una nota y escribe un nombre de acorde como Am7</string>
     <string name="lyrics_box">Sílaba</string>
     <string name="chord_box">Nombre del acorde</string>
     <string name="word_before">La nota anterior</string>
@@ -554,9 +554,9 @@
     <string name="recording_name">Grabación</string>
     <string name="record_done">Grabado y redondeado a %1$s: edita el texto para arreglar el ritmo.</string>
     <plurals name="record_limit">
-        <item quantity="one">La grabación paró en %1$d minuto.</item>
-        <item quantity="many">La grabación paró en %1$d minutos.</item>
-        <item quantity="other">La grabación paró en %1$d minutos.</item>
+        <item quantity="one">La grabación se detuvo al %1$d minuto.</item>
+        <item quantity="many">La grabación se detuvo a los %1$d minutos.</item>
+        <item quantity="other">La grabación se detuvo a los %1$d minutos.</item>
     </plurals>
 
     <!-- The problems of the text, as the desktop's button and window -->
@@ -592,8 +592,8 @@
     <string name="soundfont_unusable">No se pudo usar este archivo: %1$s</string>
     <string name="download_cancelled">Descarga cancelada.</string>
     <string name="download_failed">No se pudo descargar: %1$s</string>
-    <string name="soundfont_hint">Una soundfont toca la música con instrumentos grabados, cada pentagrama con el suyo. El teléfono prepara el sonido primero: suena el sonido integrado hasta que esté listo.</string>
+    <string name="soundfont_hint">Un soundfont toca la música con instrumentos grabados, cada pentagrama con el suyo. El teléfono prepara el sonido primero: suena el sonido integrado hasta que esté listo.</string>
     <string name="soundfont_preparing">Soundfont: %1$d %%</string>
-    <string name="soundfont_failed">La soundfont no pudo sonar: %1$s</string>
+    <string name="soundfont_failed">El soundfont no pudo sonar: %1$s</string>
     <string name="download_not_the_file">el archivo descargado no es el esperado (su SHA-256 es distinto)</string>
 </resources>
