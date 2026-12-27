@@ -42,15 +42,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** The tabs over the Practice page: the piece, and the games played apart from it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PracticeTabs(practice: PracticeRun) {
     val games = practice.games
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+    FlowRow( // on two lines where one is too short: a tab out of sight is not found
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         PracticeTab(stringResource(R.string.page_practice), games.kind == null) { practice.showGame(null) }
         if (games.words.isNotEmpty()) { // the games' names come from the core, in its languages

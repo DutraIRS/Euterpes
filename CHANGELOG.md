@@ -56,6 +56,8 @@ All notable changes to Euterpes are documented here. The format follows
   under the piece's title 0.6 s after the tap; the score open before stayed, for 6 s with a long
   piece, as if the tap had been missed. At the start the page no longer says "Untitled" and
   "Engraving…" while the first piece is read.
+- Android: the tabs of the Practice page stand on two lines where one is too short, so none is out
+  of sight.
 - The line that says which tool is in hand names it alone in every language: in Japanese, Korean
   and Chinese, whose brackets and colons are other characters, the key and the explanation came
   with the name.
