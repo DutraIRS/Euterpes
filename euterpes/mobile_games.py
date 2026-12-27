@@ -107,9 +107,7 @@ DICTATION_WORDS = {
     "clear": N_("Clear"),
     "clear_tip": N_("Start the answer again"),
     "the_melody": N_("The melody"),
-    "ready": N_(
-        "Press Play to hear the melody, as often as you like; write it on the staff below."
-    ),
+    "ready": N_("Press Play to hear the melody, as often as you like; write it on the staff."),
     "perfect": N_("All of it right. Try a new melody, or the next level."),
     "marked": N_(
         "Under your answer, the melody as written: its notes in green you have at the right "

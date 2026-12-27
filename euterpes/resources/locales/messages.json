@@ -698,8 +698,8 @@
  "All of it right. Try a new melody, or the next level.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:113",
-   "euterpes/ui/exercises.py:923"
+   "euterpes/mobile_games.py:111",
+   "euterpes/ui/exercises.py:921"
   ]
  },
  "All parts": {
@@ -5269,11 +5269,11 @@
    "euterpes/ui/metronome_page.py:177"
   ]
  },
- "Press Play to hear the melody, as often as you like; write it on the staff below.": {
+ "Press Play to hear the melody, as often as you like; write it on the staff.": {
   "plural": null,
   "where": [
    "euterpes/mobile_games.py:110",
-   "euterpes/ui/exercises.py:869"
+   "euterpes/ui/exercises.py:868"
   ]
  },
  "Press Start (or Space): a bar of clicks, then play.": {
@@ -8372,8 +8372,8 @@
  "Under your answer, the melody as written: its notes in green you have at the right pitch and moment, those in red not.": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:114",
-   "euterpes/ui/exercises.py:926"
+   "euterpes/mobile_games.py:112",
+   "euterpes/ui/exercises.py:924"
   ]
  },
  "Undo": {
@@ -8916,7 +8916,7 @@
  "{key} · {time}": {
   "plural": null,
   "where": [
-   "euterpes/mobile_games.py:465",
+   "euterpes/mobile_games.py:463",
    "euterpes/ui/exercises.py:852"
   ]
  },
