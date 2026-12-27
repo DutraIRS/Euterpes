@@ -53,6 +53,13 @@ All notable changes to Euterpes are documented here. The format follows
   the bars are found once for a layout, not at every paint (a paint in scroll mode: 64.5 ms
   before, 3.1 ms after). The metronome page takes its tempo words from the core, which held
   the same table.
+- Command line: **`--json` says the same whatever is written**. A conversion to MIDI, sound or
+  a picture dropped `doubtful_bars`, `unread_pages` and `left_out`, which only a conversion to
+  LilyPond told; sound and LilyPond's engraving told no `loses`; an SVG page read as a scan
+  dropped its unread pages. `info` counts the problems `check` reports (it counted none for a
+  command the reader does not know). The help of `--piece` names PDFs that print several.
+- Android and the website: the strings of German, Spanish, French, Italian and Portuguese
+  follow the corrected desktop words (41 strings).
 - Guides: **19 sentences that no longer matched the program are corrected in ten pages**, in
   all eleven languages: the input delay is started with Calibrate, several staves can be the
   part to play, dragging a note needs the Move tool, the Marks and Score tabs are told as they

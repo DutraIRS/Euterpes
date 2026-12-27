@@ -5,7 +5,7 @@
     euterpes-cli convert take.wav -o take.musicxml  # any format to any other, through LilyPond
     euterpes-cli export piece.ly -o piece.pdf       # pdf png jpg svg mid wav flac mp3 ogg or ly
     euterpes-cli render piece.ly -o piece.wav       # the built-in synthesiser
-    euterpes-cli check *.ly --json                  # machine-readable output
+    euterpes-cli --json check *.ly                  # machine-readable output
 
 Each command is a thin layer over the program's own reading, importing, engraving and
 synthesis; nothing here decides anything about music. Pictures (PDF, PNG, JPEG, SVG) are
@@ -24,13 +24,14 @@ import io
 import json
 import sys
 import tempfile
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from euterpes import APP_NAME, __version__, cli_tools
 from euterpes.cli_tools import done, fail
-from euterpes.core.lilypond import Document, Severity
+from euterpes.core.lilypond import Document
 
 if TYPE_CHECKING:
     import numpy as np
@@ -56,49 +57,13 @@ EXPORTS = (
 """The suffixes ``export`` can write."""
 
 
-UNKNOWN_COMMAND = r"Unknown command \{name}, read as taking no arguments"
-"""The reader's note about a command it does not know, which may come from an included file."""
-
-
-KEPT = "Kept as written but not shown: {what}"
-"""The reader's note about text it keeps and does not draw or play."""
-
-
-def _problems(document: Document, left_out: bool = False) -> list[dict[str, Any]]:
-    """What is wrong with a score: its errors and warnings, not what the reader only notes.
-
-    A command the reader does not know is a warning in a file that includes no other, where it
-    cannot be defined elsewhere and is most likely a typing mistake.
-    """
-    includes = "\\include" in document.text
-    found = []
-    for diagnostic in document.diagnostics:
-        severity = diagnostic.severity
-        if severity is Severity.INFO and diagnostic.message == UNKNOWN_COMMAND and not includes:
-            severity = Severity.WARNING
-        if severity is Severity.INFO and left_out and diagnostic.message == KEPT:
-            severity = Severity.INFO  # a note: listed, but not a problem
-        elif severity is Severity.INFO:
-            continue
-        line, column = document.line_column(diagnostic.span.start)
-        found.append(
-            {
-                "severity": severity.value,
-                "line": line,
-                "column": column + 1,
-                "message": diagnostic.text(),
-            }
-        )
-    return found
-
-
 def _checked(path: Path, left_out: bool) -> list[dict[str, Any]]:
     """What is wrong with the score of a file; one that cannot be read has that for its error."""
     try:
         document = cli_tools.read_score(path)
     except OSError as error:
         return [{"severity": "error", "line": 1, "column": 1, "message": str(error)}]
-    return _problems(document, left_out)
+    return cli_tools.problems(document, left_out)
 
 
 def check(paths: Sequence[Path], as_json: bool, left_out: bool = False) -> int:
@@ -145,7 +110,7 @@ def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int
         with tempfile.TemporaryDirectory(prefix="euterpes-convert-") as folder:
             score = Path(folder) / (source.stem + ".ly")
             score.write_text(text, encoding="utf-8", newline="")
-            return export(score, output, as_json)
+            return export(score, output, as_json, told=_told_of(imported))
     return cli_tools.write(text, output, as_json, **_told_of(imported))
 
 
@@ -197,11 +162,22 @@ def _read_drawing(source: Path) -> Imported:
         page = Path(folder) / (source.stem + ".png")
         draw_svg(source, page)
         read = importer.read(page)
-    return Imported(read.texts, source.stem, doubtful=read.doubtful)
+    return Imported(
+        read.texts,
+        source.stem,
+        doubtful=read.doubtful,
+        unread=read.unread,
+        left_out=read.left_out,
+    )
 
 
 def _engrave_with_lilypond(
-    document: Document, output: Path, program: str, as_json: bool, folders: tuple[Path, ...] = ()
+    document: Document,
+    output: Path,
+    program: str,
+    as_json: bool,
+    folders: tuple[Path, ...] = (),
+    told: Mapping[str, Any] = MappingProxyType({}),
 ) -> int:
     """Write a PDF, PNG or SVG engraved by LilyPond, which must be installed.
 
@@ -230,7 +206,7 @@ def _engrave_with_lilypond(
         return fail(f"LilyPond could not engrave {output.name}:\n{error.output}", as_json)
     except OSError as error:
         return fail(f"could not write {output}: {error}", as_json)
-    return done({"written": str(names[0]), "pages": len(pages)}, as_json)
+    return done({"written": str(names[0]), "pages": len(pages), **told}, as_json)
 
 
 def export(
@@ -240,27 +216,30 @@ def export(
     engraver: str = "builtin",
     lilypond: str = "",
     copy: bool = True,
+    told: Mapping[str, Any] | None = None,
 ) -> int:
     """Write a score as a picture, MIDI, audio or a copy of its text, by the output's suffix.
 
     ``engraver`` is ``builtin`` or ``lilypond`` and chooses who sets PDF, PNG and SVG files;
-    ``copy`` keeps a copy of the score inside the file written.
+    ``copy`` keeps a copy of the score inside the file written. ``told`` is what else the JSON
+    answer says, beside what the format loses: what a conversion found in its source.
     """
     suffix = output.suffix.lower()
     if suffix not in EXPORTS:
         return fail(f"cannot export to {suffix or 'a file without a suffix'}", as_json)
     document = cli_tools.read_score(source)
     _tell_losses(document, suffix, as_json)
+    more = {"loses": _losses(document, suffix), **(told or {})}
     if engraver == "lilypond":
-        code = _engrave_with_lilypond(document, output, lilypond, as_json, (source.parent,))
+        code = _engrave_with_lilypond(document, output, lilypond, as_json, (source.parent,), more)
     elif suffix in SOUNDS:
-        code = render(source, output, as_json)
+        code = render(source, output, as_json, told=more)
     else:
         try:
             _write(document, output, suffix, source.parent)
         except OSError as error:
             return fail(f"could not write {output}: {error}", as_json)
-        code = done({"written": str(output), "loses": _losses(document, suffix)}, as_json)
+        code = done({"written": str(output), **more}, as_json)
     if code == 0 and copy and suffix != ".ly":
         try:
             _carry(output, document.text)
@@ -385,6 +364,7 @@ def render(
     as_json: bool,
     soundfont: Path | None = None,
     preset: str | None = None,
+    told: Mapping[str, Any] = MappingProxyType({}),
 ) -> int:
     """Render a score's performance as WAV, FLAC, MP3 or Ogg Vorbis, with a soundfont if given.
 
@@ -407,7 +387,8 @@ def render(
         _write_sound(samples, output, suffix)
     except OSError as error:
         return fail(f"could not write {output}: {error}", as_json)
-    return done({"written": str(output), "seconds": round(len(samples) / 44100, 2)}, as_json)
+    seconds = round(len(samples) / 44100, 2)
+    return done({"written": str(output), "seconds": seconds, **told}, as_json)
 
 
 def _midi(document: Document, output: Path) -> None:
@@ -481,7 +462,10 @@ def parser() -> argparse.ArgumentParser:
         help="the file to write, its kind by its suffix; LilyPond on standard output if none",
     )
     converting.add_argument(
-        "--piece", type=int, default=1, help="which piece of a LaTeX, ABC or MEI file"
+        "--piece",
+        type=int,
+        default=1,
+        help="which piece of a LaTeX, ABC or MEI file, or of a PDF that prints several",
     )
     exporting = commands.add_parser(
         "export",

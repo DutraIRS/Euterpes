@@ -398,3 +398,38 @@ def test_render_refuses_a_suffix_that_is_no_sound(score, tmp_path, capsys):
     assert cli.main(["render", str(score), "-o", str(output)]) == 1
     assert "cannot render to .mid" in capsys.readouterr().err
     assert not output.exists()
+
+
+def test_a_conversion_to_any_format_says_what_it_found_and_what_the_format_loses(
+    tmp_path, capsys, monkeypatch
+):
+    from euterpes import cli_tools
+    from euterpes.services.importing import Importer
+
+    class Engine:
+        name = "Fake"
+
+        def available(self):
+            return True
+
+        def recognise(self, page, folder, watch=None):
+            watch.left_out.append((2, "hairpins not read: no lines"))
+            return FIXTURES / "musicxml" / "minuet.musicxml"
+
+    monkeypatch.setattr(cli_tools, "importer", lambda: Importer(Engine()))
+    scan = tmp_path / "scan.pdf"
+    scan.write_bytes(b"%PDF-1.4")
+    for name in ("read.mid", "read.wav"):
+        assert cli.main(["--json", "convert", str(scan), "-o", str(tmp_path / name)]) == 0
+        told = json.loads(capsys.readouterr().out)
+        assert told["left_out"] == [{"page": 2, "what": "hairpins not read: no lines"}]
+        assert told["pieces"] == 1 and "loses" in told
+
+
+def test_info_counts_the_problems_that_check_reports(tmp_path, capsys):
+    path = tmp_path / "typo.ly"
+    path.write_text(r"\relative c' { c4 \stacato d e f }", encoding="utf-8")
+    assert cli.main(["--json", "check", str(path)]) == 1
+    listed = json.loads(capsys.readouterr().out)[str(path)]
+    assert cli.main(["--json", "info", str(path)]) == 0
+    assert json.loads(capsys.readouterr().out)["problems"] == len(listed) > 0
