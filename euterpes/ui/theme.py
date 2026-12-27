@@ -632,6 +632,8 @@ QLabel[role="secondary"][armed="true"] {{ color: {accent}; }}
 QLabel[role="caption"] {{ color: {text_muted}; font-size: 8.5pt; }}
 QLabel[role="hero"] {{ font-size: 40pt; font-weight: 600; }}
 QLabel[role="danger"] {{ color: {danger}; }}
+QLabel#PointerTag {{ background: {surface}; border: 1px solid {border_strong};
+    border-radius: 4px; padding: 4px 8px; }}
 QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QDoubleSpinBox, QComboBox {{
     background: {surface}; border: 1px solid {border}; border-bottom-color: {border_strong};
     border-radius: 4px; padding: 4px 8px; selection-background-color: {highlight};

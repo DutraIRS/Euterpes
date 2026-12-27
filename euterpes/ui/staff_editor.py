@@ -137,7 +137,7 @@ class StaffEditor(QObject):
             BarHost(
                 host.document,
                 lambda _words: None,  # they are in the situation, for as long as they are true
-                host.flash,
+                self._explain,
                 lambda: self.chosen,
                 self._choose,
                 self._make_and_apply,
@@ -228,7 +228,7 @@ class StaffEditor(QObject):
     def _arm(self, command: str) -> None:
         """Arm a tool: it stays pressed and each click applies it (ADR 9 §3)."""
         if self.locked:
-            self._flash(_("Stop practicing to change the score"))
+            self._explain(_("Stop practicing to change the score"))
             self._unpress(command)
             return
         if self.state is ScoreState.READ:
@@ -273,6 +273,7 @@ class StaffEditor(QObject):
             if self.anchor is None:
                 self.anchor = event_id
                 self._view.refresh_pointer()  # the pointer shows the span is waiting
+                self._view.tell(self.situation)
                 return
             anchor, self.anchor = self.anchor, None
             self._span(command, run_between(self._document().score, anchor, event_id))
@@ -307,7 +308,7 @@ class StaffEditor(QObject):
                 try:
                     edit = make(self._document(), event_id, *arguments)
                 except EditError as error:
-                    self._flash(_(str(error)))
+                    self._explain(_(str(error)))
                     continue
                 self._editor.apply_edit(edit)
                 self._read()
@@ -457,7 +458,7 @@ class StaffEditor(QObject):
             return
         target = beat_target(score, event_id, position)
         if target is None:
-            self._flash(_("Drop the note on a note or rest of its own voice to move it in time"))
+            self._explain(_("Drop the note on a note or rest of its own voice to move it in time"))
             return
         if target.id == event_id:
             if steps and note >= 0:
@@ -536,7 +537,7 @@ class StaffEditor(QObject):
         if self.armed is not None:
             return
         if self.state is ScoreState.READ:
-            self._flash(_("Press E to change the score"))
+            self._explain(_("Press E to change the score"))
             return
         self.chord_requested.emit(event_id)
 
@@ -544,7 +545,7 @@ class StaffEditor(QObject):
         """Do an editing command: from a key, a menu, or a drop on the selection."""
         self._catch_up()
         if self.state is ScoreState.READ and command not in _READ_SAFE:
-            self._flash(_("Press E to change the score"))
+            self._explain(_("Press E to change the score"))
             return
         if command == "toggle edit":
             self.toggle_edit_state()
@@ -579,7 +580,7 @@ class StaffEditor(QObject):
         elif staff_tools.armable(command):  # e.g. Lyrics with nothing selected: arm it
             self._arm(command)
         else:
-            self._flash(_("Click a note first, then choose what to do with it"))
+            self._explain(_("Click a note first, then choose what to do with it"))
 
     @property
     def situation(self) -> str:
@@ -659,7 +660,7 @@ class StaffEditor(QObject):
                 try:
                     edit = make(self._document(), ids[0], *arguments)
                 except EditError as error:
-                    self._flash(_(str(error)))
+                    self._explain(_(str(error)))
                     continue
                 self._editor.apply_edit(edit)
                 self._read()
@@ -690,7 +691,7 @@ class StaffEditor(QObject):
         try:
             self.clips = copy_events(self._document(), self.chosen)
         except EditError as error:
-            self._flash(_(str(error)))
+            self._explain(_(str(error)))
             return
         QApplication.clipboard().setText(clips_text(self.clips))
         if command == "cut":
@@ -704,7 +705,7 @@ class StaffEditor(QObject):
 
     def _paste(self, event_id: int | None) -> None:
         if event_id is None:
-            self._flash(_("Click a note first: pasted notes go after it"))
+            self._explain(_("Click a note first: pasted notes go after it"))
         else:
             self._edit(paste_after, event_id, self.clips)
 
@@ -712,7 +713,7 @@ class StaffEditor(QObject):
         """Transpose the selection, or every note of the score, by an interval."""
         self._catch_up()
         if not whole and not self.chosen:
-            self._flash(_("Select some notes first, or transpose the whole score"))
+            self._explain(_("Select some notes first, or transpose the whole score"))
             return
         self._edit(transpose_notes, interval, None if whole else list(self.chosen), keep=True)
 
@@ -743,7 +744,7 @@ class StaffEditor(QObject):
         """Write the note named by a letter after the selection, nearest to the note before."""
         event = self._event(self.selected[0]) if self.selected else None
         if event is None:
-            self._flash(_("Click a note first; new notes are written after it"))
+            self._explain(_("Click a note first; new notes are written after it"))
             return
         pitch = letter_pitch(self._staff_of(event), event, letter)
         duration = (
@@ -782,7 +783,7 @@ class StaffEditor(QObject):
             if here is None:
                 # A span's anchor waits through a click off a note; whether such a click
                 # should clear it instead is undecided (Iago, 2026-11-28) — flip here.
-                self._flash(_("Click a note: there is no music there"))
+                self._explain(_("Click a note: there is no music there"))
                 return
             self._stamp_one(self.armed, here.id, 0 if here.notes else -1)
             return
@@ -803,7 +804,7 @@ class StaffEditor(QObject):
             here = sounding_at(self._document().score, place)  # dropped anywhere in a bar
             event_id, note = (here.id, 0) if here is not None else (-1, -1)
         if event_id < 0:
-            self._flash(_("Drop it on a note"))
+            self._explain(_("Drop it on a note"))
             return
         self._arm(command)  # arming first: a drop in View passes into Edit, as a click does
         self._stamp_one(command, event_id, note)
@@ -815,22 +816,27 @@ class StaffEditor(QObject):
             return
         writing = writing_at(score.staves[place.staff], place, duration)
         if writing is None:
-            self._flash(_("Write the first note of a staff in the text"))
+            self._explain(_("Write the first note of a staff in the text"))
             return
         self._edit(writing.make, *writing.arguments)
         if writing.cut_short:
-            self._flash(_("Only the rest's own length fits there"))
+            self._explain(_("Only the rest's own length fits there"))
         self._play(writing.pitch)
 
     # Making the edit ------------------------------------------------------------------------
 
+    def _explain(self, words: str) -> None:
+        """Say why nothing, or not all, was done: at the hand, where the eyes are, and in the bar."""
+        self._flash(words)
+        self._view.tell(words)
+
     def _refused(self) -> bool:
         """Whether edits are refused now, saying why: Read state, or a practice run going on."""
         if self.state is ScoreState.READ:
-            self._flash(_("Press E to change the score"))
+            self._explain(_("Press E to change the score"))
             return True
         if self.locked:
-            self._flash(_("Stop practicing to change the score"))
+            self._explain(_("Stop practicing to change the score"))
         return self.locked
 
     def _make_and_apply(self, make: Callable[..., TextEdit], *arguments: object) -> TextEdit | None:
@@ -840,7 +846,7 @@ class StaffEditor(QObject):
         try:
             edit = make(self._document(), *arguments)
         except EditError as error:
-            self._flash(_(str(error)))
+            self._explain(_(str(error)))
             return None
         self._editor.apply_edit(edit)
         self._reread()

@@ -82,6 +82,7 @@ from euterpes.ui import (
     theme,
 )
 from euterpes.ui.metronome_ghost import MetronomeGhost
+from euterpes.ui.pointer_tag import PointerTag
 from euterpes.ui.practice_display import PracticeDisplay
 from euterpes.ui.recent_layouts import RecentLayouts
 from euterpes.ui.score_annotations import ScoreAnnotations
@@ -171,6 +172,7 @@ class ScoreView(ScoreAnnotations):
         super().__init__(parent)
         self.ghost = MetronomeGhost()
         """The metronome shown behind the notes, when it is."""
+        self._tag = PointerTag(self)
         self._painter = ScorePainter(music_font)
         self._score: Score | None = None
         self._seconds_at: Callable[[Fraction], float] | None = None
@@ -547,6 +549,11 @@ class ScoreView(ScoreAnnotations):
     def event_rect(self, event_id: int) -> QRectF | None:
         """Where an event's heads or rest are drawn, in pixels of the view; None if not drawn."""
         return score_geometry.event_rect(self._layout, self._panes, event_id, self._zoom)
+
+    def tell(self, words: str) -> None:
+        """Say something at the hand for a moment: beside the click, or else the notes chosen."""
+        chosen = self.event_rect(max(self._selected)) if self._selected else None
+        self._tag.say(words, self._sight(), chosen)
 
     def reveal(self, rect: QRectF) -> None:
         """Scroll so a part of the view shows: by whole sheets in page mode when they fit."""
@@ -1244,6 +1251,7 @@ class ScoreView(ScoreAnnotations):
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Select the note or rest under the mouse, ready to drag it; or report the place."""
         super().mousePressEvent(event)
+        self._tag.hand_at(event.position())
         self.catch_up()
         if event.button() is Qt.MouseButton.MiddleButton:
             self._start_pan(event)
@@ -1498,6 +1506,7 @@ class ScoreView(ScoreAnnotations):
         drag, self._drag = self._drag, None
         self.unsetCursor()
         if drag is not None:
+            self._tag.hand_at(event.position())
             self._drop_note(drag, event)
 
     def _drop_note(self, drag: NoteDrag, event: QMouseEvent) -> None:
@@ -1624,6 +1633,7 @@ class ScoreView(ScoreAnnotations):
 
     def dropEvent(self, event: QDropEvent) -> None:  # noqa: N802 - Qt's name
         """Hand over a dropped symbol with the note or the place it landed on."""
+        self._tag.hand_at(event.position())
         self.catch_up()
         self._hover = frozenset()
         self.update()
