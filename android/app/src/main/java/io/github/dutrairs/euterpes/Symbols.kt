@@ -2,7 +2,6 @@ package io.github.dutrairs.euterpes
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -109,7 +108,7 @@ fun SymbolGrid(chosen: (String) -> Unit, modifier: Modifier = Modifier, first: I
     val palette = colours
     var shown by remember { mutableIntStateOf(first) }
     Column(modifier) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().scrollsSideways(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             SymbolSets.forEachIndexed { index, (name, _) ->
                 SetTab(name, index == shown) { shown = index }
             }

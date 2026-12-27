@@ -187,7 +187,7 @@ private fun OpenSection(state: AppState, tab: Int, section: String?) {
 /** The phone's ribbon tabs in one row, the [open] one lit: the view is in the page's menu instead. */
 @Composable
 private fun TabRow(open: Int, choose: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().ruledAbove().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp)) {
+    Row(Modifier.fillMaxWidth().ruledAbove().scrollsSideways().padding(horizontal = 6.dp)) {
         (Tabs - R.string.tab_view).forEachIndexed { index, label ->
             RibbonTab(stringResource(label), open == index) { choose(index) }
         }
@@ -231,7 +231,7 @@ private fun sectionsOf(state: AppState, tab: Int): List<String> {
 fun SectionRow(sections: List<String>, chosen: String, choose: (String) -> Unit) {
     val palette = colours
     Row(
-        Modifier.fillMaxWidth().ruledAbove().horizontalScroll(rememberScrollState()).padding(6.dp),
+        Modifier.fillMaxWidth().ruledAbove().scrollsSideways().padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         for (name in sections) {
@@ -390,7 +390,7 @@ private fun Ribbon(state: AppState) {
             Modifier
                 .fillMaxWidth()
                 .height(104.dp)
-                .horizontalScroll(rememberScrollState())
+                .scrollsSideways()
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.Top,
         ) {
@@ -525,7 +525,7 @@ private fun AnnotationGroup(state: AppState) {
     val scroll = rememberScrollState()
     val section = LocalSection.current
     Group(stringResource(R.string.group_annotations)) {
-        Row(if (section == null) Modifier else Modifier.horizontalScroll(scroll)) {
+        Row(if (section == null) Modifier else Modifier.scrollsSideways(scroll)) {
             BigButton("write", stringResource(R.string.annotation_freehand), { state.armAnnotation("ink") }, checked = state.annotationMode == "ink")
             BigButton("write", stringResource(R.string.annotation_text), { state.armAnnotation("text") }, checked = state.annotationMode == "text")
             BigButton("latex", stringResource(R.string.annotation_latex), { state.armAnnotation("latex") }, checked = state.annotationMode == "latex")

@@ -5,7 +5,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -137,17 +135,10 @@ private fun AnswerTools(state: AppState, d: Dictation) {
     if (!beside) sections()
 }
 
-/** Dictation's buttons in a line that scrolls, [more] at its end. */
+/** Dictation's buttons on a phone, [more] at their end. */
 @Composable
 private fun PhoneButtons(d: Dictation, more: @Composable () -> Unit = {}) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    ButtonRow {
         PlayButton(d)
         CheckButton(d)
         PlayYoursButton(d)
@@ -168,7 +159,7 @@ private fun TabletDictation(state: AppState, practice: PracticeRun) {
             Modifier
                 .fillMaxWidth()
                 .heightIn(max = 180.dp)
-                .horizontalScroll(rememberScrollState())
+                .scrollsSideways()
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -199,7 +190,7 @@ private fun TabletDictation(state: AppState, practice: PracticeRun) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
+                .scrollsSideways()
                 .padding(horizontal = 4.dp),
         ) {
             for (group in d.tools) ToolGroup(state, d, group)
@@ -444,7 +435,7 @@ private fun DictationOutcome(state: AppState, d: Dictation) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
+                .scrollsSideways()
                 .padding(horizontal = 12.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),

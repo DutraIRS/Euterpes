@@ -1,7 +1,6 @@
 package io.github.dutrairs.euterpes
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.heightIn
@@ -841,7 +840,7 @@ private fun OptionsTitle(names: List<String>, chosen: Int, choose: (Int) -> Unit
             .clip(round)
             .background(palette.surfaceAlt)
             .border(1.dp, palette.border, round)
-            .horizontalScroll(scroll)
+            .scrollsSideways(scroll)
             .padding(3.dp),
     ) {
         names.forEachIndexed { index, name ->
