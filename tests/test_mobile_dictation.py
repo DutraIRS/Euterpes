@@ -59,7 +59,10 @@ def test_dictation_offers_the_desktops_levels_clefs_tools_and_marks(made):
     assert captions == ["Note", "Rests", "Accidentals", "Articulations", "Dynamics"]
     note = [symbol[0] for symbol in chosen["tools"][0]["symbols"]]
     assert note[-1] == TIE.command and "value 2" in note and "dot" in note
-    assert all(len(symbol) == 3 for group in chosen["tools"] for symbol in group["symbols"])
+    symbols = [symbol for group in chosen["tools"] for symbol in group["symbols"]]
+    assert all(len(symbol) == 4 for symbol in symbols), "command, glyph, tip and name"
+    names = {command: name for command, _glyph, _tip, name in symbols}
+    assert names["value 2"] == "Quarter note" and names["dot"] == "Dot", "without their keys"
     assert len(chosen["dimensions"]) == 6
     assert sum(most for *_words, most in chosen["dimensions"]) == 100
     assert chosen["words"]["first_note"] == "Give the first note"
