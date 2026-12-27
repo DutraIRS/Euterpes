@@ -147,10 +147,12 @@ fun AnnotationPenDialog(state: AppState, close: () -> Unit) {
                 Swatching(android.graphics.Color.parseColor(state.penColour)) {
                     state.penColour = String.format(java.util.Locale.ROOT, "#%06X", it and 0xffffff)
                 }
-                Text(stringResource(R.string.annotation_width, state.penWidth), color = palette.text)
-                Slider(state.penWidth, { state.penWidth = it }, valueRange = 0.1f..4f, steps = 38)
-                Text(stringResource(R.string.annotation_opacity, (state.penOpacity * 100).toInt()), color = palette.text)
-                Slider(state.penOpacity, { state.penOpacity = it }, valueRange = 0.1f..1f, steps = 8)
+                val width = stringResource(R.string.annotation_width, state.penWidth)
+                Text(width, color = palette.text)
+                Slider(state.penWidth, { state.penWidth = it }, Modifier.spoken(width), valueRange = 0.1f..4f, steps = 38)
+                val opacity = stringResource(R.string.annotation_opacity, (state.penOpacity * 100).toInt())
+                Text(opacity, color = palette.text)
+                Slider(state.penOpacity, { state.penOpacity = it }, Modifier.spoken(opacity), valueRange = 0.1f..1f, steps = 8)
             }
         },
         confirmButton = {
@@ -310,6 +312,7 @@ private fun TempoDialog(state: AppState, close: () -> Unit) {
                 Slider(
                     number.toFloat(),
                     { number = it.roundToInt() },
+                    Modifier.spoken(stringResource(R.string.tempo_per_minute)),
                     valueRange = TEMPO_NUMBERS.first.toFloat()..TEMPO_NUMBERS.last.toFloat(),
                     enabled = withNumber,
                 )

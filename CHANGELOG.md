@@ -91,7 +91,8 @@ All notable changes to Euterpes are documented here. The format follows
   ("1 selected") over the music.
 - Android: the Metronome page says that the metronome behind the score shows while it ticks, and a
   screen reader names the arrows that turn the pages and the − and + of the tempo and of the beats
-  per bar, which it called "Slower" and "Faster".
+  per bar, which it called "Slower" and "Faster". It names every slider too, and the − and + of
+  the picture delay.
 - Android: the screen stays lit while a scanned page is read or a recording listened to. It went
   dark in the middle, and Android may stop an app that is out of sight.
 - Android: with a dark theme chosen in the app and a light one in the system, the clock and the

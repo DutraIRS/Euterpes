@@ -512,21 +512,23 @@ private fun SoundOptions(state: AppState) {
         }
     }
     SoundfontOptions(state)
-    Section(stringResource(R.string.picture_delay)) {
+    val (delay, less, more) = listOf(R.string.picture_delay, R.string.less, R.string.more_of)
+        .map { stringResource(it) }
+    Section(delay) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PushButton("−", { state.changePictureDelay(state.pictureDelay - STEP) })
+            PushButton("−", { state.changePictureDelay(state.pictureDelay - STEP) }, Modifier.spoken(less))
             Slider(
                 value = state.pictureDelay.toFloat(),
                 onValueChange = { state.changePictureDelay((it / STEP).roundToInt() * STEP) },
                 valueRange = 0f..AppState.MAX_PICTURE_DELAY.toFloat(),
-                modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                modifier = Modifier.weight(1f).padding(horizontal = 12.dp).spoken(delay),
                 colors = SliderDefaults.colors(
                     thumbColor = palette.accent,
                     activeTrackColor = palette.accent,
                     inactiveTrackColor = palette.borderStrong,
                 ),
             )
-            PushButton("+", { state.changePictureDelay(state.pictureDelay + STEP) })
+            PushButton("+", { state.changePictureDelay(state.pictureDelay + STEP) }, Modifier.spoken(more))
         }
         Text(
             stringResource(R.string.picture_delay_ms, state.pictureDelay),

@@ -167,6 +167,9 @@ fun ToolButton(
     }
 }
 
+/** Read aloud as [name] by a screen reader, for a control that shows only a sign. */
+fun Modifier.spoken(name: String): Modifier = semantics { contentDescription = name }
+
 /** The kinds of push button the desktop's stylesheet has. */
 enum class Tone { PLAIN, ACCENT, GO }
 

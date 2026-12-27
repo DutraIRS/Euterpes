@@ -47,8 +47,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -110,20 +108,20 @@ private fun Controls(state: AppState) {
     val slower = stringResource(R.string.slower)
     val faster = stringResource(R.string.faster)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        PushButton("−", { state.changePerMinute(state.perMinute - 1) }, Modifier.semantics { contentDescription = slower })
+        PushButton("−", { state.changePerMinute(state.perMinute - 1) }, Modifier.spoken(slower))
         Slider(
             value = state.perMinute.toFloat(),
             onValueChange = { state.changePerMinute(it.roundToInt(), restart = false) },
             onValueChangeFinished = { state.changePerMinute(state.perMinute) },
             valueRange = AppState.SLOWEST.toFloat()..AppState.FASTEST.toFloat(),
-            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+            modifier = Modifier.weight(1f).padding(horizontal = 12.dp).spoken(stringResource(R.string.tempo)),
             colors = SliderDefaults.colors(
                 thumbColor = palette.accent,
                 activeTrackColor = palette.accent,
                 inactiveTrackColor = palette.borderStrong,
             ),
         )
-        PushButton("+", { state.changePerMinute(state.perMinute + 1) }, Modifier.semantics { contentDescription = faster })
+        PushButton("+", { state.changePerMinute(state.perMinute + 1) }, Modifier.spoken(faster))
     }
     Spacer(Modifier.height(10.dp))
     // One row on a tablet; on a phone the controls wrap onto two.
@@ -203,7 +201,7 @@ private fun BehindScoreSize(state: AppState) {
             value = state.behindScoreSize.toFloat(),
             onValueChange = { state.changeBehindScoreSize(it.roundToInt()) },
             valueRange = GHOST_SMALLEST.toFloat()..GHOST_LARGEST.toFloat(),
-            modifier = Modifier.width(160.dp).semantics { contentDescription = name },
+            modifier = Modifier.width(160.dp).spoken(name),
             colors = SliderDefaults.colors(
                 thumbColor = palette.accent,
                 activeTrackColor = palette.accent,

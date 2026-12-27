@@ -120,6 +120,7 @@ private fun RecordChoices(recorder: Recorder, compact: Boolean) {
     Slider(
         value = recorder.tempo.toFloat(),
         onValueChange = { recorder.change(tempo = it.roundToInt()) },
+        modifier = Modifier.spoken(stringResource(R.string.record_tempo)),
         valueRange = Recorder.SLOWEST.toFloat()..Recorder.FASTEST.toFloat(),
         enabled = idle,
         colors = SliderDefaults.colors(
