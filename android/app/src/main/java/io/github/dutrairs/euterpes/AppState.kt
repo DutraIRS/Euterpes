@@ -269,6 +269,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var compact by mutableStateOf(false)
         private set
 
+    /** The name of the piece being opened, whose music is not here yet, or null. */
+    var opening by mutableStateOf<String?>(null)
+        private set
+
     /** On a phone, whether the text is shown in place of the score (there is no room for both). */
     var textView by mutableStateOf(false)
         private set
@@ -481,6 +485,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             sponsorUrl = names.getString("sponsor")
             docsUrl = names.optString("docs")
             reportUrl = names.optString("report")
+            opening = "" // the first score has no name before it is read
             ready = true
             loadLibrary()
             applyLook() // before the palette: keys are named in letters or solfège
@@ -554,7 +559,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         val last = options.lastPiece.takeIf { options.openLast && it.isNotEmpty() }
         val found = last?.let { runCatching { JSONObject(Core.call("open_piece", it)) }.getOrNull() }
         if (found == null) {
-            openPiece(OPENING_PIECE, showWrite = true, announce = false)
+            openPiece(OPENING_PIECE, announce = false)
         } else {
             begin(found, showWrite = true)
         }
@@ -1199,13 +1204,25 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         return found
     }
 
-    /** Open a library piece, engrave it and get it ready to play, then show the Write page. */
-    fun openPiece(path: String, showWrite: Boolean = true, announce: Boolean = true) = whenSaved {
+    /**
+     * Open a library piece on the Write page, engrave it and get it ready to play. The page shows
+     * at once, empty under the piece's [name]: a long piece takes a while to read, and the tap
+     * is seen to have worked.
+     */
+    fun openPiece(path: String, name: String = "", announce: Boolean = true) = whenSaved {
+        stop()
+        opening = name
+        page = Page.WRITE
         scope.launch {
-            val opened = guarded { JSONObject(Core.call("open_piece", path)) } ?: return@launch
+            val opened = guarded { JSONObject(Core.call("open_piece", path)) }
+            if (opened == null) { // said already; the score that was open is still there
+                opening = null
+                return@launch
+            }
             options.lastPiece = path
-            begin(opened, showWrite, Page.WRITE)
-            if (announce) flash(context.getString(R.string.opened, title))
+            begin(opened, showWrite = false)
+            // A phone has the title over the score already, and the message would cover it.
+            if (announce && !compact) flash(context.getString(R.string.opened, title))
         }
     }
 
@@ -1234,14 +1251,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /**
      * Show a score just opened: its text with a new history, engraved and ready to play. With
-     * [showWrite], [shown] (the Write page, or Practice) comes up at once, before the engraving.
-     * A score not [kept] anywhere yet is unsaved from the start. [left] is the draft it comes
-     * back from, with its changes.
+     * [showWrite], the Write page comes up at once, before the engraving. A score not [kept]
+     * anywhere yet is unsaved from the start. [left] is the draft it comes back from, with its
+     * changes.
      */
     private suspend fun begin(
         opened: JSONObject,
         showWrite: Boolean,
-        shown: Page = Page.WRITE,
         kept: Boolean = true,
         left: Draft? = null,
     ) {
@@ -1255,6 +1271,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         selectedAnnotation = null
         annotationEntry = null
         shownScores++
+        sheets = null // the last score's music never stands under this one's title
+        shownEngraving = null
+        opening = null
         missingIncludes = null
         includedFolder = left?.included.orEmpty()
         if (left == null) included.clear() // the last score's copies
@@ -1284,7 +1303,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             anchoredProblems = 0
             followNotes()
         }
-        if (showWrite) page = shown
+        if (showWrite) page = Page.WRITE
         keepDraftSoon() // before the engraving: the app may be in the background, and closed there
         prepareScore()
         if (problems > 0) flash(context.getString(R.string.problems, problems))

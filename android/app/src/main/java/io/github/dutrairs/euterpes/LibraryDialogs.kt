@@ -227,7 +227,7 @@ private fun PreviewDialog(state: AppState, piece: LibraryPiece, close: () -> Uni
                     stringResource(R.string.open_this_piece),
                     {
                         close()
-                        state.openPiece(piece.path)
+                        state.openPiece(piece.path, piece.title)
                     },
                     tone = Tone.ACCENT,
                 )

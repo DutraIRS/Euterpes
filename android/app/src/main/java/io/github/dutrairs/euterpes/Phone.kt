@@ -98,7 +98,7 @@ private fun TopBar(state: AppState) {
         } else Text(
             // As the desktop's window title: a star while the score has unsaved changes.
             if (writing) {
-                (if (state.dirty) "*" else "") + state.title.ifEmpty { stringResource(R.string.untitled) }
+                state.opening ?: ((if (state.dirty) "*" else "") + state.title.ifEmpty { stringResource(R.string.untitled) })
             } else {
                 stringResource(name)
             },

@@ -549,7 +549,8 @@ fun ScoreView(
 ) {
     val context = LocalContext.current
     val palette = colours
-    val sheets = shown
+    // While a piece is read, nothing: not the last one's music under the new one's title.
+    val sheets = shown.takeIf { overlay != null || state.opening == null }
     val editing = state.editing && overlay == null
     val inHand = if (editing) state.staffTools else tools
     val painter = remember {
@@ -762,10 +763,8 @@ fun ScoreView(
             }
         }
         if (editing && sheets != null) WordBox(state, view, sheets)
-        if (state.engraving && overlay == null) {
-            Box(Modifier.align(Alignment.Center)) {
-                CircularProgressIndicator(color = palette.accent)
-            }
+        if ((state.engraving || state.opening != null) && overlay == null) {
+            CircularProgressIndicator(Modifier.align(Alignment.Center), color = palette.accent)
         } else if (sheets == null && state.ready) {
             Text(stringResource(R.string.engraving), Modifier.align(Alignment.Center), color = palette.textMuted)
         }
