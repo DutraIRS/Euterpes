@@ -59,13 +59,15 @@ def _tools_in_force(window):
 
 
 def _press(window, qt, command):
-    """Click a palette button or a mouse tool as a user does, on the ribbon tab that holds it."""
+    """Click a palette button on the ribbon tab that holds it, or a mouse tool on any."""
     button = window._palette.tool_buttons.get(command) or _symbol(window, command)
-    tabs = window._toolbar.tabs
+    ribbon = window._toolbar
     page = button
     while page is not None and not isinstance(page, RibbonPage):
         page = page.parentWidget()
-    tabs.setCurrentIndex(next(i for i in range(tabs.count()) if window._toolbar.page(i) is page))
+    if page is not ribbon.pinned:
+        tabs = range(ribbon.tabs.count())
+        ribbon.tabs.setCurrentIndex(next(i for i in tabs if ribbon.page(i) is page))
     qt.processEvents()
     assert button.isVisible(), command
     QTest.mouseClick(button, Qt.MouseButton.LeftButton)

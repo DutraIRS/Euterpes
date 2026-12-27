@@ -8,7 +8,7 @@ font, so they look as they will on the staff, in the theme's text colour.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import (
@@ -66,9 +66,6 @@ BAR_TOOLS = ("bar one", "bar all")
 
 BAR_AND_MOVE = ("move", *BAR_TOOLS)
 """The mouse tools that arm from the Mouse group: Move, and Bars on one staff or every staff."""
-
-SMALL_TOOL, SMALL_MOUSE, SMALL_BAR = (36, 30), (20, 20), (30, 22)
-"""A mouse tool without its words, and its icon: a mouse's, and a bar's wider drawing."""
 
 _TIME_DIGITS = {str(digit): chr(0xE080 + digit) for digit in range(10)}
 
@@ -298,12 +295,8 @@ class Palette(QObject):
         self._values.setExclusive(False)  # Qt's default is exclusive
         # Not exclusive on purpose: Qt's exclusive group refuses to let its pressed button out,
         # and disarming a value must. The staff editor presses one value in, or none.
-        self.tool_buttons: dict[str, QToolButton] = {}
+        self.tool_buttons = self._make_tools()
         """The five mouse tools, by id: view, edit, move and the two Bar tools."""
-        self.small_tools: dict[str, QToolButton] = {}
-        """The same five without their words, for the tabs that do not hold the first ones."""
-        for buttons in (self.tool_buttons, self.small_tools):
-            self._make_tools(buttons)
         self.groups: list[tuple[SymbolGroup, list[_SymbolButton]]] = [
             (group, [self._button(symbol) for symbol in group if symbol.command != "scribble"])
             for group in GROUPS
@@ -312,10 +305,11 @@ class Palette(QObject):
         self._emoji_picker: SymbolPicker | None = None
         self.refresh_icons()
 
-    def _make_tools(self, buttons: dict[str, QToolButton]) -> None:
+    def _make_tools(self) -> dict[str, QToolButton]:
         """Make the five mouse tools: exactly one is pressed, the one in force (ADR 9 §3)."""
         tools = QButtonGroup(self)
         tools.setExclusive(True)
+        buttons: dict[str, QToolButton] = {}
         glyphs = {"view": "eye", "edit": "pencil", "move": "hand"}
         for tool_id, glyph_label, tip in (
             ("view", _("View"), _("Read: a click sets where Play starts, nothing changes (E)")),
@@ -346,17 +340,14 @@ class Palette(QObject):
             button.clicked.connect(lambda _checked=False, t=tool_id: self.tool_chosen.emit(t))
             tools.addButton(button)
             buttons[tool_id] = button
+        return buttons
 
     def fill(self, pages: Mapping[str, RibbonPage], pinned: RibbonPage) -> None:
-        """Put the mouse tools and the groups of symbols into the ribbon's tabs, by tab name.
+        """Put the groups of symbols into the ribbon's tabs, by tab name.
 
-        ``pinned`` takes the mouse tools without their words, for the tabs after the first.
+        ``pinned`` takes View, Edit and Move, which stand before the groups of every tab.
         """
-        for tool_id, button in self.small_tools.items():
-            button.setIconSize(QSize(*(SMALL_BAR if tool_id in BAR_TOOLS else SMALL_MOUSE)))
-            button.setFixedSize(QSize(*SMALL_TOOL))
-        pinned.add_group(_("Mouse")).add_rows(list(self.small_tools.values()), rows=2)
-        mouse = pages["write"].add_group(_("Mouse"))
+        mouse = pinned.add_group(_("Mouse"))
         mouse.add_stack([self.tool_buttons[tool_id] for tool_id in ("view", "edit", "move")])
         for tool_id in BAR_TOOLS:
             self.tool_buttons[tool_id].setIconSize(QSize(36, ICON_PIXELS))  # a wider drawing
@@ -498,13 +489,8 @@ class Palette(QObject):
         View in Read, an armed Move or Bar tool, and Edit otherwise.
         """
         in_force = "view" if reading else (armed if armed in BAR_AND_MOVE else "edit")
-        for tool_id, button in self._every_tool():
+        for tool_id, button in self.tool_buttons.items():
             button.setChecked(tool_id == in_force)
-
-    def _every_tool(self) -> Iterator[tuple[str, QToolButton]]:
-        """Each button of a mouse tool with the tool's id: the ones with words, then the small."""
-        yield from self.tool_buttons.items()
-        yield from self.small_tools.items()
 
     def armed(self) -> str | None:
         """The symbol shown waiting for its note, or None."""
@@ -560,7 +546,7 @@ class Palette(QObject):
                 self._music_font, button.symbol, pixels, ratio, font_scale=1.0 if labelled else 0.72
             )
             set_spaced_icon(button, QIcon(pixmap))
-        for tool_id, button in self._every_tool():
+        for tool_id, button in self.tool_buttons.items():
             width = 36 if tool_id in BAR_TOOLS else None
             set_spaced_icon(
                 button, icons.icon(str(button.property("glyph")), size=ICON_PIXELS, width=width)

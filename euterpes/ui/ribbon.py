@@ -29,7 +29,6 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QStackedWidget,
-    QStyle,
     QTabBar,
     QToolButton,
     QVBoxLayout,
@@ -292,6 +291,9 @@ class Ribbon(QWidget):
         groups.addWidget(self.pinned, alignment=Qt.AlignmentFlag.AlignTop)
         groups.addWidget(self._scroll, 1)
         column.addLayout(groups)
+        # A tab without a scroll bar after one with it is lower: until the window has followed,
+        # the height left over stands here, not over the groups, which would jump.
+        column.addStretch(1)
         self.tabs.currentChanged.connect(self._show)
         self.tabs.tabBarClicked.connect(lambda _index: self.set_collapsed(False))
         self.tabs.tabBarDoubleClicked.connect(lambda _index: self.set_collapsed(True))
@@ -406,7 +408,8 @@ class Ribbon(QWidget):
                 button.setMinimumWidth(max(LARGE_WIDTH, button.sizeHint().width()))
         self._pages.updateGeometry()
         wide = current is not None and current.sizeHint().width() > self._scroll.width()
-        extent = self.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent) if wide else 0
+        # The bar's own height: the style's metric counts the theme's margins twice.
+        extent = self._scroll.horizontalScrollBar().sizeHint().height() if wide else 0
         self._scroll.setFixedHeight(content + extent)
         self.pinned.setFixedHeight(content)  # its caption on the line of the others
 

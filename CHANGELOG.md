@@ -86,9 +86,8 @@ All notable changes to Euterpes are documented here. The format follows
   music slid away, further with every step.
 - **Space plays and pauses** wherever the score has the keys: from the start, in Dictation and in a
   recorded run too. In the text it is a space, and Ctrl+Space plays from anywhere, as before.
-- **The mouse tools stand at the left of every ribbon tab**, as icons: View, Edit, Move and the two
-  for bars. They were on the Write tab alone, away from the note values and the marks they are
-  used with.
+- **View, Edit and Move stand at the left of every ribbon tab**, in the same place on each. They
+  were on the Write tab alone, away from the note values and the marks they are used with.
 - **Cut, Copy, Paste, Duplicate, Delete and Transpose stand above the ribbon**, on every tab, grey
   while no note is selected; in a narrow window they give way to the tabs. The Edit menu's are grey
   then too, and it has Delete.

@@ -71,8 +71,8 @@ EDIT_TABS = (0, 1, 2, 3, 4)
 VIEW_TAB = 9
 """The ribbon's View tab, shown on every page."""
 
-SMALL_TOOL_TABS = (*EDIT_TABS[1:], VIEW_TAB)
-"""The tabs that begin with the mouse tools as icons; the first one has them with their words."""
+PINNED_TABS = (*EDIT_TABS, VIEW_TAB)
+"""The tabs that begin with View, Edit and Move, in the same place on each."""
 
 INPUT_NAME_WIDTH = 190
 """The width, in pixels, a MIDI keyboard's name may take under Setup."""
@@ -179,7 +179,7 @@ class WindowRibbon:
         }
         self._quick_tools()
         parts.palette.fill(pages, self.ribbon.pinned)
-        self.ribbon.pin_on(SMALL_TOOL_TABS)
+        self.ribbon.pin_on(PINNED_TABS)
         self._edit_groups(pages)
         self._instrument_group(pages["instruments"])
         self._practice_groups(pages["practice"])
@@ -322,8 +322,7 @@ class WindowRibbon:
         )
         bar_tools = [palette.tool_buttons[tool_id] for tool_id in ("bar one", "bar all")]
         palette.bar_group.add_stack([*bar_tools, actions], icon=FINE_ICON)
-        mouse_tools = [palette.tool_buttons[tool_id] for tool_id in ("view", "edit", "move")]
-        tools = [*mouse_tools, *bar_tools, actions]
+        tools = [*palette.tool_buttons.values(), actions]
         size = QSize(
             max(button.sizeHint().width() for button in tools),
             max(button.sizeHint().height() for button in tools),

@@ -87,11 +87,11 @@ from euterpes.ui.window_parts import Builder, Host, Outside, Parts, build_parts
 from euterpes.ui.window_ribbon import (
     DICTATION_TAB,
     EDIT_TABS,
+    PINNED_TABS,
     PRACTICE_TAB,
     PRACTICE_TABS,
     RHYTHM_TAB,
     SIGHT_TAB,
-    SMALL_TOOL_TABS,
     WindowRibbon,
 )
 
@@ -698,7 +698,7 @@ class MainWindow(QMainWindow):
     def _show_ribbon_tabs(self, practicing: bool) -> None:
         """The Practice page's tabs while practicing, the editing ones elsewhere."""
         exercises = PRACTICE_TABS
-        self._toolbar.pin_on(() if practicing else SMALL_TOOL_TABS)
+        self._toolbar.pin_on(() if practicing else PINNED_TABS)
         self._toolbar.offer_yielding(not practicing)
         if practicing:
             for tab in EDIT_TABS:
