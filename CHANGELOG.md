@@ -79,6 +79,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Android: **the text being typed stays in sight**. The keyboard opened over the line that was
   tapped, and on a phone on its side one typed blind; the text now moves to it, and a phone's bars
   make room while the keyboard is up.
+- Android: the bar that shows how much of a page is read is full once it is read, not already when
+  the last staff was, with half a minute of words and other signs still to come.
 - Android: on an upright phone the playback bar shows the time under the bar's number, both whole.
   They stood side by side and were cut ("Bar 1 ·…") in most languages, or with a warning beside.
 - Android: the Metronome page says that the metronome behind the score shows while it ticks, and a

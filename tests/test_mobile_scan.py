@@ -120,7 +120,9 @@ def test_a_pdf_is_read_page_after_page_into_one_score(models, homr_reads, book):
         "page0002.png",
     ]
     assert len(parse(read["text"]).score.bars) == 3 * len(parse(minuet()).score.bars)
-    assert waiting.shares == pytest.approx([0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6, 1])
+    # Two staves, then the page's words: only with those is a page read.
+    pages = [0, 0.4, 0.8, 1, 1.4, 1.8, 2, 2.4, 2.8, 3]
+    assert waiting.shares == pytest.approx([read / 3 for read in pages])
 
 
 def test_the_models_are_let_go_of_between_the_pages_of_a_pdf(models, homr_reads, book, monkeypatch):
@@ -182,7 +184,7 @@ def test_a_picture_with_no_music_says_so(tmp_path, models, homr_reads):
     ("until", "read"),
     [
         (0.0, 0),  # called off while the models were copied: no page is begun
-        (0.5, 1),  # in the second page of three
+        (0.4, 1),  # after the first staff of the second page of three
     ],
 )
 def test_a_cancelled_scan_stops_reading_and_lets_its_models_go(

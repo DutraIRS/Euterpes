@@ -30,7 +30,10 @@ PICTURES = frozenset({".png", ".jpg", ".jpeg"})
 """The pictures a phone takes or keeps that homr reads."""
 
 _SHARE = re.compile(r"page (\d+) ([\d.]+)")
-"""How the worker's line begins that says how much of a page, numbered from 0, is read."""
+"""How the worker's line begins that says how many of a page's staves, numbered from 0, are read."""
+
+_STAVES = 0.8
+"""How much of a page's reading its staves are: its words, hairpins and other signs follow."""
 
 _pointed: list[Path] = []
 """The models folder homr was pointed at, once: homr reads it when its modules load."""
@@ -69,8 +72,12 @@ class _Said(io.StringIO):
 
     def write(self, said: str) -> int:
         if found := _SHARE.match(said):
-            self._watch.reached((int(found[1]) + float(found[2])) / self._pages)
+            self.reached(int(found[1]) + _STAVES * float(found[2]))
         return super().write(said)
+
+    def reached(self, pages: float) -> None:
+        """Tell on that this many pages, and what part of one, are read."""
+        self._watch.reached(pages / self._pages)
 
 
 class PhoneHomr:
@@ -116,11 +123,12 @@ class PhoneHomr:
         output = out_dir / "read.musicxml"
         said = _Said(len(pictures), watch)
         paths = [str(picture) for picture in pictures]
-        watch.reached(0.0)  # called off while the models were copied, it stops here
+        said.reached(0)  # called off while the models were copied, it stops here
         try:
             for number in range(len(paths)):
                 with _homr_as_it_was(self._models):  # each page finds the phone's memory free
                     omr_worker.read_pages(paths, [number], said, watch.stopped.is_set, by_page=True)
+                said.reached(number + 1)
         except omr_worker.StoppedError as error:
             raise RecognitionError(N_("the reading was stopped")) from error
         lines = said.getvalue().splitlines()
