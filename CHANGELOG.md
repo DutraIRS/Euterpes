@@ -119,6 +119,9 @@ All notable changes to Euterpes are documented here. The format follows
 - **The window can be as low as 480 pixels**: the Dictation page, even unseen, kept it from being
   lower than 725 on the Practice page and 629 elsewhere, more than a small screen has at 150 %. The
   exercises scroll now, and a low window opens the Practice page with the piano folded down.
+- Engraver: a grace note above or below the staff has its **ledger lines**, the slash of an
+  acciaccatura stands on its stem and flag, where it had crossed the head, and grace notes that
+  sound together on two staves share their room, where each staff's had taken its own.
 - Update notice: **a new version is told of only once it can be downloaded**. The merge of a
   version built the website at once, and its `version.json` named the version before the tag's
   release had published the downloads, so Linux copies were told of a version they could not

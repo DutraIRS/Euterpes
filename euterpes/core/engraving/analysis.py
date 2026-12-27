@@ -130,8 +130,21 @@ class Column:
     """The part of ``lead`` that is half the head of its note, or half its rest."""
     own: float = 0.6
     """The part of ``lead`` that its notes take with their accidentals, without their words."""
-    graces: float = 0.0
-    """The part of ``lead`` taken by the grace notes before it."""
+    grace_rooms: tuple[tuple[Fraction, float], ...] = ()
+    """The rooms of the grace notes before it, from the left: how long before it, and how wide."""
+
+    @property
+    def graces(self) -> float:
+        """The part of ``lead`` taken by the grace notes before it."""
+        rooms = [room for _ahead, room in self.grace_rooms]
+        return sum(rooms) + GRACE_GAP if rooms else 0.0
+
+    def grace_ends(self, group: Iterable[Event]) -> dict[int, float]:
+        """How far into the graces' room that of each of one voice's ends, by the event's id."""
+        return {
+            event.id: sum(room for time, room in self.grace_rooms if time >= ahead)
+            for event, ahead in _ahead(group)
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -627,6 +640,33 @@ def grace_room(analysis: Analysis, event: Event) -> float:
     return GRACE_ROOM + (GRACE_ACCIDENTAL if marked else 0.0)
 
 
+def _ahead(group: Iterable[Event]) -> Iterator[tuple[Event, Fraction]]:
+    """One voice's grace notes before a beat, from the last, with how long before it each begins."""
+    ahead = Fraction(0)
+    for event in reversed(list(group)):
+        ahead += event.duration.length * event.tuplet_ratio
+        yield event, ahead
+
+
+def _grace_rooms(
+    analysis: Analysis, items: Iterable[Placed]
+) -> dict[Fraction, tuple[tuple[Fraction, float], ...]]:
+    """The rooms of grace notes (:attr:`Column.grace_rooms`), by the onset they stand before.
+
+    Those that begin together, on two staves or in two voices of one, share their room.
+    """
+    groups: dict[tuple[Fraction, int], list[Event]] = {}
+    for item in items:
+        if item.event.grace:
+            groups.setdefault((item.event.onset, id(item.voice)), []).append(item.event)
+    rooms: dict[Fraction, dict[Fraction, float]] = {}
+    for (onset, _voice), group in groups.items():
+        shared = rooms.setdefault(onset, {})
+        for event, ahead in _ahead(group):
+            shared[ahead] = max(shared.get(ahead, 0.0), grace_room(analysis, event))
+    return {onset: tuple(sorted(shared.items(), reverse=True)) for onset, shared in rooms.items()}
+
+
 def _bars_of(event: Event) -> int:
     return event.bars
 
@@ -634,20 +674,16 @@ def _bars_of(event: Event) -> int:
 def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
     """The columns of one bar, with the room each needs."""
     needs: dict[Fraction, _Needs] = {}
-    graces: dict[tuple[Fraction, int], float] = {}
-    for item in analysis.events_in(bar):
-        onset = item.event.onset
-        if item.event.grace:
-            key = (onset, id(item.voice))
-            graces[key] = graces.get(key, 0.0) + grace_room(analysis, item.event)
-            continue
-        mine = _needs(analysis, item)
-        needs[onset] = _Needs(*map(max, needs.get(onset, mine), mine))
+    items = list(analysis.events_in(bar))
+    for item in items:
+        if not item.event.grace:
+            onset, mine = item.event.onset, _needs(analysis, item)
+            needs[onset] = _Needs(*map(max, needs.get(onset, mine), mine))
     leads = {onset: need.lead for onset, need in needs.items()}
-    before: dict[Fraction, float] = {}
-    for (onset, _), room in graces.items():
+    graces = _grace_rooms(analysis, items)
+    for onset, rooms in graces.items():
+        room = sum(room for _ahead, room in rooms)
         leads[onset] = max(leads.get(onset, 0.6), 0.6) + room + GRACE_GAP
-        before[onset] = before.get(onset, 0.0) + room + GRACE_GAP
     clefs: dict[Fraction, float] = {}
     for onset in _clef_changes_inside(analysis.score, bar):
         if onset in leads:  # room for the small clef before the notes it applies to
@@ -677,7 +713,7 @@ def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
             closing if onset == onsets[-1] else 0.0,
             needs.get(onset, _BARE).head,
             needs.get(onset, _BARE).own,
-            before.get(onset, 0.0),
+            graces.get(onset, ()),
         )
         for onset, end in zip(onsets, ends, strict=True)
     ]

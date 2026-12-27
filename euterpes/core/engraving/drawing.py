@@ -24,7 +24,6 @@ from euterpes.core.engraving.analysis import (
     Placed,
     begins_again,
     clef_printed,
-    grace_room,
     key_before,
     lyric_width,
     positions,
@@ -130,6 +129,7 @@ _THIN = metrics.default("thinBarlineThickness")
 _THICK = metrics.default("thickBarlineThickness")
 _LEDGER = metrics.default("legerLineThickness")
 _LEDGER_EXTENSION = metrics.default("legerLineExtension")
+_GRACE_SLASH = 0.14
 
 
 _CROWDED_AIR = 0.4  # kept between two staves' ink where a first drawing had them touch
@@ -763,17 +763,7 @@ class SystemDrawer:
                 self._fingers_left.append((item, index, x, y))
                 self._fingers_right.append((item, index, x + width, y))
                 self._head_boxes.setdefault(int(x // _STRETCH), []).append(box)
-                for ledger in ledger_positions(position):
-                    line_y = y_of(ledger, top)
-                    self._canvas.add_ledger(
-                        Line(
-                            x - _LEDGER_EXTENSION,
-                            line_y,
-                            x + width + _LEDGER_EXTENSION,
-                            line_y,
-                            _LEDGER,
-                        )
-                    )
+                self._ledgers(position, top, x, x + width, _LEDGER_EXTENSION)
             self._canvas.record(event, box, index)
             # Ties go opposite the stem; among several voices, on the stem's side,
             # each voice's out of the others' way, as LilyPond's \voiceOne to \voiceFour set.
@@ -921,6 +911,12 @@ class SystemDrawer:
                 [(item2.event, index, x, y) for item2, index, x, y in entries], edge, 1.0
             )
 
+    def _ledgers(self, position: int, top: float, left: float, right: float, past: float) -> None:
+        """The ledger lines of a head between two x's, each reaching ``past`` it on either side."""
+        for ledger in ledger_positions(position):
+            y = y_of(ledger, top)
+            self._canvas.add_ledger(Line(left - past, y, right + past, y, _LEDGER))
+
     # Grace notes ------------------------------------------------------------------------------
 
     def _grace(self, item: Placed, centre: float) -> None:
@@ -931,17 +927,14 @@ class SystemDrawer:
             for c in self._analysis.columns[self._bar_index(event.onset)]
             if c.onset == event.onset
         )
-        siblings = [
-            other
-            for other in item.voice.events
-            if other.grace and other.onset == event.onset and other.notes
-        ]
+        group = [e for e in item.voice.events if e.grace and e.onset == event.onset]
+        siblings = [other for other in group if other.notes]
         rank = siblings.index(event)
         start = centre - column.lead + column.clef + column.sign  # past a clef and repeat sign
-        rooms = [grace_room(self._analysis, other) for other in siblings]
+        rooms = column.grace_ends(group)
 
         def x_of(index: int) -> float:  # an accidental's room stands before its head
-            return start + sum(rooms[: index + 1]) - 0.5 * GRACE_ROOM
+            return start + rooms[siblings[index].id] - 0.5 * GRACE_ROOM
 
         top = self._top(item.staff)
         width = metrics.box("noteheadBlack").width * GRACE_SCALE
@@ -981,10 +974,7 @@ class SystemDrawer:
         elif not beamed:
             self._grace_flag(event, x_stem, stem_end, up)
         if event.grace_slash and (not beamed or rank == 0):
-            left, right = x_of(rank) - width / 2 - 0.3, x_of(rank) + width / 2 + 0.5
-            top_y = high + 0.4 if up else high + 0.8
-            bottom_y = low - 0.4 if up else low - 0.8
-            self._add(Line(left, top_y, right, bottom_y, 0.14, event.id))
+            self._grace_slash(event, x_stem, stem_end, up)
         above, below = min(high - 0.6, stem_end - 0.4), max(low + 0.6, stem_end + 0.4)
         self._markings.grace_fingers(event, x_of(rank), above, below, GRACE_SCALE)
 
@@ -1015,6 +1005,7 @@ class SystemDrawer:
             else:
                 shape = "noteheadBlack"  # a grace note is black whatever its value
             self._add(Glyph(x, y, shape, GRACE_SCALE, event.id, index))
+            self._ledgers(position, top, x, x + width, _LEDGER_EXTENSION * GRACE_SCALE)
             self._markings.finger_left(event, index, before, y, GRACE_SCALE)
             self._canvas.record(event, Box(x, y - 0.35, x + width, y + 0.35), index)
             self._drawn.heads[(event.id, index)] = Head(x, x + width, y, True)
@@ -1025,6 +1016,15 @@ class SystemDrawer:
             anchor = metrics.anchor(flag, "stemUpNW" if up else "stemDownSW")
             x = x_stem - STEM_THICKNESS / 2 - anchor[0]
             self._add(Glyph(x, stem_end - anchor[1], flag, GRACE_SCALE, event.id))
+
+    def _grace_slash(self, event: Event, x_stem: float, stem_end: float, up: bool) -> None:
+        """The stroke through the stem and the flag, where the font has it on a quaver's flag."""
+        flag, corners = ("flag8thUp", ("SW", "NE")) if up else ("flag8thDown", ("NW", "SE"))
+        (x1, y1), (x2, y2) = (
+            (x_stem + x * GRACE_SCALE, stem_end + y * GRACE_SCALE)
+            for x, y in (metrics.anchor(flag, f"graceNoteSlash{end}") for end in corners)
+        )
+        self._add(Line(x1, y1, x2, y2, _GRACE_SLASH, event.id))
 
     # Rests ------------------------------------------------------------------------------------
 
