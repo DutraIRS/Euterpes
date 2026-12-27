@@ -1211,7 +1211,7 @@
  "By an interval": {
   "plural": null,
   "where": [
-   "euterpes/ui/transpose_dialog.py:49"
+   "euterpes/ui/transpose_dialog.py:41"
   ]
  },
  "B♭ major or G minor: two flats": {
@@ -2006,7 +2006,7 @@
  "Direction": {
   "plural": null,
   "where": [
-   "euterpes/ui/transpose_dialog.py:84"
+   "euterpes/ui/transpose_dialog.py:76"
   ]
  },
  "Dismiss": {
@@ -2102,7 +2102,7 @@
  "Down": {
   "plural": null,
   "where": [
-   "euterpes/ui/transpose_dialog.py:53"
+   "euterpes/ui/transpose_dialog.py:45"
   ]
  },
  "Down a semitone": {
@@ -3307,7 +3307,7 @@
  "Interval": {
   "plural": null,
   "where": [
-   "euterpes/ui/transpose_dialog.py:85"
+   "euterpes/ui/transpose_dialog.py:77"
   ]
  },
  "Intervals": {
@@ -3390,7 +3390,7 @@
   "where": [
    "euterpes/core/symbols.py:288",
    "euterpes/ui/palette.py:420",
-   "euterpes/ui/transpose_dialog.py:87"
+   "euterpes/ui/transpose_dialog.py:79"
   ]
  },
  "Language": {
@@ -3851,8 +3851,7 @@
  "major": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:741",
-   "euterpes/ui/transpose_dialog.py:38"
+   "euterpes/services/key_names.py:25"
   ]
  },
  "Major second": {
@@ -4078,8 +4077,7 @@
  "minor": {
   "plural": null,
   "where": [
-   "euterpes/mobile_editing.py:741",
-   "euterpes/ui/transpose_dialog.py:38"
+   "euterpes/services/key_names.py:25"
   ]
  },
  "Minor second": {
@@ -7764,7 +7762,7 @@
  "The selected notes": {
   "plural": null,
   "where": [
-   "euterpes/ui/transpose_dialog.py:68"
+   "euterpes/ui/transpose_dialog.py:60"
   ]
  },
  "The shades answer your notes, and their song carries you on.": {
@@ -7981,7 +7979,7 @@
  "The whole score": {
   "plural": null,
   "where": [
-   "euterpes/ui/transpose_dialog.py:69"
+   "euterpes/ui/transpose_dialog.py:61"
   ]
  },
  "The wood closes under the golden thread. The lyre is whole again.": {
@@ -8404,7 +8402,7 @@
  "To a key": {
   "plural": null,
   "where": [
-   "euterpes/ui/transpose_dialog.py:50"
+   "euterpes/ui/transpose_dialog.py:42"
   ]
  },
  "Too far from the staff to read; move it in two steps": {
@@ -8448,7 +8446,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/staff_tools.py:131",
-   "euterpes/ui/transpose_dialog.py:47",
+   "euterpes/ui/transpose_dialog.py:39",
    "euterpes/ui/window_ribbon.py:584",
    "euterpes/ui/window_ribbon.py:588"
   ]
@@ -8745,7 +8743,7 @@
  "Up": {
   "plural": null,
   "where": [
-   "euterpes/ui/transpose_dialog.py:52"
+   "euterpes/ui/transpose_dialog.py:44"
   ]
  },
  "Up a semitone": {
@@ -9450,6 +9448,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/tuner.py:288"
+  ]
+ },
+ "{note} {mode}": {
+  "plural": null,
+  "where": [
+   "euterpes/services/key_names.py:26"
   ]
  },
  "{note} · bar {bar}, beat {beat}": {

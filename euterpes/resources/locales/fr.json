@@ -1670,5 +1670,6 @@
   "The lines already fill the width": "Les lignes remplissent déjà la largeur",
   "Previous problem": "Problème précédent",
   "Show the next problem in the text; with Shift, the one before": "Afficher le problème suivant dans le texte ; avec Maj, le précédent",
-  "This run did not play there": "Cette séance n'a pas joué cet endroit"
+  "This run did not play there": "Cette séance n'a pas joué cet endroit",
+  "{note} {mode}": "{note} {mode}"
 }

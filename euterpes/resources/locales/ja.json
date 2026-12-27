@@ -1630,5 +1630,6 @@
   "The lines already fill the width": "段はすでに幅いっぱいに表示されています",
   "Previous problem": "前の問題",
   "Show the next problem in the text; with Shift, the one before": "テキストの次の問題を表示します。Shift を押しながらで前の問題",
-  "This run did not play there": "この練習ではその場所は演奏されていません"
+  "This run did not play there": "この練習ではその場所は演奏されていません",
+  "{note} {mode}": "{note}{mode}"
 }

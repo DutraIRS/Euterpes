@@ -20,23 +20,15 @@ from PySide6.QtWidgets import (
 
 from euterpes.core.lilypond.note_edits import TRANSPOSE_INTERVALS as INTERVALS
 from euterpes.core.lilypond.note_edits import key_interval
-from euterpes.core.lilypond.words import tonic_of
 from euterpes.core.pitch import Interval, Key
 from euterpes.i18n import _
+from euterpes.services import key_names
 from euterpes.ui import names
 
 
 def key_name(key: Key) -> str:
-    """A key's name for a list: ``G major``, ``E♭ minor``.
-
-    The tonic's sign is the symbol, which reads the same in every language, and goes with the
-    letter, so German letters can call B♭ B.
-    """
-    tonic = tonic_of(key)
-    letter = "CDEFGAB"[tonic.step]
-    sign = {-2: "𝄫", -1: "♭", 0: "", 1: "♯", 2: "𝄪"}[tonic.alter]
-    mode = _("minor") if key.mode == "minor" else _("major")
-    return f"{names.display(letter + sign)} {mode}"
+    """A key's name for a list, ``G major`` or ``E♭ minor``, its note named as Options chose."""
+    return key_names.key_name(key, names.system(), _)
 
 
 class TransposeDialog(QDialog):

@@ -1710,5 +1710,6 @@
   "The lines already fill the width": "Строки уже занимают всю ширину",
   "Previous problem": "Предыдущая проблема",
   "Show the next problem in the text; with Shift, the one before": "Показать следующую проблему в тексте; с Shift — предыдущую",
-  "This run did not play there": "В этом занятии это место не звучало"
+  "This run did not play there": "В этом занятии это место не звучало",
+  "{note} {mode}": "{note} {mode}"
 }

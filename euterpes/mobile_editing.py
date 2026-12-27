@@ -38,7 +38,6 @@ from euterpes.core.lilypond.header_edits import TITLE_FIELDS, TITLE_LABELS, set_
 from euterpes.core.lilypond.instrument_edits import assign_instrument, rename_staff
 from euterpes.core.lilypond.note_edits import TRANSPOSE_INTERVALS, EditError, key_interval
 from euterpes.core.lilypond.note_edits import transpose as transpose_notes
-from euterpes.core.lilypond.words import tonic_of
 from euterpes.core.model import Score, Staff
 from euterpes.core.parts import extract_part
 from euterpes.core.pitch import Interval, Key
@@ -50,6 +49,7 @@ from euterpes.i18n import _, n_
 from euterpes.mobile_library import open_text
 from euterpes.mobile_runtime import state
 from euterpes.mobile_score import Sheets, _current, _named, _Open, _r
+from euterpes.services.key_names import key_name
 
 SOON = ("scribble",)
 FINGER_REACH = 1.8
@@ -728,18 +728,9 @@ def extract_instrument_part(staff: int) -> str:
         return json.dumps({"error": _(str(error)), "text": ""}, ensure_ascii=False)
 
 
-_SIGNS = {-2: "𝄫", -1: "♭", 0: "", 1: "♯", 2: "𝄪"}
-
-
 def _key_name(key: Key) -> str:
-    """A key's name for a list, ``G major`` or ``E♭ minor``, named as Options chose.
-
-    The tonic's sign is the symbol, as on the desktop: it reads the same in every language,
-    and goes with the letter, so German letters can call B♭ B.
-    """
-    tonic = tonic_of(key)
-    mode = _("minor") if key.mode == "minor" else _("major")
-    return f"{_named('CDEFGAB'[tonic.step] + _SIGNS[tonic.alter])} {mode}"
+    """A key's name for a list, ``G major`` or ``E♭ minor``, its note named as Options chose."""
+    return key_name(key, state().look.spelling, _)
 
 
 def _music_key() -> Key:
