@@ -1800,5 +1800,13 @@
   "&Go to bar…": "ا&نتقل إلى مازورة…",
   "Go to bar": "انتقل إلى مازورة",
   "Bar, from {first} to {last}:": "المازورة، من {first} إلى {last}:",
-  "Replaced: {count}": "تم الاستبدال: {count}"
+  "Replaced: {count}": "تم الاستبدال: {count}",
+  "Undone: {deed}": "تم التراجع عن: {deed}",
+  "Redone: {deed}": "تمت إعادة: {deed}",
+  "Typing": "الكتابة",
+  "Add a bar": "إضافة مازورة",
+  "Duplicate bars": "تكرار المازورات",
+  "Empty bars": "إفراغ المازورات",
+  "Delete bars": "حذف المازورات",
+  "Move bars": "نقل المازورات"
 }

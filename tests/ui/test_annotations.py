@@ -534,12 +534,14 @@ def test_undo_takes_scribbles_and_edits_of_the_text_back_in_the_order_they_were_
     _type(window, "AB")  # typed where the last typing ended, which Qt would join to it
     _scribble(window, 140)
     made = [("", 0), ("%", 0), ("%", 1), ("%AB", 1), ("%AB", 2)]
-    back = [_state(window)]
+    back, told = [_state(window)], []
     while offered[-1]:
         window.undo()
+        told.append(window._bar.message)
         window._reread_now()
         back.append(_state(window))
     assert back == made[::-1]
+    assert told == ["Undone: Annotations", "Undone: Typing"] * 2
     again = []
     for _step in made[1:]:
         window.redo()

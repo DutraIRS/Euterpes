@@ -1600,5 +1600,13 @@
   "&Go to bar…": "小節へ移動(&G)…",
   "Go to bar": "小節へ移動",
   "Bar, from {first} to {last}:": "小節（{first}～{last}）：",
-  "Replaced: {count}": "置換した数：{count}"
+  "Replaced: {count}": "置換した数：{count}",
+  "Undone: {deed}": "元に戻しました：{deed}",
+  "Redone: {deed}": "やり直しました：{deed}",
+  "Typing": "文字の入力",
+  "Add a bar": "小節の追加",
+  "Duplicate bars": "小節の複製",
+  "Empty bars": "小節を空にする",
+  "Delete bars": "小節の削除",
+  "Move bars": "小節の移動"
 }

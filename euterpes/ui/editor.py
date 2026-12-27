@@ -7,7 +7,7 @@ from bisect import bisect_left
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 
-from PySide6.QtCore import QEvent, QMimeData, Qt
+from PySide6.QtCore import QEvent, QMimeData, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -133,8 +133,19 @@ def problem_text(diagnostic: Diagnostic) -> str:
 class LilyPondEditor(QPlainTextEdit):
     """A plain text editor for LilyPond, with highlighting and marked problems."""
 
+    undid = Signal(str)
+    """Undo took back a step of the text: what that step had done."""
+
+    redid = Signal(str)
+    """Redo did a step of the text again: what it does."""
+
+    named = Signal()
+    """A step was given its name, a moment after Qt tells that there is one."""
+
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self._deeds: dict[int, str] = {}  # each step's name, by how long the history was after it
+        self.document().undoCommandAdded.connect(self._count_step)
         self.setObjectName("Editor")
         # LilyPond is written from left to right, also where the interface reads the other way:
         # the widget, and each line whatever letters its words and comments begin with.
@@ -157,13 +168,53 @@ class LilyPondEditor(QPlainTextEdit):
 
     def undo(self) -> None:
         """Take back the last step: a scribble, when that came last, else the last edit."""
-        if self.before_undo is None or not self.before_undo():
-            super().undo()
+        if self.before_undo is not None and self.before_undo():
+            return
+        deed = self.last_deed
+        super().undo()
+        if deed:
+            self.undid.emit(deed)
 
     def redo(self) -> None:
         """Do again what Undo took back."""
-        if self.before_redo is None or not self.before_redo():
-            super().redo()
+        if self.before_redo is not None and self.before_redo():
+            return
+        deed = self.next_deed
+        super().redo()
+        if deed:
+            self.redid.emit(deed)
+
+    @property
+    def last_deed(self) -> str:
+        """What the last step of the text did, which Undo would take back; empty without one."""
+        steps = self.document().availableUndoSteps()
+        return self._deeds.get(steps) or _("Typing") if steps else ""
+
+    @property
+    def next_deed(self) -> str:
+        """What the step of the text that Redo would do again does; empty without one."""
+        steps = self.document().availableUndoSteps()
+        ahead = [after for after in self._deeds if after > steps]
+        return self._deeds[min(ahead)] or _("Typing") if ahead else ""
+
+    def _count_step(self) -> None:
+        """A step was made: typing, until it is named. The steps it replaced are gone."""
+        steps = self.document().availableUndoSteps()
+        self._deeds = {after: name for after, name in self._deeds.items() if after < steps}
+        self._deeds[steps] = ""
+
+    def _name_step(self, deed: str) -> None:
+        """Say what the step just made did."""
+        self._deeds[self.document().availableUndoSteps()] = deed
+        # Qt joins what is typed to the step before only in a document that was modified: what
+        # is typed where an edit left the cursor is a step of its own.
+        self.document().setModified(False)
+        self.named.emit()
+
+    def setPlainText(self, text: str) -> None:  # noqa: N802 - Qt's name
+        """Hold another text, whose history begins here."""
+        self._deeds.clear()
+        super().setPlainText(text)
 
     def toPlainText(self) -> str:  # noqa: N802 - Qt's name
         """The text as it was written, no-break spaces included.
@@ -227,8 +278,11 @@ class LilyPondEditor(QPlainTextEdit):
         self.setTextCursor(cursor)
         self.ensureCursorVisible()
 
-    def apply_edit(self, edit: TextEdit) -> None:
-        """Make an edit as one step that Undo takes back, and put the cursor at its focus."""
+    def apply_edit(self, edit: TextEdit, deed: str = "") -> None:
+        """Make an edit as one step that Undo takes back, and put the cursor at its focus.
+
+        ``deed`` is what it does, in a word or two, for Undo to say.
+        """
         cursor = QTextCursor(self.document())
         cursor.beginEditBlock()
         cursor.setPosition(self.position(edit.start))
@@ -240,16 +294,18 @@ class LilyPondEditor(QPlainTextEdit):
             focus.setPosition(self.position(edit.focus))
             self._focus = focus
         if not self._groups:
+            self._name_step(deed)
             self._show_focus()
 
     @contextmanager
-    def grouped(self) -> Iterator[None]:
-        """Make every edit inside the block one step that Undo takes back.
+    def grouped(self, deed: str = "") -> Iterator[None]:
+        """Make every edit inside the block one step that Undo takes back, called ``deed``.
 
         The cursor moves only when the block is over: Qt has not laid the changed text out
         before that, and moving or scrolling to a place in it can crash the program.
         """
         cursor = QTextCursor(self.document())
+        before = self.document().availableUndoSteps()
         cursor.beginEditBlock()
         self._groups += 1
         try:
@@ -258,6 +314,8 @@ class LilyPondEditor(QPlainTextEdit):
             self._groups -= 1
             cursor.endEditBlock()
             if not self._groups:
+                if self.document().availableUndoSteps() > before:  # else every edit was refused
+                    self._name_step(deed)
                 self._show_focus()
 
     def _show_focus(self) -> None:

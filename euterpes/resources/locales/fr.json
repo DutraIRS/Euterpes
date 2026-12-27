@@ -1640,5 +1640,13 @@
   "&Go to bar…": "Aller à la &mesure…",
   "Go to bar": "Aller à la mesure",
   "Bar, from {first} to {last}:": "Mesure, de {first} à {last} :",
-  "Replaced: {count}": "Remplacements : {count}"
+  "Replaced: {count}": "Remplacements : {count}",
+  "Undone: {deed}": "Annulé : {deed}",
+  "Redone: {deed}": "Rétabli : {deed}",
+  "Typing": "Saisie",
+  "Add a bar": "Ajouter une mesure",
+  "Duplicate bars": "Dupliquer des mesures",
+  "Empty bars": "Vider des mesures",
+  "Delete bars": "Supprimer des mesures",
+  "Move bars": "Déplacer des mesures"
 }

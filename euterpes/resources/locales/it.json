@@ -1640,5 +1640,13 @@
   "&Go to bar…": "&Vai alla battuta…",
   "Go to bar": "Vai alla battuta",
   "Bar, from {first} to {last}:": "Battuta, da {first} a {last}:",
-  "Replaced: {count}": "Sostituzioni: {count}"
+  "Replaced: {count}": "Sostituzioni: {count}",
+  "Undone: {deed}": "Annullato: {deed}",
+  "Redone: {deed}": "Ripristinato: {deed}",
+  "Typing": "Digitazione",
+  "Add a bar": "Aggiungi una battuta",
+  "Duplicate bars": "Duplica battute",
+  "Empty bars": "Svuota battute",
+  "Delete bars": "Elimina battute",
+  "Move bars": "Sposta battute"
 }

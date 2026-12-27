@@ -1680,5 +1680,13 @@
   "&Go to bar…": "Перейти к т&акту…",
   "Go to bar": "Перейти к такту",
   "Bar, from {first} to {last}:": "Такт, от {first} до {last}:",
-  "Replaced: {count}": "Заменено: {count}"
+  "Replaced: {count}": "Заменено: {count}",
+  "Undone: {deed}": "Отменено: {deed}",
+  "Redone: {deed}": "Возвращено: {deed}",
+  "Typing": "Ввод текста",
+  "Add a bar": "Добавить такт",
+  "Duplicate bars": "Дублировать такты",
+  "Empty bars": "Очистить такты",
+  "Delete bars": "Удалить такты",
+  "Move bars": "Переместить такты"
 }

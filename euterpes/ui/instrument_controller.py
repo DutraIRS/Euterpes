@@ -99,7 +99,7 @@ class StaffActions(QObject):
         if edit is None:
             self._host.flash(refusal)
             return
-        self._editor.apply_edit(edit)
+        self._editor.apply_edit(edit, _("Instruments"))
         self._host.reread()
         self._host.flash(done)
 
@@ -109,7 +109,8 @@ class StaffActions(QObject):
         language = note_language(self._editor.toPlainText())
         text = staff_text(instrument, self._host.document().score, language)
         self._screen.show_page(WRITE)
-        self._editor.apply_edit(insert_staff(self._editor.toPlainText(), text))
+        edit = insert_staff(self._editor.toPlainText(), text)
+        self._editor.apply_edit(edit, _("Instruments"))
         self._host.reread()
         # The name as the menu and the score's text show it: instrument names are not translated,
         # and passing one through _() would borrow an unrelated string ("Piano" is the dynamic).
@@ -146,7 +147,7 @@ class StaffActions(QObject):
         if edit is None:
             self._host.flash(_("That staff cannot move: it is written in several places."))
             return
-        self._editor.apply_edit(edit)
+        self._editor.apply_edit(edit, _("Instruments"))
         self._host.reread()
         self._dialog.follow_staff(staff_number + step)
         self._host.flash(_("Moved the staff."))

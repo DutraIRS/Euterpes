@@ -153,6 +153,8 @@ class StaffEditor(QObject):
         """While practicing, the staff selects but does not change the score."""
         self.state: ScoreState = ScoreState.READ
         """Read or Edit (ADR 9 §1): in Read no gesture changes the score; 'E' toggles."""
+        self._doing = ""
+        """The command or armed tool being carried out, which names the edits made for it."""
         self._coached = False
         """Whether a first click in Read has been told, at the hand, how to change the score."""
         self.seek: Callable[[Fraction], None] = lambda _position: None
@@ -294,12 +296,14 @@ class StaffEditor(QObject):
         found = staff_tools.click_edit(command, note)
         if found is not None:
             make, arguments = found
+            self._doing = command
             self._edit(make, event_id, *arguments)
 
     def _span(self, command: str, ids: list[int]) -> None:
         """One mark over a run of notes (hairpin, slur, octave sign) or a repeat; one Undo."""
         make, arguments = staff_tools.span_edit(command)
-        with self._editor.grouped():  # the span is one Undo (ADR 9 L5)
+        self._doing = command
+        with self._editor.grouped(staff_tools.deed(make, command)):  # one Undo (ADR 9 L5)
             self._edit(make, ids, *arguments)
 
     def _stamp_many(self, command: str, ids: list[int]) -> None:
@@ -308,7 +312,7 @@ class StaffEditor(QObject):
         if found is None or self._refused():
             return
         make, arguments = found
-        with self._editor.grouped():
+        with self._editor.grouped(staff_tools.deed(make, command)):
             for event_id in ids:
                 try:
                     edit = make(self._document(), event_id, *arguments)
@@ -451,6 +455,7 @@ class StaffEditor(QObject):
 
     def _dragged(self, event_id: int, note: int, steps: int) -> None:
         """A note let go after a drag: the whole selection moves if it was part of it."""
+        self._doing = "move"
         if event_id in self.chosen and len(self.chosen) > 1:
             self._edit(move_many, list(self.chosen), steps, keep=True)
         else:
@@ -484,6 +489,7 @@ class StaffEditor(QObject):
         landing = {e.onset + target.onset - source.onset for e in moved}
         before = self._document().text
         only = note if note >= 0 else None
+        self._doing = "move"
         self._edit(move_in_time, event_id, target.id, steps, only, block)
         if self._document().text == before:
             return  # refused: the selection stays as it was
@@ -499,6 +505,7 @@ class StaffEditor(QObject):
 
     def _staff_dragged(self, event_id: int, staff: int, steps: int) -> None:
         """A note dragged onto its other staff: it moves there, at the pitch it was dragged to."""
+        self._doing = "move"
         self._edit(move_to_staff, event_id, staff, steps)
 
     def _event(self, event_id: int) -> Event | None:
@@ -577,6 +584,7 @@ class StaffEditor(QObject):
 
     def _act(self, command: str) -> None:
         """The commands that act: selection walking, values, the clipboard, the edits."""
+        self._doing = command
         word, _space, argument = command.partition(" ")
         if word == "value":
             self._value(int(argument))
@@ -665,7 +673,7 @@ class StaffEditor(QObject):
         if self._refused():
             return
         keys = self._keys(self.chosen)
-        with self._editor.grouped():
+        with self._editor.grouped(staff_tools.deed(make, self._doing)):
             for key in sorted(keys, reverse=True):  # later notes first, so earlier ones stay put
                 ids = self._ids_of([key])
                 if not ids:
@@ -729,6 +737,7 @@ class StaffEditor(QObject):
         if not whole and not self.chosen:
             self._explain(_("Select some notes first, or transpose the whole score"))
             return
+        self._doing = "transpose"
         self._edit(transpose_notes, interval, None if whole else list(self.chosen), keep=True)
 
     # Keeping the selection across an edit ---------------------------------------------------
@@ -832,6 +841,7 @@ class StaffEditor(QObject):
         if writing is None:
             self._explain(_("Write the first note of a staff in the text"))
             return
+        self._doing = f"value {duration.log2}"
         self._edit(writing.make, *writing.arguments)
         if writing.cut_short:
             self._explain(_("Only the rest's own length fits there"))
@@ -862,7 +872,7 @@ class StaffEditor(QObject):
         except EditError as error:
             self._explain(_(str(error)))
             return None
-        self._editor.apply_edit(edit)
+        self._editor.apply_edit(edit, staff_tools.deed(make, self._doing))
         self._reread()
         return edit
 

@@ -1640,5 +1640,13 @@
   "&Go to bar…": "&Gehe zu Takt…",
   "Go to bar": "Gehe zu Takt",
   "Bar, from {first} to {last}:": "Takt, von {first} bis {last}:",
-  "Replaced: {count}": "Ersetzt: {count}"
+  "Replaced: {count}": "Ersetzt: {count}",
+  "Undone: {deed}": "Rückgängig gemacht: {deed}",
+  "Redone: {deed}": "Wiederhergestellt: {deed}",
+  "Typing": "Eingabe",
+  "Add a bar": "Takt hinzufügen",
+  "Duplicate bars": "Takte duplizieren",
+  "Empty bars": "Takte leeren",
+  "Delete bars": "Takte löschen",
+  "Move bars": "Takte verschieben"
 }

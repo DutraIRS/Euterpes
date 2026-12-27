@@ -52,6 +52,9 @@ All notable changes to Euterpes are documented here. The format follows
   seconds, and in the bottom bar as before: "Press E to change the score", a value that does not
   fit, a paste with no note chosen. A slur or a repeat asks for its last note there too.
 - The first note clicked in Read is told, at the hand, what a click does and that E edits.
+- **Undo and Redo say what they did**: "Undone: Staccato", in the bottom bar, where the bar changed
+  may be far from the page shown. The tips of their buttons name the step each would do next. What
+  is typed right after an edit made on the staff is a step of its own.
 - **Space plays and pauses** wherever the score has the keys: from the start, in Dictation and in a
   recorded run too. In the text it is a space, and Ctrl+Space plays from anywhere, as before.
 - **The mouse tools stand at the left of every ribbon tab**, as icons: View, Edit, Move and the two

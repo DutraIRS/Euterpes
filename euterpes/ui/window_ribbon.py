@@ -233,7 +233,13 @@ class WindowRibbon:
                 self.ribbon.add_corner(corner[tool[0]])
         # Undo and Redo sit with the quick tools, so every tab has them, as in a word processor.
         follow_history(editor, corner["undo"], corner["redo"])
+        self._history = [(corner[name], corner[name].toolTip()) for name in ("undo", "redo")]
         self._selection_tools()
+
+    def name_history(self, *deeds: str) -> None:
+        """Say in the tips of Undo and Redo what each would take back or do again."""
+        for (button, tip), deed in zip(self._history, deeds, strict=True):
+            button.setToolTip(f"{tip}\n{deed}" if deed else tip)
 
     def _selection_tools(self) -> None:
         """What is done to the selection, after the quick tools whatever the tab (ADR 9 §3)."""

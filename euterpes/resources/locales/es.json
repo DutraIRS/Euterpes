@@ -1640,5 +1640,13 @@
   "&Go to bar…": "&Ir al compás…",
   "Go to bar": "Ir al compás",
   "Bar, from {first} to {last}:": "Compás, del {first} al {last}:",
-  "Replaced: {count}": "Reemplazados: {count}"
+  "Replaced: {count}": "Reemplazados: {count}",
+  "Undone: {deed}": "Deshecho: {deed}",
+  "Redone: {deed}": "Rehecho: {deed}",
+  "Typing": "Escritura",
+  "Add a bar": "Añadir un compás",
+  "Duplicate bars": "Duplicar compases",
+  "Empty bars": "Vaciar compases",
+  "Delete bars": "Eliminar compases",
+  "Move bars": "Mover compases"
 }

@@ -1600,5 +1600,13 @@
   "&Go to bar…": "마디로 이동(&G)…",
   "Go to bar": "마디로 이동",
   "Bar, from {first} to {last}:": "마디({first}~{last}):",
-  "Replaced: {count}": "바꾼 수: {count}"
+  "Replaced: {count}": "바꾼 수: {count}",
+  "Undone: {deed}": "실행 취소함: {deed}",
+  "Redone: {deed}": "다시 실행함: {deed}",
+  "Typing": "입력",
+  "Add a bar": "마디 추가",
+  "Duplicate bars": "마디 복제",
+  "Empty bars": "마디 비우기",
+  "Delete bars": "마디 삭제",
+  "Move bars": "마디 이동"
 }

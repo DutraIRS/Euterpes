@@ -56,6 +56,7 @@ from euterpes.services.session import Marks, Session
 from euterpes.ui import icons, staff_tools, theme, title_bar
 from euterpes.ui.annotation_history import AnnotationHistory
 from euterpes.ui.background import wait_for_background
+from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.exercises import (
     DictationPage,
     ExercisePage,
@@ -296,6 +297,7 @@ class MainWindow(QMainWindow):
         text.undoCommandAdded.connect(self._show_history)
         text.undoAvailable.connect(lambda _on: self._show_history())
         text.redoAvailable.connect(lambda _on: self._show_history())
+        self._tell_history(self._editor)
         self._view.annotation_text_requested.connect(self._annotation_text_requested)
         self.handwriting = Handwriting(
             self, self._view, self._session, outside.handwriting, self.flash
@@ -320,6 +322,7 @@ class MainWindow(QMainWindow):
         answer = self.dictation_page.answer_editor
         answer.undoAvailable.connect(lambda _on: self._show_history())
         answer.redoAvailable.connect(lambda _on: self._show_history())
+        self._tell_history(answer)
         self._exercise_of_tab: dict[int, ExercisePage] = {
             RHYTHM_TAB: self.rhythm_page,
             SIGHT_TAB: self.sight_page,
@@ -796,28 +799,45 @@ class MainWindow(QMainWindow):
         self.files.update_title()
         self._show_history()
 
+    def _tell_history(self, editor: LilyPondEditor) -> None:
+        """Say what Undo and Redo did to a text: with the score far away nothing else shows it."""
+        editor.named.connect(self._show_history)
+        editor.undid.connect(self._tell_undone)
+        editor.redid.connect(self._tell_redone)
+
+    def _tell_undone(self, deed: str) -> None:
+        self._show_history()
+        self.flash(_("Undone: {deed}").format(deed=deed))
+
+    def _tell_redone(self, deed: str) -> None:
+        self._show_history()
+        self.flash(_("Redone: {deed}").format(deed=deed))
+
     def _show_history(self) -> None:
-        """Grey Undo and Redo out as what they would take back has nothing to.
+        """Grey Undo and Redo out as what they would take back has nothing to, and name it.
 
         That is the dictation's answer while it shows, else the scribbles and the text. The
         buttons and the menu follow the text's signals, so the answer's state is told through
         them.
         """
         if self._exercise_shown() is self.dictation_page:
-            answer = self.dictation_page.answer_editor.document()
-            undo, redo = answer.isUndoAvailable(), answer.isRedoAvailable()
+            answer = self.dictation_page.answer_editor
+            undo, redo = answer.last_deed, answer.next_deed
         else:
-            text = self._editor.document()
-            undo = self._annotation_history.can_undo or text.isUndoAvailable()
-            redo = self._annotation_history.can_redo or text.isRedoAvailable()
-        self._editor.undoAvailable.emit(undo)
-        self._editor.redoAvailable.emit(redo)
+            scribble = _("Annotations")
+            history = self._annotation_history
+            undo = scribble if history.can_undo else self._editor.last_deed
+            redo = scribble if history.can_redo else self._editor.next_deed
+        self._editor.undoAvailable.emit(bool(undo))
+        self._editor.redoAvailable.emit(bool(redo))
+        self.ribbon.name_history(undo, redo)
 
     def _undo_annotation(self) -> bool:
         """Take back the last scribble if it came after what is left of the text's edits."""
         if not self._annotation_history.can_undo:
             return False
         self._restore_annotations(self._annotation_history.undo(self._session.marks()))
+        self._tell_undone(_("Annotations"))
         return True
 
     def _redo_annotation(self) -> bool:
@@ -825,6 +845,7 @@ class MainWindow(QMainWindow):
         if not self._annotation_history.can_redo:
             return False
         self._restore_annotations(self._annotation_history.redo(self._session.marks()))
+        self._tell_redone(_("Annotations"))
         return True
 
     def _annotation_text_requested(self, request: object) -> None:

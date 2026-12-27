@@ -64,7 +64,7 @@ class Dialogs(QObject):
             return
         edit = set_titles(self._parts.editor.toPlainText(), dialog.values())
         if edit is not None:
-            self._parts.editor.apply_edit(edit)
+            self._parts.editor.apply_edit(edit, _("Titles"))
             self._host.reread()
 
     def transpose(self) -> None:

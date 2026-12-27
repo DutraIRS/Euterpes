@@ -1600,5 +1600,13 @@
   "&Go to bar…": "转到小节(&G)…",
   "Go to bar": "转到小节",
   "Bar, from {first} to {last}:": "小节（{first} 到 {last}）：",
-  "Replaced: {count}": "已替换：{count}"
+  "Replaced: {count}": "已替换：{count}",
+  "Undone: {deed}": "已撤销：{deed}",
+  "Redone: {deed}": "已重做：{deed}",
+  "Typing": "键入",
+  "Add a bar": "添加小节",
+  "Duplicate bars": "复制小节副本",
+  "Empty bars": "清空小节",
+  "Delete bars": "删除小节",
+  "Move bars": "移动小节"
 }

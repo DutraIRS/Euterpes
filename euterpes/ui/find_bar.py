@@ -219,7 +219,7 @@ class FindBar(QWidget):
         place = self._chosen()
         if place in self._found and not self._editor.isReadOnly():
             new = self._new.text()
-            self._editor.apply_edit(TextEdit(*place, new))
+            self._editor.apply_edit(TextEdit(*place, new), _("Replace"))
             after = place[0] + len(new)
             self._editor.select_span(after, after)
         self._show_from(self._chosen()[1])
@@ -232,5 +232,5 @@ class FindBar(QWidget):
         start, end = self._found[0][0], self._found[-1][1]
         new = self._new.text()
         text = self._pattern.sub(lambda _match: new, self._editor.toPlainText()[start:end])
-        self._editor.apply_edit(TextEdit(start, end, text))
+        self._editor.apply_edit(TextEdit(start, end, text), _("Replace all"))
         self._count.setText(_("Replaced: {count}").format(count=count))

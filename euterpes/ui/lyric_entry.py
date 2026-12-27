@@ -34,12 +34,14 @@ class LyricEntry(QObject):
     """The keys that write what was typed and go to the next note."""
     JOINING = (Qt.Key.Key_Minus,)
     """Those that do so and tie the syllable to the next with a hyphen."""
+    DEED = N_("Lyrics")
+    """What Undo calls a word written here."""
 
     def __init__(
         self,
         view: ScoreView,
         document: Callable[[], Document],
-        apply: Callable[[TextEdit], None],
+        apply: Callable[[TextEdit, str], None],
         flash: Callable[[str], None],
         settle: Callable[[], None] = lambda: None,
     ) -> None:
@@ -175,7 +177,8 @@ class LyricEntry(QObject):
             return
         index = notes.index(note)
         try:
-            self._apply(self._edit(document, note, self._box.text().strip(), joined))
+            edit = self._edit(document, note, self._box.text().strip(), joined)
+            self._apply(edit, _(self.DEED))
             self._typed = True
         except EditError as error:
             self._flash(_(str(error)))
@@ -209,6 +212,7 @@ class ChordEntry(LyricEntry):
     HOW = N_("Type the chord, Am7 for example; Tab for the next note, Enter to stop")
     ONWARD = (Qt.Key.Key_Tab,)
     JOINING = ()
+    DEED = N_("Chord")
 
     def _edit(self, document: Document, note: int, words: str, joined: bool) -> TextEdit:
         """The edit that writes a chord name above a note."""

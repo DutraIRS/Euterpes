@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from euterpes.core.editing.tools import (
     SPANS,
     STEPS,
@@ -15,6 +17,14 @@ from euterpes.core.editing.tools import (
     sweepable,
     tempo_of,
 )
+from euterpes.core.lilypond.bar_edits import (
+    clear_bars,
+    delete_bars,
+    duplicate_bars,
+    insert_bar,
+    move_bars,
+)
+from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.symbols import GROUPS, short_name
 from euterpes.i18n import N_, _
 
@@ -86,6 +96,42 @@ def tool_name(command: str) -> str:
     tip = tips.get(command) or tips.get(word)
     return short_name(_(tip)) if tip else command
 
+
+def deed(make: Callable[..., TextEdit], command: str) -> str:
+    """What an edit made for a command did, in a word or two, for Undo to say.
+
+    Args:
+        make: The function that worked the edit out.
+        command: The command or the armed tool it was made for.
+    """
+    word = command.partition(" ")[0]
+    if command in STEPS:
+        word = "move"
+    elif command == "rest":  # the Delete key; "rest 4" writes a sixteenth rest
+        word = "delete"
+    found = _BAR_DEEDS.get(make) or _DEEDS.get(word)
+    return _(found) if found else tool_name(command)
+
+
+_BAR_DEEDS: dict[Callable[..., TextEdit], str] = {
+    insert_bar: N_("Add a bar"),
+    duplicate_bars: N_("Duplicate bars"),
+    clear_bars: N_("Empty bars"),
+    delete_bars: N_("Delete bars"),
+    move_bars: N_("Move bars"),
+}
+"""What the edits of whole bars do: the same one is made by a key, the menu and a click."""
+
+_DEEDS = {
+    "move": N_("Move"),
+    "delete": N_("Delete"),
+    "cut": N_("Cut"),
+    "paste": N_("Paste"),
+    "duplicate": N_("Duplicate"),
+    "transpose": N_("Transpose"),
+    "add": N_("Note"),
+}
+"""What the commands that are not in the palette do, by their first word."""
 
 _HINTS = {
     "repeat": N_(
