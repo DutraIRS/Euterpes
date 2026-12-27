@@ -6,6 +6,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-27
+
 ### Added
 
 - Scans: **a page read without one of its parts says so**. When the reader of a page's words,
@@ -19,7 +21,7 @@ All notable changes to Euterpes are documented here. The format follows
   release before, and a line for each release. `tools/accuracy/release_record.py` writes it from
   the records in `tools/accuracy/releases/` and refuses a release in which a number fell, unless
   the project's owner accepts the loss with a reason that the record shows. The tests ask for the
-  record of the version being released. The first record is that of the release after 1.4.1.
+  record of the version being released. The first record is that of 1.4.2.
 - **Find, replace and go to bar.** Ctrl+F opens a bar under the text that finds words in it, from
   the text of the note clicked, and the score shows each place; Ctrl+H replaces them, all of them
   as one step for Undo; Ctrl+G asks for a bar by its number and goes there, in the text, on the

@@ -1,4 +1,17 @@
 {
   "name": "Euterpes",
-  "version": "1.4.1"
+  "version": "1.4.2",
+  "summary": {
+    "ar": "البحث والاستبدال في النص، وشريط يُظهر القطعة كلها، وقائمة على المدونة، وتبويب تدريب أوضح. وعلى أندرويد: استيراد ملفات PDF وتخطيط للهاتف وهو على جانبه.",
+    "de": "Suchen und Ersetzen im Text, ein Streifen mit dem ganzen Stück, ein Menü auf der Partitur und eine klarere Übungsseite. Android liest PDFs und hat eine Ansicht fürs Querformat.",
+    "en": "Find and replace in the text, a strip that shows the whole piece, a menu on the score and a clearer Practice tab. Android reads PDFs and has a layout for a phone on its side.",
+    "es": "Buscar y reemplazar en el texto, una franja con toda la pieza, un menú sobre la partitura y una pestaña Práctica más clara. Android lee PDF y tiene un diseño para el móvil en horizontal.",
+    "fr": "Rechercher et remplacer dans le texte, une bande qui montre tout le morceau, un menu sur la partition et un onglet Exercice plus clair. Android lit les PDF et s'adapte au téléphone couché.",
+    "it": "Trova e sostituisci nel testo, una striscia con tutto il brano, un menu sulla partitura e una scheda Pratica più chiara. Android legge i PDF e ha un layout per il telefono in orizzontale.",
+    "ja": "テキストの検索と置換、曲全体を示す帯、スコア上のメニュー、わかりやすくなった練習タブ。Android 版は PDF を読み取り、横向きの画面にも対応しました。",
+    "ko": "텍스트 찾기와 바꾸기, 곡 전체를 보여 주는 띠, 악보 위의 메뉴, 더 알기 쉬운 연습 탭. Android에서는 PDF를 읽고 가로 화면 배치를 지원합니다.",
+    "pt_BR": "Localizar e substituir no texto, uma faixa que mostra a peça inteira, um menu na partitura e uma aba Praticar mais clara. O Android lê PDFs e tem um layout para o celular deitado.",
+    "ru": "Поиск и замена в тексте, полоса со всей пьесой, меню на партитуре и более понятная вкладка практики. На Android читаются PDF и есть вид для телефона, лежащего на боку.",
+    "zh_CN": "文本查找和替换、显示整首乐曲的长条、乐谱上的右键菜单，以及更清晰的练习选项卡。Android 版可读取 PDF，并支持手机横屏布局。"
+  }
 }

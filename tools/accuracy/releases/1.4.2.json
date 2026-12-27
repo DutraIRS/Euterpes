@@ -1,0 +1,1917 @@
+{
+ "version": "1.4.2",
+ "program": "808c29d2",
+ "published": "2026-12-27",
+ "columns": {
+  "Train scans": {
+   "pieces": 9,
+   "of": 9,
+   "pieces_id": "d798d1777990",
+   "counts": {
+    "articulation": [
+     249,
+     259
+    ],
+    "articulation read": [
+     249,
+     282
+    ],
+    "barline": [
+     26,
+     29
+    ],
+    "barline read": [
+     26,
+     29
+    ],
+    "beam": [
+     490,
+     511
+    ],
+    "beam read": [
+     490,
+     511
+    ],
+    "clef": [
+     14,
+     31
+    ],
+    "clef read": [
+     14,
+     18
+    ],
+    "dynamic": [
+     36,
+     37
+    ],
+    "dynamic read": [
+     36,
+     38
+    ],
+    "ending": [
+     2,
+     2
+    ],
+    "ending read": [
+     2,
+     2
+    ],
+    "fingering": [
+     477,
+     613
+    ],
+    "fingering read": [
+     477,
+     495
+    ],
+    "grace": [
+     79,
+     79
+    ],
+    "grace read": [
+     79,
+     80
+    ],
+    "hairpin": [
+     54,
+     59
+    ],
+    "hairpin read": [
+     54,
+     54
+    ],
+    "key": [
+     12,
+     17
+    ],
+    "key read": [
+     12,
+     12
+    ],
+    "length": [
+     2775,
+     2840
+    ],
+    "lyric": [
+     0,
+     0
+    ],
+    "lyric read": [
+     0,
+     0
+    ],
+    "metronome": [
+     2,
+     2
+    ],
+    "metronome read": [
+     2,
+     2
+    ],
+    "ottava": [
+     8,
+     8
+    ],
+    "ottava read": [
+     8,
+     9
+    ],
+    "pedal": [
+     0,
+     0
+    ],
+    "pedal read": [
+     0,
+     0
+    ],
+    "pitch": [
+     2812,
+     2840
+    ],
+    "placed": [
+     2768,
+     2840
+    ],
+    "precision": [
+     2775,
+     2872
+    ],
+    "rest": [
+     221,
+     221
+    ],
+    "rest read": [
+     221,
+     222
+    ],
+    "slur": [
+     351,
+     373
+    ],
+    "slur read": [
+     351,
+     356
+    ],
+    "tie": [
+     26,
+     26
+    ],
+    "tie read": [
+     26,
+     35
+    ],
+    "time": [
+     18,
+     19
+    ],
+    "time read": [
+     18,
+     18
+    ],
+    "tuplet": [
+     21,
+     25
+    ],
+    "tuplet read": [
+     21,
+     31
+    ],
+    "words": [
+     51,
+     55
+    ],
+    "words read": [
+     51,
+     57
+    ]
+   },
+   "more": {
+    "Pieces right to the note": "2",
+    "Pieces losing over a tenth": "1",
+    "Pieces the reader failed on": "0",
+    "Answer files not understood": "0",
+    "Pages read only in part": "0"
+   },
+   "measured": "2026-12-26 23:11"
+  },
+  "Train synthetic, as scans": {
+   "pieces": 142,
+   "of": 142,
+   "pieces_id": "caff8c3e736e",
+   "counts": {
+    "articulation": [
+     2011,
+     2144
+    ],
+    "articulation read": [
+     2011,
+     2124
+    ],
+    "barline": [
+     159,
+     162
+    ],
+    "barline read": [
+     159,
+     168
+    ],
+    "beam": [
+     5498,
+     5652
+    ],
+    "beam read": [
+     5498,
+     5691
+    ],
+    "clef": [
+     261,
+     264
+    ],
+    "clef read": [
+     261,
+     266
+    ],
+    "dynamic": [
+     483,
+     499
+    ],
+    "dynamic read": [
+     483,
+     495
+    ],
+    "ending": [
+     49,
+     49
+    ],
+    "ending read": [
+     49,
+     49
+    ],
+    "fingering": [
+     1630,
+     1660
+    ],
+    "fingering read": [
+     1630,
+     1667
+    ],
+    "grace": [
+     435,
+     444
+    ],
+    "grace read": [
+     435,
+     451
+    ],
+    "hairpin": [
+     237,
+     244
+    ],
+    "hairpin read": [
+     237,
+     240
+    ],
+    "key": [
+     172,
+     173
+    ],
+    "key read": [
+     172,
+     176
+    ],
+    "length": [
+     30830,
+     31633
+    ],
+    "lyric": [
+     2636,
+     2674
+    ],
+    "lyric read": [
+     2636,
+     2678
+    ],
+    "metronome": [
+     29,
+     30
+    ],
+    "metronome read": [
+     29,
+     29
+    ],
+    "ottava": [
+     14,
+     14
+    ],
+    "ottava read": [
+     14,
+     14
+    ],
+    "pedal": [
+     380,
+     384
+    ],
+    "pedal read": [
+     380,
+     382
+    ],
+    "pitch": [
+     31228,
+     31633
+    ],
+    "placed": [
+     30678,
+     31633
+    ],
+    "precision": [
+     30830,
+     31740
+    ],
+    "rest": [
+     1716,
+     1764
+    ],
+    "rest read": [
+     1716,
+     1757
+    ],
+    "slur": [
+     1027,
+     1074
+    ],
+    "slur read": [
+     1027,
+     1076
+    ],
+    "tie": [
+     579,
+     595
+    ],
+    "tie read": [
+     579,
+     625
+    ],
+    "time": [
+     166,
+     167
+    ],
+    "time read": [
+     166,
+     169
+    ],
+    "tuplet": [
+     1581,
+     1658
+    ],
+    "tuplet read": [
+     1581,
+     1633
+    ],
+    "words": [
+     486,
+     508
+    ],
+    "words read": [
+     486,
+     502
+    ]
+   },
+   "more": {
+    "Pieces right to the note": "71",
+    "Pieces losing over a tenth": "13",
+    "Pieces the reader failed on": "0",
+    "Answer files not understood": "0",
+    "Pages read only in part": "1"
+   },
+   "measured": "2026-12-26 23:47"
+  },
+  "Train PDF, as scans": {
+   "pieces": 196,
+   "of": 196,
+   "pieces_id": "4e406911194e",
+   "counts": {
+    "articulation": [
+     5708,
+     6062
+    ],
+    "articulation read": [
+     5708,
+     6154
+    ],
+    "barline": [
+     455,
+     469
+    ],
+    "barline read": [
+     455,
+     467
+    ],
+    "beam": [
+     19233,
+     20031
+    ],
+    "beam read": [
+     19233,
+     19934
+    ],
+    "clef": [
+     725,
+     771
+    ],
+    "clef read": [
+     725,
+     746
+    ],
+    "dynamic": [
+     1108,
+     1152
+    ],
+    "dynamic read": [
+     1108,
+     1155
+    ],
+    "ending": [
+     66,
+     66
+    ],
+    "ending read": [
+     66,
+     66
+    ],
+    "fingering": [
+     2307,
+     3316
+    ],
+    "fingering read": [
+     2307,
+     2449
+    ],
+    "grace": [
+     642,
+     654
+    ],
+    "grace read": [
+     642,
+     753
+    ],
+    "hairpin": [
+     741,
+     814
+    ],
+    "hairpin read": [
+     741,
+     749
+    ],
+    "key": [
+     233,
+     258
+    ],
+    "key read": [
+     233,
+     236
+    ],
+    "length": [
+     121964,
+     128047
+    ],
+    "lyric": [
+     10430,
+     10826
+    ],
+    "lyric read": [
+     10430,
+     11559
+    ],
+    "metronome": [
+     21,
+     33
+    ],
+    "metronome read": [
+     21,
+     22
+    ],
+    "ottava": [
+     27,
+     29
+    ],
+    "ottava read": [
+     27,
+     27
+    ],
+    "pedal": [
+     363,
+     433
+    ],
+    "pedal read": [
+     363,
+     398
+    ],
+    "pitch": [
+     124734,
+     128047
+    ],
+    "placed": [
+     119218,
+     128047
+    ],
+    "precision": [
+     121964,
+     128524
+    ],
+    "rest": [
+     8275,
+     8608
+    ],
+    "rest read": [
+     8275,
+     8751
+    ],
+    "slur": [
+     5813,
+     6040
+    ],
+    "slur read": [
+     5813,
+     6095
+    ],
+    "tie": [
+     1828,
+     1937
+    ],
+    "tie read": [
+     1828,
+     2000
+    ],
+    "time": [
+     285,
+     306
+    ],
+    "time read": [
+     285,
+     307
+    ],
+    "tuplet": [
+     846,
+     1108
+    ],
+    "tuplet read": [
+     846,
+     866
+    ],
+    "words": [
+     815,
+     994
+    ],
+    "words read": [
+     815,
+     976
+    ]
+   },
+   "more": {
+    "Pieces right to the note": "95",
+    "Pieces losing over a tenth": "21",
+    "Pieces the reader failed on": "0",
+    "Answer files not understood": "0",
+    "Pages read only in part": "15"
+   },
+   "measured": "2026-12-27 14:43"
+  },
+  "Train synthetic, own signs": {
+   "pieces": 142,
+   "of": 142,
+   "pieces_id": "caff8c3e736e",
+   "counts": {
+    "articulation": [
+     2144,
+     2144
+    ],
+    "articulation read": [
+     2144,
+     2144
+    ],
+    "barline": [
+     162,
+     162
+    ],
+    "barline read": [
+     162,
+     162
+    ],
+    "beam": [
+     5650,
+     5652
+    ],
+    "beam read": [
+     5650,
+     5653
+    ],
+    "clef": [
+     264,
+     264
+    ],
+    "clef read": [
+     264,
+     264
+    ],
+    "dynamic": [
+     497,
+     499
+    ],
+    "dynamic read": [
+     497,
+     498
+    ],
+    "ending": [
+     49,
+     49
+    ],
+    "ending read": [
+     49,
+     49
+    ],
+    "fingering": [
+     1660,
+     1660
+    ],
+    "fingering read": [
+     1660,
+     1660
+    ],
+    "grace": [
+     443,
+     444
+    ],
+    "grace read": [
+     443,
+     443
+    ],
+    "hairpin": [
+     244,
+     244
+    ],
+    "hairpin read": [
+     244,
+     244
+    ],
+    "key": [
+     173,
+     173
+    ],
+    "key read": [
+     173,
+     173
+    ],
+    "length": [
+     31614,
+     31633
+    ],
+    "lyric": [
+     2672,
+     2674
+    ],
+    "lyric read": [
+     2672,
+     2673
+    ],
+    "metronome": [
+     30,
+     30
+    ],
+    "metronome read": [
+     30,
+     30
+    ],
+    "ottava": [
+     14,
+     14
+    ],
+    "ottava read": [
+     14,
+     14
+    ],
+    "pedal": [
+     384,
+     384
+    ],
+    "pedal read": [
+     384,
+     384
+    ],
+    "pitch": [
+     31621,
+     31633
+    ],
+    "placed": [
+     31613,
+     31633
+    ],
+    "precision": [
+     31614,
+     31634
+    ],
+    "rest": [
+     1763,
+     1764
+    ],
+    "rest read": [
+     1763,
+     1764
+    ],
+    "slur": [
+     1074,
+     1074
+    ],
+    "slur read": [
+     1074,
+     1076
+    ],
+    "tie": [
+     592,
+     595
+    ],
+    "tie read": [
+     592,
+     592
+    ],
+    "time": [
+     167,
+     167
+    ],
+    "time read": [
+     167,
+     167
+    ],
+    "tuplet": [
+     1654,
+     1658
+    ],
+    "tuplet read": [
+     1654,
+     1654
+    ],
+    "words": [
+     507,
+     508
+    ],
+    "words read": [
+     507,
+     508
+    ]
+   },
+   "more": {
+    "Pieces right to the note": "133",
+    "Pieces losing over a tenth": "0",
+    "Pieces the reader failed on": "0",
+    "Answer files not understood": "0",
+    "Pages read only in part": "0"
+   },
+   "measured": "2026-12-26 21:14"
+  },
+  "Train PDF, own signs": {
+   "pieces": 196,
+   "of": 196,
+   "pieces_id": "4e406911194e",
+   "counts": {
+    "articulation": [
+     6047,
+     6062
+    ],
+    "articulation read": [
+     6047,
+     6252
+    ],
+    "barline": [
+     469,
+     469
+    ],
+    "barline read": [
+     469,
+     473
+    ],
+    "beam": [
+     19913,
+     20031
+    ],
+    "beam read": [
+     19913,
+     19990
+    ],
+    "clef": [
+     769,
+     771
+    ],
+    "clef read": [
+     769,
+     772
+    ],
+    "dynamic": [
+     1115,
+     1152
+    ],
+    "dynamic read": [
+     1115,
+     1119
+    ],
+    "ending": [
+     66,
+     66
+    ],
+    "ending read": [
+     66,
+     66
+    ],
+    "fingering": [
+     3249,
+     3316
+    ],
+    "fingering read": [
+     3249,
+     3266
+    ],
+    "grace": [
+     652,
+     654
+    ],
+    "grace read": [
+     652,
+     654
+    ],
+    "hairpin": [
+     767,
+     814
+    ],
+    "hairpin read": [
+     767,
+     769
+    ],
+    "key": [
+     258,
+     258
+    ],
+    "key read": [
+     258,
+     260
+    ],
+    "length": [
+     126856,
+     128047
+    ],
+    "lyric": [
+     10508,
+     10826
+    ],
+    "lyric read": [
+     10508,
+     11388
+    ],
+    "metronome": [
+     33,
+     33
+    ],
+    "metronome read": [
+     33,
+     35
+    ],
+    "ottava": [
+     29,
+     29
+    ],
+    "ottava read": [
+     29,
+     29
+    ],
+    "pedal": [
+     419,
+     433
+    ],
+    "pedal read": [
+     419,
+     420
+    ],
+    "pitch": [
+     127915,
+     128047
+    ],
+    "placed": [
+     126650,
+     128047
+    ],
+    "precision": [
+     126856,
+     127995
+    ],
+    "rest": [
+     8580,
+     8608
+    ],
+    "rest read": [
+     8580,
+     8613
+    ],
+    "slur": [
+     6029,
+     6040
+    ],
+    "slur read": [
+     6029,
+     6035
+    ],
+    "tie": [
+     1925,
+     1937
+    ],
+    "tie read": [
+     1925,
+     1933
+    ],
+    "time": [
+     305,
+     306
+    ],
+    "time read": [
+     305,
+     306
+    ],
+    "tuplet": [
+     937,
+     1108
+    ],
+    "tuplet read": [
+     937,
+     939
+    ],
+    "words": [
+     983,
+     994
+    ],
+    "words read": [
+     983,
+     1192
+    ]
+   },
+   "more": {
+    "Pieces right to the note": "163",
+    "Pieces losing over a tenth": "2",
+    "Pieces the reader failed on": "0",
+    "Answer files not understood": "0",
+    "Pages read only in part": "0"
+   },
+   "measured": "2026-12-26 21:27"
+  },
+  "Test scans": {
+   "pieces": 8,
+   "of": 8,
+   "pieces_id": "56980ded6271",
+   "counts": {
+    "articulation": [
+     450,
+     485
+    ],
+    "articulation read": [
+     450,
+     482
+    ],
+    "barline": [
+     18,
+     21
+    ],
+    "barline read": [
+     18,
+     21
+    ],
+    "beam": [
+     548,
+     553
+    ],
+    "beam read": [
+     548,
+     554
+    ],
+    "clef": [
+     32,
+     41
+    ],
+    "clef read": [
+     32,
+     33
+    ],
+    "dynamic": [
+     15,
+     15
+    ],
+    "dynamic read": [
+     15,
+     16
+    ],
+    "ending": [
+     0,
+     0
+    ],
+    "ending read": [
+     0,
+     0
+    ],
+    "fingering": [
+     821,
+     1061
+    ],
+    "fingering read": [
+     821,
+     835
+    ],
+    "grace": [
+     0,
+     0
+    ],
+    "grace read": [
+     0,
+     1
+    ],
+    "hairpin": [
+     9,
+     10
+    ],
+    "hairpin read": [
+     9,
+     9
+    ],
+    "key": [
+     11,
+     14
+    ],
+    "key read": [
+     11,
+     11
+    ],
+    "length": [
+     3590,
+     3606
+    ],
+    "lyric": [
+     0,
+     0
+    ],
+    "lyric read": [
+     0,
+     0
+    ],
+    "metronome": [
+     0,
+     0
+    ],
+    "metronome read": [
+     0,
+     0
+    ],
+    "ottava": [
+     3,
+     3
+    ],
+    "ottava read": [
+     3,
+     3
+    ],
+    "pedal": [
+     0,
+     0
+    ],
+    "pedal read": [
+     0,
+     0
+    ],
+    "pitch": [
+     3596,
+     3606
+    ],
+    "placed": [
+     3584,
+     3606
+    ],
+    "precision": [
+     3590,
+     3609
+    ],
+    "rest": [
+     302,
+     303
+    ],
+    "rest read": [
+     302,
+     304
+    ],
+    "slur": [
+     323,
+     325
+    ],
+    "slur read": [
+     323,
+     337
+    ],
+    "tie": [
+     12,
+     12
+    ],
+    "tie read": [
+     12,
+     16
+    ],
+    "time": [
+     13,
+     14
+    ],
+    "time read": [
+     13,
+     13
+    ],
+    "tuplet": [
+     0,
+     0
+    ],
+    "tuplet read": [
+     0,
+     0
+    ],
+    "words": [
+     10,
+     15
+    ],
+    "words read": [
+     10,
+     19
+    ]
+   },
+   "more": {
+    "Pieces right to the note": "2",
+    "Pieces losing over a tenth": "0",
+    "Pieces the reader failed on": "0",
+    "Answer files not understood": "0",
+    "Pages read only in part": "1"
+   },
+   "measured": "2026-12-26 21:40"
+  },
+  "Test synthetic, as scans": {
+   "pieces": 20,
+   "of": 20,
+   "pieces_id": "84f9bb37e24d",
+   "counts": {
+    "articulation": [
+     363,
+     391
+    ],
+    "articulation read": [
+     363,
+     385
+    ],
+    "barline": [
+     49,
+     49
+    ],
+    "barline read": [
+     49,
+     51
+    ],
+    "beam": [
+     1440,
+     1480
+    ],
+    "beam read": [
+     1440,
+     1490
+    ],
+    "clef": [
+     56,
+     56
+    ],
+    "clef read": [
+     56,
+     56
+    ],
+    "dynamic": [
+     84,
+     88
+    ],
+    "dynamic read": [
+     84,
+     87
+    ],
+    "ending": [
+     8,
+     8
+    ],
+    "ending read": [
+     8,
+     8
+    ],
+    "fingering": [
+     372,
+     384
+    ],
+    "fingering read": [
+     372,
+     389
+    ],
+    "grace": [
+     72,
+     75
+    ],
+    "grace read": [
+     72,
+     74
+    ],
+    "hairpin": [
+     34,
+     36
+    ],
+    "hairpin read": [
+     34,
+     36
+    ],
+    "key": [
+     28,
+     28
+    ],
+    "key read": [
+     28,
+     28
+    ],
+    "length": [
+     8056,
+     8260
+    ],
+    "lyric": [
+     2364,
+     2375
+    ],
+    "lyric read": [
+     2364,
+     2370
+    ],
+    "metronome": [
+     6,
+     7
+    ],
+    "metronome read": [
+     6,
+     6
+    ],
+    "ottava": [
+     4,
+     4
+    ],
+    "ottava read": [
+     4,
+     4
+    ],
+    "pedal": [
+     72,
+     74
+    ],
+    "pedal read": [
+     72,
+     73
+    ],
+    "pitch": [
+     8132,
+     8260
+    ],
+    "placed": [
+     8044,
+     8260
+    ],
+    "precision": [
+     8056,
+     8248
+    ],
+    "rest": [
+     549,
+     562
+    ],
+    "rest read": [
+     549,
+     563
+    ],
+    "slur": [
+     157,
+     162
+    ],
+    "slur read": [
+     157,
+     171
+    ],
+    "tie": [
+     158,
+     171
+    ],
+    "tie read": [
+     158,
+     172
+    ],
+    "time": [
+     25,
+     25
+    ],
+    "time read": [
+     25,
+     25
+    ],
+    "tuplet": [
+     305,
+     332
+    ],
+    "tuplet read": [
+     305,
+     316
+    ],
+    "words": [
+     134,
+     142
+    ],
+    "words read": [
+     134,
+     136
+    ]
+   },
+   "more": {
+    "Pieces right to the note": "2",
+    "Pieces losing over a tenth": "2",
+    "Pieces the reader failed on": "0",
+    "Answer files not understood": "0",
+    "Pages read only in part": "0"
+   },
+   "measured": "2026-12-26 21:57"
+  },
+  "Test PDF, as scans": {
+   "pieces": 68,
+   "of": 71,
+   "pieces_id": "28499ff368e8",
+   "counts": {
+    "articulation": [
+     2640,
+     2800
+    ],
+    "articulation read": [
+     2640,
+     2726
+    ],
+    "barline": [
+     144,
+     161
+    ],
+    "barline read": [
+     144,
+     172
+    ],
+    "beam": [
+     7057,
+     7211
+    ],
+    "beam read": [
+     7057,
+     7217
+    ],
+    "clef": [
+     299,
+     342
+    ],
+    "clef read": [
+     299,
+     313
+    ],
+    "dynamic": [
+     460,
+     474
+    ],
+    "dynamic read": [
+     460,
+     485
+    ],
+    "ending": [
+     10,
+     10
+    ],
+    "ending read": [
+     10,
+     10
+    ],
+    "fingering": [
+     822,
+     857
+    ],
+    "fingering read": [
+     822,
+     864
+    ],
+    "grace": [
+     277,
+     308
+    ],
+    "grace read": [
+     277,
+     308
+    ],
+    "hairpin": [
+     330,
+     380
+    ],
+    "hairpin read": [
+     330,
+     337
+    ],
+    "key": [
+     87,
+     110
+    ],
+    "key read": [
+     87,
+     95
+    ],
+    "length": [
+     47792,
+     50742
+    ],
+    "lyric": [
+     2741,
+     3069
+    ],
+    "lyric read": [
+     2741,
+     2912
+    ],
+    "metronome": [
+     3,
+     4
+    ],
+    "metronome read": [
+     3,
+     3
+    ],
+    "ottava": [
+     2,
+     4
+    ],
+    "ottava read": [
+     2,
+     2
+    ],
+    "pedal": [
+     361,
+     402
+    ],
+    "pedal read": [
+     361,
+     562
+    ],
+    "pitch": [
+     48429,
+     50742
+    ],
+    "placed": [
+     47274,
+     50742
+    ],
+    "precision": [
+     47792,
+     50632
+    ],
+    "rest": [
+     3755,
+     3869
+    ],
+    "rest read": [
+     3755,
+     3914
+    ],
+    "slur": [
+     2100,
+     2207
+    ],
+    "slur read": [
+     2100,
+     2283
+    ],
+    "tie": [
+     1020,
+     1136
+    ],
+    "tie read": [
+     1020,
+     1101
+    ],
+    "time": [
+     106,
+     109
+    ],
+    "time read": [
+     106,
+     124
+    ],
+    "tuplet": [
+     671,
+     692
+    ],
+    "tuplet read": [
+     671,
+     671
+    ],
+    "words": [
+     271,
+     300
+    ],
+    "words read": [
+     271,
+     369
+    ]
+   },
+   "more": {
+    "Pieces right to the note": "28",
+    "Pieces losing over a tenth": "10",
+    "Pieces the reader failed on": "0",
+    "Answer files not understood": "3",
+    "Pages read only in part": "7"
+   },
+   "measured": "2026-12-26 23:08"
+  },
+  "Test synthetic, own signs": {
+   "pieces": 20,
+   "of": 20,
+   "pieces_id": "84f9bb37e24d",
+   "counts": {
+    "articulation": [
+     391,
+     391
+    ],
+    "articulation read": [
+     391,
+     391
+    ],
+    "barline": [
+     49,
+     49
+    ],
+    "barline read": [
+     49,
+     51
+    ],
+    "beam": [
+     1480,
+     1480
+    ],
+    "beam read": [
+     1480,
+     1480
+    ],
+    "clef": [
+     56,
+     56
+    ],
+    "clef read": [
+     56,
+     56
+    ],
+    "dynamic": [
+     88,
+     88
+    ],
+    "dynamic read": [
+     88,
+     88
+    ],
+    "ending": [
+     8,
+     8
+    ],
+    "ending read": [
+     8,
+     8
+    ],
+    "fingering": [
+     384,
+     384
+    ],
+    "fingering read": [
+     384,
+     384
+    ],
+    "grace": [
+     71,
+     75
+    ],
+    "grace read": [
+     71,
+     71
+    ],
+    "hairpin": [
+     36,
+     36
+    ],
+    "hairpin read": [
+     36,
+     36
+    ],
+    "key": [
+     28,
+     28
+    ],
+    "key read": [
+     28,
+     28
+    ],
+    "length": [
+     8237,
+     8260
+    ],
+    "lyric": [
+     2375,
+     2375
+    ],
+    "lyric read": [
+     2375,
+     2375
+    ],
+    "metronome": [
+     7,
+     7
+    ],
+    "metronome read": [
+     7,
+     7
+    ],
+    "ottava": [
+     4,
+     4
+    ],
+    "ottava read": [
+     4,
+     4
+    ],
+    "pedal": [
+     74,
+     74
+    ],
+    "pedal read": [
+     74,
+     74
+    ],
+    "pitch": [
+     8252,
+     8260
+    ],
+    "placed": [
+     8235,
+     8260
+    ],
+    "precision": [
+     8237,
+     8260
+    ],
+    "rest": [
+     562,
+     562
+    ],
+    "rest read": [
+     562,
+     563
+    ],
+    "slur": [
+     162,
+     162
+    ],
+    "slur read": [
+     162,
+     163
+    ],
+    "tie": [
+     168,
+     171
+    ],
+    "tie read": [
+     168,
+     169
+    ],
+    "time": [
+     25,
+     25
+    ],
+    "time read": [
+     25,
+     25
+    ],
+    "tuplet": [
+     327,
+     332
+    ],
+    "tuplet read": [
+     327,
+     327
+    ],
+    "words": [
+     142,
+     142
+    ],
+    "words read": [
+     142,
+     142
+    ]
+   },
+   "more": {
+    "Pieces right to the note": "14",
+    "Pieces losing over a tenth": "0",
+    "Pieces the reader failed on": "0",
+    "Answer files not understood": "0",
+    "Pages read only in part": "0"
+   },
+   "measured": "2026-12-26 21:28"
+  },
+  "Test PDF, own signs": {
+   "pieces": 68,
+   "of": 71,
+   "pieces_id": "28499ff368e8",
+   "counts": {
+    "articulation": [
+     2769,
+     2800
+    ],
+    "articulation read": [
+     2769,
+     2772
+    ],
+    "barline": [
+     159,
+     161
+    ],
+    "barline read": [
+     159,
+     166
+    ],
+    "beam": [
+     7133,
+     7211
+    ],
+    "beam read": [
+     7133,
+     7162
+    ],
+    "clef": [
+     336,
+     342
+    ],
+    "clef read": [
+     336,
+     337
+    ],
+    "dynamic": [
+     462,
+     474
+    ],
+    "dynamic read": [
+     462,
+     472
+    ],
+    "ending": [
+     10,
+     10
+    ],
+    "ending read": [
+     10,
+     10
+    ],
+    "fingering": [
+     850,
+     857
+    ],
+    "fingering read": [
+     850,
+     891
+    ],
+    "grace": [
+     284,
+     308
+    ],
+    "grace read": [
+     284,
+     338
+    ],
+    "hairpin": [
+     349,
+     380
+    ],
+    "hairpin read": [
+     349,
+     360
+    ],
+    "key": [
+     107,
+     110
+    ],
+    "key read": [
+     107,
+     110
+    ],
+    "length": [
+     47978,
+     50742
+    ],
+    "lyric": [
+     2538,
+     3069
+    ],
+    "lyric read": [
+     2538,
+     2595
+    ],
+    "metronome": [
+     4,
+     4
+    ],
+    "metronome read": [
+     4,
+     4
+    ],
+    "ottava": [
+     4,
+     4
+    ],
+    "ottava read": [
+     4,
+     4
+    ],
+    "pedal": [
+     402,
+     402
+    ],
+    "pedal read": [
+     402,
+     549
+    ],
+    "pitch": [
+     49098,
+     50742
+    ],
+    "placed": [
+     47527,
+     50742
+    ],
+    "precision": [
+     47978,
+     50648
+    ],
+    "rest": [
+     3842,
+     3869
+    ],
+    "rest read": [
+     3842,
+     3863
+    ],
+    "slur": [
+     2178,
+     2207
+    ],
+    "slur read": [
+     2178,
+     2203
+    ],
+    "tie": [
+     1074,
+     1136
+    ],
+    "tie read": [
+     1074,
+     1081
+    ],
+    "time": [
+     108,
+     109
+    ],
+    "time read": [
+     108,
+     110
+    ],
+    "tuplet": [
+     664,
+     692
+    ],
+    "tuplet read": [
+     664,
+     665
+    ],
+    "words": [
+     289,
+     300
+    ],
+    "words read": [
+     289,
+     697
+    ]
+   },
+   "more": {
+    "Pieces right to the note": "44",
+    "Pieces losing over a tenth": "7",
+    "Pieces the reader failed on": "0",
+    "Answer files not understood": "3",
+    "Pages read only in part": "0"
+   },
+   "measured": "2026-12-26 21:32"
+  }
+ }
+}

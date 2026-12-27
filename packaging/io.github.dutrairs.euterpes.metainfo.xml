@@ -64,6 +64,11 @@
     <keyword>lilypond</keyword>
   </keywords>
   <releases>
+    <release version="1.4.2" date="2026-12-27" type="stable">
+      <description>
+        <p>Find and replace in the text, a strip that shows the whole piece, a menu on the score and a clearer Practice tab. Android reads PDFs and has a layout for a phone on its side.</p>
+      </description>
+    </release>
     <release version="1.4.1" date="2026-12-25" type="stable">
       <description>
         <p>Scans: the words of a song stand at their notes, and tuplets, slurs and ties are read more surely. Staves left out while they rest are given to their own parts.</p>
