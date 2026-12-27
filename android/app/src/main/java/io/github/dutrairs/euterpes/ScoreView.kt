@@ -12,7 +12,9 @@ import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -37,6 +39,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -60,6 +63,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.res.ResourcesCompat
 import kotlin.math.max
@@ -310,7 +314,7 @@ class ScoreOverlay(
 class Moved(val scale: Float, val push: Float = 0f, val headOnly: Boolean = true)
 
 /** The colours a score is painted with: the paper, the ink, the desk around the sheets. */
-private class Inks(
+private data class Inks(
     val paper: Int,
     val ink: Int,
     val desk: Int,
@@ -551,6 +555,9 @@ fun ScoreView(
     }
     val annotationPainter = remember { AnnotationPainter() }
     val dressPainter = remember { PageDressPainter() }
+    val graphics = LocalGraphicsContext.current
+    val drawn = remember(graphics) { DrawnSheets(graphics) }
+    DisposableEffect(drawn) { onDispose(drawn::clear) }
     var annotationPreview by remember { mutableStateOf<AnnotationMark?>(null) }
     val density = LocalDensity.current
     var box by remember { mutableStateOf<Pair<Offset, Offset>?>(null) }
@@ -710,7 +717,8 @@ fun ScoreView(
             if (sheets != null) {
                 val marked = overlay?.colours?.invoke()?.mapValues { it.value.toArgb() }
                     ?: state.chosen.associateWith { inks.chosen }
-                drawSheets(painter, dressPainter, dress!!, view, sheets, inks, marked, overlay?.moved?.invoke().orEmpty())
+                val paint = SheetPaint(painter, dressPainter, dress!!, sheets, inks, view.zoom, marked)
+                drawSheets(drawn, paint, view, sheets, overlay?.moved?.invoke().orEmpty())
                 drawIntoCanvas { canvas ->
                     val native = canvas.nativeCanvas
                     for (mark in sheets.annotations) {
@@ -1067,65 +1075,94 @@ private fun DrawScope.drawPaper(painter: Painter, view: ScoreViewState, sheets: 
     }
 }
 
+/** The sheets in sight: what stands still kept as it was drawn, the notes [moved] over it. */
 private fun DrawScope.drawSheets(
-    painter: Painter,
-    dressPainter: PageDressPainter,
-    dress: PageDress,
+    drawn: DrawnSheets,
+    paint: SheetPaint,
     view: ScoreViewState,
     sheets: Sheets,
-    inks: Inks,
-    marked: Map<Int, Int>,
     moved: Map<Int, Moved>,
 ) {
-    val z = view.zoom
-    val width = view.sheetWidth(sheets)
-    val height = view.sheetHeight(sheets)
-    painter.ink(inks.ink)
-    val sheeted = sheets.view == PAGES
-    drawIntoCanvas { canvas ->
-        val native = canvas.nativeCanvas
-        sheets.pages.forEachIndexed { index, items ->
-            val top = view.sheetTop(sheets, index)
-            val left = view.sheetLeft(sheets, index)
-            if (top > size.height || top + height < 0 || left > size.width || left + width < 0) {
-                return@forEachIndexed
+    val sheet = Size(view.sheetWidth(sheets), view.sheetHeight(sheets))
+    val apart = moved.keys.toSet()
+    val key = paint.key(apart)
+    val shown = mutableListOf<Int>()
+    for (index in sheets.pages.indices) {
+        val corner = Offset(view.sheetLeft(sheets, index), view.sheetTop(sheets, index))
+        val seen = Rect(corner, sheet).intersect(size.toRect()).translate(-corner)
+        if (seen.isEmpty) continue
+        shown += index
+        drawn.show(this, index, key, view.zoom, corner, seen, sheet) { canvas, area -> paint.still(canvas, index, area, apart) }
+        if (moved.isNotEmpty()) drawIntoCanvas { paint.moving(it.nativeCanvas, index, corner, seen, moved) }
+    }
+    drawn.keepNear(shown)
+}
+
+/** Paints the signs of an engraving at a [zoom], the notes [marked] in colours of their own. */
+private class SheetPaint(
+    private val painter: Painter,
+    private val dressPainter: PageDressPainter,
+    private val dress: PageDress,
+    private val sheets: Sheets,
+    private val inks: Inks,
+    private val zoom: Float,
+    private val marked: Map<Int, Int>,
+) {
+    /** All that a sheet looks like depends on, but the zoom: other than this, it is drawn anew. */
+    fun key(apart: Set<Int>): Any = listOf(sheets, inks, dress, marked, apart)
+
+    /** Paint an [area] of a sheet, in pixels from its corner, without the notes [apart]. */
+    fun still(canvas: android.graphics.Canvas, index: Int, area: Rect, apart: Set<Int>) {
+        painter.ink(inks.ink)
+        canvas.clipRect(0f, 0f, area.width, area.height)
+        for (item in within(index, area)) {
+            if (eventOf(item) in apart) continue
+            paint(canvas, item, -area.left, -area.top)
+            if (item is BeamItem) {
+                for (stretch in item.stretches) if (own(stretch) != null) paint(canvas, stretch, -area.left, -area.top)
             }
-            painter.ink(inks.ink)
-            native.save()
-            native.clipRect(left, max(top, 0f), left + width, min(top + height, size.height))
-            // A strip or a line is long: only what shows is drawn.
-            val seenLeft = -left / z - SEEN
-            val seenRight = (size.width - left) / z + SEEN
-            val seenTop = -top / z - SEEN
-            val seenBottom = (size.height - top) / z + SEEN
-            val drawn = if (sheeted) items else sheets.visible(
-                index, seenLeft, seenRight, seenTop, seenBottom, sheets.view == FOLLOW,
-            )
-            for (item in drawn) {
-                // The chosen notes, or the judged ones, in their colours.
-                val mine = (if (marked.isEmpty()) null else marked[eventOf(item)])
-                    ?: aidOf(sheets, inks, item)
-                if (mine != null) painter.ink(mine)
-                val change = if (moved.isEmpty()) null else moved[eventOf(item)]
-                val head = if (change == null) null else sheets.heads[eventOf(item)]
-                val grows = change != null && (!change.headOnly || (item is GlyphItem && item.note >= 0))
-                if (change != null && head != null && grows) {
-                    // About the head itself; a pulsing chord's heads each about their own.
-                    val own = item as? GlyphItem
-                    val about = if (change.headOnly && own != null) own.y else head.y
-                    native.save()
-                    native.translate(change.push * z, 0f)
-                    native.scale(change.scale, change.scale, left + head.x * z, top + about * z)
-                    painter.draw(native, item, left, top, z)
-                    native.restore()
-                } else {
-                    painter.draw(native, item, left, top, z)
-                }
-                if (mine != null) painter.ink(inks.ink)
-            }
-            if (sheeted) dressPainter.draw(native, sheets, dress, index, left, top, z, inks.ink)
-            native.restore()
         }
+        if (sheets.view == PAGES) {
+            dressPainter.draw(canvas, sheets, dress, index, -area.left, -area.top, zoom, inks.ink)
+        }
+    }
+
+    /** Paint the notes practice makes larger or pushes aside, on a sheet with its [corner] there. */
+    fun moving(canvas: android.graphics.Canvas, index: Int, corner: Offset, seen: Rect, moved: Map<Int, Moved>) {
+        painter.ink(inks.ink)
+        for (item in within(index, seen)) {
+            val change = moved[eventOf(item)] ?: continue
+            val note = (item as? GlyphItem)?.takeIf { it.note >= 0 }
+            val head = sheets.heads[eventOf(item)]
+            if (head == null || (change.headOnly && note == null)) {
+                paint(canvas, item, corner.x, corner.y)
+                continue
+            }
+            // About the head itself; a pulsing chord's heads each about their own.
+            val about = if (change.headOnly && note != null) note.y else head.y
+            canvas.save()
+            canvas.translate(change.push * zoom, 0f)
+            canvas.scale(change.scale, change.scale, corner.x + head.x * zoom, corner.y + about * zoom)
+            paint(canvas, item, corner.x, corner.y)
+            canvas.restore()
+        }
+    }
+
+    /** What is drawn in an area of a sheet: a strip or a line is long, and only a part is. */
+    private fun within(index: Int, area: Rect) = if (sheets.view == PAGES) sheets.pages[index] else sheets.visible(
+        index, area.left / zoom - SEEN, area.right / zoom + SEEN, area.top / zoom - SEEN, area.bottom / zoom + SEEN,
+        sheets.view == FOLLOW,
+    )
+
+    /** The colour of a chosen or judged note, or the one the reading aids give; null for the ink. */
+    private fun own(item: Primitive) =
+        (if (marked.isEmpty()) null else marked[eventOf(item)]) ?: aidOf(sheets, inks, item)
+
+    private fun paint(canvas: android.graphics.Canvas, item: Primitive, left: Float, top: Float) {
+        val own = own(item)
+        if (own != null) painter.ink(own)
+        painter.draw(canvas, item, left, top, zoom)
+        if (own != null) painter.ink(inks.ink)
     }
 }
 
